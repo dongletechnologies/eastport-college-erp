@@ -1,0 +1,1140 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useRef } from "react";
+import * as XLSX from "xlsx";
+import {
+  FileSpreadsheet,
+  Upload,
+  Download,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  RefreshCw,
+  Database,
+  Users,
+  Award,
+  CreditCard,
+  Briefcase,
+  UserPlus,
+  Book,
+  ArrowRight,
+  FileCheck,
+  Check,
+  X,
+  Filter,
+  Info,
+  Layers,
+  Sparkles,
+  HelpCircle
+} from "lucide-react";
+import {
+  Student,
+  ExamMark,
+  StudentFeeBill,
+  Staff,
+  Applicant,
+  Book as LibraryBook,
+  Gender,
+  StudentStatus
+} from "../types";
+import { DongleScholarDatabase } from "../db";
+
+export type ImportTargetType = "students" | "marks" | "fees" | "staff" | "applicants" | "books";
+
+interface ExcelDataImporterProps {
+  students: Student[];
+  staff: Staff[];
+  applicants: Applicant[];
+  books: LibraryBook[];
+  classes: any[];
+  streams: any[];
+  exams: any[];
+  subjects: any[];
+  onUpdateStudents: (v: Student[]) => void;
+  onUpdateExamMarks: (v: ExamMark[]) => void;
+  onUpdateFeeBills: (v: StudentFeeBill[]) => void;
+  onUpdateStaff: (v: Staff[]) => void;
+  onUpdateApplicants: (v: Applicant[]) => void;
+  onUpdateBooks: (v: LibraryBook[]) => void;
+  logAction: (action: string, details: string) => void;
+}
+
+export default function ExcelDataImporter({
+  students,
+  staff,
+  applicants,
+  books,
+  classes,
+  streams,
+  exams,
+  subjects,
+  onUpdateStudents,
+  onUpdateExamMarks,
+  onUpdateFeeBills,
+  onUpdateStaff,
+  onUpdateApplicants,
+  onUpdateBooks,
+  logAction
+}: ExcelDataImporterProps) {
+  const [activeImportTarget, setActiveImportTarget] = useState<ImportTargetType>("students");
+  const [fileName, setFileName] = useState<string>("");
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState<string>("");
+  const [rawWorkbook, setRawWorkbook] = useState<XLSX.WorkBook | null>(null);
+  
+  // Raw parsed rows
+  const [parsedHeaders, setParsedHeaders] = useState<string[]>([]);
+  const [parsedRows, setParsedRows] = useState<Record<string, any>[]>([]);
+  
+  // Custom column mapping: systemField -> excelHeader
+  const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
+  
+  // Status and feedback
+  const [importStep, setImportStep] = useState<"upload" | "map" | "preview" | "complete">("upload");
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [importedSuccessCount, setImportedSuccessCount] = useState<number>(0);
+  const [importedErrorCount, setImportedErrorCount] = useState<number>(0);
+  const [toastMessage, setToastMessage] = useState<{ text: string; type: "success" | "info" | "error" } | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const showToast = (text: string, type: "success" | "info" | "error") => {
+    setToastMessage({ text, type });
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  // Field requirements mapping per target type
+  const targetConfig = {
+    students: {
+      title: "Students Master Roster",
+      icon: Users,
+      color: "border-blue-500 bg-blue-50 text-blue-700",
+      description: "Import enrolled students bio-data, class assignments, and guardian contacts.",
+      systemFields: [
+        { key: "admissionNo", label: "Admission Number", required: true, sample: "ADM-2026-101" },
+        { key: "fullName", label: "Full Name", required: true, sample: "John Mwangi" },
+        { key: "gender", label: "Gender (Male/Female)", required: false, sample: "Male" },
+        { key: "dob", label: "Date of Birth (YYYY-MM-DD)", required: false, sample: "2010-05-14" },
+        { key: "classId", label: "Class / Grade Code", required: true, sample: "C8" },
+        { key: "streamId", label: "Stream Code", required: false, sample: "C8-N" },
+        { key: "guardianName", label: "Guardian / Parent Name", required: false, sample: "Peter Mwangi" },
+        { key: "guardianPhone", label: "Guardian Phone Number", required: false, sample: "+254 712 345 678" },
+        { key: "guardianEmail", label: "Guardian Email Address", required: false, sample: "mwangi@gmail.com" },
+      ]
+    },
+    marks: {
+      title: "Exam Marks & Grades Batch",
+      icon: Award,
+      color: "border-purple-500 bg-purple-50 text-purple-700",
+      description: "Import examination score sheets for students across subjects and exam series.",
+      systemFields: [
+        { key: "examId", label: "Exam Code / ID", required: true, sample: "EX-01" },
+        { key: "studentId", label: "Student ID or Admission No", required: true, sample: "S-01" },
+        { key: "subjectId", label: "Subject Code", required: true, sample: "SUB-MAT" },
+        { key: "marksObtained", label: "Score / Marks Obtained", required: true, sample: "85" },
+        { key: "remarks", label: "Teacher Qualitative Remarks", required: false, sample: "Excellent performance" }
+      ]
+    },
+    fees: {
+      title: "Fee Bills & Invoices Ledger",
+      icon: CreditCard,
+      color: "border-emerald-500 bg-emerald-50 text-emerald-700",
+      description: "Import termly student fee bill balances and fee structure entries.",
+      systemFields: [
+        { key: "studentId", label: "Student ID or Admission No", required: true, sample: "S-01" },
+        { key: "totalBilled", label: "Total Fee Billed (KES)", required: true, sample: "35000" },
+        { key: "paidAmount", label: "Amount Paid (KES)", required: false, sample: "20000" },
+        { key: "termId", label: "Academic Term Code", required: false, sample: "TERM_1_2026" },
+        { key: "remarks", label: "Billing Remarks / Note", required: false, sample: "Term 1 Tuition Bill" }
+      ]
+    },
+    staff: {
+      title: "Teaching & Support Staff Roster",
+      icon: Briefcase,
+      color: "border-amber-500 bg-amber-50 text-amber-700",
+      description: "Import staff directory, employment numbers, roles, and contacts.",
+      systemFields: [
+        { key: "employeeNo", label: "Employee Number", required: true, sample: "EMP-2026-05" },
+        { key: "fullName", label: "Staff Full Name", required: true, sample: "Jane Wambui" },
+        { key: "email", label: "Email Address", required: true, sample: "j.wambui@school.ac.ke" },
+        { key: "phone", label: "Phone Number", required: false, sample: "+254 722 999 888" },
+        { key: "role", label: "Designation / Role", required: true, sample: "Mathematics Teacher" },
+        { key: "salary", label: "Monthly Base Salary (KES)", required: false, sample: "65000" }
+      ]
+    },
+    applicants: {
+      title: "Admissions & Intake Pipeline",
+      icon: UserPlus,
+      color: "border-teal-500 bg-teal-50 text-teal-700",
+      description: "Import new candidate applications and CRM leads directly into intake pipeline.",
+      systemFields: [
+        { key: "fullName", label: "Candidate Name", required: true, sample: "David Otieno" },
+        { key: "gender", label: "Gender", required: false, sample: "Male" },
+        { key: "intendedGrade", label: "Intended Course / Grade", required: true, sample: "Diploma in ICT" },
+        { key: "guardianName", label: "Sponsor / Parent Name", required: true, sample: "Mary Otieno" },
+        { key: "guardianPhone", label: "Guardian Phone Number", required: true, sample: "+254 701 222 333" },
+        { key: "guardianEmail", label: "Guardian Email", required: false, sample: "mary@otieno.com" },
+        { key: "kcseGrade", label: "KCSE Mean Grade / Qualification", required: false, sample: "C+" }
+      ]
+    },
+    books: {
+      title: "Library Catalog & Books Inventory",
+      icon: Book,
+      color: "border-indigo-500 bg-indigo-50 text-indigo-700",
+      description: "Import textbook catalogue, ISBN references, author names, and copy counts.",
+      systemFields: [
+        { key: "isbn", label: "ISBN / Book Code", required: true, sample: "978-01984242" },
+        { key: "title", label: "Book Title", required: true, sample: "KLB Secondary Mathematics Book 4" },
+        { key: "author", label: "Author / Publisher", required: true, sample: "Kenya Literature Bureau" },
+        { key: "category", label: "Subject / Category", required: false, sample: "Mathematics" },
+        { key: "copiesTotal", label: "Total Copies Available", required: true, sample: "45" }
+      ]
+    }
+  };
+
+  const currentConfig = targetConfig[activeImportTarget];
+
+  // Helper: Download Sample Excel Template (.xlsx)
+  const handleDownloadTemplate = () => {
+    const fields = currentConfig.systemFields;
+    // Build header row and sample data row
+    const headerRow: Record<string, string> = {};
+    const sampleRow: Record<string, string> = {};
+
+    fields.forEach(f => {
+      headerRow[f.key] = f.label;
+      sampleRow[f.key] = f.sample;
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet([sampleRow], {
+      header: fields.map(f => f.key)
+    });
+
+    // Rename header keys to human label titles
+    XLSX.utils.sheet_add_aoa(worksheet, [fields.map(f => f.label)], { origin: "A1" });
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Import_Template");
+
+    const templateFileName = `${activeImportTarget.toUpperCase()}_Import_Template.xlsx`;
+    XLSX.writeFile(workbook, templateFileName);
+    showToast(`Downloaded Excel template: ${templateFileName}`, "success");
+    logAction("Downloaded Import Template", `Downloaded Excel import template file for: [${activeImportTarget}]`);
+  };
+
+  // Read uploaded Excel file
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFileName(file.name);
+    setIsProcessing(true);
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: "binary" });
+        setRawWorkbook(wb);
+        setSheetNames(wb.SheetNames);
+
+        // Load first sheet by default
+        const firstSheetName = wb.SheetNames[0];
+        setSelectedSheet(firstSheetName);
+        parseSheetData(wb, firstSheetName);
+        showToast(`Loaded ${wb.SheetNames.length} sheet(s) from ${file.name}`, "info");
+      } catch (err: any) {
+        showToast(`Failed to parse Excel file: ${err.message || err}`, "error");
+      } finally {
+        setIsProcessing(false);
+      }
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  // Parse specified sheet from workbook
+  const parseSheetData = (wb: XLSX.WorkBook, sheetName: string) => {
+    const worksheet = wb.Sheets[sheetName];
+    if (!worksheet) return;
+
+    // Convert sheet to JSON array
+    const jsonRows: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+    if (jsonRows.length === 0) {
+      setParsedHeaders([]);
+      setParsedRows([]);
+      showToast("Selected worksheet is empty.", "error");
+      return;
+    }
+
+    // Extract header names
+    const headers = Object.keys(jsonRows[0] || {});
+    setParsedHeaders(headers);
+    setParsedRows(jsonRows);
+
+    // Attempt auto-mapping by matching headers with system fields
+    const autoMap: Record<string, string> = {};
+    currentConfig.systemFields.forEach(f => {
+      const match = headers.find(
+        h =>
+          h.toLowerCase().trim() === f.key.toLowerCase().trim() ||
+          h.toLowerCase().trim() === f.label.toLowerCase().trim() ||
+          h.toLowerCase().includes(f.key.toLowerCase()) ||
+          f.label.toLowerCase().includes(h.toLowerCase())
+      );
+      if (match) {
+        autoMap[f.key] = match;
+      } else {
+        autoMap[f.key] = "";
+      }
+    });
+
+    setColumnMapping(autoMap);
+    setImportStep("map");
+  };
+
+  // Handle sheet switch
+  const handleSheetChange = (sheetName: string) => {
+    setSelectedSheet(sheetName);
+    if (rawWorkbook) {
+      parseSheetData(rawWorkbook, sheetName);
+    }
+  };
+
+  // Validate parsed row data
+  const validateRow = (row: Record<string, any>) => {
+    const missingRequired: string[] = [];
+    currentConfig.systemFields.forEach(f => {
+      if (f.required) {
+        const mappedExcelHeader = columnMapping[f.key];
+        const val = mappedExcelHeader ? row[mappedExcelHeader] : "";
+        if (val === undefined || val === null || String(val).trim() === "") {
+          missingRequired.push(f.label);
+        }
+      }
+    });
+    return {
+      isValid: missingRequired.length === 0,
+      missingRequired
+    };
+  };
+
+  // Execute Bulk Import into Live Database
+  const handleExecuteImport = () => {
+    if (parsedRows.length === 0) return;
+
+    setIsProcessing(true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    try {
+      if (activeImportTarget === "students") {
+        const newStudentList: Student[] = [...students];
+
+        parsedRows.forEach((row, idx) => {
+          const { isValid } = validateRow(row);
+          if (!isValid) {
+            errorCount++;
+            return;
+          }
+
+          const admNo = String(row[columnMapping["admissionNo"]] || `ADM-2026-${1000 + idx}`).trim();
+          const name = String(row[columnMapping["fullName"]] || "").trim();
+          const genderRaw = String(row[columnMapping["gender"]] || "Male").toLowerCase();
+          const gender = genderRaw.includes("f") ? Gender.FEMALE : Gender.MALE;
+          const dob = String(row[columnMapping["dob"]] || "2010-01-01").trim();
+          const classId = String(row[columnMapping["classId"]] || "C8").trim();
+          const streamId = String(row[columnMapping["streamId"]] || `${classId}-N`).trim();
+          const gName = String(row[columnMapping["guardianName"]] || "Parent / Guardian").trim();
+          const gPhone = String(row[columnMapping["guardianPhone"]] || "+254 700 000 000").trim();
+          const gEmail = String(row[columnMapping["guardianEmail"]] || "").trim();
+
+          const studentObj: Student = {
+            id: `S-${Date.now()}-${idx}`,
+            admissionNo: admNo,
+            fullName: name,
+            gender: gender,
+            dateOfBirth: dob,
+            classId: classId,
+            streamId: streamId,
+            guardianName: gName,
+            guardianPhone: gPhone,
+            guardianEmail: gEmail,
+            status: StudentStatus.ACTIVE,
+            admissionDate: new Date().toISOString().split("T")[0]
+          };
+
+          // Check if already exists by admissionNo
+          const existingIdx = newStudentList.findIndex(s => s.admissionNo.toLowerCase() === admNo.toLowerCase());
+          if (existingIdx >= 0) {
+            newStudentList[existingIdx] = { ...newStudentList[existingIdx], ...studentObj };
+          } else {
+            newStudentList.unshift(studentObj);
+          }
+          successCount++;
+        });
+
+        DongleScholarDatabase.save("students", newStudentList);
+        onUpdateStudents(newStudentList);
+
+      } else if (activeImportTarget === "marks") {
+        const existingMarks = DongleScholarDatabase.get<ExamMark[]>("exam_marks") || [];
+        const newMarksList = [...existingMarks];
+
+        parsedRows.forEach((row, idx) => {
+          const { isValid } = validateRow(row);
+          if (!isValid) {
+            errorCount++;
+            return;
+          }
+
+          const examId = String(row[columnMapping["examId"]] || "EX-01").trim();
+          const studentId = String(row[columnMapping["studentId"]] || "").trim();
+          const subjectId = String(row[columnMapping["subjectId"]] || "SUB-MAT").trim();
+          const markVal = parseFloat(row[columnMapping["marksObtained"]] || "0");
+          const remarks = String(row[columnMapping["remarks"]] || "Imported via Excel Batch").trim();
+
+          const markObj: ExamMark = {
+            id: `M-${studentId}-${examId}-${subjectId}`,
+            examId,
+            studentId,
+            subjectId,
+            marksObtained: isNaN(markVal) ? 0 : markVal,
+            remarks
+          };
+
+          const existIdx = newMarksList.findIndex(m => m.examId === examId && m.studentId === studentId && m.subjectId === subjectId);
+          if (existIdx >= 0) {
+            newMarksList[existIdx] = markObj;
+          } else {
+            newMarksList.unshift(markObj);
+          }
+          successCount++;
+        });
+
+        DongleScholarDatabase.save("exam_marks", newMarksList);
+        onUpdateExamMarks(newMarksList);
+
+      } else if (activeImportTarget === "fees") {
+        const existingBills = DongleScholarDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+        const newBillsList = [...existingBills];
+
+        parsedRows.forEach((row, idx) => {
+          const { isValid } = validateRow(row);
+          if (!isValid) {
+            errorCount++;
+            return;
+          }
+
+          const studentId = String(row[columnMapping["studentId"]] || "").trim();
+          const billed = parseFloat(row[columnMapping["totalBilled"]] || "0");
+          const paid = parseFloat(row[columnMapping["paidAmount"]] || "0");
+          const termId = String(row[columnMapping["termId"]] || "TERM_1_2026").trim();
+          const remarks = String(row[columnMapping["remarks"]] || "Excel Batch Fee Bill").trim();
+
+          const billObj: StudentFeeBill = {
+            id: `BILL-${studentId}-${termId}`,
+            studentId,
+            academicYearId: "2026",
+            termId,
+            totalBilled: isNaN(billed) ? 0 : billed,
+            paidAmount: isNaN(paid) ? 0 : paid,
+            balance: (isNaN(billed) ? 0 : billed) - (isNaN(paid) ? 0 : paid),
+            status: (isNaN(billed) ? 0 : billed) - (isNaN(paid) ? 0 : paid) <= 0 ? "Paid" : "Pending",
+            createdDate: new Date().toISOString().split("T")[0]
+          };
+
+          const existIdx = newBillsList.findIndex(b => b.studentId === studentId && b.termId === termId);
+          if (existIdx >= 0) {
+            newBillsList[existIdx] = billObj;
+          } else {
+            newBillsList.unshift(billObj);
+          }
+          successCount++;
+        });
+
+        DongleScholarDatabase.save("fee_bills", newBillsList);
+        onUpdateFeeBills(newBillsList);
+
+      } else if (activeImportTarget === "staff") {
+        const newStaffList = [...staff];
+
+        parsedRows.forEach((row, idx) => {
+          const { isValid } = validateRow(row);
+          if (!isValid) {
+            errorCount++;
+            return;
+          }
+
+          const empNo = String(row[columnMapping["employeeNo"]] || `EMP-2026-${10 + idx}`).trim();
+          const name = String(row[columnMapping["fullName"]] || "").trim();
+          const email = String(row[columnMapping["email"]] || `${empNo.toLowerCase()}@school.ac.ke`).trim();
+          const phone = String(row[columnMapping["phone"]] || "+254 700 000 000").trim();
+          const role = String(row[columnMapping["role"]] || "Teacher").trim();
+          const salary = parseFloat(row[columnMapping["salary"]] || "50000");
+
+          const staffObj: Staff = {
+            id: `STF-${Date.now()}-${idx}`,
+            employeeNo: empNo,
+            fullName: name,
+            email,
+            phone,
+            gender: Gender.MALE,
+            type: role.toLowerCase().includes("teacher") ? ("Teaching" as any) : ("Non-Teaching" as any),
+            departmentId: "DEPT-ACAD",
+            role,
+            salary: isNaN(salary) ? 50000 : salary,
+            leaveBalance: 24,
+            dateOfJoining: new Date().toISOString().split("T")[0],
+            status: "Active"
+          };
+
+          const existIdx = newStaffList.findIndex(s => s.employeeNo.toLowerCase() === empNo.toLowerCase());
+          if (existIdx >= 0) {
+            newStaffList[existIdx] = { ...newStaffList[existIdx], ...staffObj };
+          } else {
+            newStaffList.unshift(staffObj);
+          }
+          successCount++;
+        });
+
+        DongleScholarDatabase.save("staff", newStaffList);
+        onUpdateStaff(newStaffList);
+
+      } else if (activeImportTarget === "applicants") {
+        const newAppList = [...applicants];
+
+        parsedRows.forEach((row, idx) => {
+          const { isValid } = validateRow(row);
+          if (!isValid) {
+            errorCount++;
+            return;
+          }
+
+          const name = String(row[columnMapping["fullName"]] || "").trim();
+          const grade = String(row[columnMapping["intendedGrade"]] || "Diploma in ICT").trim();
+          const gName = String(row[columnMapping["guardianName"]] || "Sponsor").trim();
+          const gPhone = String(row[columnMapping["guardianPhone"]] || "+254 700 000 000").trim();
+          const gEmail = String(row[columnMapping["guardianEmail"]] || "").trim();
+          const kcse = String(row[columnMapping["kcseGrade"]] || "C+").trim();
+
+          const appObj: Applicant = {
+            id: `APP-EXCEL-${Date.now()}-${idx}`,
+            fullName: name,
+            gender: Gender.MALE,
+            dateOfBirth: "2006-01-01",
+            intendedGrade: grade,
+            guardianName: gName,
+            guardianPhone: gPhone,
+            guardianEmail: gEmail,
+            applicationDate: new Date().toISOString().split("T")[0],
+            status: "New Application" as any,
+            kcseGrade: kcse,
+            documentsSubmitted: {
+              birthCertificate: true,
+              academicTranscripts: true,
+              medicalConsent: true,
+              parentIdCopy: true,
+              passportPhoto: true,
+              kcseCert: true,
+              leavingCert: true,
+              nationalIdCopy: true
+            }
+          };
+
+          newAppList.unshift(appObj);
+          successCount++;
+        });
+
+        DongleScholarDatabase.save("applicants", newAppList);
+        onUpdateApplicants(newAppList);
+
+      } else if (activeImportTarget === "books") {
+        const newBookList = [...books];
+
+        parsedRows.forEach((row, idx) => {
+          const { isValid } = validateRow(row);
+          if (!isValid) {
+            errorCount++;
+            return;
+          }
+
+          const isbn = String(row[columnMapping["isbn"]] || `ISBN-${10000 + idx}`).trim();
+          const title = String(row[columnMapping["title"]] || "").trim();
+          const author = String(row[columnMapping["author"]] || "General").trim();
+          const cat = String(row[columnMapping["category"]] || "General").trim();
+          const copies = parseInt(row[columnMapping["copiesTotal"]] || "10", 10);
+
+          const bookObj: LibraryBook = {
+            id: `BK-${Date.now()}-${idx}`,
+            isbn,
+            title,
+            author,
+            category: cat,
+            copiesTotal: isNaN(copies) ? 10 : copies,
+            copiesAvailable: isNaN(copies) ? 10 : copies
+          };
+
+          const existIdx = newBookList.findIndex(b => b.isbn.toLowerCase() === isbn.toLowerCase());
+          if (existIdx >= 0) {
+            newBookList[existIdx] = { ...newBookList[existIdx], ...bookObj };
+          } else {
+            newBookList.unshift(bookObj);
+          }
+          successCount++;
+        });
+
+        DongleScholarDatabase.save("books", newBookList);
+        onUpdateBooks(newBookList);
+      }
+
+      setImportedSuccessCount(successCount);
+      setImportedErrorCount(errorCount);
+      setImportStep("complete");
+
+      logAction(
+        "Excel Batch Data Import Executed",
+        `Imported ${successCount} record(s) into [${activeImportTarget}] database table from Excel file: ${fileName}`
+      );
+      showToast(`Batch import complete! Successfully committed ${successCount} records.`, "success");
+    } catch (err: any) {
+      showToast(`Error executing import: ${err.message || err}`, "error");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Reset importer wizard
+  const handleReset = () => {
+    setFileName("");
+    setSheetNames([]);
+    setSelectedSheet("");
+    setRawWorkbook(null);
+    setParsedHeaders([]);
+    setParsedRows([]);
+    setColumnMapping({});
+    setImportStep("upload");
+    setImportedSuccessCount(0);
+    setImportedErrorCount(0);
+  };
+
+  return (
+    <div className="space-y-6 font-sans animate-fadeIn">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div
+          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2 transition-all ${
+            toastMessage.type === "success"
+              ? "bg-emerald-900 text-white border-emerald-700"
+              : toastMessage.type === "error"
+              ? "bg-rose-900 text-white border-rose-700"
+              : "bg-slate-900 text-white border-slate-700"
+          }`}
+        >
+          {toastMessage.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          ) : toastMessage.type === "error" ? (
+            <XCircle className="w-4 h-4 text-rose-400" />
+          ) : (
+            <Info className="w-4 h-4 text-sky-400" />
+          )}
+          <span>{toastMessage.text}</span>
+        </div>
+      )}
+
+      {/* Header Banner */}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-2xl border border-indigo-900/60 shadow-lg relative overflow-hidden">
+        <div className="absolute right-0 top-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
+                <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-400" />
+                <span>SheetJS Engine Core</span>
+              </span>
+              <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                Excel (.xlsx, .xls) &amp; CSV Data Importer
+              </span>
+            </div>
+            <h2 className="text-xl md:text-2xl font-black text-white flex items-center gap-2 pt-1">
+              <span>System Excel Data Import Submodule</span>
+            </h2>
+            <p className="text-xs text-slate-300 max-w-2xl">
+              Seamlessly batch-import spreadsheets kept in Excel files (.xlsx / .xls) or CSV into students, examination scorebooks, fee ledgers, staff rosters, and library catalogs.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Excel Template</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Target Module Selector Tabs */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {(Object.keys(targetConfig) as ImportTargetType[]).map((key) => {
+          const cfg = targetConfig[key];
+          const Icon = cfg.icon;
+          const isActive = activeImportTarget === key;
+
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setActiveImportTarget(key);
+                handleReset();
+              }}
+              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between space-y-2 ${
+                isActive
+                  ? "bg-indigo-900 text-white border-indigo-500 shadow-md ring-2 ring-indigo-500/30"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:bg-slate-50/80"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                    isActive ? "bg-indigo-800 text-indigo-200" : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
+                {isActive && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
+              </div>
+              <div>
+                <p className={`text-xs font-bold ${isActive ? "text-white" : "text-slate-800"}`}>
+                  {cfg.title.split(" ")[0]} {cfg.title.split(" ")[1] || ""}
+                </p>
+                <p className={`text-[10px] ${isActive ? "text-indigo-200" : "text-slate-400"} truncate`}>
+                  {cfg.description}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Wizard Area */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-3xs space-y-6">
+        
+        {/* Wizard Stepper Bar */}
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4 overflow-x-auto">
+          <div className="flex items-center gap-2">
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                importStep === "upload" ? "bg-indigo-600 text-white" : "bg-emerald-100 text-emerald-800"
+              }`}
+            >
+              1
+            </span>
+            <span className={`text-xs font-bold ${importStep === "upload" ? "text-indigo-900" : "text-slate-600"}`}>
+              Select Excel File
+            </span>
+          </div>
+
+          <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
+
+          <div className="flex items-center gap-2">
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                importStep === "map"
+                  ? "bg-indigo-600 text-white"
+                  : ["preview", "complete"].includes(importStep)
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-slate-100 text-slate-400"
+              }`}
+            >
+              2
+            </span>
+            <span
+              className={`text-xs font-bold ${
+                importStep === "map" ? "text-indigo-900" : ["preview", "complete"].includes(importStep) ? "text-slate-600" : "text-slate-400"
+              }`}
+            >
+              Map Excel Columns
+            </span>
+          </div>
+
+          <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
+
+          <div className="flex items-center gap-2">
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                importStep === "preview"
+                  ? "bg-indigo-600 text-white"
+                  : importStep === "complete"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-slate-100 text-slate-400"
+              }`}
+            >
+              3
+            </span>
+            <span
+              className={`text-xs font-bold ${
+                importStep === "preview" ? "text-indigo-900" : importStep === "complete" ? "text-slate-600" : "text-slate-400"
+              }`}
+            >
+              Data Validation &amp; Preview
+            </span>
+          </div>
+
+          <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
+
+          <div className="flex items-center gap-2">
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                importStep === "complete" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-400"
+              }`}
+            >
+              4
+            </span>
+            <span className={`text-xs font-bold ${importStep === "complete" ? "text-emerald-800" : "text-slate-400"}`}>
+              Import Executed
+            </span>
+          </div>
+        </div>
+
+        {/* STEP 1: UPLOAD EXCEL FILE */}
+        {importStep === "upload" && (
+          <div className="space-y-4">
+            <div className="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-8 text-center bg-slate-50/50 hover:bg-indigo-50/30 transition-all cursor-pointer">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx, .xls, .csv"
+                onChange={handleFileUpload}
+                className="hidden"
+                id="excel-file-upload-input"
+              />
+              <label htmlFor="excel-file-upload-input" className="cursor-pointer space-y-3 block">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+                  <Upload className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-800">
+                    Click to select or drag and drop your Excel file (.xlsx, .xls, .csv)
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Maximum recommended batch size: 2,500 rows per spreadsheet.
+                  </p>
+                </div>
+                <div className="pt-2">
+                  <span className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs">
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Browse Computer Files</span>
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            {/* Target Fields Reference Guide */}
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+              <h4 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                <HelpCircle className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Expected Excel Template Column Structure for {currentConfig.title}</span>
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1">
+                {currentConfig.systemFields.map((field) => (
+                  <div key={field.key} className="bg-white p-2.5 rounded-lg border border-slate-200 text-xs space-y-0.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-900">{field.label}</span>
+                      {field.required ? (
+                        <span className="text-[9px] font-black bg-rose-100 text-rose-800 px-1.5 py-0.2 rounded">Required</span>
+                      ) : (
+                        <span className="text-[9px] font-bold bg-slate-100 text-slate-500 px-1.5 py-0.2 rounded">Optional</span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-slate-400 block font-mono">Sample: {field.sample}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: COLUMN MAPPING */}
+        {importStep === "map" && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-indigo-50 p-4 rounded-xl border border-indigo-200">
+              <div className="flex items-center gap-3">
+                <FileSpreadsheet className="w-6 h-6 text-indigo-600 shrink-0" />
+                <div>
+                  <p className="text-xs font-black text-indigo-950">Active File: {fileName}</p>
+                  <p className="text-[11px] text-indigo-800 font-mono">
+                    Sheet: {selectedSheet} • {parsedRows.length} Rows Detected
+                  </p>
+                </div>
+              </div>
+
+              {sheetNames.length > 1 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-indigo-900">Select Sheet:</span>
+                  <select
+                    value={selectedSheet}
+                    onChange={(e) => handleSheetChange(e.target.value)}
+                    className="bg-white text-slate-900 text-xs font-bold py-1.5 px-3 rounded-lg border border-indigo-300 focus:outline-hidden"
+                  >
+                    {sheetNames.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <Layers className="w-4 h-4 text-indigo-600" />
+                <span>Map Excel Headers to System Database Fields</span>
+              </h3>
+
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 font-extrabold uppercase text-slate-500 text-[10px]">
+                    <tr>
+                      <th className="py-2.5 px-3">System Field</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Mapped Excel Header Column</th>
+                      <th className="py-2.5 px-3">Sample Data Row 1</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {currentConfig.systemFields.map((field) => {
+                      const mappedHeader = columnMapping[field.key] || "";
+                      const sampleVal = mappedHeader && parsedRows[0] ? parsedRows[0][mappedHeader] : "";
+
+                      return (
+                        <tr key={field.key} className="hover:bg-slate-50">
+                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                            {field.label}
+                            {field.required && <span className="text-rose-500 ml-1">*</span>}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {field.required ? (
+                              mappedHeader ? (
+                                <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1">
+                                  <Check className="w-3 h-3" /> Mapped
+                                </span>
+                              ) : (
+                                <span className="bg-rose-100 text-rose-800 px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1">
+                                  <AlertTriangle className="w-3 h-3" /> Unmapped
+                                </span>
+                              )
+                            ) : (
+                              <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-bold">
+                                Optional
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <select
+                              value={mappedHeader}
+                              onChange={(e) =>
+                                setColumnMapping((prev) => ({ ...prev, [field.key]: e.target.value }))
+                              }
+                              className="w-full max-w-xs bg-white text-slate-900 text-xs py-1.5 px-2.5 rounded-lg border border-slate-300 focus:border-indigo-500 outline-hidden font-bold"
+                            >
+                              <option value="">-- Do Not Import / Select Header --</option>
+                              {parsedHeaders.map((h) => (
+                                <option key={h} value={h}>
+                                  {h}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-slate-500 truncate max-w-xs">
+                            {sampleVal ? String(sampleVal) : <span className="text-slate-300 italic">No value</span>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+              >
+                Cancel / Choose Another File
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setImportStep("preview")}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+              >
+                <span>Proceed to Data Preview</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: PREVIEW & VALIDATE DATA */}
+        {importStep === "preview" && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                  <FileCheck className="w-4 h-4 text-emerald-600" />
+                  <span>Row-by-Row Excel Data Validation Table</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Reviewing parsed data from sheet <span className="font-mono font-bold text-slate-800">{selectedSheet}</span> before committing to system database.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">
+                  Total Rows: {parsedRows.length}
+                </span>
+              </div>
+            </div>
+
+            {/* Preview Table */}
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[10px]">
+                    <th className="py-2.5 px-3"># Row</th>
+                    <th className="py-2.5 px-3">Validation Status</th>
+                    {currentConfig.systemFields.map((f) => (
+                      <th key={f.key} className="py-2.5 px-3">
+                        {f.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono">
+                  {parsedRows.slice(0, 50).map((row, idx) => {
+                    const { isValid, missingRequired } = validateRow(row);
+
+                    return (
+                      <tr key={idx} className={`hover:bg-slate-50 ${!isValid ? "bg-amber-50/50" : ""}`}>
+                        <td className="py-2.5 px-3 font-bold text-slate-400">{idx + 1}</td>
+                        <td className="py-2.5 px-3">
+                          {isValid ? (
+                            <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1 font-sans">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Valid
+                            </span>
+                          ) : (
+                            <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1 font-sans" title={`Missing: ${missingRequired.join(", ")}`}>
+                              <AlertTriangle className="w-3 h-3 text-amber-600" /> Missing {missingRequired.length} field(s)
+                            </span>
+                          )}
+                        </td>
+                        {currentConfig.systemFields.map((f) => {
+                          const mappedCol = columnMapping[f.key];
+                          const cellVal = mappedCol ? row[mappedCol] : "";
+
+                          return (
+                            <td key={f.key} className="py-2.5 px-3 text-slate-800 truncate max-w-xs">
+                              {cellVal !== undefined && cellVal !== null && String(cellVal).trim() !== "" ? (
+                                String(cellVal)
+                              ) : (
+                                <span className="text-slate-300 italic">--</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {parsedRows.length > 50 && (
+                <div className="p-3 bg-slate-50 text-center text-xs text-slate-500 font-bold border-t border-slate-200">
+                  Showing first 50 rows of {parsedRows.length} total rows...
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setImportStep("map")}
+                className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+              >
+                Back to Column Mapping
+              </button>
+
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={handleExecuteImport}
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-400 text-white font-black text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+              >
+                {isProcessing ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Importing Rows into Database...</span>
+                  </>
+                ) : (
+                  <>
+                    <Database className="w-4 h-4" />
+                    <span>Commit &amp; Import {parsedRows.length} Records to System</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: IMPORT COMPLETED SUMMARY */}
+        {importStep === "complete" && (
+          <div className="p-8 text-center space-y-4 max-w-xl mx-auto">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-xl font-black text-slate-900">Excel Batch Data Import Successful!</h3>
+              <p className="text-xs text-slate-500">
+                Data records from file <span className="font-mono font-bold text-slate-800">{fileName}</span> have been committed to the live {currentConfig.title} database table.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 pt-2">
+              <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 text-center">
+                <span className="text-2xl font-black text-emerald-700 block">{importedSuccessCount}</span>
+                <span className="text-[11px] font-bold text-emerald-800">Records Successfully Imported</span>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center">
+                <span className="text-2xl font-black text-slate-600 block">{importedErrorCount}</span>
+                <span className="text-[11px] font-bold text-slate-500">Rows Skipped (Validation Errors)</span>
+              </div>
+            </div>
+
+            <div className="pt-4 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>Import Another Excel File</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Eastport International College",
+  "description": "A comprehensive and modular School Management System featuring real-time interactive dashboards, advanced drag-and-drop timetabling (with automatic conflict detection), student admissions, finance, attendance tracking, exams, library, transport, cafeteria, and administrative tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

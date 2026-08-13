@@ -1,0 +1,258 @@
+@import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Montserrat:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "Space Grotesk", sans-serif;
+  --font-serif: "Cinzel", "Playfair Display", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Redefine emerald to match Dongle Technologies brand */
+  --color-emerald-50: #f0f9ff;
+  --color-emerald-100: #e0f2fe;
+  --color-emerald-200: #bae6fd;
+  --color-emerald-300: #7dd3fc;
+  --color-emerald-400: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-emerald-500: #0284c7;
+  --color-emerald-600: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-emerald-700: #0369a1;
+  --color-emerald-800: #075985;
+  --color-emerald-900: #0c4a6e;
+  --color-emerald-950: #001133; /* Exact Dongle Deep Navy */
+
+  /* Redefine indigo to match Dongle Technologies brand */
+  --color-indigo-50: #f0f9ff;
+  --color-indigo-100: #e0f2fe;
+  --color-indigo-200: #bae6fd;
+  --color-indigo-300: #7dd3fc;
+  --color-indigo-400: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-indigo-500: #0284c7;
+  --color-indigo-600: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-indigo-700: #0369a1;
+  --color-indigo-800: #075985;
+  --color-indigo-900: #0c4a6e;
+  --color-indigo-950: #001133; /* Exact Dongle Deep Navy */
+
+  /* Redefine blue to match Dongle Technologies brand */
+  --color-blue-50: #f0f9ff;
+  --color-blue-100: #e0f2fe;
+  --color-blue-200: #bae6fd;
+  --color-blue-300: #7dd3fc;
+  --color-blue-400: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-blue-500: #0284c7;
+  --color-blue-600: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-blue-700: #0369a1;
+  --color-blue-800: #075985;
+  --color-blue-900: #0c4a6e;
+  --color-blue-950: #001133; /* Exact Dongle Deep Navy */
+
+  /* Redefine sky to match Dongle Technologies brand */
+  --color-sky-50: #f0f9ff;
+  --color-sky-100: #e0f2fe;
+  --color-sky-200: #bae6fd;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-sky-500: #0284c7;
+  --color-sky-600: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-sky-700: #0369a1;
+  --color-sky-800: #075985;
+  --color-sky-900: #0c4a6e;
+  --color-sky-950: #001133; /* Exact Dongle Deep Navy */
+
+  /* Redefine green to match Dongle Technologies brand */
+  --color-green-50: #f0f9ff;
+  --color-green-100: #e0f2fe;
+  --color-green-200: #bae6fd;
+  --color-green-300: #7dd3fc;
+  --color-green-400: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-green-500: #0284c7;
+  --color-green-600: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-green-700: #0369a1;
+  --color-green-800: #075985;
+  --color-green-900: #0c4a6e;
+  --color-green-950: #001133; /* Exact Dongle Deep Navy */
+
+  /* Redefine violet to match Dongle Technologies brand secondary accents */
+  --color-violet-50: #f0f9ff;
+  --color-violet-100: #e0f2fe;
+  --color-violet-200: #bae6fd;
+  --color-violet-300: #7dd3fc;
+  --color-violet-400: #00a2e8;
+  --color-violet-500: #0284c7;
+  --color-violet-600: #00a2e8;
+  --color-violet-700: #0369a1;
+  --color-violet-800: #075985;
+  --color-violet-900: #0c4a6e;
+  --color-violet-950: #001133;
+
+  /* Redefine teal to match Dongle Technologies brand and eliminate green hues */
+  --color-teal-50: #f0f9ff;
+  --color-teal-100: #e0f2fe;
+  --color-teal-200: #bae6fd;
+  --color-teal-300: #7dd3fc;
+  --color-teal-400: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-teal-500: #0284c7;
+  --color-teal-600: #00a2e8; /* Exact Dongle Bright Blue */
+  --color-teal-700: #0369a1;
+  --color-teal-800: #075985;
+  --color-teal-900: #0c4a6e;
+  --color-teal-950: #001133; /* Exact Dongle Deep Navy */
+}
+
+/* Base Typography Reset for System-wide Consistency */
+html, body {
+  font-family: var(--font-sans);
+  background-color: #f8fafc; /* bg-slate-50 */
+  color: #1e293b; /* text-slate-800 */
+}
+
+/* Intelligent Mobile Typography Minimization & Responsive Scaling */
+@media (max-width: 639px) {
+  html {
+    /* Scale rem baseline slightly down on mobile for ultra-compact, clean viewing */
+    font-size: 13.5px;
+  }
+
+  /* Compact headings for small mobile screens */
+  h1 { font-size: 1.3rem !important; line-height: 1.25; }
+  h2 { font-size: 1.15rem !important; line-height: 1.3; }
+  h3 { font-size: 0.95rem !important; line-height: 1.35; }
+  h4 { font-size: 0.875rem !important; line-height: 1.4; }
+  h5, h6 { font-size: 0.8rem !important; line-height: 1.4; }
+
+  /* Compact controls, inputs, selects & buttons on mobile */
+  button, input, select, textarea {
+    font-size: 0.8rem;
+  }
+
+  /* Table cells padding and text tightening on mobile */
+  th, td {
+    padding-left: 0.4rem !important;
+    padding-right: 0.4rem !important;
+    font-size: 0.75rem;
+  }
+}
+
+/* Ensure all form controls, inputs, dropdowns and buttons inherit the consistent font family */
+input, select, textarea, button {
+  font-family: inherit;
+}
+
+/* Base style for headings - using Space Grotesk display font by default for modern scholarly look */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Explicitly let font-serif class resolve to Playfair Display */
+.font-serif, [class*="font-serif"] {
+  font-family: var(--font-serif) !important;
+}
+
+/* Explicitly let font-mono class resolve to JetBrains Mono */
+.font-mono, [class*="font-mono"], code, pre {
+  font-family: var(--font-mono) !important;
+}
+
+/* Explicitly let font-sans class resolve to Inter */
+.font-sans, [class*="font-sans"] {
+  font-family: var(--font-sans) !important;
+}
+
+/* Print Styles optimization to isolate timetables and academic transcripts cleanly on paper */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 6mm 8mm 6mm 8mm;
+  }
+
+  #sidebar-container,
+  #top-navbar,
+  #sidebar-search-input,
+  button,
+  form,
+  header,
+  .quick-links,
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+  
+  body {
+    background: white !important;
+    color: black !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  #printable-report-card {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    background: white !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #printable-report-card * {
+    overflow: visible !important;
+  }
+
+  /* Prevent page breaks inside table rows, cards or signatures */
+  #printable-report-card tr,
+  #printable-report-card table,
+  #printable-report-card .grid {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  th, td {
+    border: 1px solid #ddd !important;
+    padding: 6px 8px !important;
+  }
+}
+
+/* Formal Certificate Specific Typography (Cinzel Decorative, Alex Brush, EB Garamond & Montserrat) */
+.cert-title-font {
+  font-family: 'Cinzel Decorative', 'Cinzel', 'Playfair Display', Georgia, serif !important;
+  letter-spacing: 0.12em;
+}
+
+.cert-header-font {
+  font-family: 'Cinzel', 'Montserrat', 'Outfit', serif !important;
+  letter-spacing: 0.08em;
+}
+
+.cert-name-font {
+  font-family: 'Alex Brush', 'Great Vibes', 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
+  letter-spacing: 0.02em;
+}
+
+.cert-body-font {
+  font-family: 'EB Garamond', 'Cormorant Garamond', Georgia, serif !important;
+}
+
+.cert-sub-font {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif !important;
+  letter-spacing: 0.05em;
+}
+
+.cert-script-font {
+  font-family: 'Alex Brush', 'Great Vibes', 'Pinyon Script', cursive !important;
+}
