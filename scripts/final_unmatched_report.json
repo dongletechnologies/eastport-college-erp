@@ -1,0 +1,1265 @@
+[
+  {
+    "sheet": "CNA ALL",
+    "name": "DAISY CHEPKOECH",
+    "adm": "EITC/CG/163/26",
+    "rowIdx": 84
+  },
+  {
+    "sheet": "CNA ALL",
+    "name": "SHEILA CHEPKORIR",
+    "adm": "EITC/CG/201/2026",
+    "rowIdx": 112
+  },
+  {
+    "sheet": "CNA ALL",
+    "name": "IVYNE CHEPNGETICH",
+    "adm": "",
+    "rowIdx": 164
+  },
+  {
+    "sheet": "CNA ALL",
+    "name": "WYCLIFF KIPYEGON",
+    "adm": "",
+    "rowIdx": 167
+  },
+  {
+    "sheet": "CNA ALL",
+    "name": "PETER KIPLANGAT RONO",
+    "adm": "",
+    "rowIdx": 173
+  },
+  {
+    "sheet": "BUSINESS",
+    "name": "DORCAS CHELANGAT",
+    "adm": "",
+    "rowIdx": 19
+  },
+  {
+    "sheet": "BUSINESS",
+    "name": "MARYLINE CHEPKOECH",
+    "adm": "EITC/SG/",
+    "rowIdx": 20
+  },
+  {
+    "sheet": "BUSINESS",
+    "name": "LINNER CHEPCHIRCHIR",
+    "adm": "EITC/HDSG/",
+    "rowIdx": 26
+  },
+  {
+    "sheet": "PROFESSIONAL",
+    "name": "NESLSON KEMBOI",
+    "adm": "EITC/CPA/059/026",
+    "rowIdx": 68
+  },
+  {
+    "sheet": "SHORT COURSES",
+    "name": "VENESSA KAVETSA",
+    "adm": "EITC/",
+    "rowIdx": 8
+  },
+  {
+    "sheet": "SHORT COURSES",
+    "name": "SHEILLA CHEPTOO",
+    "adm": "EITC/IELTS/081/026",
+    "rowIdx": 19
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Cinton Kemboi",
+    "adm": "PC/FEB/001/25",
+    "receiptNo": "36",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Shadrack Langat",
+    "adm": "PC/FEB/002/25",
+    "receiptNo": "17",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Job Ayoti",
+    "adm": "PC/FEB/003/25",
+    "receiptNo": "21",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Joan Yegon",
+    "adm": "PC/FEB/004/25",
+    "receiptNo": "25",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Phena Chemutai",
+    "adm": "PC/FEB/005/25",
+    "receiptNo": "26",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Phena Chemutai",
+    "adm": "PC/FEB/005/25",
+    "receiptNo": "35",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Amos Kipkirui",
+    "adm": "PC/FEB/006/25",
+    "receiptNo": "33",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Coliins Kipngeno",
+    "adm": "PC/FEB/007/25",
+    "receiptNo": "34",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Coliins Kipngeno",
+    "adm": "PC/FEB/007/25",
+    "receiptNo": "51",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Damacline Vikendi",
+    "adm": "PC/FEB/008/25",
+    "receiptNo": "45",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Melvin Kiprotich",
+    "adm": "PC/MAR/009/25",
+    "receiptNo": "44",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Joseph Sawe",
+    "adm": "PC/MAR/010/25",
+    "receiptNo": "48",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Tikise Alex",
+    "adm": "PC/MAR/011/25",
+    "receiptNo": "49",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Emmanuel Toroitich",
+    "adm": "PC/MAR/012/25",
+    "receiptNo": "56",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Santhony Cherop",
+    "adm": "PC/MAR/013/25",
+    "receiptNo": "57",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Peter Kibata",
+    "adm": "PC/MAR/015/25",
+    "receiptNo": "59",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Debrah chelangat",
+    "adm": "pc/MAR/016/25",
+    "receiptNo": "60",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Alvin Kipyator",
+    "adm": "PC/MAR/017/25",
+    "receiptNo": "61",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Alvin Kipyator",
+    "adm": "PC/MAR/017/25",
+    "receiptNo": "93",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Ephraim macharia ngari",
+    "adm": "PC/MAR/018/25",
+    "receiptNo": "63",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Ephraim macharia ngari",
+    "adm": "PC/MAR/018/25",
+    "receiptNo": "94",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Stacy On``gayo",
+    "adm": "PC/MAR/020/25",
+    "receiptNo": "65",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Hillary Bett",
+    "adm": "PC/MAR/021/25",
+    "receiptNo": "70",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Dellan kibet Rop",
+    "adm": "PC/MAR/022/25",
+    "receiptNo": "73",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Dellan kibet Rop",
+    "adm": "PC/MAR/022/25",
+    "receiptNo": "92",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Oscar Kiptoo Rotich",
+    "adm": "PC/MAR/023/25",
+    "receiptNo": "75",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Glyford Kiptoo",
+    "adm": "PC/APR/024/25",
+    "receiptNo": "95",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Margaret Chemutai",
+    "adm": "PC/APR/025/25",
+    "receiptNo": "105",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Tony Kipkirui",
+    "adm": "PC/MAY/027/025",
+    "receiptNo": "134",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Metrine Cherono",
+    "adm": "PC/MAY/028/025",
+    "receiptNo": "135",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Blavin Otieno Juma",
+    "adm": "PC/MAY/029/025",
+    "receiptNo": "145",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Blavin Otieno Juma",
+    "adm": "PC/MAY/029/025",
+    "receiptNo": "181",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Brian Otieno Juma",
+    "adm": "PC/MAY/030/025",
+    "receiptNo": "144",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Brian Otieno Juma",
+    "adm": "PC/MAY/030/025",
+    "receiptNo": "180",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Arnold Kipchirchir",
+    "adm": "PC/MAY/032/025",
+    "receiptNo": "146",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MAXWELL KIPLANGAT",
+    "adm": "PC/MAY/034/025",
+    "receiptNo": "166",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MAXWELL KIPLANGAT",
+    "adm": "PC/MAY/034/025",
+    "receiptNo": "239",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "joylyne   moraa",
+    "adm": "pc /may/035/025",
+    "receiptNo": "168",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "emmanuel cheruiyot",
+    "adm": "pc/may/036/025",
+    "receiptNo": "174",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "emmanuel cheruiyot",
+    "adm": "pc/may/036/025",
+    "receiptNo": "208",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "felix kipkirui",
+    "adm": "pc/may/037/025",
+    "receiptNo": "184",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "brian kiptoo",
+    "adm": "pc/jun/038/025",
+    "receiptNo": "186",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "brian kiptoo",
+    "adm": "pc/jun/038/025",
+    "receiptNo": "191",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "lorne awino",
+    "adm": "pc/jun/039/025",
+    "receiptNo": "188",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "lorne awino",
+    "adm": "pc/jun/039/025",
+    "receiptNo": "290",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "TABITHA CHEBET",
+    "adm": "PC/JUN/040/025",
+    "receiptNo": "192",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "WINNIE CHEPKIRUI",
+    "adm": "PC/JUN/041/025",
+    "receiptNo": "215",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "WINNIE CHEPKIRUI",
+    "adm": "PC/JUN/041/025",
+    "receiptNo": "383",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "cyrus chirchir",
+    "adm": "pc/jul/042/025",
+    "receiptNo": "245",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "fibian cherotich",
+    "adm": "pc/jul/043/025",
+    "receiptNo": "248",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "joy ann wanjiku",
+    "adm": "pc/jul/044/025",
+    "receiptNo": "247",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "joy ann wanjiku",
+    "adm": "pc/jul/044/025",
+    "receiptNo": "299",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "emily chelangat",
+    "adm": "pc/jul/045/025",
+    "receiptNo": "255",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "emily chelangat",
+    "adm": "pc/jul/045/025",
+    "receiptNo": "268",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "GLADYS CHEBET",
+    "adm": "PC/AUG/048/025",
+    "receiptNo": "286",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MERCY CHEBWOGEN MISIK",
+    "adm": "PC/AUG/049/025",
+    "receiptNo": "291",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Tabitha Chepkurui",
+    "adm": "PC/SEP/050/025",
+    "receiptNo": "320",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Tabitha Chepkurui",
+    "adm": "PC/SEP/050/025",
+    "receiptNo": "350",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Jescah Chemutai",
+    "adm": "PC/SEP/051/025",
+    "receiptNo": "325",
+    "amount": 600
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Jescah Chemutai",
+    "adm": "PC/SEP/051/025",
+    "receiptNo": "341",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Faith Chebet Koros",
+    "adm": "PC/SEP/052/025",
+    "receiptNo": "326",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Faith Chebet Koros",
+    "adm": "PC/SEP/052/025",
+    "receiptNo": "401",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Anita Cherono",
+    "adm": "PC/SEP/053/025",
+    "receiptNo": "343",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "Debra Chepkoech",
+    "adm": "PC/SEP/054/025",
+    "receiptNo": "347",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SHARON CHERUTO",
+    "adm": "ETIC/PC/055/025",
+    "receiptNo": "378",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SHARON CHERUTO",
+    "adm": "ETIC/PC/055/025",
+    "receiptNo": "411",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FABIAN KIPLANGAT",
+    "adm": "PC/SEP/056/025",
+    "receiptNo": "384",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "CLINTON KIPKIRUI",
+    "adm": "PC/SEP/060/025",
+    "receiptNo": "403",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "CLINTON KIPKIRUI",
+    "adm": "PC/SEP/060/025",
+    "receiptNo": "435",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MIRIAM CHEPNGETICH",
+    "adm": "PC/OCT/061/025",
+    "receiptNo": "414",
+    "amount": 2200
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SUSAN WAWERU",
+    "adm": "PC/NOV/062/025",
+    "receiptNo": "442",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "BROWN KIKWAI",
+    "adm": "PC/DEC/064/2025",
+    "receiptNo": "533",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "LEONARD KEMEI",
+    "adm": "PC/JAN/067/026",
+    "receiptNo": "582",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FAITH CHEBET",
+    "adm": "PC/JAN/068/026",
+    "receiptNo": "586",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "VILEVIA CHEPKIRUI",
+    "adm": "PC/JAN/069/26",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SIMON LEFAYA MOLOLU",
+    "adm": "PC/JAN/070/26",
+    "receiptNo": "608",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "LUCIA WANJIKU",
+    "adm": "PC/JAN/071/26",
+    "receiptNo": "619",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FAITH CHELANGAT",
+    "adm": "PC/JAN/072/26",
+    "receiptNo": "626",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "DAISY CHEPNGETICH",
+    "adm": "PC/JAN/074/26",
+    "receiptNo": "627",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MIKE OBIRI",
+    "adm": "PC/JAN/075/26",
+    "receiptNo": "828",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FESTUS MUTAI",
+    "adm": "PC/JAN/077",
+    "receiptNo": "637",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MARGARET WANJIRU",
+    "adm": "PC/JAN/079",
+    "amount": 1400
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "GEOFFREY BETT",
+    "adm": "PC/FEB/080/026",
+    "receiptNo": "653",
+    "amount": 1400
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MARION CHEPKIRUI",
+    "adm": "PC/FEB/078/026",
+    "receiptNo": "657",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "BRIAN MWITA",
+    "adm": "EITC/FEB/082/26",
+    "receiptNo": "670",
+    "amount": 1600
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "BASIL K. LANGAT",
+    "adm": "EITC/FEB/085/026",
+    "receiptNo": "672",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SAMWEL MAINA",
+    "adm": "P/FEB/084/26",
+    "receiptNo": "675",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "VERA MORAA",
+    "adm": "PC/FEB/086/26",
+    "receiptNo": "676",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "BRIAN KIPLANGAT",
+    "adm": "PC/FEB/083/026",
+    "receiptNo": "678",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "BONIFACE KIPRONO",
+    "adm": "PC/FEB/087/026",
+    "receiptNo": "680",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "LUCY KEMUNTO",
+    "adm": "PC/FEB/088/26",
+    "receiptNo": "691",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "WYCLIFE KIPLANGAT",
+    "adm": "PC/FEB/089/026",
+    "receiptNo": "696",
+    "amount": 500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "PRISCA KHALE",
+    "adm": "PC/FEB/091/26",
+    "receiptNo": "697",
+    "amount": 1400
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "ESTON KIBET MASAI",
+    "adm": "PC/MARCH/094/26",
+    "receiptNo": "733",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MITCHELLE CHEPNGENO",
+    "adm": "PC/MARCH/095/026",
+    "receiptNo": "735",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "JACKLINE AWUOR",
+    "adm": "PC/MARCH/096/026",
+    "receiptNo": "806",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "JOY CHERONO",
+    "adm": "PC/MARCH/097/026",
+    "receiptNo": "741",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "ESTHER WACHUKA",
+    "adm": "PC/MARCH/098/026",
+    "receiptNo": "804",
+    "amount": 1500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "IAN SMITH",
+    "adm": "PC/MARCH/099/026",
+    "receiptNo": "807",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "WALTER  CHEPKWONY",
+    "adm": "PC/MARCH/100/026",
+    "receiptNo": "808",
+    "amount": 800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "DEBORAH CHEPNGENO",
+    "adm": "PC/MARCH/101/026",
+    "receiptNo": "815",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "BILLY BII",
+    "adm": "PC/MARCH/102/26",
+    "receiptNo": "817",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "ALEX KIPNGENO RONO",
+    "adm": "PC/MARCH/104/26",
+    "receiptNo": "824",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "DIANA CHEBET",
+    "adm": "PC/APRIL/105/026",
+    "receiptNo": "854",
+    "amount": 1400
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MIRIAM CHEBET KOROS",
+    "adm": "PC/APRIL/106/026",
+    "receiptNo": "865",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SARAH LUKANIA",
+    "adm": "PC/APRL/107/026",
+    "receiptNo": "875",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FEISHA ATIENO ODHIAMBO",
+    "adm": "PC/APRIL/108/026",
+    "receiptNo": "884",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "IVET AKOTH OTIENO",
+    "adm": "PC/APRIL/109/026",
+    "receiptNo": "883",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "VICTOR KIPLANGAT LESSAN",
+    "adm": "PC/APRIL/111/026",
+    "receiptNo": "886",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "ARON CHERUIYOT",
+    "adm": "PC/APRIL/110/026",
+    "receiptNo": "871",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "ABRAHAM YEGON",
+    "adm": "PC/APRL/114/026",
+    "receiptNo": "880",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SOPHIA AMUNGA MARON",
+    "adm": "PC/APRIL/115/026",
+    "amount": 1300
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SHEILA CHELANGAT",
+    "adm": "PC/APRIL/116/026",
+    "receiptNo": "910/983",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "ABEL KIPKURUI",
+    "adm": "PC/MAY/118/026",
+    "receiptNo": "945/945",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "KIRUI BRIAN KIPKOECH",
+    "adm": "PC/MAY/119/026",
+    "receiptNo": "960/1052",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "LYNE CHERONO",
+    "adm": "PC/MAY/112/026",
+    "receiptNo": "967",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "CYNTHIA CHEPNGETICH",
+    "adm": "PC/MAY/072/026",
+    "receiptNo": "1008",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "JOAN CHEPNGENO",
+    "adm": "PC/MAY/120/026",
+    "receiptNo": "986",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "DYRAN KIPTOO NGETICH",
+    "adm": "PC/APRIL/113/26",
+    "receiptNo": "988",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FAITH LUBASIA",
+    "adm": "PC/MAY/122/026",
+    "receiptNo": "998/",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "EVANS KIMELI",
+    "adm": "PC/JUNE/123/26",
+    "receiptNo": "1164",
+    "amount": 1400
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "DAISY CHEPKEMOI",
+    "adm": "PC/JUNE/124/026",
+    "receiptNo": "1065",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FAITH CHEPKURUI",
+    "adm": "PC/JUNE/126/026",
+    "receiptNo": "1062",
+    "amount": 3000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SAPAI VIOLET KAKENYA",
+    "adm": "PC/JUNE/125/026",
+    "receiptNo": "1064",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "VELMAX CHEPKOECH",
+    "adm": "PC/JUNE/127/026",
+    "receiptNo": "1071/1083",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "CYNTHIA CHEPKEMOI",
+    "adm": "PC/JUNE/128/026",
+    "receiptNo": "1074",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MILDRED CHEPKEMOI",
+    "adm": "PC/JUNE/131/026",
+    "receiptNo": "1087",
+    "amount": 2000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "PETER CHERUIYOT",
+    "adm": "PC/JUNE/132/026",
+    "receiptNo": "1027",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "STACY ENZILIMO",
+    "adm": "PC/JULY/133/026",
+    "receiptNo": "1995",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "SAMWEL NGUGI",
+    "adm": "PC/JULY/135/26",
+    "receiptNo": "1116",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "AARON CHERUIYOT",
+    "adm": "PC/JULY/136/026",
+    "receiptNo": "1125/1165",
+    "amount": 1800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "MERCY CHEPCHUMBA",
+    "adm": "PC/JULY/137/026",
+    "receiptNo": "1136",
+    "amount": 599
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "RICHARD OWINO",
+    "adm": "PC/JULY/138/26",
+    "receiptNo": "1141",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "DANIEL TONUI",
+    "adm": "PC/JULY/139/26",
+    "receiptNo": "1143",
+    "amount": 300
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "VINCENT CHERUIYOT",
+    "adm": "PC/JULY/140/26",
+    "receiptNo": "1142",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "LOAMY CHEBET",
+    "adm": "PC/JULY/142/26",
+    "receiptNo": "1152",
+    "amount": 2500
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FAITH KOECH",
+    "adm": "PC/JULY/143/26",
+    "receiptNo": "1151",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "VICTOR MATARA",
+    "adm": "PC/JULY/145/26",
+    "receiptNo": "1153",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "BRENDA CHERONO",
+    "adm": "PC/JULY/144/26",
+    "receiptNo": "1156",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "XAVIOUR KIPRONO",
+    "adm": "PC/JULY/146/26",
+    "receiptNo": "1162/1189",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "VALENTINE CHEPKOECH",
+    "adm": "PC/AUG/148/26",
+    "receiptNo": "1184",
+    "amount": 2800
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FAITH KEMUNTO",
+    "adm": "",
+    "amount": 1000
+  },
+  {
+    "sheet": "COMPUTER PACKAGES",
+    "name": "FAITH KEMUNTO",
+    "adm": "",
+    "amount": 307499
+  },
+  {
+    "sheet": "ADMISSION ONLY",
+    "name": "ARON LABOSO",
+    "adm": "",
+    "receiptNo": "016",
+    "amount": 1000
+  },
+  {
+    "sheet": "ADMISSION ONLY",
+    "name": "ENOCK KIPKOECH",
+    "adm": "",
+    "receiptNo": "072",
+    "amount": 1000
+  },
+  {
+    "sheet": "ADMISSION ONLY",
+    "name": "MARGARET MONGINA KIMOI",
+    "adm": "EITC/DTGM/082/025",
+    "amount": 1000
+  },
+  {
+    "sheet": "ADMISSION ONLY",
+    "name": "NIMROD KIPLANGAT",
+    "adm": "EITC/CICT/101/025",
+    "amount": 2500
+  },
+  {
+    "sheet": "ADMISSION ONLY",
+    "name": "NAOMI CHELANGAT",
+    "adm": "",
+    "receiptNo": "543",
+    "amount": 1000
+  },
+  {
+    "sheet": "MARCH 026 SERIES KNEC",
+    "name": "BEATRICE CHEPKEMOI",
+    "adm": "SECRETARIAL",
+    "amount": 4500
+  },
+  {
+    "sheet": "MARCH 026 SERIES KNEC",
+    "name": "ESTHER CHELANGAT",
+    "adm": "SECRETARIAL",
+    "amount": 5500
+  },
+  {
+    "sheet": "MARCH 026 SERIES KNEC",
+    "name": "CHEPKOECH MARYLINE",
+    "adm": "SECRETARIAL",
+    "amount": 6000
+  },
+  {
+    "sheet": "MARCH 026 SERIES KNEC",
+    "name": "WILITER CHEPKOECH",
+    "adm": "SINGLE AND GROUP",
+    "amount": 2500
+  },
+  {
+    "sheet": "MARCH 026 SERIES KNEC",
+    "name": "JENNIFER CHEPKIRUI",
+    "adm": "SINGLE AND GROUP",
+    "amount": 3000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "JOY CHEROTICH",
+    "adm": "EITC/HSS/009/025",
+    "amount": 15000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "FANCY CHEPKEMOI",
+    "adm": "EITC/CPTT/024/025",
+    "amount": 15000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "PETER KIPLANGAT RONO",
+    "adm": "EITC/HSS/006/025",
+    "amount": 15000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "JESCA CHEPKURUI",
+    "adm": "EITC/CPTT/004/K/025",
+    "amount": 15000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "IVYNE CHEPNGETICH",
+    "adm": "EITC/HSS/053/025",
+    "amount": 8000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "IDA NYAMBURA ONDIEKI",
+    "adm": "EITC/HSS/5/032/26",
+    "amount": 10000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "LISRAY KWAMBOKA",
+    "adm": "HSS/05/033/2026",
+    "amount": 10000
+  },
+  {
+    "sheet": "CDACC MARCH SERIES 026",
+    "name": "PHYLIS CHEPKOECH",
+    "adm": "EITC/CHSS/001/025",
+    "amount": 15000
+  },
+  {
+    "sheet": "NOV DEC  KNEC 025 EXAM FEE",
+    "name": "KOECH JOSIAH KIPRONO",
+    "adm": "560216",
+    "amount": 12500
+  },
+  {
+    "sheet": "NOV DEC  KNEC 025 EXAM FEE",
+    "name": "CHEPNGOKO PRICCILLA CHUMBIN",
+    "adm": "560224",
+    "amount": 12500
+  },
+  {
+    "sheet": "NOV DEC  KNEC 025 EXAM FEE",
+    "name": "MILGO KIPKOECH KENNETH",
+    "adm": "560228",
+    "amount": 13000
+  },
+  {
+    "sheet": "NOV DEC  KNEC 025 EXAM FEE",
+    "name": "CHEPKEMOI BEATRICE",
+    "adm": "560230",
+    "amount": 3500
+  },
+  {
+    "sheet": "NOV DEC  KNEC 025 EXAM FEE",
+    "name": "DORCAS CHELANGAT",
+    "adm": "560237",
+    "amount": 6000
+  },
+  {
+    "sheet": "NOV DEC  KNEC 025 EXAM FEE",
+    "name": "CHEPTEKEI JOAN MAASAI",
+    "adm": "560242",
+    "amount": 6600
+  },
+  {
+    "sheet": "NOV DEC  KNEC 025 EXAM FEE",
+    "name": "CHEPKOECH WILITER",
+    "adm": "326334",
+    "amount": 4000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "YVINE  CHEPNGETICH",
+    "adm": "39",
+    "amount": 8000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "YVINE  CHEPKORIR",
+    "adm": "20",
+    "amount": 2000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "WYCLIFF KIPYEGON SANG",
+    "adm": "5",
+    "amount": 2000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "LINNET CHERONO",
+    "adm": "2",
+    "amount": 15000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "IVONE CHELANGAT",
+    "adm": "12",
+    "amount": 8000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "PETER KIPLANGAT RONO",
+    "adm": "6",
+    "amount": 8000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "DORCAS NYAIGENDA",
+    "adm": "11",
+    "amount": 8000
+  },
+  {
+    "sheet": "JULY CDACC SERIES",
+    "name": "PHYLIS CHEPKOECH RONO",
+    "adm": "HSS/01",
+    "amount": 8000
+  }
+]

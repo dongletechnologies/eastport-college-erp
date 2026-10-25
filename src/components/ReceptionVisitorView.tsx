@@ -43,7 +43,7 @@ import {
   Parent,
   DirectMessage
 } from "../types";
-import { DongleScholarDatabase, EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS } from "../db";
+import { EastportCollegeDatabase, EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS } from "../db";
 
 export interface VisitorRecord {
   id: string;
@@ -316,7 +316,7 @@ export default function ReceptionVisitorView({
   inquiries: inquiriesProp,
   onUpdateInquiries
 }: ReceptionVisitorViewProps) {
-  const schoolName = DongleScholarDatabase.get<any>("profile")?.name || "Dongle Analytics Scholar";
+  const schoolName = EastportCollegeDatabase.get<any>("profile")?.name || "Eastport International Training College";
 
   // Sub-tabs for Reception: 1. Appointment Scheduling, 2. CRM Admission Inquiries, 3. Call Log, 4. Office Tasks & Deliveries
   const [activeTab, setActiveTab] = useState<"gate" | "crm" | "calls" | "tasks" | "appointments">(
@@ -413,7 +413,7 @@ export default function ReceptionVisitorView({
         studentName: "Dancan Nyaribo",
         phone: "+254 712 345 678",
         email: "kerubo.phyllis@gmail.com",
-        intendedGrade: "Diploma in Information Communication Technology (DICT)",
+        intendedGrade: "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)",
         status: "New",
         source: "Website",
         notes: "Interested in college ICT diploma program and campus accommodation.",
@@ -425,7 +425,7 @@ export default function ReceptionVisitorView({
         studentName: "Naomi Kipkorir",
         phone: "+254 722 888 999",
         email: "david.kip@yahoo.com",
-        intendedGrade: "Diploma in Business Management",
+        intendedGrade: "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)",
         status: "Follow-up Scheduled",
         source: "Walk-in",
         notes: "Discussed fee structure and semester schedules. Candidate submitted KCSE result slip.",
@@ -935,7 +935,7 @@ export default function ReceptionVisitorView({
       recipientId: newAptStaffId,
       recipientName: staffName,
       subject: "New Host Appointment Scheduled",
-      content: `📅 New Appointment Scheduled: ${newAptVisitorName} has booked a session to meet with you on ${newAptDateTime.replace("T", " ")} for "${newAptPurpose}".`,
+      content: `New Appointment Scheduled: ${newAptVisitorName} has booked a session to meet with you on ${newAptDateTime.replace("T", " ")} for "${newAptPurpose}".`,
       date: todayStr,
       isRead: false
     };
@@ -1042,7 +1042,7 @@ export default function ReceptionVisitorView({
         <div className="relative z-10 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="bg-teal-400 text-slate-900 px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider">
-              {viewMode === "gate_only" ? "🚧 Campus Security Control" : viewMode === "crm_only" ? "🎯 Admission Leads & CRM" : "🏫 Front Office & Desk CRM"}
+              {viewMode === "gate_only" ? "Campus Security Control" : viewMode === "crm_only" ? "Admission Leads & CRM" : "Front Office & Desk CRM"}
             </span>
             <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider">
               {viewMode === "gate_only" ? "Gate Access Log" : viewMode === "crm_only" ? "CRM Pipeline" : viewMode === "reception_only" ? "Desk CRM & Comms" : "Gate Book & Desk CRM"}
@@ -1425,16 +1425,16 @@ export default function ReceptionVisitorView({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="p-3 text-left whitespace-nowrap min-w-[110px]">Date Log</th>
-                    <th className="p-3 text-left whitespace-nowrap min-w-[150px]">Visitor Name</th>
-                    <th className="p-3 text-left whitespace-nowrap min-w-[130px]">Credentials</th>
-                    <th className="p-3 text-left whitespace-nowrap min-w-[140px]">Purpose</th>
-                    <th className="p-3 text-left whitespace-nowrap min-w-[140px]">Staff Host</th>
-                    <th className="p-3 text-left whitespace-nowrap min-w-[100px]">Time In</th>
-                    <th className="p-3 text-left whitespace-nowrap min-w-[100px]">Time Out</th>
-                    <th className="p-3 text-center whitespace-nowrap min-w-[100px]">Status</th>
-                    <th className="p-3 text-center whitespace-nowrap min-w-[110px]">Action</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="py-2.5 px-3 text-left w-24 min-w-[85px] whitespace-nowrap">Date Log</th>
+                    <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Visitor Name</th>
+                    <th className="py-2.5 px-3 text-left w-36 min-w-[120px]">Credentials</th>
+                    <th className="py-2.5 px-3 text-left w-36 min-w-[120px]">Purpose</th>
+                    <th className="py-2.5 px-3 text-left min-w-[140px]">Staff Host</th>
+                    <th className="py-2.5 px-3 text-center w-20 min-w-[70px] whitespace-nowrap">Time In</th>
+                    <th className="py-2.5 px-3 text-center w-20 min-w-[70px] whitespace-nowrap">Time Out</th>
+                    <th className="py-2.5 px-3 text-center w-28 min-w-[95px] whitespace-nowrap">Status</th>
+                    <th className="py-2.5 px-3 text-center w-24 min-w-[80px] whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-sans font-medium text-slate-800 text-xs">
@@ -1459,10 +1459,10 @@ export default function ReceptionVisitorView({
                     })
                     .map(v => (
                       <tr key={v.id} className="hover:bg-slate-50/50">
-                        <td className="p-3 whitespace-nowrap font-mono font-semibold text-slate-700 text-xs">
+                        <td className="py-2.5 px-3 whitespace-nowrap font-mono font-semibold text-slate-700 text-xs">
                           {formatDate(extractVisitorDate(v))}
                         </td>
-                        <td className="p-3 whitespace-nowrap">
+                        <td className="py-2.5 px-3">
                           <span className="font-bold text-slate-950 block text-xs">{v.fullName}</span>
                           <button
                             type="button"
@@ -1472,11 +1472,11 @@ export default function ReceptionVisitorView({
                             <QrCode className="w-3 h-3" /> View Gate Slip
                           </button>
                         </td>
-                        <td className="p-3 whitespace-nowrap">
+                        <td className="py-2.5 px-3">
                           <span className="block font-mono font-semibold text-slate-600 text-xs">{v.phone}</span>
                           <span className="block text-[10px] text-slate-400 font-mono">ID: {v.idNo}</span>
                         </td>
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap border ${
                             v.purpose === "Admission Inquiry" ? "bg-blue-50 text-blue-700 border-blue-200" :
                             v.purpose.includes("Fee") ? "bg-amber-50 text-amber-700 border-amber-200" :
@@ -1485,16 +1485,16 @@ export default function ReceptionVisitorView({
                             {v.purpose}
                           </span>
                         </td>
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <strong className="text-slate-800 font-semibold text-xs block">{v.visitedStaffName}</strong>
                         </td>
-                        <td className="p-3 text-slate-800 font-mono text-xs whitespace-nowrap font-bold">
+                        <td className="py-2.5 px-3 text-center text-slate-800 font-mono text-xs whitespace-nowrap font-bold">
                           {extractVisitorTimeOnly(v.checkInTime)}
                         </td>
-                        <td className="p-3 text-slate-800 font-mono text-xs whitespace-nowrap font-bold">
+                        <td className="py-2.5 px-3 text-center text-slate-800 font-mono text-xs whitespace-nowrap font-bold">
                           {v.checkOutTime ? extractVisitorTimeOnly(v.checkOutTime) : "—"}
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
                             v.status === "In School" ? "bg-rose-50 text-rose-700 border-rose-200 animate-pulse" : "bg-slate-100 text-slate-600 border-slate-200"
                           }`}>
@@ -1502,7 +1502,7 @@ export default function ReceptionVisitorView({
                             {v.status}
                           </span>
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
                           {canEditGate && v.status === "In School" ? (
                             <button
                               type="button"
@@ -1804,14 +1804,14 @@ export default function ReceptionVisitorView({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="p-3">Inquiry ID & Date</th>
-                    <th className="p-3">Parent / Sponsor</th>
-                    <th className="p-3">Program / Course</th>
-                    <th className="p-3">Source</th>
-                    <th className="p-3">Observations / Notes</th>
-                    <th className="p-3">Lead Status</th>
-                    <th className="p-3 text-center">Pipeline Progress Actions</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="py-2.5 px-3 text-left w-32 min-w-[110px]">Inquiry ID &amp; Date</th>
+                    <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Parent / Sponsor</th>
+                    <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Program / Course</th>
+                    <th className="py-2.5 px-3 text-left w-28 min-w-[95px]">Source</th>
+                    <th className="py-2.5 px-3 text-left min-w-[150px]">Observations / Notes</th>
+                    <th className="py-2.5 px-3 text-center w-32 min-w-[110px]">Lead Status</th>
+                    <th className="py-2.5 px-3 text-center w-36 min-w-[120px]">Pipeline Progress Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-sans font-medium text-slate-800">
@@ -1823,41 +1823,39 @@ export default function ReceptionVisitorView({
                     )
                     .map(inq => (
                       <tr key={inq.id} className="hover:bg-slate-50/50 text-[11px]">
-                        <td className="p-3">
+                        <td className="py-2.5 px-3 font-mono">
                           <span className="font-mono font-bold text-slate-900 block">{inq.id}</span>
                           <span className="text-[10px] text-slate-400 block">{formatDate(inq.dateCreated)}</span>
                         </td>
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <strong className="text-slate-900 text-xs block">{inq.parentName}</strong>
                           <span className="block font-mono text-slate-600">{inq.phone}</span>
                           <span className="block text-[10px] text-slate-400">{inq.email}</span>
                         </td>
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <strong className="text-slate-950 block">{inq.studentName}</strong>
-                          <span className="text-teal-800 bg-teal-50 border border-teal-200/80 font-bold px-2 py-0.5 rounded-full text-[9px] mt-0.5 inline-block">
-                            {inq.intendedGrade}
-                          </span>
+                          <span className="text-slate-900 font-semibold text-xs mt-0.5 block">{inq.intendedGrade}</span>
                         </td>
-                        <td className="p-3">
-                          <span className="text-slate-600 font-semibold">{inq.source}</span>
+                        <td className="py-2.5 px-3">
+                          <span className="text-slate-600 font-medium text-xs">{inq.source}</span>
                         </td>
-                        <td className="p-3 max-w-xs">
+                        <td className="py-2.5 px-3 max-w-sm">
                           <p className="text-slate-500 leading-tight font-medium line-clamp-2">{inq.notes || "No extra comments provided."}</p>
                         </td>
-                        <td className="p-3">
-                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-block border ${
-                            inq.status === "New" ? "bg-blue-50 text-blue-700 border-blue-200" :
-                            inq.status === "Follow-up Scheduled" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                            inq.status === "Assessment Booked" || inq.status === "Credentials Review" ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
-                            inq.status === "Pending Approval" ? "bg-purple-50 text-purple-700 border-purple-200" :
-                            inq.status === "Approved" ? "bg-teal-50 text-teal-700 border-teal-200" :
-                            inq.status === "Enrolled" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                            "bg-rose-50 text-rose-700 border-rose-200"
-                          }`}>
-                            {inq.status === "Assessment Booked" ? "Credentials Review" : inq.status}
-                          </span>
+                        <td className="py-2.5 px-3 text-center">
+                          <span className={`text-xs font-semibold ${
+    inq.status === "New" ? "text-blue-700 font-bold" :
+    inq.status === "Follow-up Scheduled" ? "text-amber-700" :
+    inq.status === "Assessment Booked" || inq.status === "Credentials Review" ? "text-indigo-700" :
+    inq.status === "Pending Approval" ? "text-purple-700 font-bold" :
+    inq.status === "Approved" ? "text-teal-700 font-bold" :
+    inq.status === "Enrolled" ? "text-emerald-700 font-bold" :
+    "text-rose-700"
+  }`}>
+    {inq.status === "Assessment Booked" ? "Credentials Review" : inq.status}
+  </span>
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-2.5 px-3 text-center">
                           <div className="inline-flex flex-col items-center justify-center">
                             {inq.status === "New" && (
                               <span className="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-2xs">
@@ -2057,13 +2055,13 @@ export default function ReceptionVisitorView({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="p-3">Caller Info</th>
-                    <th className="p-3">Telephone</th>
-                    <th className="p-3">Query Subject / Content</th>
-                    <th className="p-3">Assigned Callback Staff</th>
-                    <th className="p-3 text-center">Callback Status</th>
-                    <th className="p-3 text-center">Actions</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Caller Info</th>
+                    <th className="py-2.5 px-3 text-left w-36 min-w-[120px]">Telephone</th>
+                    <th className="py-2.5 px-3 text-left min-w-[160px]">Query Subject / Content</th>
+                    <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Assigned Callback Staff</th>
+                    <th className="py-2.5 px-3 text-center w-32 min-w-[105px]">Callback Status</th>
+                    <th className="py-2.5 px-3 text-center w-28 min-w-[95px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-sans font-medium text-slate-800">
@@ -2075,19 +2073,19 @@ export default function ReceptionVisitorView({
                     )
                     .map(c => (
                       <tr key={c.id} className="hover:bg-slate-50/50">
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <span className="font-bold text-slate-950 block">{c.callerName}</span>
                           <span className="text-[10px] text-slate-400 font-mono block">Logged: {formatDate(c.date)}</span>
                         </td>
-                        <td className="p-3 font-mono font-semibold text-slate-600">{c.phone}</td>
-                        <td className="p-3 max-w-sm">
+                        <td className="py-2.5 px-3 font-mono font-semibold text-slate-600">{c.phone}</td>
+                        <td className="py-2.5 px-3 max-w-sm">
                           <p className="text-slate-650 leading-tight font-medium">{c.subject}</p>
                         </td>
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <strong className="text-slate-800 font-semibold block">{c.assignedStaffName}</strong>
                           <span className="text-[10px] text-slate-400 block">Via: {c.receivedBy}</span>
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-2.5 px-3 text-center">
                           <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                             c.status === "Pending Callback" ? "bg-orange-50 text-orange-600 animate-pulse border border-orange-100" :
                             c.status === "Resolved" ? "bg-emerald-50 text-emerald-600 border border-emerald-100" :
@@ -2096,7 +2094,7 @@ export default function ReceptionVisitorView({
                             {c.status}
                           </span>
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-2.5 px-3 text-center">
                           <div className="flex gap-2 justify-center">
                             {canEditCalls && c.status === "Pending Callback" ? (
                               <button
@@ -2473,13 +2471,13 @@ export default function ReceptionVisitorView({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-400 uppercase tracking-wider text-[10px]">
-                    <th className="p-3">Visitor Info</th>
-                    <th className="p-3">Meeting Schedule</th>
-                    <th className="p-3">Host Staff</th>
-                    <th className="p-3">Purpose & Details</th>
-                    <th className="p-3 text-center">Status</th>
-                    <th className="p-3 text-center">Actions</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 font-bold text-slate-500 uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Visitor Info</th>
+                    <th className="py-2.5 px-3 text-left w-36 min-w-[120px]">Meeting Schedule</th>
+                    <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Host Staff</th>
+                    <th className="py-2.5 px-3 text-left min-w-[160px]">Purpose &amp; Details</th>
+                    <th className="py-2.5 px-3 text-center w-28 min-w-[95px]">Status</th>
+                    <th className="py-2.5 px-3 text-center w-36 min-w-[120px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-sans font-medium text-slate-800">
@@ -2492,26 +2490,26 @@ export default function ReceptionVisitorView({
                     )
                     .map(a => (
                       <tr key={a.id} className="hover:bg-slate-50/50">
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <span className="font-bold text-slate-950 block">{a.visitorName}</span>
                           <span className="text-[10px] text-slate-500 font-mono block">{a.phone}</span>
                           {a.email && <span className="text-[10px] text-slate-400 block">{a.email}</span>}
                         </td>
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <span className="font-bold text-teal-700 block">{formatDate(a.dateTime)}</span>
                           <span className="text-[10px] text-slate-400 block">Created: {formatDate(a.dateCreated)}</span>
                         </td>
-                        <td className="p-3">
+                        <td className="py-2.5 px-3">
                           <strong className="text-slate-800 font-semibold block">{a.hostStaffName}</strong>
                           <span className="text-[10px] text-slate-400 font-mono block">ID: {a.hostStaffId}</span>
                         </td>
-                        <td className="p-3 max-w-xs">
+                        <td className="py-2.5 px-3 max-w-sm">
                           <span className="bg-slate-100 text-slate-700 font-bold px-1.5 py-0.5 rounded text-[10px] inline-block mb-1">
                             {a.purpose}
                           </span>
                           {a.notes && <p className="text-slate-500 leading-tight text-[11px] font-medium">{a.notes}</p>}
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-2.5 px-3 text-center">
                           <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                             a.status === "Scheduled" ? "bg-blue-50 text-blue-600 border border-blue-100" :
                             a.status === "In Progress" ? "bg-amber-50 text-amber-600 border border-amber-100 animate-pulse" :
@@ -2521,7 +2519,7 @@ export default function ReceptionVisitorView({
                             {a.status}
                           </span>
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-2.5 px-3 text-center">
                           <div className="flex flex-wrap gap-1 justify-center">
                             {a.status === "Scheduled" && (
                               <>
@@ -2551,10 +2549,10 @@ export default function ReceptionVisitorView({
                               </button>
                             )}
                             {a.status === "Completed" && (
-                              <span className="text-emerald-600 font-bold text-[10px]">Completed ✓</span>
+                              <span className="text-emerald-600 font-bold text-[10px]">Completed</span>
                             )}
                             {a.status === "Cancelled" && (
-                              <span className="text-rose-500 font-bold text-[10px]">Cancelled ✗</span>
+                              <span className="text-rose-500 font-bold text-[10px]">Cancelled</span>
                             )}
                           </div>
                         </td>
@@ -2753,7 +2751,7 @@ export default function ReceptionVisitorView({
                         </button>
                       ) : (
                         <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 font-bold px-2 py-0.5 rounded text-[9px] inline-block">
-                          {d.status === "At Desk" ? "At Desk" : "Delivered ✓"}
+                          {d.status === "At Desk" ? "At Desk" : "Delivered"}
                         </span>
                       )}
                     </div>

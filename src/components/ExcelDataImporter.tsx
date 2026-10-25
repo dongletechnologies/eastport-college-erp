@@ -6,6 +6,15 @@
 import React, { useState, useRef } from "react";
 import * as XLSX from "xlsx";
 import {
+  generateStudentAdmissionNo,
+  generateStaffEmployeeNo,
+  getNextStaffEmployeeNo,
+  validateStaffEmployeeNo,
+  formatAdmissionNo,
+  formatStaffEmployeeNo,
+  generateStaffEmail
+} from "../utils/idFormatter";
+import {
   FileSpreadsheet,
   Upload,
   Download,
@@ -34,13 +43,14 @@ import {
   Student,
   ExamMark,
   StudentFeeBill,
+  FeeReceipt,
   Staff,
   Applicant,
   Book as LibraryBook,
   Gender,
   StudentStatus
 } from "../types";
-import { DongleScholarDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
 
 export type ImportTargetType = "students" | "marks" | "fees" | "staff" | "applicants" | "books";
 
@@ -56,6 +66,7 @@ interface ExcelDataImporterProps {
   onUpdateStudents: (v: Student[]) => void;
   onUpdateExamMarks: (v: ExamMark[]) => void;
   onUpdateFeeBills: (v: StudentFeeBill[]) => void;
+  onUpdateFeeReceipts?: (v: FeeReceipt[]) => void;
   onUpdateStaff: (v: Staff[]) => void;
   onUpdateApplicants: (v: Applicant[]) => void;
   onUpdateBooks: (v: LibraryBook[]) => void;
@@ -74,6 +85,7 @@ export default function ExcelDataImporter({
   onUpdateStudents,
   onUpdateExamMarks,
   onUpdateFeeBills,
+  onUpdateFeeReceipts,
   onUpdateStaff,
   onUpdateApplicants,
   onUpdateBooks,
@@ -114,12 +126,12 @@ export default function ExcelDataImporter({
       color: "border-blue-500 bg-blue-50 text-blue-700",
       description: "Import enrolled students bio-data, class assignments, and guardian contacts.",
       systemFields: [
-        { key: "admissionNo", label: "Admission Number", required: true, sample: "ADM-2026-101" },
+        { key: "admissionNo", label: "Admission Number", required: true, sample: "EITC/CBM/0241/026" },
         { key: "fullName", label: "Full Name", required: true, sample: "John Mwangi" },
         { key: "gender", label: "Gender (Male/Female)", required: false, sample: "Male" },
         { key: "dob", label: "Date of Birth (YYYY-MM-DD)", required: false, sample: "2010-05-14" },
         { key: "classId", label: "Class / Grade Code", required: true, sample: "C8" },
-        { key: "streamId", label: "Stream Code", required: false, sample: "C8-N" },
+        { key: "streamId", label: "Mode of Study Code", required: false, sample: "C8-N" },
         { key: "guardianName", label: "Guardian / Parent Name", required: false, sample: "Peter Mwangi" },
         { key: "guardianPhone", label: "Guardian Phone Number", required: false, sample: "+254 712 345 678" },
         { key: "guardianEmail", label: "Guardian Email Address", required: false, sample: "mwangi@gmail.com" },
@@ -142,13 +154,19 @@ export default function ExcelDataImporter({
       title: "Fee Bills & Invoices Ledger",
       icon: CreditCard,
       color: "border-emerald-500 bg-emerald-50 text-emerald-700",
-      description: "Import termly student fee bill balances and fee structure entries.",
+      description: "Import termly student fee bill balances, manual receipt numbers, and historical fee standings.",
       systemFields: [
-        { key: "studentId", label: "Student ID or Admission No", required: true, sample: "S-01" },
-        { key: "totalBilled", label: "Total Fee Billed (KES)", required: true, sample: "35000" },
-        { key: "paidAmount", label: "Amount Paid (KES)", required: false, sample: "20000" },
+        { key: "studentId", label: "Student ID or Admission No", required: true, sample: "EITC/CBM/0241/026" },
+        { key: "fullName", label: "Student Full Name (Alternative Match)", required: false, sample: "John Mwangi" },
+        { key: "receiptNumber", label: "Manual Physical Receipt No (e.g. 0492, REC-2025-014)", required: false, sample: "REC-2025-014" },
+        { key: "paidAmount", label: "Amount Paid / Current Receipt (KES)", required: false, sample: "20000" },
+        { key: "totalBilled", label: "Total Fee Billed / Invoiced (KES)", required: false, sample: "35000" },
+        { key: "feeBalance", label: "Outstanding Balance (KES)", required: false, sample: "15000" },
+        { key: "paymentDate", label: "Payment Date (YYYY-MM-DD)", required: false, sample: "2026-02-15" },
+        { key: "paymentMethod", label: "Payment Method (Cash/M-Pesa/Bank/Cheque)", required: false, sample: "Cash" },
+        { key: "referenceNo", label: "Bank / M-Pesa Transaction Ref", required: false, sample: "QGH784129" },
         { key: "termId", label: "Academic Term Code", required: false, sample: "TERM_1_2026" },
-        { key: "remarks", label: "Billing Remarks / Note", required: false, sample: "Term 1 Tuition Bill" }
+        { key: "remarks", label: "Billing Remarks / Note", required: false, sample: "Historical Excel Ledger Migration" }
       ]
     },
     staff: {
@@ -173,7 +191,7 @@ export default function ExcelDataImporter({
       systemFields: [
         { key: "fullName", label: "Candidate Name", required: true, sample: "David Otieno" },
         { key: "gender", label: "Gender", required: false, sample: "Male" },
-        { key: "intendedGrade", label: "Intended Course / Grade", required: true, sample: "Diploma in ICT" },
+        { key: "intendedGrade", label: "Intended Course / Grade", required: true, sample: "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)" },
         { key: "guardianName", label: "Sponsor / Parent Name", required: true, sample: "Mary Otieno" },
         { key: "guardianPhone", label: "Guardian Phone Number", required: true, sample: "+254 701 222 333" },
         { key: "guardianEmail", label: "Guardian Email", required: false, sample: "mary@otieno.com" },
@@ -309,6 +327,16 @@ export default function ExcelDataImporter({
     const missingRequired: string[] = [];
     currentConfig.systemFields.forEach(f => {
       if (f.required) {
+        // For fees import: either studentId OR fullName is sufficient to match a learner
+        if (activeImportTarget === "fees" && f.key === "studentId") {
+          const sId = columnMapping["studentId"] ? row[columnMapping["studentId"]] : "";
+          const fName = columnMapping["fullName"] ? row[columnMapping["fullName"]] : "";
+          if ((!sId || String(sId).trim() === "") && (!fName || String(fName).trim() === "")) {
+            missingRequired.push("Student ID or Full Name");
+          }
+          return;
+        }
+
         const mappedExcelHeader = columnMapping[f.key];
         const val = mappedExcelHeader ? row[mappedExcelHeader] : "";
         if (val === undefined || val === null || String(val).trim() === "") {
@@ -341,12 +369,13 @@ export default function ExcelDataImporter({
             return;
           }
 
-          const admNo = String(row[columnMapping["admissionNo"]] || `ADM-2026-${1000 + idx}`).trim();
+          const classId = String(row[columnMapping["classId"]] || "CBM").trim();
+          const rawAdm = String(row[columnMapping["admissionNo"]] || "").trim();
+          const admNo = rawAdm ? formatAdmissionNo(rawAdm) : generateStudentAdmissionNo(100 + idx, classId, 2026);
           const name = String(row[columnMapping["fullName"]] || "").trim();
           const genderRaw = String(row[columnMapping["gender"]] || "Male").toLowerCase();
           const gender = genderRaw.includes("f") ? Gender.FEMALE : Gender.MALE;
           const dob = String(row[columnMapping["dob"]] || "2010-01-01").trim();
-          const classId = String(row[columnMapping["classId"]] || "C8").trim();
           const streamId = String(row[columnMapping["streamId"]] || `${classId}-N`).trim();
           const gName = String(row[columnMapping["guardianName"]] || "Parent / Guardian").trim();
           const gPhone = String(row[columnMapping["guardianPhone"]] || "+254 700 000 000").trim();
@@ -377,11 +406,11 @@ export default function ExcelDataImporter({
           successCount++;
         });
 
-        DongleScholarDatabase.save("students", newStudentList);
+        EastportCollegeDatabase.save("students", newStudentList);
         onUpdateStudents(newStudentList);
 
       } else if (activeImportTarget === "marks") {
-        const existingMarks = DongleScholarDatabase.get<ExamMark[]>("exam_marks") || [];
+        const existingMarks = EastportCollegeDatabase.get<ExamMark[]>("exam_marks") || [];
         const newMarksList = [...existingMarks];
 
         parsedRows.forEach((row, idx) => {
@@ -415,12 +444,16 @@ export default function ExcelDataImporter({
           successCount++;
         });
 
-        DongleScholarDatabase.save("exam_marks", newMarksList);
+        EastportCollegeDatabase.save("exam_marks", newMarksList);
         onUpdateExamMarks(newMarksList);
 
       } else if (activeImportTarget === "fees") {
-        const existingBills = DongleScholarDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+        const existingBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+        const existingReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+        const existingStudents = EastportCollegeDatabase.get<Student[]>("students") || [...students];
         const newBillsList = [...existingBills];
+        const newReceiptsList = [...existingReceipts];
+        const newStudentsList = [...existingStudents];
 
         parsedRows.forEach((row, idx) => {
           const { isValid } = validateRow(row);
@@ -429,35 +462,119 @@ export default function ExcelDataImporter({
             return;
           }
 
-          const studentId = String(row[columnMapping["studentId"]] || "").trim();
+          const rawStudentId = String(row[columnMapping["studentId"]] || "").trim();
+          const rawFullName = String(row[columnMapping["fullName"]] || "").trim();
           const billed = parseFloat(row[columnMapping["totalBilled"]] || "0");
           const paid = parseFloat(row[columnMapping["paidAmount"]] || "0");
+          const rawBalance = row[columnMapping["feeBalance"]];
+          const parsedBalance = rawBalance !== undefined && rawBalance !== "" ? parseFloat(rawBalance) : undefined;
+          
+          const receiptNumber = String(row[columnMapping["receiptNumber"]] || "").trim();
+          const paymentDate = String(row[columnMapping["paymentDate"]] || new Date().toISOString().split("T")[0]).trim();
+          const paymentMethod = (String(row[columnMapping["paymentMethod"]] || "Cash").trim()) as "Cash" | "Bank Transfer" | "M-Pesa" | "Cheque";
+          const referenceNo = String(row[columnMapping["referenceNo"]] || receiptNumber || `EXCEL-REC-${Date.now()}-${idx}`).trim();
           const termId = String(row[columnMapping["termId"]] || "TERM_1_2026").trim();
-          const remarks = String(row[columnMapping["remarks"]] || "Excel Batch Fee Bill").trim();
+          const remarks = String(row[columnMapping["remarks"]] || "Excel Historical Fee Standing Migration").trim();
 
+          // Find student by ID or Admission Number or Name
+          let matchedStudentIndex = newStudentsList.findIndex(s => 
+            s.id.toLowerCase() === rawStudentId.toLowerCase() || 
+            (s.admissionNo && s.admissionNo.toLowerCase() === rawStudentId.toLowerCase())
+          );
+
+          if (matchedStudentIndex === -1 && rawFullName) {
+            matchedStudentIndex = newStudentsList.findIndex(s => 
+              s.fullName.toLowerCase() === rawFullName.toLowerCase() ||
+              s.fullName.toLowerCase().includes(rawFullName.toLowerCase())
+            );
+          }
+
+          const matchedStudent = matchedStudentIndex >= 0 ? newStudentsList[matchedStudentIndex] : null;
+          const effectiveStudentId = matchedStudent ? matchedStudent.id : rawStudentId;
+          const defaultBilled = matchedStudent?.totalFeesCharged || 35000;
+          const billedAmount = isNaN(billed) || billed === 0 ? defaultBilled : billed;
+          const paidAmount = isNaN(paid) ? 0 : paid;
+          const computedBalance = parsedBalance !== undefined && !isNaN(parsedBalance) 
+            ? parsedBalance 
+            : Math.max(0, billedAmount - paidAmount);
+
+          // 1. Update or create fee bill
           const billObj: StudentFeeBill = {
-            id: `BILL-${studentId}-${termId}`,
-            studentId,
+            id: `BILL-${effectiveStudentId}-${termId}`,
+            studentId: effectiveStudentId,
             academicYearId: "2026",
             termId,
-            totalBilled: isNaN(billed) ? 0 : billed,
-            paidAmount: isNaN(paid) ? 0 : paid,
-            balance: (isNaN(billed) ? 0 : billed) - (isNaN(paid) ? 0 : paid),
-            status: (isNaN(billed) ? 0 : billed) - (isNaN(paid) ? 0 : paid) <= 0 ? "Paid" : "Pending",
-            createdDate: new Date().toISOString().split("T")[0]
+            totalBilled: billedAmount,
+            totalAmount: billedAmount,
+            paidAmount: paidAmount,
+            balance: computedBalance,
+            status: computedBalance <= 0 ? "Paid" : "Pending",
+            createdDate: paymentDate || new Date().toISOString().split("T")[0]
           };
 
-          const existIdx = newBillsList.findIndex(b => b.studentId === studentId && b.termId === termId);
-          if (existIdx >= 0) {
-            newBillsList[existIdx] = billObj;
+          const existBillIdx = newBillsList.findIndex(b => b.studentId === effectiveStudentId && b.termId === termId);
+          if (existBillIdx >= 0) {
+            newBillsList[existBillIdx] = billObj;
           } else {
             newBillsList.unshift(billObj);
           }
+
+          // 2. If payment or receipt number exists, create a FeeReceipt for historical continuity
+          if (paidAmount > 0 || receiptNumber) {
+            const receiptId = `rcpt-${effectiveStudentId}-${receiptNumber || Date.now()}-${idx}`;
+            const existRcptIdx = newReceiptsList.findIndex(r => 
+              (receiptNumber && r.receiptNumber === receiptNumber) || 
+              (r.referenceNo === referenceNo && r.studentId === effectiveStudentId)
+            );
+
+            const receiptObj: FeeReceipt = {
+              id: existRcptIdx >= 0 ? newReceiptsList[existRcptIdx].id : receiptId,
+              studentId: effectiveStudentId,
+              billId: billObj.id,
+              amountPaid: paidAmount,
+              paymentMethod: ["Cash", "Bank Transfer", "M-Pesa", "Cheque"].includes(paymentMethod) ? paymentMethod : "Cash",
+              referenceNo,
+              receiptNumber: receiptNumber || undefined,
+              term: termId,
+              date: paymentDate,
+              receivedBy: "Accounts Desk (Excel Migration)",
+              notes: remarks,
+              paymentReason: "Tuition & Standard Fee (Excel Import)"
+            };
+
+            if (existRcptIdx >= 0) {
+              newReceiptsList[existRcptIdx] = receiptObj;
+            } else {
+              newReceiptsList.unshift(receiptObj);
+            }
+          }
+
+          // 3. Update student's fee standing if matched
+          if (matchedStudentIndex >= 0) {
+            const currentStudent = newStudentsList[matchedStudentIndex];
+            newStudentsList[matchedStudentIndex] = {
+              ...currentStudent,
+              totalFeesCharged: billedAmount,
+              totalPaid: paidAmount,
+              balance: computedBalance
+            };
+          }
+
           successCount++;
         });
 
-        DongleScholarDatabase.save("fee_bills", newBillsList);
+        EastportCollegeDatabase.save("fee_bills", newBillsList);
+        EastportCollegeDatabase.save("fee_receipts", newReceiptsList);
+        EastportCollegeDatabase.save("students", newStudentsList);
+        
         onUpdateFeeBills(newBillsList);
+        onUpdateFeeReceipts?.(newReceiptsList);
+        onUpdateStudents(newStudentsList);
+        
+        logAction(
+          "Excel Fee Standing Import",
+          `Imported and synchronized ${successCount} student fee balances, invoices, and manual receipt numbers from Excel.`
+        );
 
       } else if (activeImportTarget === "staff") {
         const newStaffList = [...staff];
@@ -469,12 +586,15 @@ export default function ExcelDataImporter({
             return;
           }
 
-          const empNo = String(row[columnMapping["employeeNo"]] || `EMP-2026-${10 + idx}`).trim();
-          const name = String(row[columnMapping["fullName"]] || "").trim();
-          const email = String(row[columnMapping["email"]] || `${empNo.toLowerCase()}@school.ac.ke`).trim();
-          const phone = String(row[columnMapping["phone"]] || "+254 700 000 000").trim();
           const role = String(row[columnMapping["role"]] || "Teacher").trim();
+          const rawEmpNo = String(row[columnMapping["employeeNo"]] || "").trim();
+          const empNo = rawEmpNo ? formatStaffEmployeeNo(rawEmpNo, role, 2026) : getNextStaffEmployeeNo(newStaffList, role, 2026);
+          const name = String(row[columnMapping["fullName"]] || "").trim().toUpperCase();
+          const email = String(row[columnMapping["email"]] || generateStaffEmail(name, newStaffList.map(s => s.email))).trim().toLowerCase();
+          const phone = String(row[columnMapping["phone"]] || "+254 700 000 000").trim();
           const salary = parseFloat(row[columnMapping["salary"]] || "50000");
+
+          const isTeaching = role.toLowerCase().includes("teach") || role.toLowerCase().includes("lecturer") || role.toLowerCase().includes("tutor") || role.toLowerCase().includes("faculty");
 
           const staffObj: Staff = {
             id: `STF-${Date.now()}-${idx}`,
@@ -483,8 +603,8 @@ export default function ExcelDataImporter({
             email,
             phone,
             gender: Gender.MALE,
-            type: role.toLowerCase().includes("teacher") ? ("Teaching" as any) : ("Non-Teaching" as any),
-            departmentId: "DEPT-ACAD",
+            type: isTeaching ? ("Teaching" as any) : ("Non-Teaching" as any),
+            departmentId: isTeaching ? "DEPT-ACAD" : "DEPT-ADMIN",
             role,
             salary: isNaN(salary) ? 50000 : salary,
             leaveBalance: 24,
@@ -492,16 +612,16 @@ export default function ExcelDataImporter({
             status: "Active"
           };
 
-          const existIdx = newStaffList.findIndex(s => s.employeeNo.toLowerCase() === empNo.toLowerCase());
+          const existIdx = newStaffList.findIndex(s => (s.employeeNo || "").toLowerCase() === empNo.toLowerCase() || (s.fullName || "").toLowerCase() === name.toLowerCase());
           if (existIdx >= 0) {
-            newStaffList[existIdx] = { ...newStaffList[existIdx], ...staffObj };
+            newStaffList[existIdx] = { ...newStaffList[existIdx], ...staffObj, employeeNo: newStaffList[existIdx].employeeNo || empNo };
           } else {
             newStaffList.unshift(staffObj);
           }
           successCount++;
         });
 
-        DongleScholarDatabase.save("staff", newStaffList);
+        EastportCollegeDatabase.save("staff", newStaffList);
         onUpdateStaff(newStaffList);
 
       } else if (activeImportTarget === "applicants") {
@@ -515,7 +635,7 @@ export default function ExcelDataImporter({
           }
 
           const name = String(row[columnMapping["fullName"]] || "").trim();
-          const grade = String(row[columnMapping["intendedGrade"]] || "Diploma in ICT").trim();
+          const grade = String(row[columnMapping["intendedGrade"]] || "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)").trim();
           const gName = String(row[columnMapping["guardianName"]] || "Sponsor").trim();
           const gPhone = String(row[columnMapping["guardianPhone"]] || "+254 700 000 000").trim();
           const gEmail = String(row[columnMapping["guardianEmail"]] || "").trim();
@@ -549,7 +669,7 @@ export default function ExcelDataImporter({
           successCount++;
         });
 
-        DongleScholarDatabase.save("applicants", newAppList);
+        EastportCollegeDatabase.save("applicants", newAppList);
         onUpdateApplicants(newAppList);
 
       } else if (activeImportTarget === "books") {
@@ -587,7 +707,7 @@ export default function ExcelDataImporter({
           successCount++;
         });
 
-        DongleScholarDatabase.save("books", newBookList);
+        EastportCollegeDatabase.save("books", newBookList);
         onUpdateBooks(newBookList);
       }
 

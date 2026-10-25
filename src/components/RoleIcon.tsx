@@ -16,7 +16,8 @@ import {
   Search,
   Users,
   User,
-  FileText
+  FileText,
+  Wrench
 } from "lucide-react";
 import { UserRole } from "../types";
 
@@ -29,6 +30,10 @@ export function RoleIcon({ role, className = "w-3.5 h-3.5 text-slate-700" }: Rol
   switch (role) {
     case UserRole.SUPER_ADMIN:
       return <Shield className={className} />;
+    case UserRole.SYSTEM_DEVELOPER:
+    case "System Developer":
+    case "Developer":
+      return <Wrench className={className} />;
     case UserRole.ADMIN:
       return <Building className={className} />;
     case UserRole.PRINCIPAL:

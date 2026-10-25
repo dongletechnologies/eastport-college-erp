@@ -1,0 +1,3379 @@
+[
+  {
+    "id": "P-001",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.phillis.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700068500",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-001"
+    ]
+  },
+  {
+    "id": "P-002",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.brenda.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700068637",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-002"
+    ]
+  },
+  {
+    "id": "P-003",
+    "fullName": "Mrs. Mary CHUMBA",
+    "email": "guardian.charles.chumba@eastportcollege.ac.ke",
+    "phone": "0700068774",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-003"
+    ]
+  },
+  {
+    "id": "P-004",
+    "fullName": "Mrs. Mary ROTICH",
+    "email": "guardian.patrick.rotich@eastportcollege.ac.ke",
+    "phone": "0700068911",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-004"
+    ]
+  },
+  {
+    "id": "P-005",
+    "fullName": "Mrs. Mary WILLIAMSON",
+    "email": "guardian.salamba.mark.williamson@eastportcollege.ac.ke",
+    "phone": "0700069048",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-005"
+    ]
+  },
+  {
+    "id": "P-006",
+    "fullName": "Mrs. Mary KIPTOO",
+    "email": "guardian.edison.kiptoo@eastportcollege.ac.ke",
+    "phone": "0700069185",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-006"
+    ]
+  },
+  {
+    "id": "P-007",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.lidwin.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700069322",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-007"
+    ]
+  },
+  {
+    "id": "P-008",
+    "fullName": "Mrs. Mary KIPYEGON",
+    "email": "guardian.wycliffe.kipyegon@eastportcollege.ac.ke",
+    "phone": "0700069459",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-008"
+    ]
+  },
+  {
+    "id": "P-009",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.faith.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700069596",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-009"
+    ]
+  },
+  {
+    "id": "P-010",
+    "fullName": "Mrs. Mary PRAISE",
+    "email": "guardian.brilliant.praise@eastportcollege.ac.ke",
+    "phone": "0700069733",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-010"
+    ]
+  },
+  {
+    "id": "P-011",
+    "fullName": "Mr. NYAIGENDIA Kiprono",
+    "email": "guardian.dorcas.nyaigendia@eastportcollege.ac.ke",
+    "phone": "0700069870",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-011"
+    ]
+  },
+  {
+    "id": "P-012",
+    "fullName": "Mr. ROTICH Kiprono",
+    "email": "guardian.faith.chepkirui.rotich@eastportcollege.ac.ke",
+    "phone": "0700070007",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-012"
+    ]
+  },
+  {
+    "id": "P-013",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.anastacia.chelangat@eastportcollege.ac.ke",
+    "phone": "0700070144",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-013"
+    ]
+  },
+  {
+    "id": "P-014",
+    "fullName": "Mr. SHARON Kiprono",
+    "email": "guardian.chepkoech.sharon@eastportcollege.ac.ke",
+    "phone": "0700070281",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-014"
+    ]
+  },
+  {
+    "id": "P-015",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.wilter.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700070418",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-015"
+    ]
+  },
+  {
+    "id": "P-016",
+    "fullName": "Mr. CHEPCHIRCHIR Kiprono",
+    "email": "guardian.angela.chepchirchir@eastportcollege.ac.ke",
+    "phone": "0700070555",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-016"
+    ]
+  },
+  {
+    "id": "P-017",
+    "fullName": "Mr. CHEPNGOKO Kiprono",
+    "email": "guardian.priscillar.chumbin.chepngoko@eastportcollege.ac.ke",
+    "phone": "0700070692",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-017"
+    ]
+  },
+  {
+    "id": "P-018",
+    "fullName": "Mrs. Mary KIPRUTO",
+    "email": "guardian.felix.kipruto@eastportcollege.ac.ke",
+    "phone": "0700070829",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-018"
+    ]
+  },
+  {
+    "id": "P-019",
+    "fullName": "Mrs. Mary KOSGEI",
+    "email": "guardian.hillary.kiptoo.kosgei@eastportcollege.ac.ke",
+    "phone": "0700070966",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-019"
+    ]
+  },
+  {
+    "id": "P-020",
+    "fullName": "Mrs. Mary KIPKOECH",
+    "email": "guardian.andrew.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700071103",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-020"
+    ]
+  },
+  {
+    "id": "P-021",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.hellen.chelangat@eastportcollege.ac.ke",
+    "phone": "0700071240",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-021"
+    ]
+  },
+  {
+    "id": "P-022",
+    "fullName": "Mr. NATASHA Kiprono",
+    "email": "guardian.gladys.natasha@eastportcollege.ac.ke",
+    "phone": "0700071377",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-022"
+    ]
+  },
+  {
+    "id": "P-023",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.sharon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700071514",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-023"
+    ]
+  },
+  {
+    "id": "P-024",
+    "fullName": "Mr. CHERUTO Kiprono",
+    "email": "guardian.shynis.cheruto@eastportcollege.ac.ke",
+    "phone": "0700071651",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-024"
+    ]
+  },
+  {
+    "id": "P-025",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.vicody.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700071788",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-025"
+    ]
+  },
+  {
+    "id": "P-026",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.sharon.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700071925",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-026"
+    ]
+  },
+  {
+    "id": "P-027",
+    "fullName": "Mr. CHEMUTAI Kiprono",
+    "email": "guardian.priscah.chemutai@eastportcollege.ac.ke",
+    "phone": "0700072062",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-027"
+    ]
+  },
+  {
+    "id": "P-028",
+    "fullName": "Mrs. Mary KOSKEI",
+    "email": "guardian.duncan.koskei@eastportcollege.ac.ke",
+    "phone": "0700072199",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-028"
+    ]
+  },
+  {
+    "id": "P-029",
+    "fullName": "Mrs. Mary KIPKOECH",
+    "email": "guardian.allan.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700072336",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-029"
+    ]
+  },
+  {
+    "id": "P-030",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.abigael.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700072473",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-030"
+    ]
+  },
+  {
+    "id": "P-031",
+    "fullName": "Mr. CHEPKIRUI Kiprono",
+    "email": "guardian.maureen.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700072610",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-031"
+    ]
+  },
+  {
+    "id": "P-032",
+    "fullName": "Mrs. Mary NGENO",
+    "email": "guardian.brian.kipruto.ngeno@eastportcollege.ac.ke",
+    "phone": "0700072747",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-032"
+    ]
+  },
+  {
+    "id": "P-033",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.mercy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700072884",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-033"
+    ]
+  },
+  {
+    "id": "P-034",
+    "fullName": "Mrs. Mary AKHONYA",
+    "email": "guardian.damaris.dali.akhonya@eastportcollege.ac.ke",
+    "phone": "0700073021",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-034"
+    ]
+  },
+  {
+    "id": "P-035",
+    "fullName": "Mrs. Mary KIBET",
+    "email": "guardian.evans.kibet@eastportcollege.ac.ke",
+    "phone": "0700073158",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-035"
+    ]
+  },
+  {
+    "id": "P-036",
+    "fullName": "Mr. BORE Kiprono",
+    "email": "guardian.vicky.cherotich.bore@eastportcollege.ac.ke",
+    "phone": "0700073295",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-036"
+    ]
+  },
+  {
+    "id": "P-037",
+    "fullName": "Mrs. Mary KIPKORIR",
+    "email": "guardian.elias.kipkorir@eastportcollege.ac.ke",
+    "phone": "0700073432",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-037"
+    ]
+  },
+  {
+    "id": "P-038",
+    "fullName": "Mrs. Mary KOECH",
+    "email": "guardian.joseah.koech@eastportcollege.ac.ke",
+    "phone": "0700073569",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-038"
+    ]
+  },
+  {
+    "id": "P-039",
+    "fullName": "Mr. CHEPKIRUI Kiprono",
+    "email": "guardian.sheila.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700073706",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-039"
+    ]
+  },
+  {
+    "id": "P-040",
+    "fullName": "Mr. SHALOM Kiprono",
+    "email": "guardian.cynthia.shalom@eastportcollege.ac.ke",
+    "phone": "0700073843",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-040"
+    ]
+  },
+  {
+    "id": "P-041",
+    "fullName": "Mrs. Mary NGENO",
+    "email": "guardian.kiprotich.simion.ngeno@eastportcollege.ac.ke",
+    "phone": "0700073980",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-041"
+    ]
+  },
+  {
+    "id": "P-042",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.joyline.chelangat@eastportcollege.ac.ke",
+    "phone": "0700074117",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-042"
+    ]
+  },
+  {
+    "id": "P-043",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.ivyn.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700074254",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-043"
+    ]
+  },
+  {
+    "id": "P-044",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.tabitha.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700074391",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-044"
+    ]
+  },
+  {
+    "id": "P-045",
+    "fullName": "Mrs. Mary KIPKIRUI",
+    "email": "guardian.emmanuel.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700074528",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-045"
+    ]
+  },
+  {
+    "id": "P-046",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.brenda.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700074665",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-046"
+    ]
+  },
+  {
+    "id": "P-047",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.abigael.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700074802",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-047"
+    ]
+  },
+  {
+    "id": "P-048",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.salome.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700074939",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-048"
+    ]
+  },
+  {
+    "id": "P-049",
+    "fullName": "Mrs. Mary KIPRONO",
+    "email": "guardian.rodney.kiprono@eastportcollege.ac.ke",
+    "phone": "0700075076",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-049"
+    ]
+  },
+  {
+    "id": "P-050",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.ivy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700075213",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-050"
+    ]
+  },
+  {
+    "id": "P-051",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.noela.chelangat@eastportcollege.ac.ke",
+    "phone": "0700075350",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-051"
+    ]
+  },
+  {
+    "id": "P-052",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.faith.cherotich@eastportcollege.ac.ke",
+    "phone": "0700075487",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-052"
+    ]
+  },
+  {
+    "id": "P-053",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.ivine.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700075624",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-053"
+    ]
+  },
+  {
+    "id": "P-054",
+    "fullName": "Mrs. Mary KORINKO",
+    "email": "guardian.moses.lerionka.korinko@eastportcollege.ac.ke",
+    "phone": "0700075761",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-054"
+    ]
+  },
+  {
+    "id": "P-055",
+    "fullName": "Mrs. Mary KOECH",
+    "email": "guardian.nicholas.kipngetich.koech@eastportcollege.ac.ke",
+    "phone": "0700075898",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-055"
+    ]
+  },
+  {
+    "id": "P-056",
+    "fullName": "Mrs. Mary KEMBOI",
+    "email": "guardian.amos.cheruiyot.kemboi@eastportcollege.ac.ke",
+    "phone": "0700076035",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-056"
+    ]
+  },
+  {
+    "id": "P-057",
+    "fullName": "Mr. CHEMUTAI Kiprono",
+    "email": "guardian.faith.chemutai@eastportcollege.ac.ke",
+    "phone": "0700076172",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-057"
+    ]
+  },
+  {
+    "id": "P-058",
+    "fullName": "Mr. SHARON Kiprono",
+    "email": "guardian.chepkorir.sharon@eastportcollege.ac.ke",
+    "phone": "0700076309",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-058"
+    ]
+  },
+  {
+    "id": "P-059",
+    "fullName": "Mrs. Mary KEMBOI",
+    "email": "guardian.nelson.kemboi@eastportcollege.ac.ke",
+    "phone": "0700076446",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-059"
+    ]
+  },
+  {
+    "id": "P-060",
+    "fullName": "Mrs. Mary LEMASHERIA",
+    "email": "guardian.jackson.lemasheria@eastportcollege.ac.ke",
+    "phone": "0700076583",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-060"
+    ]
+  },
+  {
+    "id": "P-061",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.viola.chelangat@eastportcollege.ac.ke",
+    "phone": "0700076720",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-061"
+    ]
+  },
+  {
+    "id": "P-062",
+    "fullName": "Mrs. Mary TONGOYO",
+    "email": "guardian.duncan.tongoyo@eastportcollege.ac.ke",
+    "phone": "0700076857",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-062"
+    ]
+  },
+  {
+    "id": "P-063",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.shantel.chelangat@eastportcollege.ac.ke",
+    "phone": "0700076994",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-063"
+    ]
+  },
+  {
+    "id": "P-064",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.ecline.chelangat@eastportcollege.ac.ke",
+    "phone": "0700077131",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-064"
+    ]
+  },
+  {
+    "id": "P-065",
+    "fullName": "Mrs. Mary ONDIEK",
+    "email": "guardian.brian.nyakundi.ondiek@eastportcollege.ac.ke",
+    "phone": "0700077268",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-065"
+    ]
+  },
+  {
+    "id": "P-066",
+    "fullName": "Mr. CHEPNGENO Kiprono",
+    "email": "guardian.velma.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700077405",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-066"
+    ]
+  },
+  {
+    "id": "P-067",
+    "fullName": "Mrs. Mary ADAGALA",
+    "email": "guardian.andrew.adagala@eastportcollege.ac.ke",
+    "phone": "0700077542",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-067"
+    ]
+  },
+  {
+    "id": "P-068",
+    "fullName": "Mr. CHESANG Kiprono",
+    "email": "guardian.caren.chesang@eastportcollege.ac.ke",
+    "phone": "0700077679",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-068"
+    ]
+  },
+  {
+    "id": "P-069",
+    "fullName": "Mrs. Mary MUTHONI",
+    "email": "guardian.ann.muthoni@eastportcollege.ac.ke",
+    "phone": "0700077816",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-069"
+    ]
+  },
+  {
+    "id": "P-070",
+    "fullName": "Mr. NELLY Kiprono",
+    "email": "guardian.chelangat.nelly@eastportcollege.ac.ke",
+    "phone": "0700077953",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-070"
+    ]
+  },
+  {
+    "id": "P-071",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.faith.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700078090",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-071"
+    ]
+  },
+  {
+    "id": "P-072",
+    "fullName": "Mrs. Mary KIPNGENO",
+    "email": "guardian.martin.kipngeno@eastportcollege.ac.ke",
+    "phone": "0700078227",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-072"
+    ]
+  },
+  {
+    "id": "P-073",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.emmy.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700078364",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-073"
+    ]
+  },
+  {
+    "id": "P-074",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.vicky.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700078501",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-074"
+    ]
+  },
+  {
+    "id": "P-075",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.joy.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700078638",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-075"
+    ]
+  },
+  {
+    "id": "P-076",
+    "fullName": "Mr. CHERUIYOT Kiprono",
+    "email": "guardian.joseph.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700078775",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-076"
+    ]
+  },
+  {
+    "id": "P-077",
+    "fullName": "Mrs. Mary SHAKEI",
+    "email": "guardian.kennedy.shakei@eastportcollege.ac.ke",
+    "phone": "0700078912",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-077"
+    ]
+  },
+  {
+    "id": "P-078",
+    "fullName": "Mrs. Mary CHEBET",
+    "email": "guardian.bevarline.chebet@eastportcollege.ac.ke",
+    "phone": "0700079049",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-078"
+    ]
+  },
+  {
+    "id": "P-079",
+    "fullName": "Mr. MITEI Kiprono",
+    "email": "guardian.cynthia.cherotich.mitei@eastportcollege.ac.ke",
+    "phone": "0700079186",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-079"
+    ]
+  },
+  {
+    "id": "P-080",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.daisy.chebet@eastportcollege.ac.ke",
+    "phone": "0700079323",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-080"
+    ]
+  },
+  {
+    "id": "P-081",
+    "fullName": "Mrs. Mary KIBET",
+    "email": "guardian.cosmas.kibet@eastportcollege.ac.ke",
+    "phone": "0700079460",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-081"
+    ]
+  },
+  {
+    "id": "P-082",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700079597",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-082"
+    ]
+  },
+  {
+    "id": "P-083",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.june.cherono@eastportcollege.ac.ke",
+    "phone": "0700079734",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-083"
+    ]
+  },
+  {
+    "id": "P-084",
+    "fullName": "Mrs. Mary ROTICH",
+    "email": "guardian.nixon.kiprono.rotich@eastportcollege.ac.ke",
+    "phone": "0700079871",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-084"
+    ]
+  },
+  {
+    "id": "P-085",
+    "fullName": "Mr. KOIGE Kiprono",
+    "email": "guardian.june.wamboi.koige@eastportcollege.ac.ke",
+    "phone": "0700080008",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-085"
+    ]
+  },
+  {
+    "id": "P-086",
+    "fullName": "Mrs. Mary MARIDANY",
+    "email": "guardian.edwin.maridany@eastportcollege.ac.ke",
+    "phone": "0700080145",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-086"
+    ]
+  },
+  {
+    "id": "P-087",
+    "fullName": "Mrs. Mary KIPKIRUI",
+    "email": "guardian.emmanuel.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700080282",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-087"
+    ]
+  },
+  {
+    "id": "P-088",
+    "fullName": "Mrs. Mary KIPROP",
+    "email": "guardian.victor.kiprop@eastportcollege.ac.ke",
+    "phone": "0700080419",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-088"
+    ]
+  },
+  {
+    "id": "P-089",
+    "fullName": "Mr. LANGAT Kiprono",
+    "email": "guardian.sharon.chepkorir.langat@eastportcollege.ac.ke",
+    "phone": "0700080556",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-089"
+    ]
+  },
+  {
+    "id": "P-090",
+    "fullName": "Mr. OKANDA Kiprono",
+    "email": "guardian.maximilla.andeo.okanda@eastportcollege.ac.ke",
+    "phone": "0700080693",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-090"
+    ]
+  },
+  {
+    "id": "P-091",
+    "fullName": "Mr. CHEPKOSGEI Kiprono",
+    "email": "guardian.vllarine.chepkosgei@eastportcollege.ac.ke",
+    "phone": "0700080830",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-091"
+    ]
+  },
+  {
+    "id": "P-092",
+    "fullName": "Mr. AYUMA Kiprono",
+    "email": "guardian.judy.ayuma@eastportcollege.ac.ke",
+    "phone": "0700080967",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-092"
+    ]
+  },
+  {
+    "id": "P-093",
+    "fullName": "Mrs. Mary BYEGON",
+    "email": "guardian.meshack.kiprotich.byegon@eastportcollege.ac.ke",
+    "phone": "0700081104",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-093"
+    ]
+  },
+  {
+    "id": "P-094",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.claudia.cherono@eastportcollege.ac.ke",
+    "phone": "0700081241",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-094"
+    ]
+  },
+  {
+    "id": "P-095",
+    "fullName": "Mr. CYNTHIA Kiprono",
+    "email": "guardian.chelangat.cynthia@eastportcollege.ac.ke",
+    "phone": "0700081378",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-095"
+    ]
+  },
+  {
+    "id": "P-096",
+    "fullName": "Mrs. Mary LANGAT",
+    "email": "guardian.benson.kiprono.langat@eastportcollege.ac.ke",
+    "phone": "0700081515",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-096"
+    ]
+  },
+  {
+    "id": "P-097",
+    "fullName": "Mr. TABOINO Kiprono",
+    "email": "guardian.faith.chepkoech.taboino@eastportcollege.ac.ke",
+    "phone": "0700081652",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-097"
+    ]
+  },
+  {
+    "id": "P-098",
+    "fullName": "Mrs. Mary KIRUI",
+    "email": "guardian.victor.kipkoech.kirui@eastportcollege.ac.ke",
+    "phone": "0700081789",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-098"
+    ]
+  },
+  {
+    "id": "P-099",
+    "fullName": "Mrs. Mary KIBET",
+    "email": "guardian.evans.kibet@eastportcollege.ac.ke",
+    "phone": "0700081926",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-099"
+    ]
+  },
+  {
+    "id": "P-100",
+    "fullName": "Mrs. Mary CHEBET",
+    "email": "guardian.vicky.chebet@eastportcollege.ac.ke",
+    "phone": "0700082063",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-100"
+    ]
+  },
+  {
+    "id": "P-101",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.faith.cherono@eastportcollege.ac.ke",
+    "phone": "0700082200",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-101"
+    ]
+  },
+  {
+    "id": "P-102",
+    "fullName": "Mrs. Mary KIPRONO",
+    "email": "guardian.dennis.kiprono@eastportcollege.ac.ke",
+    "phone": "0700082337",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-102"
+    ]
+  },
+  {
+    "id": "P-103",
+    "fullName": "Mrs. Mary KIPLIMO",
+    "email": "guardian.ezra.kiplimo@eastportcollege.ac.ke",
+    "phone": "0700082474",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-103"
+    ]
+  },
+  {
+    "id": "P-104",
+    "fullName": "Mrs. Mary MUTAI",
+    "email": "guardian.brayson.kipngeno.mutai@eastportcollege.ac.ke",
+    "phone": "0700082611",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-104"
+    ]
+  },
+  {
+    "id": "P-105",
+    "fullName": "Mrs. Mary KIMUTAI",
+    "email": "guardian.robert.kimutai@eastportcollege.ac.ke",
+    "phone": "0700082748",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-105"
+    ]
+  },
+  {
+    "id": "P-106",
+    "fullName": "Mr. CHEPKIRUI Kiprono",
+    "email": "guardian.dorcas.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700082885",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-106"
+    ]
+  },
+  {
+    "id": "P-107",
+    "fullName": "Mr. ISAAC Kiprono",
+    "email": "guardian.chepkwony.kipronoh.isaac@eastportcollege.ac.ke",
+    "phone": "0700083022",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-107"
+    ]
+  },
+  {
+    "id": "P-108",
+    "fullName": "Mrs. Mary KOECH",
+    "email": "guardian.kipkemoi.caleb.koech@eastportcollege.ac.ke",
+    "phone": "0700083159",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-108"
+    ]
+  },
+  {
+    "id": "P-109",
+    "fullName": "Mrs. Mary KIPROP",
+    "email": "guardian.brian.kiprop@eastportcollege.ac.ke",
+    "phone": "0700083296",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-109"
+    ]
+  },
+  {
+    "id": "P-110",
+    "fullName": "Mrs. Mary PAANOI",
+    "email": "guardian.leperes.celestine.paanoi@eastportcollege.ac.ke",
+    "phone": "0700083433",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-110"
+    ]
+  },
+  {
+    "id": "P-111",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.yollan.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700083570",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-111"
+    ]
+  },
+  {
+    "id": "P-112",
+    "fullName": "Mr. MUENI Kiprono",
+    "email": "guardian.rosemary.mueni@eastportcollege.ac.ke",
+    "phone": "0700083707",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-112"
+    ]
+  },
+  {
+    "id": "P-113",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.linet.cherono@eastportcollege.ac.ke",
+    "phone": "0700083844",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-113"
+    ]
+  },
+  {
+    "id": "P-114",
+    "fullName": "Mrs. Mary SAWE",
+    "email": "guardian.john.c..sawe@eastportcollege.ac.ke",
+    "phone": "0700083981",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-114"
+    ]
+  },
+  {
+    "id": "P-115",
+    "fullName": "Mr. OSORO Kiprono",
+    "email": "guardian.agnes.osoro@eastportcollege.ac.ke",
+    "phone": "0700084118",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-115"
+    ]
+  },
+  {
+    "id": "P-116",
+    "fullName": "Mr. JOAN Kiprono",
+    "email": "guardian.jepkoech.joan@eastportcollege.ac.ke",
+    "phone": "0700084255",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-116"
+    ]
+  },
+  {
+    "id": "P-117",
+    "fullName": "Mr. SANG Kiprono",
+    "email": "guardian.linet.chebet.sang@eastportcollege.ac.ke",
+    "phone": "0700084392",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-117"
+    ]
+  },
+  {
+    "id": "P-118",
+    "fullName": "Mr. CHEMUTAI Kiprono",
+    "email": "guardian.judith.chemutai@eastportcollege.ac.ke",
+    "phone": "0700084529",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-118"
+    ]
+  },
+  {
+    "id": "P-119",
+    "fullName": "Mrs. Mary KIRUI",
+    "email": "guardian.doan.kirui@eastportcollege.ac.ke",
+    "phone": "0700084666",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-119"
+    ]
+  },
+  {
+    "id": "P-120",
+    "fullName": "Mr. CHEPNGENO Kiprono",
+    "email": "guardian.gladys.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700084803",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-120"
+    ]
+  },
+  {
+    "id": "P-121",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700084940",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-121"
+    ]
+  },
+  {
+    "id": "P-122",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.joan.cherotich@eastportcollege.ac.ke",
+    "phone": "0700085077",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-122"
+    ]
+  },
+  {
+    "id": "P-123",
+    "fullName": "Mrs. Mary NGETICH",
+    "email": "guardian.josphat.kibet.ngetich@eastportcollege.ac.ke",
+    "phone": "0700085214",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-123"
+    ]
+  },
+  {
+    "id": "P-124",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.annet.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700085351",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-124"
+    ]
+  },
+  {
+    "id": "P-125",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.dorothy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700085488",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-125"
+    ]
+  },
+  {
+    "id": "P-126",
+    "fullName": "Mr. EVERLINE Kiprono",
+    "email": "guardian.owino.everline@eastportcollege.ac.ke",
+    "phone": "0700085625",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-126"
+    ]
+  },
+  {
+    "id": "P-127",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.miriam.cherono@eastportcollege.ac.ke",
+    "phone": "0700085762",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-127"
+    ]
+  },
+  {
+    "id": "P-128",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.faith.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700085899",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-128"
+    ]
+  },
+  {
+    "id": "P-129",
+    "fullName": "Mr. DAISY Kiprono",
+    "email": "guardian.cherotich.daisy@eastportcollege.ac.ke",
+    "phone": "0700086036",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-129"
+    ]
+  },
+  {
+    "id": "P-130",
+    "fullName": "Mrs. Mary MUTAI",
+    "email": "guardian.evans.kipngetich.mutai@eastportcollege.ac.ke",
+    "phone": "0700086173",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-130"
+    ]
+  },
+  {
+    "id": "P-131",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700086310",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-131"
+    ]
+  },
+  {
+    "id": "P-132",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.abigael.cherotich@eastportcollege.ac.ke",
+    "phone": "0700086447",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-132"
+    ]
+  },
+  {
+    "id": "P-133",
+    "fullName": "Mr. CHEPNGENO Kiprono",
+    "email": "guardian.mercy.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700086584",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-133"
+    ]
+  },
+  {
+    "id": "P-134",
+    "fullName": "Mr. CHEPKIRUI Kiprono",
+    "email": "guardian.sharon.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700086721",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-134"
+    ]
+  },
+  {
+    "id": "P-135",
+    "fullName": "Mr. LINETH Kiprono",
+    "email": "guardian.chelangat.lineth@eastportcollege.ac.ke",
+    "phone": "0700086858",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-135"
+    ]
+  },
+  {
+    "id": "P-136",
+    "fullName": "Mr. NAOMY Kiprono",
+    "email": "guardian.chelangat.naomy@eastportcollege.ac.ke",
+    "phone": "0700086995",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-136"
+    ]
+  },
+  {
+    "id": "P-137",
+    "fullName": "Mrs. Mary KIPTOO",
+    "email": "guardian.dennis.kiptoo@eastportcollege.ac.ke",
+    "phone": "0700087132",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-137"
+    ]
+  },
+  {
+    "id": "P-138",
+    "fullName": "Mr. CHEPKIRUI Kiprono",
+    "email": "guardian.flossy.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700087269",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-138"
+    ]
+  },
+  {
+    "id": "P-139",
+    "fullName": "Mrs. Mary NICHOLAS",
+    "email": "guardian.korir.nicholas@eastportcollege.ac.ke",
+    "phone": "0700087406",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-139"
+    ]
+  },
+  {
+    "id": "P-140",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.ivon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700087543",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-140"
+    ]
+  },
+  {
+    "id": "P-141",
+    "fullName": "Mr. CHEBWOGEN Kiprono",
+    "email": "guardian.betty.chebwogen@eastportcollege.ac.ke",
+    "phone": "0700087680",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-141"
+    ]
+  },
+  {
+    "id": "P-142",
+    "fullName": "Mr. WINNY Kiprono",
+    "email": "guardian.chebet.winny@eastportcollege.ac.ke",
+    "phone": "0700087817",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-142"
+    ]
+  },
+  {
+    "id": "P-143",
+    "fullName": "Mrs. Mary KIBET",
+    "email": "guardian.brian.kibet@eastportcollege.ac.ke",
+    "phone": "0700087954",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-143"
+    ]
+  },
+  {
+    "id": "P-144",
+    "fullName": "Mr. JEPKOECH Kiprono",
+    "email": "guardian.emmanuela.jepkoech@eastportcollege.ac.ke",
+    "phone": "0700088091",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-144"
+    ]
+  },
+  {
+    "id": "P-145",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.janet.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700088228",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-145"
+    ]
+  },
+  {
+    "id": "P-146",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.faith.cherono@eastportcollege.ac.ke",
+    "phone": "0700088365",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-146"
+    ]
+  },
+  {
+    "id": "P-147",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.meryline.chebet@eastportcollege.ac.ke",
+    "phone": "0700088502",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-147"
+    ]
+  },
+  {
+    "id": "P-148",
+    "fullName": "Mrs. Mary RAYMOND",
+    "email": "guardian.kiplangat.mark.raymond@eastportcollege.ac.ke",
+    "phone": "0700088639",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-148"
+    ]
+  },
+  {
+    "id": "P-149",
+    "fullName": "Mrs. Mary CHERUIYOT",
+    "email": "guardian.hillary.kipchirchir.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700088776",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-149"
+    ]
+  },
+  {
+    "id": "P-150",
+    "fullName": "Mrs. Mary KIBET",
+    "email": "guardian.dennis.kibet@eastportcollege.ac.ke",
+    "phone": "0700088913",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-150"
+    ]
+  },
+  {
+    "id": "P-151",
+    "fullName": "Mr. SHEILA Kiprono",
+    "email": "guardian.cherono.sheila@eastportcollege.ac.ke",
+    "phone": "0700089050",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-151"
+    ]
+  },
+  {
+    "id": "P-152",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700089187",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-152"
+    ]
+  },
+  {
+    "id": "P-153",
+    "fullName": "Mr. AMINA Kiprono",
+    "email": "guardian.lorine.atieno.amina@eastportcollege.ac.ke",
+    "phone": "0700089324",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-153"
+    ]
+  },
+  {
+    "id": "P-154",
+    "fullName": "Mr. CHEPTOO Kiprono",
+    "email": "guardian.ivyonne.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700089461",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-154"
+    ]
+  },
+  {
+    "id": "P-155",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.mercy.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700089598",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-155"
+    ]
+  },
+  {
+    "id": "P-156",
+    "fullName": "Mr. YEGO Kiprono",
+    "email": "guardian.mercy.yego@eastportcollege.ac.ke",
+    "phone": "0700089735",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-156"
+    ]
+  },
+  {
+    "id": "P-157",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.caroline.cherono@eastportcollege.ac.ke",
+    "phone": "0700089872",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-157"
+    ]
+  },
+  {
+    "id": "P-158",
+    "fullName": "Mr. CHEPTOO Kiprono",
+    "email": "guardian.flossy.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700090009",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-158"
+    ]
+  },
+  {
+    "id": "P-159",
+    "fullName": "Mr. WAIRIMU Kiprono",
+    "email": "guardian.joyce.wairimu@eastportcollege.ac.ke",
+    "phone": "0700090146",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-159"
+    ]
+  },
+  {
+    "id": "P-160",
+    "fullName": "Mrs. Mary KIPKORIR",
+    "email": "guardian.benard.kipkorir@eastportcollege.ac.ke",
+    "phone": "0700090283",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-160"
+    ]
+  },
+  {
+    "id": "P-161",
+    "fullName": "Mr. JOYCE Kiprono",
+    "email": "guardian.chepkoech.joyce@eastportcollege.ac.ke",
+    "phone": "0700090420",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-161"
+    ]
+  },
+  {
+    "id": "P-162",
+    "fullName": "Mrs. Mary MUTAI",
+    "email": "guardian.nobert.mutai@eastportcollege.ac.ke",
+    "phone": "0700090557",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-162"
+    ]
+  },
+  {
+    "id": "P-163",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.daizy.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700090694",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-163"
+    ]
+  },
+  {
+    "id": "P-164",
+    "fullName": "Mr. ABIGAEL Kiprono",
+    "email": "guardian.chepngeno.abigael@eastportcollege.ac.ke",
+    "phone": "0700090831",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-164"
+    ]
+  },
+  {
+    "id": "P-165",
+    "fullName": "Mr. MONICAH Kiprono",
+    "email": "guardian.njoki.monicah@eastportcollege.ac.ke",
+    "phone": "0700090968",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-165"
+    ]
+  },
+  {
+    "id": "P-166",
+    "fullName": "Mrs. Mary KIRUI",
+    "email": "guardian.edwin.kiptoo.kirui@eastportcollege.ac.ke",
+    "phone": "0700091105",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-166"
+    ]
+  },
+  {
+    "id": "P-167",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.diana.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700091242",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-167"
+    ]
+  },
+  {
+    "id": "P-168",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.judith.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700091379",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-168"
+    ]
+  },
+  {
+    "id": "P-169",
+    "fullName": "Mr. SHARON Kiprono",
+    "email": "guardian.chelangat.sharon@eastportcollege.ac.ke",
+    "phone": "0700091516",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-169"
+    ]
+  },
+  {
+    "id": "P-170",
+    "fullName": "Mr. ROTICH Kiprono",
+    "email": "guardian.sharon.chepkirui.rotich@eastportcollege.ac.ke",
+    "phone": "0700091653",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-170"
+    ]
+  },
+  {
+    "id": "P-171",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.judith.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700091790",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-171"
+    ]
+  },
+  {
+    "id": "P-172",
+    "fullName": "Mr. SANG Kiprono",
+    "email": "guardian.diana.cherono.sang@eastportcollege.ac.ke",
+    "phone": "0700091927",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-172"
+    ]
+  },
+  {
+    "id": "P-173",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.miriam.cherono@eastportcollege.ac.ke",
+    "phone": "0700092064",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-173"
+    ]
+  },
+  {
+    "id": "P-174",
+    "fullName": "Mrs. Mary MWALUMBI",
+    "email": "guardian.nashon.mwalumbi@eastportcollege.ac.ke",
+    "phone": "0700092201",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-174"
+    ]
+  },
+  {
+    "id": "P-175",
+    "fullName": "Mr. MUGE Kiprono",
+    "email": "guardian.chepkoech.miriam.muge@eastportcollege.ac.ke",
+    "phone": "0700092338",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-175"
+    ]
+  },
+  {
+    "id": "P-176",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.naomi.cherotich@eastportcollege.ac.ke",
+    "phone": "0700092475",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-176"
+    ]
+  },
+  {
+    "id": "P-177",
+    "fullName": "Mr. CHEPYEGON Kiprono",
+    "email": "guardian.sharon.chepyegon@eastportcollege.ac.ke",
+    "phone": "0700092612",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-177"
+    ]
+  },
+  {
+    "id": "P-178",
+    "fullName": "Mrs. Mary KIPKIRUI",
+    "email": "guardian.collins.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700092749",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-178"
+    ]
+  },
+  {
+    "id": "P-179",
+    "fullName": "Mrs. Mary NATHAN",
+    "email": "guardian.koech.k..nathan@eastportcollege.ac.ke",
+    "phone": "0700092886",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-179"
+    ]
+  },
+  {
+    "id": "P-180",
+    "fullName": "Mrs. Mary KIPRONO",
+    "email": "guardian.thomas.kiprono@eastportcollege.ac.ke",
+    "phone": "0700093023",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-180"
+    ]
+  },
+  {
+    "id": "P-181",
+    "fullName": "Mr. CHEPTOO Kiprono",
+    "email": "guardian.sheila.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700093160",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-181"
+    ]
+  },
+  {
+    "id": "P-182",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.joan.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700093297",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-182"
+    ]
+  },
+  {
+    "id": "P-183",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.ivyine.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700093434",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-183"
+    ]
+  },
+  {
+    "id": "P-184",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.sharon.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700093571",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-184"
+    ]
+  },
+  {
+    "id": "P-185",
+    "fullName": "Mrs. Mary MUCHIRI",
+    "email": "guardian.edward.gishuki.muchiri@eastportcollege.ac.ke",
+    "phone": "0700093708",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-185"
+    ]
+  },
+  {
+    "id": "P-186",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.naomi.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700093845",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-186"
+    ]
+  },
+  {
+    "id": "P-187",
+    "fullName": "Mrs. Mary CHERUIYOT",
+    "email": "guardian.lenny.kiprop.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700093982",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-187"
+    ]
+  },
+  {
+    "id": "P-188",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.valentine.chelangat@eastportcollege.ac.ke",
+    "phone": "0700094119",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-188"
+    ]
+  },
+  {
+    "id": "P-189",
+    "fullName": "Mrs. Mary ESHIHULA",
+    "email": "guardian.caleb.eshihula@eastportcollege.ac.ke",
+    "phone": "0700094256",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-189"
+    ]
+  },
+  {
+    "id": "P-190",
+    "fullName": "Mr. LANGAT Kiprono",
+    "email": "guardian.mercy.cherotich.langat@eastportcollege.ac.ke",
+    "phone": "0700094393",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-190"
+    ]
+  },
+  {
+    "id": "P-191",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.ivyne.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700094530",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-191"
+    ]
+  },
+  {
+    "id": "P-192",
+    "fullName": "Mr. ROTICH Kiprono",
+    "email": "guardian.mercy.chelangat.rotich@eastportcollege.ac.ke",
+    "phone": "0700094667",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-192"
+    ]
+  },
+  {
+    "id": "P-193",
+    "fullName": "Mrs. Mary HOINNE",
+    "email": "guardian.eccra.hoinne@eastportcollege.ac.ke",
+    "phone": "0700094804",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-193"
+    ]
+  },
+  {
+    "id": "P-194",
+    "fullName": "Mrs. Mary NGETICH",
+    "email": "guardian.sudi.kipchirchir.ngetich@eastportcollege.ac.ke",
+    "phone": "0700094941",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-194"
+    ]
+  },
+  {
+    "id": "P-195",
+    "fullName": "Mrs. Mary KOECH",
+    "email": "guardian.victor.kiprotich.koech@eastportcollege.ac.ke",
+    "phone": "0700095078",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-195"
+    ]
+  },
+  {
+    "id": "P-196",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.mercy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700095215",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-196"
+    ]
+  },
+  {
+    "id": "P-197",
+    "fullName": "Mrs. Mary KIRWA",
+    "email": "guardian.victor.kirwa@eastportcollege.ac.ke",
+    "phone": "0700095352",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-197"
+    ]
+  },
+  {
+    "id": "P-198",
+    "fullName": "Mrs. Mary KIPKIRUI",
+    "email": "guardian.kennet.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700095489",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-198"
+    ]
+  },
+  {
+    "id": "P-199",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.faith.cherono@eastportcollege.ac.ke",
+    "phone": "0700095626",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-199"
+    ]
+  },
+  {
+    "id": "P-200",
+    "fullName": "Mrs. Mary CHEBWOGEN",
+    "email": "guardian.petroline.chebwogen@eastportcollege.ac.ke",
+    "phone": "0700095763",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-200"
+    ]
+  },
+  {
+    "id": "P-201",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.sheillah.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700095900",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-201"
+    ]
+  },
+  {
+    "id": "P-202",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.apigael.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700096037",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-202"
+    ]
+  },
+  {
+    "id": "P-203",
+    "fullName": "Mr. CHELIMO Kiprono",
+    "email": "guardian.maryline.chelimo@eastportcollege.ac.ke",
+    "phone": "0700096174",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-203"
+    ]
+  },
+  {
+    "id": "P-204",
+    "fullName": "Mrs. Mary KIPKIRUI",
+    "email": "guardian.dominic.kipruto.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700096311",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-204"
+    ]
+  },
+  {
+    "id": "P-205",
+    "fullName": "Mr. CHEMUTAI Kiprono",
+    "email": "guardian.sharon.chemutai@eastportcollege.ac.ke",
+    "phone": "0700096448",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-205"
+    ]
+  },
+  {
+    "id": "P-206",
+    "fullName": "Mr. JEPKEMBOI Kiprono",
+    "email": "guardian.diana.jepkemboi@eastportcollege.ac.ke",
+    "phone": "0700096585",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-206"
+    ]
+  },
+  {
+    "id": "P-207",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.june.chebet@eastportcollege.ac.ke",
+    "phone": "0700096722",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-207"
+    ]
+  },
+  {
+    "id": "P-208",
+    "fullName": "Mrs. Mary KIPTOO",
+    "email": "guardian.dominic.kiptoo@eastportcollege.ac.ke",
+    "phone": "0700096859",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-208"
+    ]
+  },
+  {
+    "id": "P-209",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.winny.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700096996",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-209"
+    ]
+  },
+  {
+    "id": "P-210",
+    "fullName": "Mr. CHEPTOO Kiprono",
+    "email": "guardian.faith.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700097133",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-210"
+    ]
+  },
+  {
+    "id": "P-211",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.joan.cherotich@eastportcollege.ac.ke",
+    "phone": "0700097270",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-211"
+    ]
+  },
+  {
+    "id": "P-212",
+    "fullName": "Mrs. Mary CHANN",
+    "email": "guardian.japhet.oyoo.chann@eastportcollege.ac.ke",
+    "phone": "0700097407",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-212"
+    ]
+  },
+  {
+    "id": "P-213",
+    "fullName": "Mr. CHEPKIRUI Kiprono",
+    "email": "guardian.faith.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700097544",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-213"
+    ]
+  },
+  {
+    "id": "P-214",
+    "fullName": "Mr. CHEPKIRUI Kiprono",
+    "email": "guardian.cynthia.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700097681",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-214"
+    ]
+  },
+  {
+    "id": "P-215",
+    "fullName": "Mrs. Mary KIMUTAI",
+    "email": "guardian.boniface.kimutai@eastportcollege.ac.ke",
+    "phone": "0700097818",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-215"
+    ]
+  },
+  {
+    "id": "P-216",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.diana.cherono@eastportcollege.ac.ke",
+    "phone": "0700097955",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-216"
+    ]
+  },
+  {
+    "id": "P-217",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700098092",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-217"
+    ]
+  },
+  {
+    "id": "P-218",
+    "fullName": "Mrs. Mary CHEPKWONY",
+    "email": "guardian.slyvester.chepkwony@eastportcollege.ac.ke",
+    "phone": "0700098229",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-218"
+    ]
+  },
+  {
+    "id": "P-219",
+    "fullName": "Mr. CHERUIYOT Kiprono",
+    "email": "guardian.nancy.chepkoech.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700098366",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-219"
+    ]
+  },
+  {
+    "id": "P-220",
+    "fullName": "Mr. WANGOI Kiprono",
+    "email": "guardian.chepkorir.stacy.wangoi@eastportcollege.ac.ke",
+    "phone": "0700098503",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-220"
+    ]
+  },
+  {
+    "id": "P-221",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.sheila.cherono@eastportcollege.ac.ke",
+    "phone": "0700098640",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-221"
+    ]
+  },
+  {
+    "id": "P-222",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.mirriam.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700098777",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-222"
+    ]
+  },
+  {
+    "id": "P-223",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.mercy.chebet@eastportcollege.ac.ke",
+    "phone": "0700098914",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-223"
+    ]
+  },
+  {
+    "id": "P-224",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.daizy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700099051",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-224"
+    ]
+  },
+  {
+    "id": "P-225",
+    "fullName": "Mrs. Mary CHERUIYOT",
+    "email": "guardian.gideon.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700099188",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-225"
+    ]
+  },
+  {
+    "id": "P-226",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.princes.cherono@eastportcollege.ac.ke",
+    "phone": "0700099325",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-226"
+    ]
+  },
+  {
+    "id": "P-227",
+    "fullName": "Mr. BII Kiprono",
+    "email": "guardian.mercy.chepngeno.bii@eastportcollege.ac.ke",
+    "phone": "0700099462",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-227"
+    ]
+  },
+  {
+    "id": "P-228",
+    "fullName": "Mrs. Mary KIPLANGAT",
+    "email": "guardian.shadrack.kiplangat@eastportcollege.ac.ke",
+    "phone": "0700099599",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-228"
+    ]
+  },
+  {
+    "id": "P-229",
+    "fullName": "Mrs. Mary KIPROTICH",
+    "email": "guardian.dennis.kiprotich@eastportcollege.ac.ke",
+    "phone": "0700099736",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-229"
+    ]
+  },
+  {
+    "id": "P-230",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.branice.cherotich@eastportcollege.ac.ke",
+    "phone": "0700099873",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-230"
+    ]
+  },
+  {
+    "id": "P-231",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.maureen.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700100010",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-231"
+    ]
+  },
+  {
+    "id": "P-232",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.sheila.chebet@eastportcollege.ac.ke",
+    "phone": "0700100147",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-232"
+    ]
+  },
+  {
+    "id": "P-233",
+    "fullName": "Mr. LYNN Kiprono",
+    "email": "guardian.terry.lynn@eastportcollege.ac.ke",
+    "phone": "0700100284",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-233"
+    ]
+  },
+  {
+    "id": "P-234",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.diana.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700100421",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-234"
+    ]
+  },
+  {
+    "id": "P-235",
+    "fullName": "Mr. BIEGON Kiprono",
+    "email": "guardian.faith.chebbt.biegon@eastportcollege.ac.ke",
+    "phone": "0700100558",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-235"
+    ]
+  },
+  {
+    "id": "P-236",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.miriam.cherono@eastportcollege.ac.ke",
+    "phone": "0700100695",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-236"
+    ]
+  },
+  {
+    "id": "P-237",
+    "fullName": "Mr. ROTICH Kiprono",
+    "email": "guardian.mercy.chelangat.rotich@eastportcollege.ac.ke",
+    "phone": "0700100832",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-237"
+    ]
+  },
+  {
+    "id": "P-238",
+    "fullName": "Mrs. Mary KIPKOECH",
+    "email": "guardian.onesmus.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700100969",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-238"
+    ]
+  },
+  {
+    "id": "P-239",
+    "fullName": "Mr. CHEPNGENO Kiprono",
+    "email": "guardian.dorcas.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700101106",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-239"
+    ]
+  },
+  {
+    "id": "P-240",
+    "fullName": "Mrs. Mary HARRY",
+    "email": "guardian.kiprono.harry@eastportcollege.ac.ke",
+    "phone": "0700101243",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-240"
+    ]
+  },
+  {
+    "id": "P-241",
+    "fullName": "Mr. FAITH Kiprono",
+    "email": "guardian.cherop.faith@eastportcollege.ac.ke",
+    "phone": "0700101380",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-241"
+    ]
+  },
+  {
+    "id": "P-242",
+    "fullName": "Mr. SANG Kiprono",
+    "email": "guardian.brenda.cherotich.sang@eastportcollege.ac.ke",
+    "phone": "0700101517",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-242"
+    ]
+  },
+  {
+    "id": "P-243",
+    "fullName": "Mr. BOWEN Kiprono",
+    "email": "guardian.mercy.cherotich.bowen@eastportcollege.ac.ke",
+    "phone": "0700101654",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-243"
+    ]
+  },
+  {
+    "id": "P-244",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.shynis.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700101791",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-244"
+    ]
+  },
+  {
+    "id": "P-245",
+    "fullName": "Mr. CHEPKEMOI Kiprono",
+    "email": "guardian.faith.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700101928",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-245"
+    ]
+  },
+  {
+    "id": "P-246",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.sharon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700102065",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-246"
+    ]
+  },
+  {
+    "id": "P-247",
+    "fullName": "Mrs. Mary NKORIKA",
+    "email": "guardian.susinex.nkorika@eastportcollege.ac.ke",
+    "phone": "0700102202",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-247"
+    ]
+  },
+  {
+    "id": "P-248",
+    "fullName": "Mr. CGEROTICH Kiprono",
+    "email": "guardian.sandra.cgerotich@eastportcollege.ac.ke",
+    "phone": "0700102339",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-248"
+    ]
+  },
+  {
+    "id": "P-249",
+    "fullName": "Mr. CHEMUTAI Kiprono",
+    "email": "guardian.miriam.chemutai@eastportcollege.ac.ke",
+    "phone": "0700102476",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-249"
+    ]
+  },
+  {
+    "id": "P-250",
+    "fullName": "Mr. SALAEK Kiprono",
+    "email": "guardian.cherono.salaek@eastportcollege.ac.ke",
+    "phone": "0700102613",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-250"
+    ]
+  },
+  {
+    "id": "P-251",
+    "fullName": "Mr. KAVETSA Kiprono",
+    "email": "guardian.vanesa.kavetsa@eastportcollege.ac.ke",
+    "phone": "0700102750",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-251"
+    ]
+  },
+  {
+    "id": "P-252",
+    "fullName": "Mrs. Mary CHERUIYOT",
+    "email": "guardian.noah.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700102887",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-252"
+    ]
+  },
+  {
+    "id": "P-253",
+    "fullName": "Mrs. Mary KALELI",
+    "email": "guardian.alex.kaleli@eastportcollege.ac.ke",
+    "phone": "0700103024",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-253"
+    ]
+  },
+  {
+    "id": "P-254",
+    "fullName": "Mrs. Mary SHARLEEN",
+    "email": "guardian.chebet.sharleen@eastportcollege.ac.ke",
+    "phone": "0700103161",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-254"
+    ]
+  },
+  {
+    "id": "P-255",
+    "fullName": "Mrs. Mary CHERUIYOT",
+    "email": "guardian.alvine.kipkoech.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700103298",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-255"
+    ]
+  },
+  {
+    "id": "P-256",
+    "fullName": "Mrs. Mary BIRIR",
+    "email": "guardian.joel.birir@eastportcollege.ac.ke",
+    "phone": "0700103435",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-256"
+    ]
+  },
+  {
+    "id": "P-257",
+    "fullName": "Mr. CHELELGO Kiprono",
+    "email": "guardian.shakillah.chelelgo@eastportcollege.ac.ke",
+    "phone": "0700103572",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-257"
+    ]
+  },
+  {
+    "id": "P-258",
+    "fullName": "Mrs. Mary KIPKOECH",
+    "email": "guardian.collins.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700103709",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-258"
+    ]
+  },
+  {
+    "id": "P-259",
+    "fullName": "Mrs. Mary LANGAT",
+    "email": "guardian.victor.kipkirui.langat@eastportcollege.ac.ke",
+    "phone": "0700103846",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-259"
+    ]
+  },
+  {
+    "id": "P-260",
+    "fullName": "Mrs. Mary BII",
+    "email": "guardian.gloria.chebet.bii@eastportcollege.ac.ke",
+    "phone": "0700103983",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-260"
+    ]
+  },
+  {
+    "id": "P-261",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.angela.chelangat@eastportcollege.ac.ke",
+    "phone": "0700104120",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-261"
+    ]
+  },
+  {
+    "id": "P-262",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.arieth.chebet@eastportcollege.ac.ke",
+    "phone": "0700104257",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-262"
+    ]
+  },
+  {
+    "id": "P-263",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.mercy.cherotich@eastportcollege.ac.ke",
+    "phone": "0700104394",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-263"
+    ]
+  },
+  {
+    "id": "P-264",
+    "fullName": "Mrs. Mary TOO",
+    "email": "guardian.brian.cheruiyot.too@eastportcollege.ac.ke",
+    "phone": "0700104531",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-264"
+    ]
+  },
+  {
+    "id": "P-265",
+    "fullName": "Mrs. Mary KIPNGETICH",
+    "email": "guardian.kevin.kipngetich@eastportcollege.ac.ke",
+    "phone": "0700104668",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-265"
+    ]
+  },
+  {
+    "id": "P-266",
+    "fullName": "Mrs. Mary KIPRUTO",
+    "email": "guardian.brian.kipruto@eastportcollege.ac.ke",
+    "phone": "0700104805",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-266"
+    ]
+  },
+  {
+    "id": "P-267",
+    "fullName": "Mrs. Mary CHERYOT",
+    "email": "guardian.brian.cheryot@eastportcollege.ac.ke",
+    "phone": "0700104942",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-267"
+    ]
+  },
+  {
+    "id": "P-268",
+    "fullName": "Mrs. Mary SHIKOLI",
+    "email": "guardian.john.shikoli@eastportcollege.ac.ke",
+    "phone": "0700105079",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-268"
+    ]
+  },
+  {
+    "id": "P-269",
+    "fullName": "Mrs. Mary MUNYAO",
+    "email": "guardian.makau.munyao@eastportcollege.ac.ke",
+    "phone": "0700105216",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-269"
+    ]
+  },
+  {
+    "id": "P-270",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.faith.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700105353",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-270"
+    ]
+  },
+  {
+    "id": "P-271",
+    "fullName": "Mr. SERONEI Kiprono",
+    "email": "guardian.mercy.chepkoech.seronei@eastportcollege.ac.ke",
+    "phone": "0700105490",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-271"
+    ]
+  },
+  {
+    "id": "P-272",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.mercy.chebet@eastportcollege.ac.ke",
+    "phone": "0700105627",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-272"
+    ]
+  },
+  {
+    "id": "P-273",
+    "fullName": "Mr. BOCHABERI Kiprono",
+    "email": "guardian.beatrice.bochaberi@eastportcollege.ac.ke",
+    "phone": "0700105764",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-273"
+    ]
+  },
+  {
+    "id": "P-274",
+    "fullName": "Mrs. Mary KIPLANGAT",
+    "email": "guardian.emmanuel.kiplangat@eastportcollege.ac.ke",
+    "phone": "0700105901",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-274"
+    ]
+  },
+  {
+    "id": "P-275",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.abigael.chelangat@eastportcollege.ac.ke",
+    "phone": "0700106038",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-275"
+    ]
+  },
+  {
+    "id": "P-276",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.caren.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700106175",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-276"
+    ]
+  },
+  {
+    "id": "P-277",
+    "fullName": "Mr. CHEPCHUMBA Kiprono",
+    "email": "guardian.sheila.chepchumba@eastportcollege.ac.ke",
+    "phone": "0700106312",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-277"
+    ]
+  },
+  {
+    "id": "P-278",
+    "fullName": "Mr. NGENO Kiprono",
+    "email": "guardian.mercy.ngeno@eastportcollege.ac.ke",
+    "phone": "0700106449",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-278"
+    ]
+  },
+  {
+    "id": "P-279",
+    "fullName": "Mr. WAMBOI Kiprono",
+    "email": "guardian.loice.wamboi@eastportcollege.ac.ke",
+    "phone": "0700106586",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-279"
+    ]
+  },
+  {
+    "id": "P-280",
+    "fullName": "Mrs. Mary KIGEN",
+    "email": "guardian.lawrence.kigen@eastportcollege.ac.ke",
+    "phone": "0700106723",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-280"
+    ]
+  },
+  {
+    "id": "P-281",
+    "fullName": "Mr. ROTICH Kiprono",
+    "email": "guardian.mercy.rotich@eastportcollege.ac.ke",
+    "phone": "0700106860",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-281"
+    ]
+  },
+  {
+    "id": "P-282",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.sharon.cherono@eastportcollege.ac.ke",
+    "phone": "0700106997",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-282"
+    ]
+  },
+  {
+    "id": "P-283",
+    "fullName": "Mr. TOWETT Kiprono",
+    "email": "guardian.salome.towett@eastportcollege.ac.ke",
+    "phone": "0700107134",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-283"
+    ]
+  },
+  {
+    "id": "P-284",
+    "fullName": "Mr. TONUI Kiprono",
+    "email": "guardian.symbrose.chelangat.tonui@eastportcollege.ac.ke",
+    "phone": "0700107271",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-284"
+    ]
+  },
+  {
+    "id": "P-285",
+    "fullName": "Mr. CHERONO Kiprono",
+    "email": "guardian.diana.cherono@eastportcollege.ac.ke",
+    "phone": "0700107408",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-285"
+    ]
+  },
+  {
+    "id": "P-286",
+    "fullName": "Mr. CHELANGAT Kiprono",
+    "email": "guardian.sharon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700107545",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-286"
+    ]
+  },
+  {
+    "id": "P-287",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.mary.cherotich@eastportcollege.ac.ke",
+    "phone": "0700107682",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-287"
+    ]
+  },
+  {
+    "id": "P-288",
+    "fullName": "Mrs. Mary NYAKWEPA",
+    "email": "guardian.chrispine.nyakwepa@eastportcollege.ac.ke",
+    "phone": "0700107819",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-288"
+    ]
+  },
+  {
+    "id": "P-289",
+    "fullName": "Mr. CHEPNGENO Kiprono",
+    "email": "guardian.joy.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700107956",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-289"
+    ]
+  },
+  {
+    "id": "P-290",
+    "fullName": "Mrs. Mary AUMA",
+    "email": "guardian.molly.auma@eastportcollege.ac.ke",
+    "phone": "0700108093",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-290"
+    ]
+  },
+  {
+    "id": "P-291",
+    "fullName": "Mr. SANG Kiprono",
+    "email": "guardian.avril.cherono.sang@eastportcollege.ac.ke",
+    "phone": "0700108230",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-291"
+    ]
+  },
+  {
+    "id": "P-292",
+    "fullName": "Mr. CHEBET Kiprono",
+    "email": "guardian.vicody.chebet@eastportcollege.ac.ke",
+    "phone": "0700108367",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-292"
+    ]
+  },
+  {
+    "id": "P-293",
+    "fullName": "Mr. CHEMUTAI Kiprono",
+    "email": "guardian.joyce.chemutai@eastportcollege.ac.ke",
+    "phone": "0700108504",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-293"
+    ]
+  },
+  {
+    "id": "P-294",
+    "fullName": "Mrs. Mary OBONYO",
+    "email": "guardian.michael.omondi.obonyo@eastportcollege.ac.ke",
+    "phone": "0700108641",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-294"
+    ]
+  },
+  {
+    "id": "P-295",
+    "fullName": "Mr. MARITIM Kiprono",
+    "email": "guardian.joan.cherotich.maritim@eastportcollege.ac.ke",
+    "phone": "0700108778",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-295"
+    ]
+  },
+  {
+    "id": "P-296",
+    "fullName": "Mr. CHEPNGETICH Kiprono",
+    "email": "guardian.mercy.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700108915",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-296"
+    ]
+  },
+  {
+    "id": "P-297",
+    "fullName": "Mrs. Mary BETT",
+    "email": "guardian.enock.bett@eastportcollege.ac.ke",
+    "phone": "0700109052",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-297"
+    ]
+  },
+  {
+    "id": "P-298",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.sharon.cherotich@eastportcollege.ac.ke",
+    "phone": "0700109189",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-298"
+    ]
+  },
+  {
+    "id": "P-299",
+    "fullName": "Mr. CHEROTICH Kiprono",
+    "email": "guardian.gloria.cherotich@eastportcollege.ac.ke",
+    "phone": "0700109326",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-299"
+    ]
+  },
+  {
+    "id": "P-300",
+    "fullName": "Mr. ACHIENG Kiprono",
+    "email": "guardian.fancy.achieng@eastportcollege.ac.ke",
+    "phone": "0700109463",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-300"
+    ]
+  },
+  {
+    "id": "P-301",
+    "fullName": "Mr. ODHIAMBO Kiprono",
+    "email": "guardian.cindy.awour.odhiambo@eastportcollege.ac.ke",
+    "phone": "0700109600",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-301"
+    ]
+  },
+  {
+    "id": "P-302",
+    "fullName": "Mr. CHEPKORIR Kiprono",
+    "email": "guardian.anita.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700109737",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-302"
+    ]
+  },
+  {
+    "id": "P-303",
+    "fullName": "Mr. CHERUIYOT Kiprono",
+    "email": "guardian.nancy.chepkoech.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700109874",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-303"
+    ]
+  },
+  {
+    "id": "P-304",
+    "fullName": "Mr. JEPCHIRCHIR Kiprono",
+    "email": "guardian.brenda.jepchirchir@eastportcollege.ac.ke",
+    "phone": "0700110011",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-304"
+    ]
+  },
+  {
+    "id": "P-305",
+    "fullName": "Mrs. Mary MUTAI",
+    "email": "guardian.godwin.mutai@eastportcollege.ac.ke",
+    "phone": "0700110148",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-305"
+    ]
+  },
+  {
+    "id": "P-306",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.joymax.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700110285",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-306"
+    ]
+  },
+  {
+    "id": "P-307",
+    "fullName": "Mr. CHEPKOECH Kiprono",
+    "email": "guardian.faith.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700110422",
+    "occupation": "Sponsor / Guardian",
+    "address": "Chai Plaza Campus Wing, Kericho CBD",
+    "studentIds": [
+      "S-307"
+    ]
+  }
+]

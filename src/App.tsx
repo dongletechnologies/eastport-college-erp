@@ -8,21 +8,28 @@ import Sidebar from "./components/Sidebar";
 import DashboardView from "./components/DashboardView";
 import TimetablingView from "./components/TimetablingView";
 import ModuleViewsController from "./components/ModuleViewsController";
-import ReportCardStandalonePage from "./components/ReportCardStandalonePage";
+import AlumniClearanceView from "./components/AlumniClearanceView";
+import TranscriptStandalonePage from "./components/TranscriptStandalonePage";
 import MarksAuditStandalonePage from "./components/MarksAuditStandalonePage";
+import { PublicOnlineApplicationPortal } from "./components/PublicOnlineApplicationPortal";
+import { PublicWebsiteView } from "./components/PublicWebsiteView";
 import LoginView from "./components/LoginView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { NotificationPopover, getRoleNotifications } from "./components/NotificationPopover";
+import { NotificationPopover, getRoleNotifications, NotificationBellButton } from "./components/NotificationPopover";
 import { RoleIcon } from "./components/RoleIcon";
 import SupabaseConnectModal from "./components/SupabaseConnectModal";
 import VpsDatabaseDiagnosticWidget from "./components/VpsDatabaseDiagnosticWidget";
 import { UserProfileModal } from "./components/UserProfileModal";
+import { DirectUserPortalAccessModal } from "./components/DirectUserPortalAccessModal";
+import { isTopSystemAdmin } from "./lib/accessControl";
 import { getProfilePhotoUrl } from "./lib/avatarUtils";
+import { getUserProfile } from "./lib/userProfileSync";
 import { isSupabaseConfigured } from "./lib/supabase";
 import { evaluateSystemExecutionMode } from "./lib/apiMode";
 import { getRealtimeSocket, joinRoleChannel } from "./lib/socketClient";
-import { DTSchoolManagementDatabase, DongleScholarDatabase, INITIAL_ROLE_PERMISSIONS, INITIAL_DAYS, INITIAL_MEALS } from "./db";
-import { getSchoolBrandOptions } from "./lib/logoPresets";
+import { EastportCollegeDatabase, INITIAL_ROLE_PERMISSIONS, INITIAL_DAYS, INITIAL_MEALS, INITIAL_USER_ACCOUNTS } from "./db";
+import { DataConsistencyService } from "./services/dataConsistencyService";
+import { getSchoolBrandOptions, SchoolLogo } from "./lib/logoPresets";
 import {
   UserRole,
   UserAccount,
@@ -31,22 +38,22 @@ import {
   Student,
   Parent,
   Staff,
+  StaffType,
+  StaffLeaveRequest,
   AcademicYear,
   Term,
+  Classroom,
   SchoolClass,
   ClassStream,
   Subject,
-  Classroom,
   TimetablePeriod,
   TimetableDay,
   TimetableEntry,
-  TeacherAvailability,
-  TeacherWorkload,
-  RoomAllocation,
   SubjectLessonRequirement,
+  TeacherWorkload,
+  SubstituteLesson,
   TimetableConflict,
   TimetableVersion,
-  SubstituteLesson,
   StudentClassAttendance,
   Exam,
   ExamMark,
@@ -58,7 +65,7 @@ import {
   SchoolExpense,
   Announcement,
   DirectMessage,
-  Book,
+  Book as LibraryBook,
   BookIssue,
   SchoolAsset,
   TransportVehicle,
@@ -80,30 +87,31 @@ import {
   SchoolEvent,
   EventParticipant
 } from "./types";
-import { GraduationCap, Bell, Shield, Calendar, Server, HelpCircle, Monitor, Search, ChevronDown, Plus, Menu, Building, RefreshCw, AlertTriangle, CheckCircle2, Database, Globe, Lock as LockIcon, X, Command, CornerDownLeft, ArrowUp, ArrowDown, User, Mail, Phone, MapPin, LogOut, Wifi, WifiOff, Zap, Radio } from "lucide-react";
+import { GraduationCap, Bell, Shield, ShieldCheck, Users, ArrowRight, Calendar, Server, HelpCircle, Monitor, Search, ChevronDown, Plus, Menu, Building, RefreshCw, AlertTriangle, CheckCircle2, Database, Globe, Lock as LockIcon, X, Command, CornerDownLeft, ArrowUp, ArrowDown, User, Mail, Phone, MapPin, LogOut, Wifi, WifiOff, Zap, Radio, Book } from "lucide-react";
 
 export default function App() {
   // 1. Initialize DB parameters synchronously before loading state
-  DongleScholarDatabase.initialize();
+  EastportCollegeDatabase.initialize();
+  DataConsistencyService.enforceGlobalConsistency({ logAuditTrail: false });
 
   // 2. Load React States with local persisted tables on mount
-  const [profile, setProfile] = useState<SchoolProfile>(() => DongleScholarDatabase.get<SchoolProfile>("profile"));
-  const [years, setYears] = useState<AcademicYear[]>(() => DongleScholarDatabase.get<AcademicYear[]>("years"));
-  const [terms, setTerms] = useState<Term[]>(() => DongleScholarDatabase.get<Term[]>("terms"));
-  const [classes, setClasses] = useState<SchoolClass[]>(() => DongleScholarDatabase.get<SchoolClass[]>("classes"));
-  const [streams, setStreams] = useState<ClassStream[]>(() => DongleScholarDatabase.get<ClassStream[]>("streams"));
-  const [subjects, setSubjects] = useState<Subject[]>(() => DongleScholarDatabase.get<Subject[]>("subjects"));
-  const [rooms, setRooms] = useState<Classroom[]>(() => DongleScholarDatabase.get<Classroom[]>("rooms"));
-  const [staff, setStaff] = useState<Staff[]>(() => DongleScholarDatabase.get<Staff[]>("staff"));
-  const [parents, setParents] = useState<Parent[]>(() => DongleScholarDatabase.get<Parent[]>("parents"));
-  const [students, setStudents] = useState<Student[]>(() => DongleScholarDatabase.get<Student[]>("students"));
-  const [applicants, setApplicants] = useState<Applicant[]>(() => DongleScholarDatabase.get<Applicant[]>("applicants"));
-  const [teacherSubjects, setTeacherSubjects] = useState<TeacherSubjectAllocation[]>(() => DongleScholarDatabase.get<TeacherSubjectAllocation[]>("teacher_subjects"));
+  const [profile, setProfile] = useState<SchoolProfile>(() => EastportCollegeDatabase.get<SchoolProfile>("profile"));
+  const [years, setYears] = useState<AcademicYear[]>(() => EastportCollegeDatabase.get<AcademicYear[]>("years"));
+  const [terms, setTerms] = useState<Term[]>(() => EastportCollegeDatabase.get<Term[]>("terms"));
+  const [classes, setClasses] = useState<SchoolClass[]>(() => EastportCollegeDatabase.get<SchoolClass[]>("classes"));
+  const [streams, setStreams] = useState<ClassStream[]>(() => EastportCollegeDatabase.get<ClassStream[]>("streams"));
+  const [subjects, setSubjects] = useState<Subject[]>(() => EastportCollegeDatabase.get<Subject[]>("subjects"));
+  const [rooms, setRooms] = useState<Classroom[]>(() => EastportCollegeDatabase.get<Classroom[]>("rooms"));
+  const [staff, setStaff] = useState<Staff[]>(() => EastportCollegeDatabase.get<Staff[]>("staff"));
+  const [parents, setParents] = useState<Parent[]>(() => EastportCollegeDatabase.get<Parent[]>("parents"));
+  const [students, setStudents] = useState<Student[]>(() => EastportCollegeDatabase.get<Student[]>("students"));
+  const [applicants, setApplicants] = useState<Applicant[]>(() => EastportCollegeDatabase.get<Applicant[]>("applicants"));
+  const [teacherSubjects, setTeacherSubjects] = useState<TeacherSubjectAllocation[]>(() => EastportCollegeDatabase.get<TeacherSubjectAllocation[]>("teacher_subjects"));
 
   // Timetabling
-  const [periods, setPeriods] = useState<TimetablePeriod[]>(() => DongleScholarDatabase.get<TimetablePeriod[]>("timetable_periods"));
+  const [periods, setPeriods] = useState<TimetablePeriod[]>(() => EastportCollegeDatabase.get<TimetablePeriod[]>("timetable_periods"));
   const [days, setDays] = useState<TimetableDay[]>(() => {
-    const existing = DongleScholarDatabase.get<TimetableDay[]>("timetable_days");
+    const existing = EastportCollegeDatabase.get<TimetableDay[]>("timetable_days");
     if (!existing || existing.length === 0) return INITIAL_DAYS;
     const hasSat = existing.some((d) => d.name.toLowerCase() === "saturday");
     const hasSun = existing.some((d) => d.name.toLowerCase() === "sunday");
@@ -111,103 +119,67 @@ export default function App() {
       const updated = [...existing];
       if (!hasSat) updated.push({ id: "SAT", name: "Saturday" });
       if (!hasSun) updated.push({ id: "SUN", name: "Sunday" });
-      DongleScholarDatabase.save("timetable_days", updated);
+      EastportCollegeDatabase.save("timetable_days", updated);
       return updated;
     }
     return existing;
   });
-  const [entries, setEntries] = useState<TimetableEntry[]>(() => DongleScholarDatabase.get<TimetableEntry[]>("timetable_entries"));
-  const [workloads, setWorkloads] = useState<TeacherWorkload[]>(() => DongleScholarDatabase.get<TeacherWorkload[]>("teacher_workload"));
-  const [requirements, setRequirements] = useState<SubjectLessonRequirement[]>(() => DongleScholarDatabase.get<SubjectLessonRequirement[]>("subject_requirements"));
-  const [substitutes, setSubstitutes] = useState<SubstituteLesson[]>(() => DongleScholarDatabase.get<SubstituteLesson[]>("substitute_lessons"));
+  const [entries, setEntries] = useState<TimetableEntry[]>(() => EastportCollegeDatabase.get<TimetableEntry[]>("timetable_entries"));
+  const [workloads, setWorkloads] = useState<TeacherWorkload[]>(() => EastportCollegeDatabase.get<TeacherWorkload[]>("teacher_workload"));
+  const [requirements, setRequirements] = useState<SubjectLessonRequirement[]>(() => EastportCollegeDatabase.get<SubjectLessonRequirement[]>("subject_requirements"));
+  const [substitutes, setSubstitutes] = useState<SubstituteLesson[]>(() => EastportCollegeDatabase.get<SubstituteLesson[]>("substitute_lessons"));
 
   // Remaining lists
-  const [staffAttendance, setStaffAttendance] = useState<StaffAttendance[]>(() => DongleScholarDatabase.get<StaffAttendance[]>("staff_attendance"));
-  const [studentAttendance, setStudentAttendance] = useState<StudentClassAttendance[]>(() => DongleScholarDatabase.get<StudentClassAttendance[]>("student_attendance"));
-  const [exams, setExams] = useState<Exam[]>(() => DongleScholarDatabase.get<Exam[]>("exams"));
+  const [staffAttendance, setStaffAttendance] = useState<StaffAttendance[]>(() => EastportCollegeDatabase.get<StaffAttendance[]>("staff_attendance"));
+  const [studentAttendance, setStudentAttendance] = useState<StudentClassAttendance[]>(() => EastportCollegeDatabase.get<StudentClassAttendance[]>("student_attendance"));
+  const [exams, setExams] = useState<Exam[]>(() => EastportCollegeDatabase.get<Exam[]>("exams"));
   const [examMarks, setExamMarks] = useState<ExamMark[]>(() => {
-    const existing = DongleScholarDatabase.get<ExamMark[]>("exam_marks");
-    if (!existing || existing.length <= 12) {
+    const existing = EastportCollegeDatabase.get<ExamMark[]>("exam_marks");
+    if (!existing || existing.length <= 4) {
       const fullMockMarks: ExamMark[] = [
-        // S-01 (Kelvin Kuria Kamau) - EX-01 (Term 1 Mid-Term)
-        { id: "M-S01-EX01-MAT", examId: "EX-01", studentId: "S-01", subjectId: "SUB-MAT", marksObtained: 85, remarks: "Outstanding understanding of algebraic concepts." },
-        { id: "M-S01-EX01-ENG", examId: "EX-01", studentId: "S-01", subjectId: "SUB-ENG", marksObtained: 78, remarks: "Very good creative writing and comprehension." },
-        { id: "M-S01-EX01-KIS", examId: "EX-01", studentId: "S-01", subjectId: "SUB-KIS", marksObtained: 72, remarks: "Good grammar skills, keep practicing." },
-        { id: "M-S01-EX01-SCI", examId: "EX-01", studentId: "S-01", subjectId: "SUB-SCI", marksObtained: 80, remarks: "Excellent in science experiment reports." },
-        { id: "M-S01-EX01-SOC", examId: "EX-01", studentId: "S-01", subjectId: "SUB-SOC", marksObtained: 75, remarks: "Strong logical historical facts recollection." },
-        { id: "M-S01-EX01-AGR", examId: "EX-01", studentId: "S-01", subjectId: "SUB-AGR", marksObtained: 82, remarks: "Great project on soil erosion prevention." },
-        { id: "M-S01-EX01-ART", examId: "EX-01", studentId: "S-01", subjectId: "SUB-ART", marksObtained: 4, rubricValue: "Exceeding Expectation", remarks: "Superb painting & color blending." },
+        // S-001 (Phillis Chepkoech) - EX-01 (JAN-JUNE 2026 SEMESTER OFFICIAL TRANSCRIPT)
+        { id: "M-S001-EX01-MED100", examId: "EX-01", studentId: "S-001", subjectId: "MED100", marksObtained: 72, remarks: "CREDIT" },
+        { id: "M-S001-EX01-MED102", examId: "EX-01", studentId: "S-001", subjectId: "MED102", marksObtained: 68, remarks: "CREDIT" },
+        { id: "M-S001-EX01-MED103", examId: "EX-01", studentId: "S-001", subjectId: "MED103", marksObtained: 71, remarks: "CREDIT" },
+        { id: "M-S001-EX01-UCU100", examId: "EX-01", studentId: "S-001", subjectId: "UCU100", marksObtained: 73, remarks: "CREDIT" },
+        { id: "M-S001-EX01-MED104", examId: "EX-01", studentId: "S-001", subjectId: "MED104", marksObtained: 80, remarks: "DISTINCTION" },
+        { id: "M-S001-EX01-UCU102", examId: "EX-01", studentId: "S-001", subjectId: "UCU102", marksObtained: 66, remarks: "CREDIT" },
+        { id: "M-S001-EX01-MED105", examId: "EX-01", studentId: "S-001", subjectId: "MED105", marksObtained: 72, remarks: "CREDIT" },
+        { id: "M-S001-EX01-MED106", examId: "EX-01", studentId: "S-001", subjectId: "MED106", marksObtained: 70, remarks: "CREDIT" },
+        { id: "M-S001-EX01-MED107", examId: "EX-01", studentId: "S-001", subjectId: "MED107", marksObtained: 81, remarks: "DISTINCTION" },
 
-        // S-01 (Kelvin Kuria Kamau) - EX-02 (Term 1 End-Term Assessment)
-        { id: "M-S01-EX02-MAT", examId: "EX-02", studentId: "S-01", subjectId: "SUB-MAT", marksObtained: 89, remarks: "Brilliant growth. Perfect scores in arithmetic." },
-        { id: "M-S01-EX02-ENG", examId: "EX-02", studentId: "S-01", subjectId: "SUB-ENG", marksObtained: 81, remarks: "Expressive essay and flawless reading flow." },
-        { id: "M-S01-EX02-KIS", examId: "EX-02", studentId: "S-01", subjectId: "SUB-KIS", marksObtained: 76, remarks: "Improved writing skills and Swahili structure." },
-        { id: "M-S01-EX02-SCI", examId: "EX-02", studentId: "S-01", subjectId: "SUB-SCI", marksObtained: 84, remarks: "Great analytical skills in biology topics." },
-        { id: "M-S01-EX02-SOC", examId: "EX-02", studentId: "S-01", subjectId: "SUB-SOC", marksObtained: 79, remarks: "Active class participator. Keep it up." },
-        { id: "M-S01-EX02-AGR", examId: "EX-02", studentId: "S-01", subjectId: "SUB-AGR", marksObtained: 85, remarks: "Demonstrated excellent skills in practicals." },
-        { id: "M-S01-EX02-ART", examId: "EX-02", studentId: "S-01", subjectId: "SUB-ART", marksObtained: 4, rubricValue: "Exceeding Expectation", remarks: "Creative sculpting project design." },
-
-        // S-02 (Mercy Chebet Kiprop) - EX-01
-        { id: "M-S02-EX01-MAT", examId: "EX-01", studentId: "S-02", subjectId: "SUB-MAT", marksObtained: 64, remarks: "Understands formulas, needs more practice speed." },
-        { id: "M-S02-EX01-ENG", examId: "EX-01", studentId: "S-02", subjectId: "SUB-ENG", marksObtained: 75, remarks: "Fluent speaker and very imaginative stories." },
-        { id: "M-S02-EX01-KIS", examId: "EX-01", studentId: "S-02", subjectId: "SUB-KIS", marksObtained: 68, remarks: "Steady progress, continues to improve Swahili." },
-        { id: "M-S02-EX01-SCI", examId: "EX-01", studentId: "S-02", subjectId: "SUB-SCI", marksObtained: 70, remarks: "Well detailed physics project notes." },
-        { id: "M-S02-EX01-SOC", examId: "EX-01", studentId: "S-02", subjectId: "SUB-SOC", marksObtained: 66, remarks: "Good conceptualization of Kenyan geography." },
-        { id: "M-S02-EX01-AGR", examId: "EX-01", studentId: "S-02", subjectId: "SUB-AGR", marksObtained: 71, remarks: "Very active in garden clearing sessions." },
-        { id: "M-S02-EX01-ART", examId: "EX-01", studentId: "S-02", subjectId: "SUB-ART", marksObtained: 3, rubricValue: "Meeting Expectation", remarks: "Great eye for color composition." },
-
-        // S-02 (Mercy Chebet Kiprop) - EX-02
-        { id: "M-S02-EX02-MAT", examId: "EX-02", studentId: "S-02", subjectId: "SUB-MAT", marksObtained: 70, remarks: "Good improvement in decimal equations." },
-        { id: "M-S02-EX02-ENG", examId: "EX-02", studentId: "S-02", subjectId: "SUB-ENG", marksObtained: 79, remarks: "Top-tier vocabulary use. Keep rising." },
-        { id: "M-S02-EX02-KIS", examId: "EX-02", studentId: "S-02", subjectId: "SUB-KIS", marksObtained: 72, remarks: "Commendable effort in Swahili sentence structuring." },
-        { id: "M-S02-EX02-SCI", examId: "EX-02", studentId: "S-02", subjectId: "SUB-SCI", marksObtained: 74, remarks: "Shows deep interest in respiratory systems." },
-        { id: "M-S02-EX02-SOC", examId: "EX-02", studentId: "S-02", subjectId: "SUB-SOC", marksObtained: 71, remarks: "Engages intelligently in class debates." },
-        { id: "M-S02-EX02-AGR", examId: "EX-02", studentId: "S-02", subjectId: "SUB-AGR", marksObtained: 75, remarks: "Consistently completes agricultural diaries." },
-        { id: "M-S02-EX02-ART", examId: "EX-02", studentId: "S-02", subjectId: "SUB-ART", marksObtained: 4, rubricValue: "Exceeding Expectation", remarks: "Innovative fabric printing pattern." },
-
-        // S-03 (Joy Kuria Kamau) - EX-01
-        { id: "M-S03-EX01-MAT", examId: "EX-01", studentId: "S-03", subjectId: "SUB-MAT", marksObtained: 79, remarks: "Incredible quick problem solver." },
-        { id: "M-S03-EX01-ENG", examId: "EX-01", studentId: "S-03", subjectId: "SUB-ENG", marksObtained: 83, remarks: "Exceptional grammar accuracy. Outstanding." },
-        { id: "M-S03-EX01-KIS", examId: "EX-01", studentId: "S-03", subjectId: "SUB-KIS", marksObtained: 81, remarks: "A natural orator with fantastic Swahili speech." },
-        { id: "M-S03-EX01-SCI", examId: "EX-01", studentId: "S-03", subjectId: "SUB-SCI", marksObtained: 78, remarks: "Curious nature, asks excellent science questions." },
-        { id: "M-S03-EX01-SOC", examId: "EX-01", studentId: "S-03", subjectId: "SUB-SOC", marksObtained: 80, remarks: "Superb knowledge of historical figures." },
-        { id: "M-S03-EX01-AGR", examId: "EX-01", studentId: "S-03", subjectId: "SUB-AGR", marksObtained: 84, remarks: "Very helpful in managing tools shelf." },
-        { id: "M-S03-EX01-ART", examId: "EX-01", studentId: "S-03", subjectId: "SUB-ART", marksObtained: 4, rubricValue: "Exceeding Expectation", remarks: "Extremely tidy work in calligraphy." },
-
-        // S-03 (Joy Kuria Kamau) - EX-02
-        { id: "M-S03-EX02-MAT", examId: "EX-02", studentId: "S-03", subjectId: "SUB-MAT", marksObtained: 83, remarks: "Excellent grade. Strong logical deductions." },
-        { id: "M-S03-EX02-ENG", examId: "EX-02", studentId: "S-03", subjectId: "SUB-ENG", marksObtained: 88, remarks: "Absolute star. Superlative reading comprehension." },
-        { id: "M-S03-EX02-KIS", examId: "EX-02", studentId: "S-03", subjectId: "SUB-KIS", marksObtained: 85, remarks: "Wonderful flow and rich vocabulary." },
-        { id: "M-S03-EX02-SCI", examId: "EX-02", studentId: "S-03", subjectId: "SUB-SCI", marksObtained: 82, remarks: "Accurate drawing of biological specimens." },
-        { id: "M-S03-EX02-SOC", examId: "EX-02", studentId: "S-03", subjectId: "SUB-SOC", marksObtained: 84, remarks: "Highly skilled in maps interpretation." },
-        { id: "M-S03-EX02-AGR", examId: "EX-02", studentId: "S-03", subjectId: "SUB-AGR", marksObtained: 89, remarks: "Exceptional presentation on compost making." },
-        { id: "M-S03-EX02-ART", examId: "EX-02", studentId: "S-03", subjectId: "SUB-ART", marksObtained: 4, rubricValue: "Exceeding Expectation", remarks: "Marvelous origami modeling skill." }
+        // S-001 (Phillis Chepkoech) - EX-02 (Term 1 End-Term Assessment)
+        { id: "M-S001-EX02-CBM101", examId: "EX-02", studentId: "S-001", subjectId: "CBM101", marksObtained: 84, remarks: "DISTINCTION - Excellent grasp of management principles." },
+        { id: "M-S001-EX02-CBM102", examId: "EX-02", studentId: "S-001", subjectId: "CBM102", marksObtained: 78, remarks: "CREDIT - Strong accounting balance sheet entries." },
+        { id: "M-S001-EX02-CBM103", examId: "EX-02", studentId: "S-001", subjectId: "CBM103", marksObtained: 81, remarks: "DISTINCTION - Eloquent professional presentation." },
+        { id: "M-S001-EX02-CBM104", examId: "EX-02", studentId: "S-001", subjectId: "CBM104", marksObtained: 85, remarks: "DISTINCTION - High proficiency in computer practicals." },
+        { id: "M-S001-EX02-CBM105", examId: "EX-02", studentId: "S-001", subjectId: "CBM105", marksObtained: 79, remarks: "CREDIT - Well structured business plan proposal." }
       ];
-      DongleScholarDatabase.save("exam_marks", fullMockMarks);
+      EastportCollegeDatabase.save("exam_marks", fullMockMarks);
       return fullMockMarks;
     }
     return existing;
   });
-  const [gradingScales, setGradingScales] = useState<GradeScale[]>(() => DongleScholarDatabase.get<GradeScale[]>("grading_scales"));
-  const [feeCategories, setFeeCategories] = useState<FeeCategory[]>(() => DongleScholarDatabase.get<FeeCategory[]>("fee_categories"));
-  const [feeStructures, setFeeStructures] = useState<FeeStructure[]>(() => DongleScholarDatabase.get<FeeStructure[]>("fee_structures"));
-  const [feeBills, setFeeBills] = useState<StudentFeeBill[]>(() => DongleScholarDatabase.get<StudentFeeBill[]>("fee_bills"));
-  const [feeReceipts, setFeeReceipts] = useState<FeeReceipt[]>(() => DongleScholarDatabase.get<FeeReceipt[]>("fee_receipts"));
-  const [expenses, setExpenses] = useState<SchoolExpense[]>(() => DongleScholarDatabase.get<SchoolExpense[]>("expenses"));
-  const [announcements, setAnnouncements] = useState<Announcement[]>(() => DongleScholarDatabase.get<Announcement[]>("announcements"));
-  const [dms, setDms] = useState<DirectMessage[]>(() => DongleScholarDatabase.get<DirectMessage[]>("dms"));
-  const [books, setBooks] = useState<Book[]>(() => DongleScholarDatabase.get<Book[]>("books"));
-  const [bookIssues, setBookIssues] = useState<BookIssue[]>(() => DongleScholarDatabase.get<BookIssue[]>("book_issues"));
-  const [assets, setAssets] = useState<SchoolAsset[]>(() => DongleScholarDatabase.get<SchoolAsset[]>("assets"));
-  const [vehicles, setVehicles] = useState<TransportVehicle[]>(() => DongleScholarDatabase.get<TransportVehicle[]>("vehicles"));
-  const [routes, setRoutes] = useState<TransportRoute[]>(() => DongleScholarDatabase.get<TransportRoute[]>("routes"));
-  const [studentTransport, setStudentTransport] = useState<StudentTransportAssignment[]>(() => DongleScholarDatabase.get<StudentTransportAssignment[]>("student_transport"));
-  const [dorms, setDorms] = useState<Dormitory[]>(() => DongleScholarDatabase.get<Dormitory[]>("dorms"));
-  const [beds, setBeds] = useState<DormBed[]>(() => DongleScholarDatabase.get<DormBed[]>("beds"));
-  const [discipline, setDiscipline] = useState<DisciplineIncident[]>(() => DongleScholarDatabase.get<DisciplineIncident[]>("discipline"));
-  const [clinic, setClinic] = useState<ClinicVisit[]>(() => DongleScholarDatabase.get<ClinicVisit[]>("clinic"));
+  const [gradingScales, setGradingScales] = useState<GradeScale[]>(() => EastportCollegeDatabase.get<GradeScale[]>("grading_scales"));
+  const [feeCategories, setFeeCategories] = useState<FeeCategory[]>(() => EastportCollegeDatabase.get<FeeCategory[]>("fee_categories"));
+  const [feeStructures, setFeeStructures] = useState<FeeStructure[]>(() => EastportCollegeDatabase.get<FeeStructure[]>("fee_structures"));
+  const [feeBills, setFeeBills] = useState<StudentFeeBill[]>(() => EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills"));
+  const [feeReceipts, setFeeReceipts] = useState<FeeReceipt[]>(() => EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts"));
+  const [expenses, setExpenses] = useState<SchoolExpense[]>(() => EastportCollegeDatabase.get<SchoolExpense[]>("expenses"));
+  const [announcements, setAnnouncements] = useState<Announcement[]>(() => EastportCollegeDatabase.get<Announcement[]>("announcements"));
+  const [dms, setDms] = useState<DirectMessage[]>(() => EastportCollegeDatabase.get<DirectMessage[]>("dms"));
+  const [books, setBooks] = useState<LibraryBook[]>(() => EastportCollegeDatabase.get<LibraryBook[]>("books"));
+  const [bookIssues, setBookIssues] = useState<BookIssue[]>(() => EastportCollegeDatabase.get<BookIssue[]>("book_issues"));
+  const [assets, setAssets] = useState<SchoolAsset[]>(() => EastportCollegeDatabase.get<SchoolAsset[]>("assets"));
+  const [vehicles, setVehicles] = useState<TransportVehicle[]>(() => EastportCollegeDatabase.get<TransportVehicle[]>("vehicles"));
+  const [routes, setRoutes] = useState<TransportRoute[]>(() => EastportCollegeDatabase.get<TransportRoute[]>("routes"));
+  const [studentTransport, setStudentTransport] = useState<StudentTransportAssignment[]>(() => EastportCollegeDatabase.get<StudentTransportAssignment[]>("student_transport"));
+  const [dorms, setDorms] = useState<Dormitory[]>(() => EastportCollegeDatabase.get<Dormitory[]>("dorms"));
+  const [beds, setBeds] = useState<DormBed[]>(() => EastportCollegeDatabase.get<DormBed[]>("beds"));
+  const [discipline, setDiscipline] = useState<DisciplineIncident[]>(() => EastportCollegeDatabase.get<DisciplineIncident[]>("discipline"));
+  const [clinic, setClinic] = useState<ClinicVisit[]>(() => EastportCollegeDatabase.get<ClinicVisit[]>("clinic"));
   const [meals, setMeals] = useState<MealPlan[]>(() => {
-    const existing = DongleScholarDatabase.get<MealPlan[]>("meals");
+    const existing = EastportCollegeDatabase.get<MealPlan[]>("meals");
     if (!existing || existing.length === 0) return INITIAL_MEALS;
     const hasSat = existing.some((m) => m.dayOfWeek.toLowerCase() === "saturday");
     const hasSun = existing.some((m) => m.dayOfWeek.toLowerCase() === "sunday");
@@ -219,38 +191,64 @@ export default function App() {
       if (!hasSun) {
         updated.push({ id: "MP-7", dayOfWeek: "Sunday", breakfast: "Mandazi & Spiced Milk Tea", lunch: "Chicken Rice Pilau & Fresh Juice", dinner: "Chapati, Beef Stew & Cabbage" });
       }
-      DongleScholarDatabase.save("meals", updated);
+      EastportCollegeDatabase.save("meals", updated);
       return updated;
     }
     return existing;
   });
-  const [mealSubs, setMealSubs] = useState<StudentMealSubscription[]>(() => DongleScholarDatabase.get<StudentMealSubscription[]>("meal_subs"));
-  const [files, setFiles] = useState<SchoolFile[]>(() => DongleScholarDatabase.get<SchoolFile[]>("files"));
-  const [auditLogs, setAuditLogs] = useState<SystemAuditLog[]>(() => DongleScholarDatabase.get<SystemAuditLog[]>("audit_logs"));
-  const [assignments, setAssignments] = useState<Assignment[]>(() => DongleScholarDatabase.get<Assignment[]>("assignments"));
-  const [submissions, setSubmissions] = useState<AssignmentSubmission[]>(() => DongleScholarDatabase.get<AssignmentSubmission[]>("assignment_submissions"));
-  const [events, setEvents] = useState<SchoolEvent[]>(() => DongleScholarDatabase.get<SchoolEvent[]>("events"));
-  const [eventParticipants, setEventParticipants] = useState<EventParticipant[]>(() => DongleScholarDatabase.get<EventParticipant[]>("event_participants"));
+  const [mealSubs, setMealSubs] = useState<StudentMealSubscription[]>(() => EastportCollegeDatabase.get<StudentMealSubscription[]>("meal_subs"));
+  const [files, setFiles] = useState<SchoolFile[]>(() => EastportCollegeDatabase.get<SchoolFile[]>("files"));
+  const [auditLogs, setAuditLogs] = useState<SystemAuditLog[]>(() => EastportCollegeDatabase.get<SystemAuditLog[]>("audit_logs"));
+  const [assignments, setAssignments] = useState<Assignment[]>(() => EastportCollegeDatabase.get<Assignment[]>("assignments"));
+  const [submissions, setSubmissions] = useState<AssignmentSubmission[]>(() => EastportCollegeDatabase.get<AssignmentSubmission[]>("assignment_submissions"));
+  const [events, setEvents] = useState<SchoolEvent[]>(() => EastportCollegeDatabase.get<SchoolEvent[]>("events"));
+  const [eventParticipants, setEventParticipants] = useState<EventParticipant[]>(() => EastportCollegeDatabase.get<EventParticipant[]>("event_participants"));
 
   // 3. Application Portal States
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [simulatedRole, setSimulatedRole] = useState<UserRole>(UserRole.ADMIN);
-  const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>(() => {
-    const perms = DongleScholarDatabase.get<Record<string, string[]>>("role_permissions") || {};
-    const merged = { ...INITIAL_ROLE_PERMISSIONS, ...perms };
+  const [simulatedRole, setSimulatedRole] = useState<UserRole>(() => {
+    const saved = localStorage.getItem("eastport_college_simulated_role");
+    if (saved && Object.values(UserRole).includes(saved as UserRole)) {
+      return saved as UserRole;
+    }
+    return UserRole.ADMIN;
+  });
 
-    // Ensure all default roles from INITIAL_ROLE_PERMISSIONS are present in merged for all modules
+  useEffect(() => {
+    localStorage.setItem("eastport_college_simulated_role", simulatedRole);
+  }, [simulatedRole]);
+
+  const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>(() => {
+    const perms = EastportCollegeDatabase.get<Record<string, string[]>>("role_permissions") || {};
+    const merged: Record<string, string[]> = {};
+
+    // Populate baseline modules from INITIAL_ROLE_PERMISSIONS or persisted perms
     Object.keys(INITIAL_ROLE_PERMISSIONS).forEach(modKey => {
       const defaultRoles = INITIAL_ROLE_PERMISSIONS[modKey] || [];
-      const currentRoles = merged[modKey] || [];
-      defaultRoles.forEach(r => {
-        if (!currentRoles.includes(r)) {
-          currentRoles.push(r);
-        }
-      });
+      const currentRoles = perms[modKey] !== undefined ? [...perms[modKey]] : [...defaultRoles];
+      // System Developer must always retain access to all modules to prevent self-lockout
+      if (!currentRoles.includes("System Developer")) {
+        currentRoles.push("System Developer");
+      }
       merged[modKey] = currentRoles;
     });
+
+    // Merge any additional custom keys that may have been created
+    Object.keys(perms).forEach(modKey => {
+      if (!merged[modKey]) {
+        merged[modKey] = [...perms[modKey]];
+      }
+    });
+
+    // developer_controls must ONLY be accessible to System Developer
+    merged["developer_controls"] = ["System Developer"];
+
+    // data_consistency must NOT be accessible to Principal / Director or School Admin
+    if (merged["data_consistency"]) {
+      merged["data_consistency"] = merged["data_consistency"].filter(
+        r => r !== "Principal / Director" && r !== "School Admin"
+      );
+    }
 
     if (merged && !merged.teachers && !merged.non_teaching_staff) {
       const basePerms = merged.staff || ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "System Auditor"];
@@ -258,9 +256,9 @@ export default function App() {
       merged.non_teaching_staff = [...basePerms];
     }
     const restrictedForStudent = [
-      "students", "parents", "teachers", "non_teaching_staff", "reception", "visitor_gate_book",
-      "admissions", "auto_scheduler", "auto-scheduler", "finance_ledger", "procurement", "inventory",
-      "reports", "administration", "settings"
+      "students", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "reception", "visitor_gate_book",
+      "admissions", "curriculum", "auto_scheduler", "auto-scheduler", "attendance", "finance_overview", "procurement", "inventory",
+      "discipline", "reports", "data_consistency", "data_import", "developer_controls", "administration", "settings"
     ];
     restrictedForStudent.forEach(mod => {
       if (merged[mod]) {
@@ -268,13 +266,13 @@ export default function App() {
       }
     });
     const restrictedForParent = [
-      "students", "parents", "teachers", "non_teaching_staff", "reception", "visitor_gate_book",
-      "admissions", "timetabling", "auto_scheduler", "auto-scheduler", "finance_ledger", "procurement", "inventory",
-      "reports", "administration", "settings"
+      "students", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "reception", "visitor_gate_book",
+      "admissions", "curriculum", "auto_scheduler", "auto-scheduler", "attendance", "finance_overview", "procurement", "inventory",
+      "discipline", "reports", "data_consistency", "data_import", "developer_controls", "administration", "settings"
     ];
     restrictedForParent.forEach(mod => {
       if (merged[mod]) {
-        merged[mod] = merged[mod].filter((r: string) => r !== "Parent / Guardian");
+        merged[mod] = merged[mod].filter((r: string) => r !== "Parent / Guardian" && r !== "Parent");
       }
     });
     const restrictedForSecurity = [
@@ -288,18 +286,13 @@ export default function App() {
         merged[mod] = merged[mod].filter((r: string) => r !== "Security Guard");
       }
     });
-    const restrictedForTeacher = ["teachers", "non_teaching_staff", "finance_ledger", "procurement", "inventory", "administration", "settings"];
+    const restrictedForTeacher = ["teachers", "non_teaching_staff", "finance_ledger", "procurement", "inventory", "administration", "settings", "exam_access_cards"];
     restrictedForTeacher.forEach(mod => {
       if (merged[mod]) {
         merged[mod] = merged[mod].filter((r: string) => r !== "Teacher" && r !== "Class Teacher");
       }
     });
-    const restrictedForSchoolAdmin = ["administration"];
-    restrictedForSchoolAdmin.forEach(mod => {
-      if (merged[mod]) {
-        merged[mod] = merged[mod].filter((r: string) => r !== "School Admin");
-      }
-    });
+
     const nonAcademicRoles = [
       "Accountant / Bursar",
       "Transport Manager",
@@ -317,6 +310,9 @@ export default function App() {
       if (merged.exams) {
         merged.exams = merged.exams.filter((r: string) => r !== rName);
       }
+      if (merged.exam_access_cards) {
+        merged.exam_access_cards = merged.exam_access_cards.filter((r: string) => r !== rName);
+      }
       if (merged.academics) {
         merged.academics = merged.academics.filter((r: string) => r !== rName);
       }
@@ -328,22 +324,72 @@ export default function App() {
   });
 
   const [roleEditingControllers, setRoleEditingControllers] = useState<string[]>(() => {
-    return DongleScholarDatabase.get<string[]>("role_editing_controllers") || ["Super Admin", "School Admin"];
+    const list = EastportCollegeDatabase.get<string[]>("role_editing_controllers") || ["Super Admin", "System Developer", "School Admin"];
+    if (!list.includes("Super Admin")) list.push("Super Admin");
+    if (!list.includes("System Developer")) list.push("System Developer");
+    return list;
   });
   const [lockSimulatedSwitcher, setLockSimulatedSwitcher] = useState<boolean>(() => {
-    const val = DongleScholarDatabase.get<boolean>("lock_simulated_switcher");
+    const val = EastportCollegeDatabase.get<boolean>("lock_simulated_switcher");
     return val !== undefined ? val : false;
   });
   const [isSwitcherUnlocked, setIsSwitcherUnlocked] = useState<boolean>(false);
 
+  // Developer Feature Flags & Module Disablement States
+  const [disabledModules, setDisabledModules] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("eastport_college_disabled_modules_v1") || localStorage.getItem("dongle_scholar_disabled_modules_v1");
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return EastportCollegeDatabase.get<string[]>("disabled_modules") || [];
+  });
+
+  const [disabledSubmodules, setDisabledSubmodules] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("eastport_college_disabled_submodules_v1") || localStorage.getItem("dongle_scholar_disabled_submodules_v1");
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return EastportCollegeDatabase.get<string[]>("disabled_submodules") || [];
+  });
+
+  const [moduleDisableReasons, setModuleDisableReasons] = useState<Record<string, string>>(() => {
+    return EastportCollegeDatabase.get<Record<string, string>>("module_disable_reasons") || {};
+  });
+
+  const handleToggleModule = (moduleId: string, enabled: boolean) => {
+    setDisabledModules((prev) => {
+      const updated = enabled ? prev.filter((id) => id !== moduleId) : [...new Set([...prev, moduleId])];
+      EastportCollegeDatabase.save("disabled_modules" as any, updated);
+      localStorage.setItem("eastport_college_disabled_modules_v1", JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const handleToggleSubmodule = (submoduleId: string, enabled: boolean) => {
+    setDisabledSubmodules((prev) => {
+      const updated = enabled ? prev.filter((id) => id !== submoduleId) : [...new Set([...prev, submoduleId])];
+      EastportCollegeDatabase.save("disabled_submodules" as any, updated);
+      localStorage.setItem("eastport_college_disabled_submodules_v1", JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const handleUpdateDisableReason = (moduleId: string, reason: string) => {
+    setModuleDisableReasons((prev) => {
+      const updated = { ...prev, [moduleId]: reason };
+      EastportCollegeDatabase.save("module_disable_reasons" as any, updated);
+      return updated;
+    });
+  };
+
   // User Authentication State
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    return (localStorage.getItem("dongle_scholar_is_logged_in") === "true" || localStorage.getItem("myshule_is_logged_in") === "true");
+    return (localStorage.getItem("eastport_college_is_logged_in") === "true" || localStorage.getItem("dongle_scholar_is_logged_in") === "true" || localStorage.getItem("myshule_is_logged_in") === "true");
   });
 
   // Offline Sync State
   const [isOffline, setIsOffline] = useState<boolean>(() => {
-    const saved = (localStorage.getItem("dongle_scholar_offline_mode") || localStorage.getItem("myshule_offline_mode"));
+    const saved = (localStorage.getItem("eastport_college_offline_mode") || localStorage.getItem("dongle_scholar_offline_mode") || localStorage.getItem("myshule_offline_mode"));
     return saved === "true";
   });
 
@@ -356,7 +402,7 @@ export default function App() {
     timestamp: string;
   }>>(() => {
     try {
-      const raw = (localStorage.getItem("dongle_scholar_pending_sync_queue") || localStorage.getItem("myshule_pending_sync_queue"));
+      const raw = (localStorage.getItem("eastport_college_pending_sync_queue") || localStorage.getItem("dongle_scholar_pending_sync_queue") || localStorage.getItem("myshule_pending_sync_queue"));
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -366,6 +412,7 @@ export default function App() {
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncProgress, setSyncProgress] = useState<number>(0);
 
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState<boolean>(false);
   const [schoolDropdownOpen, setSchoolDropdownOpen] = useState<boolean>(false);
   const [userProfileModalOpen, setUserProfileModalOpen] = useState<boolean>(false);
@@ -384,7 +431,7 @@ export default function App() {
     evaluateSystemExecutionMode().then((res) => {
       setExecModeState((prev) => {
         if (prev.activeMode !== res.activeMode) {
-          DTSchoolManagementDatabase.logAction(
+          EastportCollegeDatabase.logAction(
             "System Execution Mode Switch",
             "System Engine",
             `Automatic transition: Switched from [${prev.activeMode}] to [${res.activeMode}]. Status: ${res.details}`,
@@ -404,6 +451,71 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isSupabaseModalOpen]);
 
+  // =========================================================================
+  // 5-MINUTE INACTIVITY AUTO-LOGOUT GOVERNANCE (300 SECONDS)
+  // =========================================================================
+  useEffect(() => {
+    if (!isLoggedIn) return;
+
+    const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes (300,000 ms)
+    let timeoutId: any = null;
+
+    const performInactivityLogout = () => {
+      localStorage.removeItem("eastport_college_is_logged_in");
+      localStorage.removeItem("dongle_scholar_is_logged_in");
+      localStorage.removeItem("myshule_is_logged_in");
+      localStorage.removeItem("eastport_college_current_user");
+      localStorage.removeItem("dongle_scholar_current_user");
+      sessionStorage.removeItem("eastport_impersonated_session");
+      setImpersonatedSession(null);
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("eastport_inactivity_logout", "true");
+      }
+      setCurrentUser(null);
+      setIsLoggedIn(false);
+      setProfileDropdownOpen(false);
+      EastportCollegeDatabase.logAction(
+        "Auto Logout (Inactivity)",
+        simulatedRole || "User",
+        "Session automatically terminated due to 5 minutes of inactivity for institutional security.",
+        "Authentication & Security"
+      );
+    };
+
+    const resetTimer = () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(performInactivityLogout, INACTIVITY_TIMEOUT_MS);
+    };
+
+    // User interaction events across browser viewport
+    const activityEvents = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "click"];
+    
+    // Throttle activity event handling to avoid unnecessary CPU overhead
+    let lastActivity = Date.now();
+    const handleActivity = () => {
+      const now = Date.now();
+      if (now - lastActivity > 1000) {
+        lastActivity = now;
+        resetTimer();
+      }
+    };
+
+    // Initialize the countdown
+    resetTimer();
+
+    // Attach passive listeners
+    activityEvents.forEach((event) => {
+      window.addEventListener(event, handleActivity, { passive: true });
+    });
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      activityEvents.forEach((event) => {
+        window.removeEventListener(event, handleActivity);
+      });
+    };
+  }, [isLoggedIn, simulatedRole]);
+
   // Real-Time Multi-User Socket.io Subscription Effect
   useEffect(() => {
     joinRoleChannel(simulatedRole);
@@ -411,15 +523,35 @@ export default function App() {
     const socket = getRealtimeSocket();
 
     const handleRealtimeMark = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Mark Changed", data);
+      console.log("Real-time Socket Event: Mark Changed", data);
     };
 
     const handleRealtimeFee = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Fee Payment Received", data);
+      console.log("Real-time Socket Event: Fee Payment Received", data);
+      // Reload receipts and fee bills from database
+      const freshReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+      const freshBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+      const freshStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
+      setFeeReceipts(freshReceipts);
+      setFeeBills(freshBills);
+      setStudents(freshStudents);
+    };
+
+    const handleRealtimeDbSync = (data: any) => {
+      console.log("Real-time Socket Event: Database Sync", data);
+      if (data?.stores) {
+        if (data.stores.students) setStudents(data.stores.students);
+        if (data.stores.fee_bills) setFeeBills(data.stores.fee_bills);
+        if (data.stores.fee_receipts) setFeeReceipts(data.stores.fee_receipts);
+        if (data.stores.staff) setStaff(data.stores.staff);
+        if (data.stores.parents) setParents(data.stores.parents);
+        if (data.stores.exam_marks) setExamMarks(data.stores.exam_marks);
+        if (data.stores.attendance) setStudentAttendance(data.stores.attendance);
+      }
     };
 
     const handleRealtimeAdmitted = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Student Admitted", data);
+      console.log("Real-time Socket Event: Student Admitted", data);
       if (data.newStudent) {
         setStudents(prev => {
           if (prev.some(s => s.id === data.newStudent.id)) return prev;
@@ -429,32 +561,44 @@ export default function App() {
     };
 
     const handleRealtimeLibrary = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Library Catalog Updated", data);
+      console.log("Real-time Socket Event: Library Catalog Updated", data);
     };
 
     const handleRealtimeVisitor = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Visitor Logged at Gate", data);
+      console.log("Real-time Socket Event: Visitor Logged at Gate", data);
     };
 
     const handleRealtimeClinic = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Clinic Visit Logged", data);
+      console.log("Real-time Socket Event: Clinic Visit Logged", data);
     };
 
     const handleRealtimeInventory = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Inventory Requisition Updated", data);
+      console.log("Real-time Socket Event: Inventory Requisition Updated", data);
     };
 
     const handleRealtimeTransport = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Transport Route Updated", data);
+      console.log("Real-time Socket Event: Transport Route Updated", data);
     };
 
     const handleRealtimeDorm = (data: any) => {
-      console.log("⚡ Real-time Socket Event: Dormitory Roll Call Updated", data);
+      console.log("Real-time Socket Event: Dormitory Roll Call Updated", data);
+    };
+
+    const handleRealtimeApplication = (data: any) => {
+      console.log("Real-time Socket Event: Online Application Received", data);
+      if (data?.applicant) {
+        setApplicants(prev => {
+          if (prev.some(a => a.id === data.applicant.id)) return prev;
+          return [data.applicant, ...prev];
+        });
+      }
     };
 
     socket.on("realtime_mark_changed", handleRealtimeMark);
     socket.on("realtime_fee_received", handleRealtimeFee);
+    socket.on("realtime_db_sync", handleRealtimeDbSync);
     socket.on("realtime_student_admitted", handleRealtimeAdmitted);
+    socket.on("online_application_submitted", handleRealtimeApplication);
     socket.on("realtime_library_updated", handleRealtimeLibrary);
     socket.on("realtime_visitor_logged", handleRealtimeVisitor);
     socket.on("realtime_clinic_visit", handleRealtimeClinic);
@@ -465,7 +609,9 @@ export default function App() {
     return () => {
       socket.off("realtime_mark_changed", handleRealtimeMark);
       socket.off("realtime_fee_received", handleRealtimeFee);
+      socket.off("realtime_db_sync", handleRealtimeDbSync);
       socket.off("realtime_student_admitted", handleRealtimeAdmitted);
+      socket.off("online_application_submitted", handleRealtimeApplication);
       socket.off("realtime_library_updated", handleRealtimeLibrary);
       socket.off("realtime_visitor_logged", handleRealtimeVisitor);
       socket.off("realtime_clinic_visit", handleRealtimeClinic);
@@ -479,12 +625,12 @@ export default function App() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOffline(false);
-      localStorage.setItem("dongle_scholar_offline_mode", "false");
+      localStorage.setItem("eastport_college_offline_mode", "false");
     };
 
     const handleOffline = () => {
       setIsOffline(true);
-      localStorage.setItem("dongle_scholar_offline_mode", "true");
+      localStorage.setItem("eastport_college_offline_mode", "true");
     };
 
     window.addEventListener("online", handleOnline);
@@ -499,7 +645,7 @@ export default function App() {
   const handleSyncQueue = () => {
     if (pendingSyncQueue.length === 0) {
       setIsOffline(false);
-      localStorage.setItem("dongle_scholar_offline_mode", "false");
+      localStorage.setItem("eastport_college_offline_mode", "false");
       return;
     }
 
@@ -521,16 +667,16 @@ export default function App() {
       clearInterval(interval);
       
       // Log consolidated summary and commit changes
-      DongleScholarDatabase.logAction(
+      EastportCollegeDatabase.logAction(
         "Ledger Sync Completed",
         `System Auto-Sync`,
-        `Successfully uploaded & merged ${pendingSyncQueue.length} offline ledger modifications to DT School Management ERP.`,
+        `Successfully uploaded & merged ${pendingSyncQueue.length} offline ledger modifications to Eastport International Training College ERP.`,
         "Settings"
       );
 
       // Append individual logs for auditing visibility
       pendingSyncQueue.forEach(item => {
-        DongleScholarDatabase.logAction(
+        EastportCollegeDatabase.logAction(
           `Synced: ${item.action}`,
           `Portal ${simulatedRole}`,
           `Offline commit: ${item.details}`,
@@ -540,16 +686,18 @@ export default function App() {
 
       // Reset sync queues
       setPendingSyncQueue([]);
-      localStorage.removeItem("dongle_scholar_pending_sync_queue"); localStorage.removeItem("myshule_pending_sync_queue");
+      localStorage.removeItem("eastport_college_pending_sync_queue");
+      localStorage.removeItem("dongle_scholar_pending_sync_queue");
+      localStorage.removeItem("myshule_pending_sync_queue");
       setIsSyncing(false);
       setSyncProgress(0);
       setIsOffline(false);
-      localStorage.setItem("dongle_scholar_offline_mode", "false");
+      localStorage.setItem("eastport_college_offline_mode", "false");
 
       // Reload audit logs to keep screens instantaneous
-      setAuditLogs(DongleScholarDatabase.get<SystemAuditLog[]>("audit_logs"));
+      setAuditLogs(EastportCollegeDatabase.get<SystemAuditLog[]>("audit_logs"));
 
-      alert(`✨ Offline Data Sync Successful!\n- Synchronized: ${pendingSyncQueue.length} record modifications.\n- Server Status: Connected & Online.`);
+      alert(`Offline Data Sync Successful!\n- Synchronized: ${pendingSyncQueue.length} record modifications.\n- Server Status: Connected & Online.`);
     }, 2000);
   };
 
@@ -572,65 +720,266 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
+    const stored = localStorage.getItem("eastport_college_current_user") || localStorage.getItem("dongle_scholar_current_user");
+    if (stored) {
+      try { return JSON.parse(stored); } catch {}
+    }
+    return null;
+  });
+
+  // Universal Specific User Portal Gateway for Top 3 Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru)
+  const [isDirectPortalModalOpen, setIsDirectPortalModalOpen] = useState<boolean>(false);
+  const [impersonatedSession, setImpersonatedSession] = useState<{
+    originalUser: UserAccount;
+    originalRole: UserRole;
+    targetUser: UserAccount;
+    targetRole: UserRole;
+    targetIdentifier: string;
+    startedAt: string;
+  } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem("eastport_impersonated_session");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const handleOpenGateway = () => {
+      setIsDirectPortalModalOpen(true);
+    };
+    window.addEventListener("open_direct_user_portal_gateway", handleOpenGateway);
+    return () => {
+      window.removeEventListener("open_direct_user_portal_gateway", handleOpenGateway);
+    };
+  }, []);
+
+  const handleAccessUserPortal = (target: {
+    admissionNo?: string;
+    staffId?: string;
+    employeeNo?: string;
+    userId?: string;
+    role: UserRole;
+    fullName: string;
+  }) => {
+    // 1. Identify root administrative authority
+    const rootAdmin = impersonatedSession ? impersonatedSession.originalUser : (currentUser || {
+      id: "USR-SUPERADMIN",
+      fullName: "Kevin Nyabuto",
+      email: "nyabuto@eastportcollege.ac.ke",
+      role: UserRole.SYSTEM_DEVELOPER,
+      schoolId: profile.id || "SCH-001",
+      schoolName: profile.name || "Eastport International Training College"
+    });
+    const rootRole = impersonatedSession ? impersonatedSession.originalRole : simulatedRole;
+
+    if (!isTopSystemAdmin(rootAdmin)) {
+      alert("Unauthorized Access: Only the Top 3 System Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru) hold master authority to access individual user live portals.");
+      return;
+    }
+
+    let targetUser: UserAccount;
+    let targetIdentifier = "";
+
+    if (target.admissionNo || target.role === UserRole.STUDENT) {
+      const st = students.find(
+        s => (target.admissionNo && s.admissionNo === target.admissionNo) ||
+             s.id === target.userId ||
+             s.fullName.toLowerCase() === target.fullName.toLowerCase()
+      );
+      const adm = target.admissionNo || st?.admissionNo || "EITC/STU/001";
+      targetIdentifier = `Adm: ${adm}`;
+
+      const existingUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
+      const existingUser = existingUsers.find(
+        u => u.admissionNo === adm || (st && u.id === st.id)
+      );
+
+      targetUser = existingUser || {
+        id: st?.id || target.userId || `USR-${adm.replace(/[^a-zA-Z0-9]/g, "")}`,
+        schoolId: profile.id || "SCH-001",
+        schoolName: profile.name || "Eastport International Training College",
+        fullName: st?.fullName || target.fullName,
+        email: st?.email || `${adm.toLowerCase().replace(/[^a-z0-9]/g, "")}@eastportcollege.ac.ke`,
+        role: UserRole.STUDENT,
+        admissionNo: adm,
+        phone: st?.phone,
+        photoUrl: st?.photoUrl,
+        status: "Active"
+      };
+    } else {
+      const stMember = staff.find(
+        st => (target.staffId && st.staffId === target.staffId) ||
+              (target.employeeNo && st.employeeNo === target.employeeNo) ||
+              st.id === target.userId ||
+              st.fullName.toLowerCase() === target.fullName.toLowerCase()
+      );
+      const sId = target.staffId || stMember?.staffId || target.employeeNo || stMember?.employeeNo || "STAFF";
+      targetIdentifier = `Staff ID: ${sId}`;
+
+      const existingUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
+      const existingUser = existingUsers.find(
+        u => (sId && (u.staffId === sId || u.employeeNo === sId)) ||
+             (stMember && (u.id === stMember.id || (stMember.email && u.email === stMember.email)))
+      );
+
+      targetUser = existingUser || {
+        id: stMember?.id || target.userId || `USR-${sId}`,
+        schoolId: profile.id || "SCH-001",
+        schoolName: profile.name || "Eastport International Training College",
+        fullName: stMember?.fullName || target.fullName,
+        email: stMember?.email || `${sId.toLowerCase()}@eastportcollege.ac.ke`,
+        role: target.role,
+        staffId: stMember?.staffId || target.staffId,
+        employeeNo: stMember?.employeeNo || target.employeeNo,
+        phone: stMember?.phone,
+        title: stMember?.department || String(target.role),
+        status: "Active"
+      };
+    }
+
+    const sessionData = {
+      originalUser: rootAdmin,
+      originalRole: rootRole,
+      targetUser,
+      targetRole: target.role,
+      targetIdentifier,
+      startedAt: new Date().toISOString()
+    };
+
+    sessionStorage.setItem("eastport_impersonated_session", JSON.stringify(sessionData));
+    setImpersonatedSession(sessionData);
+
+    setCurrentUser(targetUser);
+    setSimulatedRole(target.role);
+    localStorage.setItem("eastport_college_current_user", JSON.stringify(targetUser));
+    localStorage.setItem("eastport_college_simulated_role", target.role);
+
+    EastportCollegeDatabase.logAction(
+      "Universal Portal Gateway Accessed",
+      rootRole,
+      `Master Administrator ${rootAdmin.fullName} (${rootRole}) accessed live portal of ${targetUser.fullName} (${targetIdentifier} • Role: ${target.role}) [Full Live Viewport].`,
+      "Access Control"
+    );
+
+    setIsDirectPortalModalOpen(false);
+    setActiveTab("dashboard");
+  };
+
+  const handleExitUserPortal = () => {
+    if (!impersonatedSession) return;
+    const original = impersonatedSession.originalUser;
+    const origRole = impersonatedSession.originalRole;
+    const targetName = impersonatedSession.targetUser.fullName;
+    const targetId = impersonatedSession.targetIdentifier;
+
+    sessionStorage.removeItem("eastport_impersonated_session");
+    setImpersonatedSession(null);
+
+    setCurrentUser(original);
+    setSimulatedRole(origRole);
+
+    localStorage.setItem("eastport_college_current_user", JSON.stringify(original));
+    localStorage.setItem("eastport_college_simulated_role", origRole);
+
+    EastportCollegeDatabase.logAction(
+      "Universal Portal Gateway Exited",
+      origRole,
+      `Master Administrator ${original.fullName} (${origRole}) safely returned to admin console from live portal of ${targetName} (${targetId}).`,
+      "Access Control"
+    );
+
+    setActiveTab("dashboard");
+  };
+
   // Enforce security boundaries on tab switches & role changes
   useEffect(() => {
-    if (simulatedRole === UserRole.SUPER_ADMIN || (simulatedRole as string) === "👑 Principal Super Admin") {
+    const isSystemDeveloperUser =
+      simulatedRole === UserRole.SYSTEM_DEVELOPER ||
+      (simulatedRole as string) === "System Developer" ||
+      currentUser?.id === "USR-SUPERADMIN" ||
+      currentUser?.employeeNo === "DEV-001" ||
+      currentUser?.fullName?.toLowerCase().includes("nyabuto");
+
+    if (activeTab === "developer_controls" && !isSystemDeveloperUser) {
+      setActiveTab("dashboard");
+      return;
+    }
+
+    if (activeTab === "data_consistency" && (simulatedRole === UserRole.PRINCIPAL || simulatedRole === "Principal / Director" || simulatedRole === UserRole.ADMIN || simulatedRole === "School Admin")) {
+      setActiveTab("dashboard");
+      return;
+    }
+
+    if (isSystemDeveloperUser) {
       return;
     }
     const allowed = rolePermissions?.[activeTab] || [];
     if (allowed.length > 0 && !allowed.includes(simulatedRole)) {
       setActiveTab("dashboard");
     }
-  }, [simulatedRole, activeTab, rolePermissions]);
+  }, [simulatedRole, activeTab, rolePermissions, currentUser]);
+
+  useEffect(() => {
+    const handleProfileUpdate = () => {
+      const stored = localStorage.getItem("eastport_college_current_user") || localStorage.getItem("dongle_scholar_current_user");
+      if (stored) {
+        try { setCurrentUser(JSON.parse(stored)); } catch {}
+      }
+      const freshStaff = EastportCollegeDatabase.get<Staff[]>("staff");
+      if (freshStaff) setStaff(freshStaff);
+      const freshStudents = EastportCollegeDatabase.get<Student[]>("students");
+      if (freshStudents) setStudents(freshStudents);
+      const freshParents = EastportCollegeDatabase.get<Parent[]>("parents");
+      if (freshParents) setParents(freshParents);
+      const freshProfile = EastportCollegeDatabase.get<SchoolProfile>("profile");
+      if (freshProfile) setProfile(freshProfile);
+    };
+
+    window.addEventListener("eastport_user_profile_updated", handleProfileUpdate);
+    window.addEventListener("eastport_student_updated", handleProfileUpdate);
+    window.addEventListener("eastport_staff_updated", handleProfileUpdate);
+    window.addEventListener("eastport_parent_updated", handleProfileUpdate);
+    window.addEventListener("eastport_profile_updated", handleProfileUpdate);
+    window.addEventListener("storage", handleProfileUpdate);
+    return () => {
+      window.removeEventListener("eastport_user_profile_updated", handleProfileUpdate);
+      window.removeEventListener("eastport_student_updated", handleProfileUpdate);
+      window.removeEventListener("eastport_staff_updated", handleProfileUpdate);
+      window.removeEventListener("eastport_parent_updated", handleProfileUpdate);
+      window.removeEventListener("eastport_profile_updated", handleProfileUpdate);
+      window.removeEventListener("storage", handleProfileUpdate);
+    };
+  }, []);
 
   const getSimulatedUserDetails = (role: UserRole) => {
-    switch (role) {
-      case UserRole.SUPER_ADMIN:
-        return { name: "Kevin Nyabuto", initials: "KN", title: "Principal Super Admin" };
-      case UserRole.ADMIN:
-        return { name: "Mr. Arthur Pendelton", initials: "AP", title: "School Admin" };
-      case UserRole.PRINCIPAL:
-        return { name: "M.K.BENJAMIN", initials: "MB", title: "Principal (Accounting & Admin)" };
-      case UserRole.DEPUTY_PRINCIPAL:
-        return { name: "Mrs. J. Kendi", initials: "JK", title: "Deputy Principal" };
-      case UserRole.ACADEMIC_DEAN:
-        return { name: "Mr. P. Njoroge", initials: "PN", title: "Academic Dean" };
-      case UserRole.ACCOUNTANT:
-        return { name: "SHARON BOWEN", initials: "SB", title: "Finance And Procurement" };
-      case UserRole.TEACHER:
-        return { name: "Mr. J. Kiprop", initials: "JK", title: "Teacher" };
-      case UserRole.CLASS_TEACHER:
-        return { name: "Mrs. L. Atieno", initials: "LA", title: "Class Teacher" };
-      case UserRole.PARENT:
-        return { name: "Mr. K. Kamau", initials: "KK", title: "Parent" };
-      case UserRole.STUDENT:
-        return { name: "Kelvin Kuria Kamau", initials: "KK", title: "Student" };
-      case UserRole.LIBRARIAN:
-        return { name: "Miss A. Mwangi", initials: "AM", title: "Librarian" };
-      case UserRole.INVENTORY_OFFICER:
-        return { name: "Mr. O. Omondi", initials: "OO", title: "Store Manager" };
-      case UserRole.TRANSPORT_MANAGER:
-        return { name: "Mr. D. Mutua", initials: "DM", title: "Transport Manager" };
-      case UserRole.HOSTEL_WARDEN:
-        return { name: "Mr. J. West", initials: "JW", title: "Hostel Warden" };
-      case UserRole.NURSE:
-        return { name: "Sister Grace", initials: "SG", title: "Clinic Nurse" };
-      case UserRole.RECEPTIONIST:
-        return { name: "Miss C. Gakii", initials: "CG", title: "Receptionist" };
-      case UserRole.SECURITY_GUARD:
-        return { name: "Officer Juma", initials: "OJ", title: "Security Guard" };
-      case UserRole.SYSTEM_AUDITOR:
-        return { name: "Auditor Smith", initials: "AS", title: "System Auditor" };
-      default:
-        return { name: "M.K.BENJAMIN", initials: "MB", title: String(role) };
-    }
+    const profile = getUserProfile(role, currentUser);
+    const code = profile.idNumber || profile.id || "";
+    const initials = (profile.fullName || "User")
+      .split(" ")
+      .filter(Boolean)
+      .map(n => n[0])
+      .join("")
+      .substring(0, 2)
+      .toUpperCase();
+    return {
+      name: profile.fullName,
+      initials: initials || "EU",
+      title: profile.title || String(role),
+      code: code,
+      photoUrl: profile.photoUrl,
+      phone: profile.phone,
+      email: profile.email
+    };
   };
 
   // Helper log callback
   const handleLogActionAndAudit = (action: string, details: string) => {
-    DongleScholarDatabase.logAction(action, `Portal ${simulatedRole}`, details, activeTab);
+    EastportCollegeDatabase.logAction(action, `Portal ${simulatedRole}`, details, activeTab);
     // Reload audit logs to keep display instantaneous
-    setAuditLogs(DongleScholarDatabase.get<SystemAuditLog[]>("audit_logs"));
+    setAuditLogs(EastportCollegeDatabase.get<SystemAuditLog[]>("audit_logs"));
 
     if (isOffline) {
       const pendingItem = {
@@ -645,7 +994,7 @@ export default function App() {
         const exists = prev.some(item => item.action === action && item.details === details);
         if (exists) return prev;
         const updated = [...prev, pendingItem];
-        localStorage.setItem("dongle_scholar_pending_sync_queue", JSON.stringify(updated));
+        localStorage.setItem("eastport_college_pending_sync_queue", JSON.stringify(updated));
         return updated;
       });
     }
@@ -653,8 +1002,275 @@ export default function App() {
 
   // 4. Persistence Mutators (Updates component state AND triggers sync save with local drawer db)
   const syncStateAndLog = <T,>(key: string, data: T, stateSetter: React.Dispatch<React.SetStateAction<T>>) => {
-    DongleScholarDatabase.save(key, data);
+    EastportCollegeDatabase.save(key, data);
     stateSetter(data);
+
+    // =========================================================================
+    // RELATIONAL PERSISTENCE & CROSS-TABLE CONSISTENCY GUARANTEE
+    // Ensures all updates (numbers, fees, payments, courses, profiles) STICK permanently.
+    // =========================================================================
+    try {
+      // 1. STUDENTS UPDATED -> Synchronize Student User Accounts & Linked Guardians
+      if (key === "students") {
+        const updatedStudents = data as unknown as Student[];
+        const currentUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
+        let usersModified = false;
+        const newUsers = [...currentUsers];
+
+        updatedStudents.forEach(st => {
+          const userIdx = newUsers.findIndex(u => 
+            (st.admissionNo && u.admissionNo && u.admissionNo.toLowerCase() === st.admissionNo.toLowerCase()) ||
+            u.id === "usr-" + st.id ||
+            u.id === st.id
+          );
+          if (userIdx !== -1) {
+            const existing = newUsers[userIdx];
+            if (
+              (st.phone && existing.phone !== st.phone) ||
+              (st.fullName && existing.fullName !== st.fullName) ||
+              ((st as any).email && existing.email !== (st as any).email) ||
+              (st.admissionNo && existing.admissionNo !== st.admissionNo) ||
+              (st.photoUrl && existing.photoUrl !== st.photoUrl)
+            ) {
+              newUsers[userIdx] = {
+                ...existing,
+                phone: st.phone || existing.phone,
+                fullName: st.fullName || existing.fullName,
+                email: (st as any).email || existing.email,
+                admissionNo: st.admissionNo || existing.admissionNo,
+                photoUrl: st.photoUrl !== undefined ? st.photoUrl : existing.photoUrl
+              };
+              usersModified = true;
+            }
+          }
+        });
+
+        if (usersModified) {
+          EastportCollegeDatabase.save("user_accounts", newUsers);
+        }
+      }
+
+      // 2. STAFF UPDATED -> Synchronize Staff User Accounts
+      if (key === "staff") {
+        const updatedStaff = data as unknown as Staff[];
+        const currentUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
+        let usersModified = false;
+        const newUsers = [...currentUsers];
+
+        updatedStaff.forEach(stf => {
+          const userIdx = newUsers.findIndex(u => 
+            (stf.employeeNo && u.employeeNo && u.employeeNo.toLowerCase() === stf.employeeNo.toLowerCase()) ||
+            (stf.email && u.email && u.email.toLowerCase() === stf.email.toLowerCase()) ||
+            u.id === "usr-stf-" + stf.id ||
+            u.id === "usr-" + stf.id ||
+            u.id === stf.id ||
+            u.staffId === stf.id
+          );
+          if (userIdx !== -1) {
+            const existing = newUsers[userIdx];
+            if (
+              (stf.phone && existing.phone !== stf.phone) ||
+              (stf.fullName && existing.fullName !== stf.fullName) ||
+              (stf.email && existing.email !== stf.email) ||
+              (stf.employeeNo && existing.employeeNo !== stf.employeeNo) ||
+              (stf.photoUrl && existing.photoUrl !== stf.photoUrl) ||
+              (stf.status && existing.status !== stf.status)
+            ) {
+              newUsers[userIdx] = {
+                ...existing,
+                phone: stf.phone || existing.phone,
+                fullName: stf.fullName || existing.fullName,
+                email: stf.email || existing.email,
+                employeeNo: stf.employeeNo || existing.employeeNo,
+                tscNo: stf.tscNo || existing.tscNo,
+                photoUrl: stf.photoUrl !== undefined ? stf.photoUrl : existing.photoUrl,
+                status: (stf.status === "Active" || stf.status === "Inactive") ? stf.status : existing.status
+              };
+              usersModified = true;
+            }
+          } else {
+            // Auto-provision portal login user account for newly added staff member
+            let mappedRole: UserRole = UserRole.TEACHER;
+            const rLower = (stf.role || "").toLowerCase();
+            const dLower = (stf.departmentId || "").toLowerCase();
+            if (rLower.includes("principal") && !rLower.includes("deputy")) mappedRole = UserRole.PRINCIPAL;
+            else if (rLower.includes("deputy")) mappedRole = UserRole.DEPUTY_PRINCIPAL;
+            else if (rLower.includes("dean")) mappedRole = UserRole.ACADEMIC_DEAN;
+            else if (rLower.includes("bursar") || rLower.includes("accountant") || rLower.includes("cashier")) mappedRole = UserRole.ACCOUNTANT;
+            else if (rLower.includes("librarian") || dLower.includes("lib")) mappedRole = UserRole.LIBRARIAN;
+            else if (rLower.includes("store") || rLower.includes("inventory") || rLower.includes("procurement")) mappedRole = UserRole.STORE_MANAGER;
+            else if (rLower.includes("transport") || rLower.includes("fleet") || rLower.includes("driver")) mappedRole = UserRole.TRANSPORT_MANAGER;
+            else if (rLower.includes("hostel") || rLower.includes("warden") || rLower.includes("boarding")) mappedRole = UserRole.HOSTEL_WARDEN;
+            else if (rLower.includes("nurse") || rLower.includes("clinic") || rLower.includes("health")) mappedRole = UserRole.NURSE;
+            else if (rLower.includes("reception") || rLower.includes("front")) mappedRole = UserRole.RECEPTIONIST;
+            else if (rLower.includes("security") || rLower.includes("guard")) mappedRole = UserRole.SECURITY_GUARD;
+            else if (rLower.includes("marketer") || rLower.includes("marketing")) mappedRole = UserRole.MARKETER;
+            else if (rLower.includes("technologist") || rLower.includes("technician") || dLower.includes("lab")) mappedRole = UserRole.STORE_MANAGER;
+            else if (rLower.includes("catering") || rLower.includes("dining")) mappedRole = UserRole.HOSTEL_WARDEN;
+            else if (rLower.includes("caretaker") || rLower.includes("grounds")) mappedRole = UserRole.SECURITY_GUARD;
+            else if (stf.type === StaffType.TEACHING || stf.isTeachingStaff) mappedRole = UserRole.TEACHER;
+
+            const isTeaching = !!(stf.type === StaffType.TEACHING || stf.isTeachingStaff || mappedRole === UserRole.TEACHER);
+            const newAcc: UserAccount = {
+              id: `USR-${stf.id}`,
+              schoolId: "school-1",
+              schoolName: "Eastport International College",
+              fullName: stf.fullName,
+              email: stf.email || `${stf.id.toLowerCase()}@eastportcollege.ac.ke`,
+              phone: stf.phone || "0700000000",
+              employeeNo: stf.employeeNo || `EMP-${stf.id}`,
+              role: mappedRole,
+              staffId: stf.id,
+              isTeachingFaculty: isTeaching,
+              secondaryRoles: (stf.secondaryRoles as any) || (isTeaching ? [UserRole.TEACHER] : []),
+              password: "1234",
+              passwordHash: "1234",
+              rawPasswordHint: "1234",
+              status: stf.status === "Inactive" ? "Inactive" : "Active",
+              createdAt: new Date().toISOString().split("T")[0],
+              isPhoneVerified: true,
+              mustChangePassword: false,
+              isFirstLogin: false
+            };
+            newUsers.push(newAcc);
+            usersModified = true;
+          }
+        });
+
+        if (usersModified) {
+          EastportCollegeDatabase.save("user_accounts", newUsers);
+        }
+      }
+
+      // 3. PARENTS UPDATED -> Synchronize Parent User Accounts
+      if (key === "parents") {
+        const updatedParents = data as unknown as Parent[];
+        const currentUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
+        let usersModified = false;
+        const newUsers = [...currentUsers];
+
+        updatedParents.forEach(p => {
+          const userIdx = newUsers.findIndex(u => 
+            u.id === "usr-par-" + p.id ||
+            u.id === "usr-" + p.id ||
+            (p.phone && u.phone && u.phone.replace(/[^0-9]/g, "") === p.phone.replace(/[^0-9]/g, "")) ||
+            (p.email && u.email && u.email.toLowerCase() === p.email.toLowerCase())
+          );
+          if (userIdx !== -1) {
+            const existing = newUsers[userIdx];
+            if (
+              (p.phone && existing.phone !== p.phone) ||
+              (p.fullName && existing.fullName !== p.fullName) ||
+              (p.email && existing.email !== p.email)
+            ) {
+              newUsers[userIdx] = {
+                ...existing,
+                phone: p.phone || existing.phone,
+                fullName: p.fullName || existing.fullName,
+                email: p.email || existing.email
+              };
+              usersModified = true;
+            }
+          }
+        });
+
+        if (usersModified) {
+          EastportCollegeDatabase.save("user_accounts", newUsers);
+        }
+      }
+
+      // 4. FEE RECEIPTS UPDATED -> Reconcile Fee Bills & Student Balances
+      if (key === "fee_receipts") {
+        const updatedReceipts = data as unknown as FeeReceipt[];
+        const studentPaidMap = new Map<string, number>();
+        updatedReceipts.forEach(r => {
+          if (!r.isReversed && r.studentId) {
+            const cur = studentPaidMap.get(r.studentId) || 0;
+            studentPaidMap.set(r.studentId, cur + (Number(r.amountPaid) || 0));
+          }
+        });
+
+        const curBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+        let billsChanged = false;
+        const newBills = curBills.map(b => {
+          const paid = studentPaidMap.get(b.studentId) || 0;
+          const total = Number(b.totalAmount || b.totalBilled || 0);
+          const bal = Math.max(0, total - (b.discount || 0) - paid);
+          const status: "PAID" | "PARTIAL" | "UNPAID" = bal <= 0 ? "PAID" : (paid > 0 ? "PARTIAL" : "UNPAID");
+          if (b.paidAmount !== paid || b.balance !== bal || b.status !== status) {
+            billsChanged = true;
+            return { ...b, paidAmount: paid, balance: bal, status: status };
+          }
+          return b;
+        });
+
+        if (billsChanged) {
+          EastportCollegeDatabase.save("fee_bills", newBills);
+          setFeeBills(newBills);
+        }
+
+        const curStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
+        let studentsChanged = false;
+        const newStudents = curStudents.map(st => {
+          const paid = studentPaidMap.get(st.id) || 0;
+          const bill = newBills.find(b => b.studentId === st.id);
+          const totalBilled = bill ? Number(bill.totalAmount || bill.totalBilled || 0) : (st.totalFeesCharged || 35000);
+          const bal = Math.max(0, totalBilled - paid);
+          const standing: "Paid" | "Partial" | "Unpaid" = bal <= 0 ? "Paid" : (paid > 0 ? "Partial" : "Unpaid");
+          const debarred = bal > 0;
+          if (st.totalPaid !== paid || st.balance !== bal || st.feeStanding !== standing || st.isExamDebarred !== debarred) {
+            studentsChanged = true;
+            return { ...st, totalPaid: paid, balance: bal, feeStanding: standing, isExamDebarred: debarred };
+          }
+          return st;
+        });
+
+        if (studentsChanged) {
+          EastportCollegeDatabase.save("students", newStudents);
+          setStudents(newStudents);
+        }
+      }
+
+      // 5. FEE BILLS UPDATED -> Reconcile Students Table
+      if (key === "fee_bills") {
+        const updatedBills = data as unknown as StudentFeeBill[];
+        const curStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
+        let studentsChanged = false;
+        const newStudents = curStudents.map(st => {
+          const bill = updatedBills.find(b => b.studentId === st.id);
+          if (bill) {
+            const totalBilled = Number(bill.totalAmount || bill.totalBilled || 0);
+            const paid = Number(bill.paidAmount || 0);
+            const bal = Number(bill.balance || 0);
+            const standing: "Paid" | "Partial" | "Unpaid" = bal <= 0 ? "Paid" : (paid > 0 ? "Partial" : "Unpaid");
+            const debarred = bal > 0;
+            if (st.totalFeesCharged !== totalBilled || st.totalPaid !== paid || st.balance !== bal || st.feeStanding !== standing || st.isExamDebarred !== debarred) {
+              studentsChanged = true;
+              return { ...st, totalFeesCharged: totalBilled, totalPaid: paid, balance: bal, feeStanding: standing, isExamDebarred: debarred };
+            }
+          }
+          return st;
+        });
+
+        if (studentsChanged) {
+          EastportCollegeDatabase.save("students", newStudents);
+          setStudents(newStudents);
+        }
+      }
+
+      // 6. SCHOOL PROFILE UPDATED -> Direct localStorage Mirroring & Real-Time Sync Event
+      if (key === "profile") {
+        const newProf = data as unknown as SchoolProfile;
+        if (typeof window !== "undefined" && window.localStorage) {
+          localStorage.setItem("eastport_college_profile", JSON.stringify(newProf));
+        }
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("eastport_profile_updated", { detail: newProf }));
+        }
+      }
+    } catch (err) {
+      console.warn("[syncStateAndLog] Cascade sync error:", err);
+    }
 
     if (isOffline) {
       const getHumanLabelForKey = (k: string): string => {
@@ -663,7 +1279,7 @@ export default function App() {
           parents: "Parent Records",
           staff: "Staff Registry",
           applicants: "Admissions Pipeline",
-          classes: "Classes & Streams",
+          classes: "Programs & Study Modes",
           subjects: "Curriculum Subjects",
           exams: "Examinations Setup",
           exam_marks: "Student Scores Portfolio",
@@ -697,7 +1313,7 @@ export default function App() {
         const exists = prev.some(item => item.key === key && item.module === activeTab);
         if (exists) return prev;
         const updated = [...prev, pendingItem];
-        localStorage.setItem("dongle_scholar_pending_sync_queue", JSON.stringify(updated));
+        localStorage.setItem("eastport_college_pending_sync_queue", JSON.stringify(updated));
         return updated;
       });
     }
@@ -711,7 +1327,7 @@ export default function App() {
   const getBreadcrumbLocation = () => {
     switch (activeTab) {
       case "dashboard": return "Consolidated Terminal Overview";
-      case "timetabling": return "Timetable Grid";
+      case "timetabling": return "Timetables";
       case "academics": return "Curriculum structure settings";
       case "teachers": return "Teaching Faculty Personnel";
       case "non_teaching_staff": return "Non-Teaching Support Staff";
@@ -731,10 +1347,12 @@ export default function App() {
       case "parents": return "Parents directory";
       case "teachers": return "Teachers & Academics HR";
       case "non_teaching_staff": return "Support & Non-Teaching HR";
-      case "timetabling": return "Academic Calendar";
-      case "attendance": return "Attendance Monitoring";
+      case "timetabling": return "Timetables";
+      case "attendance": return "Student Class & Unit Rollbook";
+      case "admin_attendance": return "Campus Biometric Gate Attendance";
+      case "exam_access_cards": return "Examination Access ID Cards";
       case "exams": return "Exams & Results";
-      case "classes": return "Class Streams Layout";
+      case "classes": return "Programs & Study Modes Layout";
       case "fees": return "Collected Fees Ledger";
       case "finance_ledger": return "Fees & Finance";
       case "procurement": return "Procurement & Supply Chain";
@@ -768,24 +1386,51 @@ export default function App() {
     const handleHashChange = () => {
       setCurrentHash(window.location.hash);
     };
-    const handleStorageChange = (e: StorageEvent) => {
-      // Reload states from database if updated elsewhere (like in a child tab)
-      if (e.key === "dongle_scholar_exam_marks" || e.key === "dongle_scholar_audit_logs" || e.key === "myshule_exam_marks" || e.key === "myshule_audit_logs") {
-        setExamMarks(DongleScholarDatabase.get<ExamMark[]>("exam_marks"));
-        setAuditLogs(DongleScholarDatabase.get<SystemAuditLog[]>("audit_logs"));
+    const handleStorageChange = (e?: any) => {
+      // Reload states from database if updated elsewhere (like in a child tab or online portal)
+      const evKey = e?.key;
+      if (
+        !evKey ||
+        evKey.includes("applicants") ||
+        evKey.includes("inquiries") ||
+        evKey.includes("leads") ||
+        evKey.includes("audit_logs") ||
+        evKey.includes("exam_marks")
+      ) {
+        setApplicants(EastportCollegeDatabase.get<Applicant[]>("applicants"));
+        setExamMarks(EastportCollegeDatabase.get<ExamMark[]>("exam_marks"));
+        setAuditLogs(EastportCollegeDatabase.get<SystemAuditLog[]>("audit_logs"));
+      }
+      if (!evKey || evKey.includes("profile")) {
+        const freshProfile = EastportCollegeDatabase.get<SchoolProfile>("profile");
+        if (freshProfile) setProfile(freshProfile);
       }
     };
+
+    const handleProfileCustomEvent = (e: any) => {
+      if (e?.detail) {
+        setProfile(e.detail);
+      } else {
+        const freshProfile = EastportCollegeDatabase.get<SchoolProfile>("profile");
+        if (freshProfile) setProfile(freshProfile);
+      }
+    };
+
     window.addEventListener("hashchange", handleHashChange);
     window.addEventListener("storage", handleStorageChange);
+    window.addEventListener("admissions_application_submitted", handleStorageChange);
+    window.addEventListener("eastport_profile_updated", handleProfileCustomEvent);
     return () => {
       window.removeEventListener("hashchange", handleHashChange);
       window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("admissions_application_submitted", handleStorageChange);
+      window.removeEventListener("eastport_profile_updated", handleProfileCustomEvent);
     };
   }, []);
 
-  if (currentHash.startsWith("#/report-card")) {
+  if (currentHash.startsWith("#/report-card") || currentHash.startsWith("#/transcript")) {
     const params = parseHashParams(currentHash);
-    const rcProfile = DongleScholarDatabase.get<any>("profile") || {};
+    const rcProfile = EastportCollegeDatabase.get<any>("profile") || {};
     const rcBrand = getSchoolBrandOptions(rcProfile);
     return (
       <>
@@ -801,7 +1446,7 @@ export default function App() {
             font-family: var(--active-font-display), sans-serif !important;
           }
         `}</style>
-        <ReportCardStandalonePage
+        <TranscriptStandalonePage
           studentId={params.studentId || ""}
           examId={params.examId || ""}
         />
@@ -811,7 +1456,7 @@ export default function App() {
 
   if (currentHash.startsWith("#/marks-audit")) {
     const params = parseHashParams(currentHash);
-    const auditProfile = DongleScholarDatabase.get<any>("profile") || {};
+    const auditProfile = EastportCollegeDatabase.get<any>("profile") || {};
     const auditBrand = getSchoolBrandOptions(auditProfile);
     return (
       <>
@@ -835,6 +1480,61 @@ export default function App() {
     );
   }
 
+  // Check if hash route explicitly targets the ERP Login Portal
+  const isExplicitPortalRoute =
+    currentHash.startsWith("#/portal") ||
+    currentHash.startsWith("#/login") ||
+    currentHash.startsWith("#/signin") ||
+    currentHash.startsWith("#/erp");
+
+  if (
+    currentHash.startsWith("#/apply") ||
+    currentHash.startsWith("#/online-application") ||
+    currentHash.startsWith("#/admissions-portal") ||
+    currentHash.startsWith("#/admissions/apply")
+  ) {
+    const params = parseHashParams(currentHash);
+    return (
+      <PublicOnlineApplicationPortal
+        initialCourseId={params.courseId}
+        onClose={() => {
+          window.location.hash = "#/website";
+        }}
+      />
+    );
+  }
+
+  // Public Institutional College Website route
+  // The public college website is the primary public view for visitors.
+  // It NEVER redirects to the portal unless the user explicitly navigates to #/portal or #/login.
+  const isWebsiteRoute =
+    !isExplicitPortalRoute &&
+    (!isLoggedIn ||
+      currentHash.startsWith("#/website") ||
+      currentHash.startsWith("#/courses") ||
+      currentHash.startsWith("#/about") ||
+      currentHash.startsWith("#/admissions") ||
+      currentHash.startsWith("#/fees") ||
+      currentHash.startsWith("#/campus") ||
+      currentHash.startsWith("#/contact") ||
+      currentHash.startsWith("#/home") ||
+      currentHash === "");
+
+  if (isWebsiteRoute) {
+    return (
+      <PublicWebsiteView
+        onOpenPortalLogin={() => {
+          window.location.hash = "#/portal";
+        }}
+        onOpenApplication={(courseId) => {
+          window.location.hash = courseId ? `#/apply?courseId=${encodeURIComponent(courseId)}` : `#/apply`;
+        }}
+        currentUser={currentUser}
+        role={simulatedRole}
+      />
+    );
+  }
+
   if (!isLoggedIn) {
     return (
       <LoginView
@@ -842,16 +1542,32 @@ export default function App() {
         students={students}
         staff={staff}
         parents={parents}
-        onLogin={(schoolId, role, userEmail, userName) => {
+        onUpdateStudents={(v) => syncStateAndLog("students", v, setStudents)}
+        onUpdateParents={(v) => syncStateAndLog("parents", v, setParents)}
+        onLogin={(schoolId, role, userEmail, userName, userAccount) => {
           setSimulatedRole(role);
-          localStorage.setItem("dongle_scholar_is_logged_in", "true");
+          if (userAccount) {
+            setCurrentUser(userAccount);
+            localStorage.setItem("eastport_college_current_user", JSON.stringify(userAccount));
+          } else {
+            const allUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || INITIAL_USER_ACCOUNTS;
+            const matched = allUsers.find(u => u.role === role);
+            if (matched) {
+              setCurrentUser(matched);
+              localStorage.setItem("eastport_college_current_user", JSON.stringify(matched));
+            } else {
+              setCurrentUser(null);
+              localStorage.removeItem("eastport_college_current_user");
+            }
+          }
+          localStorage.setItem("eastport_college_is_logged_in", "true");
           setIsLoggedIn(true);
           
           if (role !== UserRole.SUPER_ADMIN && role !== UserRole.ADMIN) {
             setActiveTab("dashboard");
           }
           
-          DongleScholarDatabase.logAction("User Signed In", role, `Successfully logged into school workspace as ${userName || userEmail || role}`, "Authentication");
+          EastportCollegeDatabase.logAction("User Signed In", role, `Successfully logged into school workspace as ${userName || userEmail || role}`, "Authentication");
         }}
       />
     );
@@ -875,29 +1591,92 @@ export default function App() {
       `}</style>
       
       {/* 22-Module collapsable Left Sidebar */}
-      <Sidebar
-        currentTab={activeTab}
-        onTabChange={(tabId) => {
-          setActiveTab(tabId);
-          handleLogActionAndAudit("Navigation Change", `Navigated into module: [${tabId}]`);
-        }}
-        role={simulatedRole}
-        rolePermissions={rolePermissions}
-        mobileOpen={mobileSidebarOpen}
-        onMobileClose={() => setMobileSidebarOpen(false)}
-        schoolName={profile.name}
-        onLogout={() => {
-          localStorage.removeItem("dongle_scholar_is_logged_in"); localStorage.removeItem("myshule_is_logged_in");
-          setIsLoggedIn(false);
-          setProfileDropdownOpen(false);
-          handleLogActionAndAudit("Session Logged Out", "User signed out via sidebar bottom action");
-        }}
-      />
+      {(() => {
+        const activeUserDetails = getSimulatedUserDetails(simulatedRole);
+        return (
+          <Sidebar
+            currentTab={activeTab}
+            onTabChange={(tabId) => {
+              setActiveTab(tabId);
+              handleLogActionAndAudit("Navigation Change", `Navigated into module: [${tabId}]`);
+            }}
+            role={simulatedRole}
+            rolePermissions={rolePermissions}
+            disabledModules={disabledModules}
+            mobileOpen={mobileSidebarOpen}
+            onMobileClose={() => setMobileSidebarOpen(false)}
+            schoolName={profile.name}
+            userName={activeUserDetails.name}
+            userCode={activeUserDetails.code}
+            userTitle={activeUserDetails.title}
+            userPhotoUrl={getProfilePhotoUrl(activeUserDetails.name, undefined, simulatedRole, activeUserDetails.photoUrl || currentUser?.photoUrl)}
+            onOpenProfile={() => {
+              setUserProfileModalOpen(true);
+              handleLogActionAndAudit("Profile View", "Opened user profile modal from sidebar user card");
+            }}
+            onLogout={() => {
+              localStorage.removeItem("eastport_college_is_logged_in");
+              localStorage.removeItem("dongle_scholar_is_logged_in");
+              localStorage.removeItem("myshule_is_logged_in");
+              localStorage.removeItem("eastport_college_current_user");
+              localStorage.removeItem("dongle_scholar_current_user");
+              sessionStorage.removeItem("eastport_impersonated_session");
+              setImpersonatedSession(null);
+              setCurrentUser(null);
+              setIsLoggedIn(false);
+              setProfileDropdownOpen(false);
+              handleLogActionAndAudit("Session Logged Out", "User signed out via sidebar bottom action");
+            }}
+          />
+        );
+      })()}
 
       {/* Main Panel space */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         
-        {/* Top Navbar matching Dongle Analytics design exactly */}
+        {/* Top 3 Administrator Universal User Portal Gateway - Active Session Banner */}
+        {impersonatedSession && (
+          <aside
+            aria-label="Universal User Portal Gateway Active Session"
+            className="bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 text-white px-4 md:px-6 py-2.5 shadow-md border-b-2 border-amber-900 flex flex-wrap items-center justify-between gap-3 text-xs z-50 shrink-0"
+          >
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="bg-amber-950/70 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full font-mono font-black text-[10px] tracking-wider uppercase flex items-center gap-1.5 shadow-inner">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
+                Live User Viewport (Top 3 Admin Provision)
+              </span>
+              <span className="text-amber-100 font-medium">
+                Operating Live Portal of: <strong className="text-white font-bold underline">{impersonatedSession.targetUser.fullName}</strong>
+                {" "}(<span className="font-mono text-amber-200">{impersonatedSession.targetIdentifier}</span> • Role: <span className="font-bold text-white">{impersonatedSession.targetRole}</span>)
+              </span>
+              <span className="text-amber-200/80 text-[11px] hidden lg:inline">
+                | Authorized Controller: <strong className="text-white">{impersonatedSession.originalUser.fullName}</strong> ({impersonatedSession.originalRole})
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsDirectPortalModalOpen(true)}
+                className="px-2.5 py-1 bg-amber-900/80 hover:bg-amber-900 text-amber-100 hover:text-white rounded-lg text-xs font-bold transition-all border border-amber-500/50 cursor-pointer flex items-center gap-1 shadow-sm"
+                title="Switch to another learner or staff member"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Switch User</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExitUserPortal}
+                className="px-3 py-1 bg-white hover:bg-amber-50 text-amber-900 font-black rounded-lg text-xs shadow transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+              >
+                <span>↩ Return to Admin Console</span>
+              </button>
+            </div>
+          </aside>
+        )}
+
+        {/* Top Navbar matching Eastport College design */}
         <header id="top-navbar" className="py-4 border-b border-slate-200 bg-white px-6 md:px-8 flex flex-col md:flex-row md:items-center justify-between shrink-0 shadow-2xs font-sans gap-4">
           
           {/* Left part: Date-subtitle and dynamic title in Serif */}
@@ -943,42 +1722,63 @@ export default function App() {
 
             {/* Single School Workspace Badge */}
             <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-bold text-xs select-none shadow-3xs">
-              <Building className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span className="max-w-[120px] sm:max-w-[160px] truncate">{profile.name}</span>
+              <SchoolLogo size={18} className="w-4.5 h-4.5 object-contain shrink-0" />
+              <span className="max-w-[120px] sm:max-w-[160px] truncate font-extrabold">{profile.name}</span>
             </div>
+
+            {/* Top 3 System Administrator Universal User Portal Gateway Button */}
+            {(isTopSystemAdmin(currentUser) || isTopSystemAdmin(impersonatedSession?.originalUser) || simulatedRole === UserRole.SYSTEM_DEVELOPER || simulatedRole === UserRole.SUPER_ADMIN || simulatedRole === UserRole.ADMIN) && (
+              <button
+                type="button"
+                onClick={() => setIsDirectPortalModalOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 hover:from-indigo-800 hover:to-slate-800 text-amber-300 hover:text-white border border-amber-500/40 rounded-xl text-xs font-black shadow-3xs transition-all cursor-pointer shrink-0"
+                title="Universal User Portal Gateway (Top 3 Admin Provision) - Access any learner or staff member's live portal by Adm No or Staff ID"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="hidden sm:inline">User Portal Gateway</span>
+                <span className="sm:hidden">Gateway</span>
+              </button>
+            )}
+
+            {/* Public College Website Link Button */}
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem("eastport_view_mode");
+                window.location.hash = "#/website";
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 cursor-pointer shadow-3xs shrink-0"
+              title="Visit Public College Website & 253 Accredited Courses"
+            >
+              <Globe className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="hidden sm:inline">College Website</span>
+            </button>
 
 
 
             {/* Quick Action Notification & User Profile buttons matching layout */}
             <div className="flex items-center gap-2">
               
-              {/* Notification icon matching badge */}
+              {/* Redesigned Notification Bell Button with live badge & popover */}
               {(() => {
                 const currentRoleNotifs = getRoleNotifications(simulatedRole, dms);
                 const unreadNotifCount = currentRoleNotifs.filter(n => !readNotificationIds.includes(n.id)).length;
+                const hasHighPriority = currentRoleNotifs.some(n => n.priority === "high" && !readNotificationIds.includes(n.id));
 
                 return (
                   <div className="relative">
-                    <button 
-                      type="button" 
-                      title={`Notifications (${unreadNotifCount} unread)`}
-                      className="relative p-2 hover:bg-slate-50 text-slate-600 rounded-xl cursor-pointer transition-all border border-slate-200/65 shadow-3xs flex items-center justify-center"
+                    <NotificationBellButton
+                      isOpen={notificationsOpen}
+                      unreadCount={unreadNotifCount}
+                      hasHighPriority={hasHighPriority}
+                      simulatedRole={simulatedRole}
                       onClick={() => {
                         setNotificationsOpen(!notificationsOpen);
                         if (!notificationsOpen) {
                           handleLogActionAndAudit("Notifications Checked", `Opened notifications popover for role ${simulatedRole}`);
                         }
                       }}
-                    >
-                      <Bell className="w-4 h-4 text-slate-700" />
-                      {unreadNotifCount > 0 ? (
-                        <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-black min-w-4 h-4 px-1 rounded-full flex items-center justify-center border-2 border-white shadow-2xs font-mono">
-                          {unreadNotifCount}
-                        </span>
-                      ) : (
-                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-slate-300 rounded-full border border-white"></span>
-                      )}
-                    </button>
+                    />
 
                     <NotificationPopover
                       isOpen={notificationsOpen}
@@ -1021,7 +1821,7 @@ export default function App() {
 
             {/* Profile & simulation dropdown matcher */}
             {(() => {
-              const { name: currentSimName, initials: currentSimInitials, title: currentSimTitle } = getSimulatedUserDetails(simulatedRole);
+              const { name: currentSimName, initials: currentSimInitials, title: currentSimTitle, photoUrl: currentSimPhoto } = getSimulatedUserDetails(simulatedRole);
               const getRoleTheme = (role: UserRole | string) => {
                 switch (role) {
                   case UserRole.NURSE:
@@ -1030,10 +1830,12 @@ export default function App() {
                     return { textColor: "text-slate-700", borderFocus: "focus:border-emerald-500" };
                   case UserRole.SUPER_ADMIN:
                     return { textColor: "text-slate-800", borderFocus: "focus:border-slate-800" };
+                  case UserRole.SYSTEM_DEVELOPER:
+                    return { textColor: "text-emerald-700", borderFocus: "focus:border-emerald-600" };
                   case UserRole.ADMIN:
                   case UserRole.PRINCIPAL:
                   case UserRole.DEPUTY_PRINCIPAL:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-700" };
+                    return { textColor: "text-amber-800", borderFocus: "focus:border-amber-600" };
                   case UserRole.ACCOUNTANT:
                     return { textColor: "text-emerald-700", borderFocus: "focus:border-emerald-500" };
                   case UserRole.LIBRARIAN:
@@ -1078,7 +1880,7 @@ export default function App() {
                   >
                     <div className="w-9 h-9 rounded-full bg-slate-800 text-white overflow-hidden shadow-sm shrink-0 border border-slate-200 group-hover/user:ring-2 group-hover/user:ring-slate-300 transition-all">
                       <img
-                        src={getProfilePhotoUrl(currentSimName, undefined, simulatedRole)}
+                        src={getProfilePhotoUrl(currentSimName, undefined, simulatedRole, currentSimPhoto || currentUser?.photoUrl)}
                         alt={currentSimName}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
@@ -1092,124 +1894,6 @@ export default function App() {
                       </span>
                     </div>
                   </button>
-
-                  {/* Chevron Toggle Button - Opens Role Switcher & Account Dropdown */}
-                  <button
-                    type="button"
-                    onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                    title="Toggle Account Role Switcher Menu"
-                    className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                  >
-                    <ChevronDown className={`w-4 h-4 transition-transform ${profileDropdownOpen ? "rotate-180" : ""}`} />
-                  </button>
-
-                  {/* Interactive dropdown list to display account login switcher inside profile dropdown! */}
-                  <div className={`absolute right-0 top-11 bg-white border border-slate-200 rounded-xl p-2.5 shadow-lg w-56 z-50 ${profileDropdownOpen ? "block" : "hidden"}`}>
-                    <div className="pb-1.5 border-b border-slate-100 mb-2">
-                      <span className={`text-[9px] font-bold ${roleTheme.textColor} uppercase tracking-widest block`}>🔐 Account Role Switcher</span>
-                      <p className="text-[10px] text-slate-500 mt-0.5 font-medium">Switch active role perspective to view role-specific portals & college administrative actions.</p>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase">Active Role Account:</span>
-                      {(() => {
-                        const isAuthorizedToEditRoles = roleEditingControllers.includes(simulatedRole);
-                        const isLocked = lockSimulatedSwitcher && !isAuthorizedToEditRoles && !isSwitcherUnlocked;
-                        
-                        return (
-                          <>
-                            <select
-                              id="role-simulator-select"
-                              aria-label="Select Active User Account"
-                              value={simulatedRole}
-                              disabled={isLocked}
-                              onChange={(e) => {
-                                const targetRole = e.target.value as UserRole;
-                                setSimulatedRole(targetRole);
-                                handleLogActionAndAudit("User Role Switched", `Active session role updated: ${targetRole}`);
-                                
-                                if (targetRole !== UserRole.SUPER_ADMIN) {
-                                  const allowedRoles = rolePermissions?.[activeTab] || [];
-                                  if (allowedRoles.length > 0 && !allowedRoles.includes(targetRole)) {
-                                    setActiveTab("dashboard");
-                                  }
-                                }
-                              }}
-                              className={`w-full bg-slate-50 border border-slate-200 p-1.5 text-xs rounded-lg outline-none ${roleTheme.borderFocus} font-bold text-slate-800 cursor-pointer shadow-3xs mt-1 disabled:opacity-50 disabled:cursor-not-allowed`}
-                            >
-                              <option value={UserRole.SUPER_ADMIN}>Principal Super Admin</option>
-                              <option value={UserRole.ADMIN}>School Admin</option>
-                              <option value={UserRole.PRINCIPAL}>Principal / Director</option>
-                              <option value={UserRole.DEPUTY_PRINCIPAL}>Deputy Principal</option>
-                              <option value={UserRole.ACADEMIC_DEAN}>Academic Dean</option>
-                              <option value={UserRole.ACCOUNTANT}>Accountant / Bursar</option>
-                              <option value={UserRole.TEACHER}>Teacher</option>
-                              <option value={UserRole.CLASS_TEACHER}>Class Teacher</option>
-                              <option value={UserRole.PARENT}>Parent / Guardian</option>
-                              <option value={UserRole.STUDENT}>Student</option>
-                              <option value={UserRole.LIBRARIAN}>Librarian</option>
-                              <option value={UserRole.INVENTORY_OFFICER}>Store Manager</option>
-                              <option value={UserRole.TRANSPORT_MANAGER}>Transport Manager</option>
-                              <option value={UserRole.HOSTEL_WARDEN}>Hostel Warden</option>
-                              <option value={UserRole.NURSE}>Clinic Nurse</option>
-                              <option value={UserRole.RECEPTIONIST}>Receptionist</option>
-                              <option value={UserRole.SECURITY_GUARD}>Security Guard</option>
-                              <option value={UserRole.SYSTEM_AUDITOR}>System Auditor</option>
-                            </select>
-
-                            {isLocked && (
-                              <div className="mt-2 p-2 bg-rose-50 border border-rose-100 rounded-lg text-[10px] text-rose-700 font-sans">
-                                <div className="font-bold flex items-center gap-1 mb-1">
-                                  <LockIcon className="w-3 h-3 text-rose-600" />
-                                  <span>Governor Mode Locked</span>
-                                </div>
-                                <p className="mb-1.5 font-medium leading-tight">Role switcher is restricted. Enter access PIN to unlock:</p>
-                                <input
-                                  type="password"
-                                  placeholder="Access PIN (1234)"
-                                  className="w-full bg-white border border-rose-200 rounded px-1.5 py-1 text-[10px] outline-none text-slate-800 font-mono font-bold"
-                                  onChange={(e) => {
-                                    if (e.target.value === "1234") {
-                                      setIsSwitcherUnlocked(true);
-                                      handleLogActionAndAudit("Switcher Unlocked", "Role switcher unlocked via access PIN");
-                                    }
-                                  }}
-                                />
-                              </div>
-                            )}
-                            {lockSimulatedSwitcher && (isAuthorizedToEditRoles || isSwitcherUnlocked) && (
-                              <div className="mt-1.5 text-[9px] font-semibold text-emerald-600 flex items-center justify-between gap-1">
-                                <span>🔓 Switcher Unlocked</span>
-                                {isSwitcherUnlocked && (
-                                  <button 
-                                    onClick={() => setIsSwitcherUnlocked(false)}
-                                    className="text-[8px] underline text-rose-600 hover:text-rose-800 font-bold"
-                                  >
-                                    Relock
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                    
-                    <div className="pt-2 border-t border-slate-100 mt-2 space-y-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          localStorage.removeItem("dongle_scholar_is_logged_in"); localStorage.removeItem("myshule_is_logged_in");
-                          setIsLoggedIn(false);
-                          setProfileDropdownOpen(false);
-                          handleLogActionAndAudit("Session Logged Out", "User signed out of the active school session");
-                        }}
-                        className="w-full text-left text-xs text-rose-600 hover:text-rose-800 font-bold py-1.5 px-2 hover:bg-rose-50 rounded-lg flex items-center gap-2 transition-all cursor-pointer"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign Out / Lock Session</span>
-                      </button>
-                    </div>
-                  </div>
 
                 </div>
               );
@@ -1276,7 +1960,24 @@ export default function App() {
                 announcements={announcements}
                 substitutes={substitutes}
                 onNavigate={(destinationId) => {
-                  if (simulatedRole === UserRole.SUPER_ADMIN || (simulatedRole as string) === "👑 Principal Super Admin") {
+                  const isSystemDeveloperUser =
+                    simulatedRole === UserRole.SYSTEM_DEVELOPER ||
+                    (simulatedRole as string) === "System Developer" ||
+                    currentUser?.id === "USR-SUPERADMIN" ||
+                    currentUser?.employeeNo === "DEV-001" ||
+                    currentUser?.fullName?.toLowerCase().includes("nyabuto");
+
+                  if (destinationId === "developer_controls" && !isSystemDeveloperUser) {
+                    alert("Access Restricted: 'Developer Controls & Feature Flags' is restricted exclusively to the Lead System Administrator (Dongle Technologies Limited).");
+                    return;
+                  }
+
+                  if (destinationId === "data_consistency" && (simulatedRole === UserRole.PRINCIPAL || simulatedRole === "Principal / Director" || simulatedRole === UserRole.ADMIN || simulatedRole === "School Admin")) {
+                    alert("Access Restricted: 'Data Consistency Hub' contains raw database repair routines and is not accessible to School Director / Principal or School Admin.");
+                    return;
+                  }
+
+                  if (isSystemDeveloperUser) {
                     setActiveTab(destinationId);
                     return;
                   }
@@ -1289,7 +1990,10 @@ export default function App() {
                 }}
                 onUpdateFeeBills={(v) => syncStateAndLog("fee_bills", v, setFeeBills)}
                 onUpdateFeeReceipts={(v) => syncStateAndLog("fee_receipts", v, setFeeReceipts)}
+                events={events}
+                onUpdateEvents={(v) => syncStateAndLog("events", v, setEvents)}
                 role={simulatedRole}
+                currentUser={currentUser}
               />
             )}
 
@@ -1297,6 +2001,8 @@ export default function App() {
             {(activeTab === "timetabling" || activeTab === "auto_scheduler" || activeTab === "auto-scheduler") && (
               <TimetablingView
                 role={simulatedRole}
+                currentUser={currentUser}
+                students={students}
                 periods={periods}
                 days={days}
                 entries={entries}
@@ -1310,16 +2016,31 @@ export default function App() {
                 substitutes={substitutes}
                 autoRunSchedulerOnMount={activeTab === "auto_scheduler" || activeTab === "auto-scheduler"}
                 onSaveEntries={(v) => syncStateAndLog("timetable_entries", v, setEntries)}
+                onSaveRooms={(v) => syncStateAndLog("rooms", v, setRooms)}
                 onSaveSubstitutes={(v) => syncStateAndLog("substitute_lessons", v, setSubstitutes)}
                 onSaveWorkloads={(v) => syncStateAndLog("teacher_workload", v, setWorkloads)}
                 logAction={(action, details) => handleLogActionAndAudit(action, details)}
               />
             )}
 
-            {/* 3. Aggregated Views for remaining 20 modules */}
-            {activeTab !== "dashboard" && activeTab !== "timetabling" && activeTab !== "auto_scheduler" && activeTab !== "auto-scheduler" && (
+            {/* 3. Dedicated TVETA Alumni & 6-Department Institutional Clearance Hub */}
+            {(activeTab === "alumni" || activeTab === "clearance") && (
+              <AlumniClearanceView
+                role={simulatedRole}
+                currentUser={currentUser}
+                students={students}
+                staff={staff}
+                schoolName={profile?.name || "Eastport International Training College"}
+                logAction={(action, details) => handleLogActionAndAudit(action, details)}
+                onSwitchTab={(tabId) => setActiveTab(tabId)}
+              />
+            )}
+
+            {/* 4. Aggregated Views for remaining modules */}
+            {activeTab !== "dashboard" && activeTab !== "timetabling" && activeTab !== "auto_scheduler" && activeTab !== "auto-scheduler" && activeTab !== "alumni" && activeTab !== "clearance" && (
               <ModuleViewsController
                 currentTab={activeTab}
+                currentUser={currentUser}
                 onSwitchTab={(tabId) => setActiveTab(tabId)}
                 applicants={applicants}
                 students={students}
@@ -1360,9 +2081,13 @@ export default function App() {
                 auditLogs={auditLogs}
                 profile={profile}
                 assignments={assignments}
-                submissions={submissions}
                 events={events}
                 eventParticipants={eventParticipants}
+                timetablePeriods={periods}
+                timetableDays={days}
+                timetableEntries={entries}
+                activeStudentId={(students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id) || students[0])?.id || "S-001"}
+                activeParentLinkedStudentIds={(parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone) || parents[0])?.linkedStudentIds || [students[0]?.id || "S-001"]}
 
                 // Callbacks
                 onUpdateApplicants={(v) => syncStateAndLog("applicants", v, setApplicants)}
@@ -1408,6 +2133,12 @@ export default function App() {
                 onUpdateRoleEditingControllers={(v) => syncStateAndLog("role_editing_controllers", v, setRoleEditingControllers)}
                 lockSimulatedSwitcher={lockSimulatedSwitcher}
                 onUpdateLockSimulatedSwitcher={(v) => syncStateAndLog("lock_simulated_switcher", v, setLockSimulatedSwitcher)}
+                disabledModules={disabledModules}
+                disabledSubmodules={disabledSubmodules}
+                moduleDisableReasons={moduleDisableReasons}
+                onToggleModule={handleToggleModule}
+                onToggleSubmodule={handleToggleSubmodule}
+                onUpdateDisableReason={handleUpdateDisableReason}
                 onSwitchRole={(r) => setSimulatedRole(r)}
                 onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
               />
@@ -1424,6 +2155,7 @@ export default function App() {
                   handleLogActionAndAudit("Search Navigation", `Navigated to module [${tabId}] via search portal`);
                 }}
                 currentRole={simulatedRole}
+                currentUser={currentUser}
                 students={students}
                 staff={staff}
                 parents={parents}
@@ -1433,15 +2165,17 @@ export default function App() {
             )}
 
             {/* User Profile Modal */}
-            <UserProfileModal
-              isOpen={userProfileModalOpen}
-              onClose={() => setUserProfileModalOpen(false)}
-              role={simulatedRole}
-              schoolName={profile.name}
-              staffMembers={staff}
-              studentsList={students}
-              auditLogs={auditLogs}
-            />
+            <ErrorBoundary title="User Profile Dossier" onReset={() => setUserProfileModalOpen(false)}>
+              <UserProfileModal
+                isOpen={userProfileModalOpen}
+                onClose={() => setUserProfileModalOpen(false)}
+                role={simulatedRole}
+                schoolName={profile?.name || "Eastport International Training College"}
+                staffMembers={staff}
+                studentsList={students}
+                auditLogs={auditLogs}
+              />
+            </ErrorBoundary>
 
             {/* Supabase & Execution Mode VPS Production Modal */}
             <SupabaseConnectModal
@@ -1451,6 +2185,17 @@ export default function App() {
                 refreshExecMode();
               }}
               onModeChange={refreshExecMode}
+            />
+
+            {/* Top 3 Administrator Universal User Portal Gateway Modal */}
+            <DirectUserPortalAccessModal
+              isOpen={isDirectPortalModalOpen}
+              onClose={() => setIsDirectPortalModalOpen(false)}
+              students={students}
+              staff={staff}
+              onSelectUser={handleAccessUserPortal}
+              currentAdminName={impersonatedSession ? impersonatedSession.originalUser.fullName : (currentUser?.fullName || "Administrator")}
+              currentAdminRole={impersonatedSession ? impersonatedSession.originalRole : String(simulatedRole)}
             />
 
           </div>
@@ -1464,6 +2209,7 @@ interface SearchPopupProps {
   onClose: () => void;
   onNavigate: (tabId: string) => void;
   currentRole: string;
+  currentUser?: any;
   students: Student[];
   staff: Staff[];
   parents: Parent[];
@@ -1493,18 +2239,30 @@ function SearchPopupModal({
   onClose,
   onNavigate,
   currentRole,
+  currentUser,
   students,
   staff,
   parents,
   classes,
   streams
 }: SearchPopupProps) {
+  const role = currentRole;
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedProfile, setSelectedProfile] = useState<SearchResultItem | null>(null);
 
-  // Map students to unified search results
-  const studentResults: SearchResultItem[] = students.map(st => {
+  // Active User Scoping for Search
+  const activeStudentObj = students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id || s.email === currentUser?.email) || students[0];
+  const activeParentObj = parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone || p.email === currentUser?.email) || parents[0];
+
+  // Map students to unified search results (Scope Enforced)
+  const scopedStudents = role === UserRole.STUDENT
+    ? students.filter(st => st.id === activeStudentObj?.id)
+    : role === UserRole.PARENT
+    ? students.filter(st => (activeParentObj?.linkedStudentIds || []).includes(st.id) || st.guardianId === activeParentObj?.id)
+    : students;
+
+  const studentResults: SearchResultItem[] = scopedStudents.map(st => {
     const cls = classes.find(c => c.id === st.classId);
     const stream = streams.find(s => s.id === st.streamId);
     const classStr = cls ? `${cls.name}${stream ? ` ${stream.name}` : ""}` : "Unassigned Class";
@@ -1518,8 +2276,12 @@ function SearchPopupModal({
     };
   });
 
-  // Map staff to unified search results
-  const staffResults: SearchResultItem[] = staff.map(sf => {
+  // Map staff to unified search results (Scope Enforced)
+  const scopedStaff = role === UserRole.STUDENT || role === UserRole.PARENT
+    ? staff.filter(sf => sf.type === StaffType.TEACHING || (sf.type as string) === "Teaching")
+    : staff;
+
+  const staffResults: SearchResultItem[] = scopedStaff.map(sf => {
     const tscPart = sf.tscNo ? ` • TVETA/Reg: ${sf.tscNo}` : "";
     return {
       id: sf.id,
@@ -1531,8 +2293,14 @@ function SearchPopupModal({
     };
   });
 
-  // Map parents to unified search results
-  const parentResults: SearchResultItem[] = parents.map(pt => {
+  // Map parents to unified search results (Scope Enforced)
+  const scopedParents = role === UserRole.STUDENT
+    ? parents.filter(pt => pt.id === activeStudentObj?.guardianId || pt.linkedStudentIds?.includes(activeStudentObj?.id || ""))
+    : role === UserRole.PARENT
+    ? parents.filter(pt => pt.id === activeParentObj?.id)
+    : parents;
+
+  const parentResults: SearchResultItem[] = scopedParents.map(pt => {
     const childrenNames = students
       .filter(st => st.guardianId === pt.id || pt.linkedStudentIds.includes(st.id))
       .map(st => st.fullName)
@@ -1601,6 +2369,10 @@ function SearchPopupModal({
   }, [filtered, selectedIndex, onClose, selectedProfile]);
 
   const handleNavigateToDirectory = (item: SearchResultItem) => {
+    if (role === UserRole.STUDENT || role === UserRole.PARENT) {
+      onClose();
+      return;
+    }
     if (item.type === "Student") {
       onNavigate("students");
     } else if (item.type === "Staff") {
@@ -1674,7 +2446,7 @@ function SearchPopupModal({
                         <p className="text-xs font-bold text-slate-700 mt-0.5">{cls?.name || "Unassigned"}</p>
                       </div>
                       <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                        <span className="text-[10px] uppercase font-bold text-slate-400">Class Stream</span>
+                        <span className="text-[10px] uppercase font-bold text-slate-400">Mode of Study</span>
                         <p className="text-xs font-bold text-slate-700 mt-0.5">{stream?.name || "Unassigned"}</p>
                       </div>
                       <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">

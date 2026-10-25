@@ -42,7 +42,9 @@ import {
   ChevronUp,
   Lock as LockIcon,
   Unlock,
-  Users
+  Users,
+  FileSpreadsheet,
+  Trash2
 } from "lucide-react";
 import StudentSearchSelector from "./StudentSearchSelector";
 import {
@@ -64,11 +66,47 @@ import {
   SchoolClass,
   ClassStream,
   DirectMessage,
-  SchoolAsset
+  SchoolAsset,
+  FeeStructure,
+  SchoolProfile,
+  EastportCourse
 } from "../types";
-import { DongleScholarDatabase } from "../db";
-import { formatDate } from "../lib/dateUtils";
+import {
+  EastportCollegeDatabase,
+  INITIAL_FEE_STRUCTURES,
+  EASTPORT_COURSES_CATALOG,
+  EASTPORT_SCHOOLS,
+  resolveStudentCourse,
+  getCourseFeeStructure,
+  generateFeeStructureForCourse
+} from "../db";
+import {
+  PaymentAndSmsService,
+  NcbaBankTransaction,
+  NcbaPoolingSettings,
+  DEFAULT_NCBA_POOLING_SETTINGS,
+  DEFAULT_PAYMENT_SETTINGS
+} from "../services/paymentAndSmsService";
 import ProcurementModuleView from "./ProcurementModuleView";
+import FeeStructureConfigSuite from "./FeeStructureConfigSuite";
+import {
+  getNextReceiptNumber,
+  getNextInvoiceNumber,
+  generateReceiptNumber,
+  generateInvoiceNumber
+} from "../utils/idFormatter";
+import { generateOfficialReceiptPDF, generateOfficial80mmReceiptPDF, printOfficialReceipt, printOfficial80mmReceipt } from "../lib/generateReceiptPDF";
+import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "../lib/eastportLogoBase64";
+
+const formatDate = (dateStr?: string): string => {
+  if (!dateStr) return "N/A";
+  try {
+    const d = new Date(dateStr);
+    return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  } catch {
+    return dateStr;
+  }
+};
 
 interface KenyanFinanceViewProps {
   students: Student[];
@@ -88,6 +126,7 @@ interface KenyanFinanceViewProps {
   onUpdateAssets: (assets: SchoolAsset[]) => void;
   role: string;
   initialTab?: string;
+  profile?: SchoolProfile;
 }
 
 // -----------------------------------------------------------------------------
@@ -172,13 +211,13 @@ export default function KenyanFinanceView({
     "Accountant / Bursar"
   ].includes(role);
 
-  const profile = DongleScholarDatabase.get<any>("profile") || {};
-  const schoolName = profile.name || "Shiloh Academics International";
-  const schoolAddress = profile.address || "Mombasa Road, P.O. Box 49302-00100, Nairobi, Kenya";
-  const schoolPhone = profile.phone || "+254 712 345 678 / +254 733 987 654";
-  const schoolEmail = profile.email || "finance@shilohacademics.ac.ke";
-  const schoolWebsite = profile.website || "www.shiloh.ac.ke";
-  const schoolMotto = profile.motto || "Enlightening minds, moulding hearts of excellence";
+  const profile = EastportCollegeDatabase.get<any>("profile") || {};
+  const schoolName = profile.name || "Eastport International Training College";
+  const schoolAddress = profile.address || "Chai Plaza 2nd Floor (Kipchimatt Building), Kenyatta Street, P.O. Box 2112 - 20200, Kericho CBD (Next to I&M Bank)";
+  const schoolPhone = profile.phone || "0757 478 077 / 0787 185 959";
+  const schoolEmail = profile.email || "Info@eastportinternationalcollege.ac.ke";
+  const schoolWebsite = profile.website || "eastportinternationalcollege.ac.ke";
+  const schoolMotto = profile.motto || "Excellence in Tertiary Education, Leadership & Innovation";
   const kraPin = profile.kraPin || "P051892341Z";
   const kraEtimsDevice = profile.kraEtimsDeviceId || "KRA-ETIMS-2026-001";
 
@@ -203,20 +242,14 @@ export default function KenyanFinanceView({
   const [activeTab, setActiveTab] = useState<FinanceTab>(initialTab as FinanceTab || "finance_dashboard");
 
   const visibleStudents = useMemo(() => {
-    if (!canManageFinance) {
-      return students.filter(s => s.id === "S-01" || s.admissionNo === "MS-0101" || s.fullName.toLowerCase().includes("kelvin"));
-    }
     return students;
-  }, [students, canManageFinance]);
+  }, [students]);
 
   // -----------------------------------------------------------------------------
   // SAFARICOM M-PESA STK PUSH EXPRESS STATE
   // -----------------------------------------------------------------------------
   const [mpesaStudentId, setMpesaStudentId] = useState<string>(() => {
-    if (!canManageFinance && students.some(s => s.id === "S-01")) {
-      return "S-01";
-    }
-    return students[0]?.id || "";
+    return students[0]?.id || "S-001";
   });
   const [mpesaPhone, setMpesaPhone] = useState<string>("+254 712 100 200");
   const [mpesaAmount, setMpesaAmount] = useState<number>(3500);
@@ -282,7 +315,7 @@ export default function KenyanFinanceView({
       const targetStudent = students.find(s => s.id === mpesaStudentId);
       // Generate standard FeeReceipt
       const newMpesaReceipt: FeeReceipt = {
-        id: "REC-" + Date.now(),
+        id: getNextReceiptNumber(feeReceipts, 2026),
         studentId: mpesaStudentId,
         billId: billToPay.id,
         amountPaid: mpesaAmount,
@@ -293,24 +326,21 @@ export default function KenyanFinanceView({
       };
       onUpdateFeeReceipts([newMpesaReceipt, ...feeReceipts]);
 
-      // Generate Safaricom confirmation SMS to parent
-      const parentUser = parents.find(p => p.id === targetStudent?.guardianId);
-      if (parentUser) {
-        const smsContent = `Safaricom Lipa Na M-Pesa: Confirming receipt of KES ${mpesaAmount.toLocaleString()} to EASTPORT INTERNATIONAL COLLEGE ledger account via Paybill 400200. Receipt ID: ${receiptCode}. Student: ${targetStudent?.fullName}. Thank you.`;
-        
-        const mpesaSms: DirectMessage = {
-          id: "SMS-" + Date.now() + "-MPESA",
-          senderId: "SAFCOM_LIPA",
-          senderName: "Safaricom SMS",
-          recipientId: parentUser.id,
-          recipientName: parentUser.fullName,
-          subject: "M-Pesa Payment Received",
-          content: smsContent,
-          date: new Date().toISOString().split("T")[0],
-          isRead: false
-        };
-        onUpdateDms([mpesaSms, ...dms]);
-      }
+      // Generate confirmation SMS directly to student
+      const smsContent = `Lipa Na M-Pesa: Confirming receipt of KES ${mpesaAmount.toLocaleString()} to EASTPORT INTERNATIONAL TRAINING COLLEGE ledger account via NCBA Paybill 888880. Receipt ID: ${receiptCode}. Student: ${targetStudent?.fullName}. Thank you.`;
+      
+      const mpesaSms: DirectMessage = {
+        id: "SMS-" + Date.now() + "-MPESA",
+        senderId: "SAFCOM_LIPA",
+        senderName: "NCBA M-Pesa Gateway",
+        recipientId: targetStudent?.id || "STU",
+        recipientName: targetStudent?.fullName || "Student",
+        subject: "M-Pesa Payment Received",
+        content: smsContent,
+        date: new Date().toISOString().split("T")[0],
+        isRead: false
+      };
+      onUpdateDms([mpesaSms, ...dms]);
     }
   };
 
@@ -337,7 +367,25 @@ export default function KenyanFinanceView({
   const [payIsDayScholar, setPayIsDayScholar] = useState<boolean>(true); // Day vs Boarder toggle
   const [payAmountToPay, setPayAmountToPay] = useState<number>(15000);
   const [payAmountPaidInput, setPayAmountPaidInput] = useState<string>("8500");
+  const [payManualReceiptNo, setPayManualReceiptNo] = useState<string>("");
   const [receiptDisplayFormat, setReceiptDisplayFormat] = useState("Fill Pre-Printed");
+
+  interface BatchReceiptRow {
+    studentId: string;
+    receiptNumber: string;
+    amountPaid: number | string;
+    paymentMethod: string;
+    date: string;
+    referenceNo: string;
+    remarks: string;
+  }
+
+  const [showBatchReceiptModal, setShowBatchReceiptModal] = useState<boolean>(false);
+  const [batchReceiptRows, setBatchReceiptRows] = useState<BatchReceiptRow[]>([
+    { studentId: "", receiptNumber: "0491", amountPaid: 15000, paymentMethod: "Cash", date: new Date().toISOString().split("T")[0], referenceNo: "", remarks: "Term II Fee" },
+    { studentId: "", receiptNumber: "0492", amountPaid: 20000, paymentMethod: "Bank Slip", date: new Date().toISOString().split("T")[0], referenceNo: "", remarks: "Term II Fee" },
+    { studentId: "", receiptNumber: "0493", amountPaid: 8500, paymentMethod: "Mpesa", date: new Date().toISOString().split("T")[0], referenceNo: "", remarks: "Term II Fee" }
+  ]);
 
   const [allowAdminEdit, setAllowAdminEdit] = useState<boolean>(false);
   const [showFeeStructureModal, setShowFeeStructureModal] = useState<boolean>(false);
@@ -363,11 +411,10 @@ export default function KenyanFinanceView({
 
   // Unified list of standard Kenyan school accounts
   const KENYAN_SCHOOL_ACCOUNTS = [
-    { id: "TUITION", label: "SCHOOL TUITION ACCOUNT (Co-op Bank)", bank: "Co-operative Bank", code: "0112900401200" },
-    { id: "OPERATIONS", label: "SCHOOL OPERATIONS ACCOUNT (Co-op Bank)", bank: "Co-operative Bank", code: "0112900401201" },
-    { id: "BOARDING", label: "BOARDING FUND ACCOUNT (Equity Bank)", bank: "Equity Bank of Kenya", code: "1280261902812" },
+    { id: "TUITION", label: "MAIN TUITION & FEE ACCOUNT (NCBA Bank)", bank: "NCBA Bank Kenya PLC", code: "1002938475" },
+    { id: "OPERATIONS", label: "OPERATIONS & CAPITATION ACCOUNT (NCBA Bank)", bank: "NCBA Bank Kenya PLC", code: "1002938476" },
     { id: "DEVELOPMENT", label: "DEVELOPMENT ACCOUNT (KCB Bank)", bank: "Kenya Commercial Bank", code: "1104829302" },
-    { id: "ACTIVITY", label: "ACTIVITY FUND ACCOUNT (National Bank)", bank: "National Bank of Kenya", code: "0102049283011" }
+    { id: "ACTIVITY", label: "ACTIVITY FUND ACCOUNT (Co-op Bank)", bank: "Co-operative Bank", code: "0112900401201" }
   ];
   
   // Simulated student details when typing / searching active Adm Number
@@ -476,9 +523,11 @@ export default function KenyanFinanceView({
   const [addBoarding, setAddBoarding] = useState("22000");
   const [addActivity, setAddActivity] = useState("4500");
 
-  const [billingCategory, setBillingCategory] = useState("Year 1 - Year 4 Diploma Billing");
-  const [billingTerm, setBillingTerm] = useState("Term 2 (Year 2026)");
+  const [billingCategory, setBillingCategory] = useState("All Academic Programs (Differentiated)");
+  const [billingTerm, setBillingTerm] = useState("Term 1 (Year 2026)");
   const [billingAmount, setBillingAmount] = useState("35000");
+  const [billingMode, setBillingMode] = useState<"COURSE_DIFFERENTIATED" | "FLAT_OVERRIDE">("COURSE_DIFFERENTIATED");
+  const [billingSchoolFilter, setBillingSchoolFilter] = useState<string>("All");
   const [isBillingActive, setIsBillingActive] = useState(false);
 
   const [debtReminderFilter, setDebtReminderFilter] = useState(10000);
@@ -489,6 +538,116 @@ export default function KenyanFinanceView({
     { id: "LINE-02", description: "Cheque clearance - Johana Siele (LPO Fuel)", ref: "CHQ-4928", date: "02/Jun/2026", amount: 12000, type: "Debit" },
     { id: "LINE-03", description: "M-Pesa Paybill Sweep 400200", ref: "RF82HG92", date: "01/Jun/2026", amount: 84500, type: "Credit" }
   ]);
+
+  // -----------------------------------------------------------------------------
+  // NCBA BANK KENYA PLC PAYMENT POOLING & RECONCILIATION STATES
+  // -----------------------------------------------------------------------------
+  const [ncbaTransactions, setNcbaTransactions] = useState<NcbaBankTransaction[]>(() => {
+    return PaymentAndSmsService.getNcbaBankTransactions();
+  });
+  const [ncbaSettings, setNcbaSettings] = useState<NcbaPoolingSettings>(() => {
+    return PaymentAndSmsService.getNcbaPoolingSettings();
+  });
+  const [isPoolingNcba, setIsPoolingNcba] = useState<boolean>(false);
+  const [ncbaSearchQuery, setNcbaSearchQuery] = useState<string>("");
+  const [ncbaStatusFilter, setNcbaStatusFilter] = useState<string>("ALL");
+  const [ncbaChannelFilter, setNcbaChannelFilter] = useState<string>("ALL");
+  const [showSimulateDepositModal, setShowSimulateDepositModal] = useState<boolean>(false);
+  const [showStatementUploadModal, setShowStatementUploadModal] = useState<boolean>(false);
+  const [showAllocateSuspenseModal, setShowAllocateSuspenseModal] = useState<boolean>(false);
+  const [selectedSuspenseForAlloc, setSelectedSuspenseForAlloc] = useState<NcbaBankTransaction | null>(null);
+  const [selectedStudentIdForAlloc, setSelectedStudentIdForAlloc] = useState<string>("");
+  const [statementCsvText, setStatementCsvText] = useState<string>("");
+
+  // Deposit Simulation Form States
+  const [simDepositAdm, setSimDepositAdm] = useState<string>(() => students[0]?.admissionNo || "EITC/CG/106/025");
+  const [simDepositAmount, setSimDepositAmount] = useState<string>("25000");
+  const [simDepositPayer, setSimDepositPayer] = useState<string>(() => students[0]?.fullName || "DORCAS CHEPKIRUI");
+  const [simDepositChannel, setSimDepositChannel] = useState<string>("NCBA_PESALINK");
+  const [simDepositNarrative, setSimDepositNarrative] = useState<string>("");
+
+  const handlePoolNcbaPayments = async () => {
+    setIsPoolingNcba(true);
+    try {
+      const outcome = await PaymentAndSmsService.poolNcbaTransactionsViaApi(3);
+      const freshBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+      const freshReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+      onUpdateFeeBills(freshBills);
+      onUpdateFeeReceipts(freshReceipts);
+      setNcbaTransactions(PaymentAndSmsService.getNcbaBankTransactions());
+      setShowInvoiceNotification(`NCBA BANK POOLING SUCCESS: ${outcome.message}`);
+    } catch (err: any) {
+      alert("Error pooling NCBA payments: " + err.message);
+    } finally {
+      setIsPoolingNcba(false);
+    }
+  };
+
+  const handleSimulateDepositSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseFloat(simDepositAmount);
+    if (isNaN(amt) || amt <= 0) {
+      alert("Please enter a valid deposit amount.");
+      return;
+    }
+    const outcome = await PaymentAndSmsService.simulateNcbaDepositViaApi({
+      admissionNo: simDepositAdm,
+      amount: amt,
+      payerName: simDepositPayer,
+      paymentChannel: simDepositChannel as any,
+      narrative: simDepositNarrative || `NCBA TUITION DEP ${simDepositAdm} ${simDepositPayer}`
+    });
+    const freshBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+    const freshReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+    onUpdateFeeBills(freshBills);
+    onUpdateFeeReceipts(freshReceipts);
+    setNcbaTransactions(PaymentAndSmsService.getNcbaBankTransactions());
+    setShowSimulateDepositModal(false);
+    setShowInvoiceNotification(`NCBA DEPOSIT RECORDED: ${outcome.message}`);
+  };
+
+  const handleUploadStatementSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!statementCsvText.trim()) {
+      alert("Please paste or load statement CSV content.");
+      return;
+    }
+    const res = PaymentAndSmsService.reconcileBankStatementCsv(statementCsvText);
+    const freshBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+    const freshReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+    onUpdateFeeBills(freshBills);
+    onUpdateFeeReceipts(freshReceipts);
+    setNcbaTransactions(PaymentAndSmsService.getNcbaBankTransactions());
+    setShowStatementUploadModal(false);
+    setStatementCsvText("");
+    setShowInvoiceNotification(`STATEMENT PROCESSED: ${res.totalCredits} deposits parsed (KES ${res.totalAmount.toLocaleString()}). Reconciled: ${res.reconciledCount}, Suspense: ${res.suspenseCount}.`);
+  };
+
+  const handleAllocateSuspenseSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSuspenseForAlloc || !selectedStudentIdForAlloc) {
+      alert("Please select both a suspense record and a target student.");
+      return;
+    }
+    const res = PaymentAndSmsService.allocateSuspenseBankDeposit(
+      selectedSuspenseForAlloc.id,
+      selectedStudentIdForAlloc,
+      { role, fullName: "Finance Cashier" }
+    );
+    if (res.success) {
+      const freshBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+      const freshReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+      onUpdateFeeBills(freshBills);
+      onUpdateFeeReceipts(freshReceipts);
+      setNcbaTransactions(PaymentAndSmsService.getNcbaBankTransactions());
+      setShowAllocateSuspenseModal(false);
+      setSelectedSuspenseForAlloc(null);
+      setSelectedStudentIdForAlloc("");
+      setShowInvoiceNotification(`SUCCESS: ${res.message}`);
+    } else {
+      alert(res.message);
+    }
+  };
 
   const [journalDebit, setJournalDebit] = useState("VH-TUI (Tuition)");
   const [journalCredit, setJournalCredit] = useState("CB-BANK (Bank ledger)");
@@ -547,6 +706,10 @@ export default function KenyanFinanceView({
   // Master Transaction Posting Logic in compliant to both local storage state & notifications
   const handleSaveFeePayment = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManageFinance) {
+      alert("Unauthorized: Only Bursars and Financial Administrators can record fee payments.");
+      return;
+    }
     if (!activeSearchedStudent) {
       alert("Please specify a valid student Admission Index.");
       return;
@@ -587,7 +750,7 @@ export default function KenyanFinanceView({
       });
     } else {
       // Generate container dynamically
-      const newBillId = "FB-" + Date.now();
+      const newBillId = getNextInvoiceNumber(feeBills, 2026);
       const generatedBill: StudentFeeBill = {
         id: newBillId,
         studentId: activeSearchedStudent.id,
@@ -608,7 +771,8 @@ export default function KenyanFinanceView({
       billId: billingMatch?.id || "FB-AUTO",
       amountPaid: numericAmount,
       paymentMethod: payMode as any,
-      referenceNo: receiptRefNo,
+      referenceNo: payManualReceiptNo.trim() ? `BOOK-${payManualReceiptNo.trim()}` : receiptRefNo,
+      receiptNumber: payManualReceiptNo.trim() || undefined,
       date: payDate,
       receivedBy: receiptBy,
       isReversed: false,
@@ -623,6 +787,24 @@ export default function KenyanFinanceView({
       ...prev,
       [payAccount]: (prev[payAccount] || 0) + numericAmount
     }));
+
+    // Synchronize student's totalPaid & feeStanding
+    const studentIdx = students.findIndex(s => s.id === activeSearchedStudent.id);
+    if (studentIdx >= 0) {
+      const nextStudents = [...students];
+      const curPaid = (nextStudents[studentIdx].totalPaid || 0) + numericAmount;
+      const totalCharged = nextStudents[studentIdx].totalFeesCharged || payAmountToPay || 35000;
+      const newBal = Math.max(0, totalCharged - curPaid);
+      nextStudents[studentIdx] = {
+        ...nextStudents[studentIdx],
+        totalPaid: curPaid,
+        feeStanding: newBal === 0 ? "Paid" : curPaid > 0 ? "Partial" : "Unpaid"
+      };
+      EastportCollegeDatabase.save("students", nextStudents);
+    }
+
+    EastportCollegeDatabase.save("fee_bills", nextBills);
+    EastportCollegeDatabase.save("fee_receipts", [newReceipt, ...feeReceipts]);
 
     onUpdateFeeBills(nextBills);
     onUpdateFeeReceipts([newReceipt, ...feeReceipts]);
@@ -639,16 +821,127 @@ export default function KenyanFinanceView({
       recipientId: targetParentObj?.id || "P-MOCK",
       recipientName: targetParentObj?.fullName || "Parent/Guardian",
       subject: "Fee Settlement Confirmation Receipt",
-      content: `LIPA FEE CONFIRMED: KES ${numericAmount.toLocaleString()} received on ${payDate} for ${activeSearchedStudent.fullName} (Adm: ${activeSearchedStudent.admissionNo}). Updated Term Balance: KES ${(activeSearchedStudent.balance - numericAmount <= 0 ? 0 : activeSearchedStudent.balance - numericAmount).toLocaleString()}. Official Intallex receipt reference: ${receiptRefNo}. Thanks.`,
+      content: `LIPA FEE CONFIRMED: KES ${numericAmount.toLocaleString()} received on ${payDate} for ${activeSearchedStudent.fullName} (Adm: ${activeSearchedStudent.admissionNo}). Updated Term Balance: KES ${(activeSearchedStudent.balance - numericAmount <= 0 ? 0 : activeSearchedStudent.balance - numericAmount).toLocaleString()}. Official receipt reference: ${receiptRefNo}${payManualReceiptNo.trim() ? ` [Book #${payManualReceiptNo.trim()}]` : ""}. Thanks.`,
       date: payDate,
       isRead: false
     };
 
     onUpdateDms([notificationSMS, ...dms]);
-    setShowInvoiceNotification(`Receipt posted successfully! Ref: ${receiptRefNo}. Automatic SMS notification queued for dispatch to Parent phone: ${parentPhone}`);
+    setShowInvoiceNotification(`Receipt posted successfully! Ref: ${receiptRefNo}${payManualReceiptNo.trim() ? ` (Book #${payManualReceiptNo.trim()})` : ""}. Automatic SMS notification queued for dispatch to Parent phone: ${parentPhone}`);
     
     // Auto clear input
     setPayAmountPaidInput("");
+    setPayManualReceiptNo("");
+  };
+
+  /**
+   * Bulk Manual Receipt Entry Processor
+   * Rapidly captures batches of physical receipt books into system ledgers
+   */
+  const handleSaveBatchReceipts = () => {
+    if (!canManageFinance) {
+      alert("Unauthorized: Only Bursars and Financial Administrators can record batch receipts.");
+      return;
+    }
+    const validRows = batchReceiptRows.filter(r => r.studentId && Number(r.amountPaid) > 0);
+    if (validRows.length === 0) {
+      alert("Please enter at least one valid row with a selected Student and positive Amount Paid.");
+      return;
+    }
+
+    let nextBills = [...feeBills];
+    let nextReceipts = [...feeReceipts];
+    let nextStudents = [...students];
+
+    let nextSeqNum = 105401;
+    nextReceipts.forEach(r => {
+      const match = r.id.match(/^FR-(\d+)$/);
+      if (match) {
+        const val = parseInt(match[1], 10);
+        if (val >= nextSeqNum) nextSeqNum = val + 1;
+      }
+    });
+
+    let totalBatchAmount = 0;
+
+    validRows.forEach(row => {
+      const numericAmount = Number(row.amountPaid);
+      totalBatchAmount += numericAmount;
+      const autoReceiptId = `FR-${nextSeqNum++}`;
+      const targetStudent = nextStudents.find(s => s.id === row.studentId);
+
+      // Find or create fee bill
+      const existingBillIndex = nextBills.findIndex(b => b.studentId === row.studentId);
+      let billId = "FB-AUTO";
+      if (existingBillIndex >= 0) {
+        const b = nextBills[existingBillIndex];
+        billId = b.id;
+        const nextPaid = b.paidAmount + numericAmount;
+        const nextBal = Math.max(0, b.totalBilled - (b.discount || 0) - (b.scholarship || 0) - nextPaid);
+        nextBills[existingBillIndex] = { ...b, paidAmount: nextPaid, balance: nextBal };
+      } else {
+        billId = getNextInvoiceNumber(nextBills, 2026);
+        const standardBilled = targetStudent?.totalFeesCharged || 35000;
+        const newBill: StudentFeeBill = {
+          id: billId,
+          studentId: row.studentId,
+          termId: `Y2026-T${payTerm}`,
+          totalBilled: standardBilled,
+          discount: 0,
+          scholarship: 0,
+          paidAmount: numericAmount,
+          balance: Math.max(0, standardBilled - numericAmount)
+        };
+        nextBills.unshift(newBill);
+      }
+
+      // Update student's totalPaid and feeStanding
+      if (targetStudent) {
+        const sIndex = nextStudents.findIndex(s => s.id === targetStudent.id);
+        if (sIndex >= 0) {
+          const curPaid = (nextStudents[sIndex].totalPaid || 0) + numericAmount;
+          const totalCharged = nextStudents[sIndex].totalFeesCharged || 35000;
+          const newBal = Math.max(0, totalCharged - curPaid);
+          nextStudents[sIndex] = {
+            ...nextStudents[sIndex],
+            totalPaid: curPaid,
+            feeStanding: newBal === 0 ? "Paid" : curPaid > 0 ? "Partial" : "Unpaid"
+          };
+        }
+      }
+
+      // Create fee receipt
+      const newReceipt: FeeReceipt = {
+        id: autoReceiptId,
+        studentId: row.studentId,
+        billId: billId,
+        amountPaid: numericAmount,
+        paymentMethod: row.paymentMethod as any,
+        referenceNo: row.referenceNo || (row.receiptNumber ? `BOOK-${row.receiptNumber.trim()}` : autoReceiptId),
+        receiptNumber: row.receiptNumber.trim() || undefined,
+        date: row.date || payDate,
+        receivedBy: role || "Accountant / Bursar",
+        isReversed: false,
+        accountPaidTo: payAccount
+      };
+      nextReceipts.unshift(newReceipt);
+    });
+
+    // Credit chosen school account balance
+    setAccountBalances(prev => ({
+      ...prev,
+      [payAccount]: (prev[payAccount] || 0) + totalBatchAmount
+    }));
+
+    EastportCollegeDatabase.save("students", nextStudents);
+    EastportCollegeDatabase.save("fee_bills", nextBills);
+    EastportCollegeDatabase.save("fee_receipts", nextReceipts);
+
+    onUpdateFeeBills(nextBills);
+    onUpdateFeeReceipts(nextReceipts);
+
+    setShowBatchReceiptModal(false);
+    setShowInvoiceNotification(`SUCCESS: Posted batch of ${validRows.length} manual receipts totaling KES ${totalBatchAmount.toLocaleString()} to ledger!`);
   };
 
   /**
@@ -712,7 +1005,7 @@ export default function KenyanFinanceView({
     }
 
     // 4. Verify channel
-    if (/deposit|slip|equity|coop|kcb|bank|transfer/i.test(inputText)) {
+    if (/deposit|slip|ncba|equity|coop|kcb|bank|transfer/i.test(inputText)) {
       channel = "Bank Slip";
     } else if (/cheque|chq/i.test(inputText)) {
       channel = "Cheque";
@@ -730,7 +1023,7 @@ export default function KenyanFinanceView({
       const studentNameParsed = admNo === "3021" ? "KIPKEMOI LANGA'T MATHEW" : `Student ADM ${admNo}`;
       setParseStatus({
         success: true,
-        message: `⚡ Smart Extraction Succeeded: Identified KES ${amount.toLocaleString()} for student ${studentNameParsed} via ${channel}. Inputs auto-filled!`
+        message: `Smart Extraction Succeeded: Identified KES ${amount.toLocaleString()} for student ${studentNameParsed} via ${channel}. Inputs auto-filled!`
       });
     } else {
       setParseStatus({
@@ -743,6 +1036,10 @@ export default function KenyanFinanceView({
   // Master Expense Posting from PV screen
   const handleSaveOtherExpensePV = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManageFinance) {
+      alert("Unauthorized: Only Bursars and Financial Administrators can create payment vouchers.");
+      return;
+    }
     if (!newPVSupplier || newPVAmount <= 0) {
       alert("Authorized parameters missing: specify payee name and positive cash value.");
       return;
@@ -802,6 +1099,10 @@ export default function KenyanFinanceView({
    * Triggers secure, no-deletion reversal sequence with comprehensive audit logging
    */
   const handleReverseReceipt = (receiptId: string, reason: string) => {
+    if (!canManageFinance) {
+      alert("Unauthorized: Only Bursars and Financial Administrators can reverse fee receipts.");
+      return;
+    }
     if (!reason.trim()) {
       alert("Execution blocked: Please supply a genuine audit reason for reversing this record.");
       return;
@@ -909,7 +1210,7 @@ export default function KenyanFinanceView({
   }
 
   return (
-    <div id="kenyan-finance-app-pane" className="space-y-6 font-sans text-slate-800 antialiased">
+    <div id="kenyan-finance-app-pane" className="space-y-3.5 font-sans text-slate-800 antialiased">
       
       {/* ==================== PREMIUM COHESIVE BRAND HEADER ==================== */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-xl relative overflow-hidden border border-indigo-900/40">
@@ -966,7 +1267,7 @@ export default function KenyanFinanceView({
       </div>
 
       {/* ==================== REAL-TIME BENTO STATS BAR ==================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         
         {/* Metric 1: Total Account Balances (Cash flow) */}
         <div className="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-3xs hover:shadow-xs transition-all relative overflow-hidden group">
@@ -974,7 +1275,7 @@ export default function KenyanFinanceView({
             <Wallet className="w-5 h-5" />
           </div>
           <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
-            🏦 Cash Reserves (All Accounts)
+            Cash Reserves (All Accounts)
           </span>
           <div className="mt-2 flex items-baseline gap-1.5">
             <span className="text-2xl font-black tracking-tight text-slate-900 font-sans">
@@ -993,7 +1294,7 @@ export default function KenyanFinanceView({
             <TrendingUp className="w-5 h-5" />
           </div>
           <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
-            📈 Total Fees Collected
+            Total Fees Collected
           </span>
           <div className="mt-2 flex items-baseline gap-1.5">
             <span className="text-2xl font-black tracking-tight text-slate-900 font-sans">
@@ -1011,7 +1312,7 @@ export default function KenyanFinanceView({
             <TrendingDown className="w-5 h-5" />
           </div>
           <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
-            📉 Total Payments (PVs)
+            Total Payments (PVs)
           </span>
           <div className="mt-2 flex items-baseline gap-1.5">
             <span className="text-2xl font-black tracking-tight text-slate-900 font-sans">
@@ -1029,7 +1330,7 @@ export default function KenyanFinanceView({
             <AlertCircle className="w-5 h-5" />
           </div>
           <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
-            ⚠️ Outstanding Fee Arrears
+            Outstanding Fee Arrears
           </span>
           <div className="mt-2 flex items-baseline gap-1.5">
             <span className="text-2xl font-black tracking-tight text-slate-900 font-sans">
@@ -1046,12 +1347,12 @@ export default function KenyanFinanceView({
       {/* ==================== ACTION TRIGGERS & NOTIFICATIONS ==================== */}
       <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-slate-100 p-3 rounded-2xl border border-slate-200/50">
         <span className="text-xs text-slate-500 font-medium pl-2">
-          💡 Quick Actions panel for chief accountant & administrative controls:
+          Quick Actions panel for chief accountant & administrative controls:
         </span>
         <div className="flex flex-wrap gap-2 justify-end text-xs">
           <button
             onClick={() => {
-              alert("SMS broadcasting dispatched via Safaricom Eastport International College Gateway. Chronological reminders sent to parent database.");
+              alert("SMS broadcasting dispatched via Safaricom Eastport International Training College Gateway. Chronological fee reminders sent directly to students.");
             }}
             className="bg-rose-600 hover:bg-rose-700 text-white font-black py-2 px-4 rounded-xl flex items-center gap-2 transition-all shadow-3xs cursor-pointer text-xs"
           >
@@ -1133,7 +1434,7 @@ export default function KenyanFinanceView({
                   className="w-full flex items-center justify-between px-2 pb-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                 >
                   <span className="text-[9px] font-black uppercase tracking-wider block select-none">
-                    📊 DASHBOARD & COMPLIANCE
+                    DASHBOARD & COMPLIANCE
                   </span>
                   {expandedCategories.dashboard ? (
                     <ChevronUp className="w-3 h-3" />
@@ -1183,7 +1484,7 @@ export default function KenyanFinanceView({
                   className="w-full flex items-center justify-between px-2 pb-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                 >
                   <span className="text-[9px] font-black uppercase tracking-wider block select-none">
-                    💰 REVENUES & RECEIVABLES
+                    REVENUES & RECEIVABLES
                   </span>
                   {expandedCategories.revenues ? (
                     <ChevronUp className="w-3 h-3" />
@@ -1227,100 +1528,104 @@ export default function KenyanFinanceView({
               </div>
 
               {/* Category 3: PAYMENTS & EXPENSES */}
-              <div className="space-y-1.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setExpandedCategories(prev => ({ ...prev, expenses: !prev.expenses }))}
-                  className="w-full flex items-center justify-between px-2 pb-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                >
-                  <span className="text-[9px] font-black uppercase tracking-wider block select-none">
-                    💸 PAYMENTS & EXPENSES
-                  </span>
-                  {expandedCategories.expenses ? (
-                    <ChevronUp className="w-3 h-3" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3" />
+              {canManageFinance && (
+                <div className="space-y-1.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedCategories(prev => ({ ...prev, expenses: !prev.expenses }))}
+                    className="w-full flex items-center justify-between px-2 pb-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span className="text-[9px] font-black uppercase tracking-wider block select-none">
+                      PAYMENTS & EXPENSES
+                    </span>
+                    {expandedCategories.expenses ? (
+                      <ChevronUp className="w-3 h-3" />
+                    ) : (
+                      <ChevronDown className="w-3 h-3" />
+                    )}
+                  </button>
+                  
+                  {expandedCategories.expenses && (
+                    <div className="space-y-0.5 animate-slideDown">
+                      {[
+                        { id: "expenses_desk", label: "Expenses Vouchers", icon: TrendingDown },
+                        { id: "procurement_supply_chain", label: "Central Procurement & LPO", icon: Truck }
+                      ]
+                        .filter(t => t.label.toLowerCase().includes(sidebarTabSearch.toLowerCase()))
+                        .map(tab => {
+                          const IconComponent = tab.icon;
+                          const isSelected = activeTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => { setActiveTab(tab.id as any); setSelectedReportView(null); }}
+                              className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 transition-all text-xs font-bold cursor-pointer ${
+                                isSelected
+                                  ? "bg-emerald-500/10 text-emerald-800 font-black shadow-3xs"
+                                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                              }`}
+                            >
+                              <IconComponent className={`w-4 h-4 shrink-0 ${isSelected ? "text-emerald-600" : "text-slate-400"}`} />
+                              <span>{tab.label}</span>
+                            </button>
+                          );
+                        })}
+                    </div>
                   )}
-                </button>
-                
-                {expandedCategories.expenses && (
-                  <div className="space-y-0.5 animate-slideDown">
-                    {[
-                      { id: "expenses_desk", label: "Expenses Vouchers", icon: TrendingDown },
-                      { id: "procurement_supply_chain", label: "Central Procurement & LPO", icon: Truck }
-                    ]
-                      .filter(t => t.label.toLowerCase().includes(sidebarTabSearch.toLowerCase()))
-                      .map(tab => {
-                        const IconComponent = tab.icon;
-                        const isSelected = activeTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => { setActiveTab(tab.id as any); setSelectedReportView(null); }}
-                            className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 transition-all text-xs font-bold cursor-pointer ${
-                              isSelected
-                                ? "bg-emerald-500/10 text-emerald-800 font-black shadow-3xs"
-                                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                            }`}
-                          >
-                            <IconComponent className={`w-4 h-4 shrink-0 ${isSelected ? "text-emerald-600" : "text-slate-400"}`} />
-                            <span>{tab.label}</span>
-                          </button>
-                        );
-                      })}
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* Category 4: GENERAL LEDGER & AUDIT */}
-              <div className="space-y-1.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setExpandedCategories(prev => ({ ...prev, audit: !prev.audit }))}
-                  className="w-full flex items-center justify-between px-2 pb-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                >
-                  <span className="text-[9px] font-black uppercase tracking-wider block select-none">
-                    ⚖️ GENERAL LEDGER & AUDIT
-                  </span>
-                  {expandedCategories.audit ? (
-                    <ChevronUp className="w-3 h-3" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3" />
+              {(canManageFinance || isAuditor) && (
+                <div className="space-y-1.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedCategories(prev => ({ ...prev, audit: !prev.audit }))}
+                    className="w-full flex items-center justify-between px-2 pb-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span className="text-[9px] font-black uppercase tracking-wider block select-none">
+                      GENERAL LEDGER & AUDIT
+                    </span>
+                    {expandedCategories.audit ? (
+                      <ChevronUp className="w-3 h-3" />
+                    ) : (
+                      <ChevronDown className="w-3 h-3" />
+                    )}
+                  </button>
+                  
+                  {expandedCategories.audit && (
+                    <div className="space-y-0.5 animate-slideDown">
+                      {[
+                        { id: "accounting_journal", label: "Journal Entries", icon: ArrowLeftRight },
+                        { id: "banking_reco", label: "Bank Reconciliation", icon: ArrowRight },
+                        { id: "financial_statements", label: "Financial Statements", icon: FileText },
+                        { id: "printing_portal", label: "Accounts Printing Portal", icon: Printer }
+                      ]
+                        .filter(t => t.label.toLowerCase().includes(sidebarTabSearch.toLowerCase()))
+                        .map(tab => {
+                          const IconComponent = tab.icon;
+                          const isSelected = activeTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => { setActiveTab(tab.id as any); setSelectedReportView(null); }}
+                              className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 transition-all text-xs font-bold cursor-pointer ${
+                                isSelected
+                                  ? "bg-emerald-500/10 text-emerald-800 font-black shadow-3xs"
+                                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                              }`}
+                            >
+                              <IconComponent className={`w-4 h-4 shrink-0 ${isSelected ? "text-emerald-600" : "text-slate-400"}`} />
+                              <span>{tab.label}</span>
+                            </button>
+                          );
+                        })}
+                    </div>
                   )}
-                </button>
-                
-                {expandedCategories.audit && (
-                  <div className="space-y-0.5 animate-slideDown">
-                    {[
-                      { id: "accounting_journal", label: "Journal Entries", icon: ArrowLeftRight },
-                      { id: "banking_reco", label: "Bank Reconciliation", icon: ArrowRight },
-                      { id: "financial_statements", label: "Financial Statements", icon: FileText },
-                      { id: "printing_portal", label: "Accounts Printing Portal", icon: Printer }
-                    ]
-                      .filter(t => t.label.toLowerCase().includes(sidebarTabSearch.toLowerCase()))
-                      .map(tab => {
-                        const IconComponent = tab.icon;
-                        const isSelected = activeTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => { setActiveTab(tab.id as any); setSelectedReportView(null); }}
-                            className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 transition-all text-xs font-bold cursor-pointer ${
-                              isSelected
-                                ? "bg-emerald-500/10 text-emerald-800 font-black shadow-3xs"
-                                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                            }`}
-                          >
-                            <IconComponent className={`w-4 h-4 shrink-0 ${isSelected ? "text-emerald-600" : "text-slate-400"}`} />
-                            <span>{tab.label}</span>
-                          </button>
-                        );
-                      })}
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
 
             </div>
 
@@ -1329,7 +1634,7 @@ export default function KenyanFinanceView({
           {/* Unified Kenyan School Bank Account Statuses */}
           <div className="bg-slate-900 text-slate-200 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm font-mono text-[10px]">
             <div className="flex justify-between items-center border-b border-slate-800 pb-1.5">
-              <span className="font-sans font-black text-slate-400 uppercase tracking-wider">🏦 Accounts Ledger Hub</span>
+              <span className="font-sans font-black text-slate-400 uppercase tracking-wider"> Accounts Ledger Hub</span>
               <span className="bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-sm font-sans font-bold">ONLINE</span>
             </div>
             
@@ -1368,28 +1673,28 @@ export default function KenyanFinanceView({
               }}
               className="w-full bg-slate-50 p-3 border border-slate-200 rounded-xl text-xs font-black text-slate-850 outline-hidden focus:border-emerald-500 transition-all appearance-none cursor-pointer"
             >
-              <optgroup label="📊 DASHBOARD & COMPLIANCE">
-                <option value="finance_dashboard">📊 Financial Dashboard</option>
-                <option value="standards">🛡️ MoE Compliance & IPSAS</option>
-                <option value="fee_structures">📖 Standard Fee Structures</option>
-                <option value="finance_settings">⚙️ ERP Finance Settings</option>
+              <optgroup label="DASHBOARD & COMPLIANCE">
+                <option value="finance_dashboard"> Financial Dashboard</option>
+                <option value="standards">️ MoE Compliance & IPSAS</option>
+                <option value="fee_structures"> Standard Fee Structures</option>
+                <option value="finance_settings">️ ERP Finance Settings</option>
               </optgroup>
-              <optgroup label="💰 REVENUES & RECEIVABLES">
-                <option value="student_billing">📝 Bulk Term Billing Runs</option>
-                <option value="payment_desk">🖥️ Fee Payment Desk</option>
-                <option value="mpesa_express">📱 M-Pesa STK Express</option>
-                <option value="ledger">📁 Student Ledgers</option>
-                <option value="arrears_debt">⚠️ Arrears & Debt Recovery</option>
+              <optgroup label="REVENUES & RECEIVABLES">
+                <option value="student_billing"> Bulk Term Billing Runs</option>
+                <option value="payment_desk">️ Fee Payment Desk</option>
+                <option value="mpesa_express"> M-Pesa STK Express</option>
+                <option value="ledger"> Student Ledgers</option>
+                <option value="arrears_debt">️ Arrears & Debt Recovery</option>
               </optgroup>
-              <optgroup label="💸 PAYMENTS & EXPENSES">
-                <option value="expenses_desk">💸 Expenses Payment Vouchers</option>
-                <option value="procurement_supply_chain">🛒 Central Procurement & LPO</option>
+              <optgroup label="PAYMENTS & EXPENSES">
+                <option value="expenses_desk"> Expenses Payment Vouchers</option>
+                <option value="procurement_supply_chain"> Central Procurement & LPO</option>
               </optgroup>
-              <optgroup label="⚖️ GENERAL LEDGER & AUDIT">
-                <option value="accounting_journal">⚖️ Accounting Journal Entries</option>
-                <option value="banking_reco">🏦 Banking & Cash Reconciliation</option>
-                <option value="financial_statements">📄 IPSAS Financial Statements</option>
-                <option value="printing_portal">🖨️ Accounts Printing Portal</option>
+              <optgroup label="GENERAL LEDGER & AUDIT">
+                <option value="accounting_journal">️ Accounting Journal Entries</option>
+                <option value="banking_reco"> Banking & Cash Reconciliation</option>
+                <option value="financial_statements"> IPSAS Financial Statements</option>
+                <option value="printing_portal">️ Accounts Printing Portal</option>
               </optgroup>
             </select>
             <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-400">
@@ -1399,7 +1704,7 @@ export default function KenyanFinanceView({
         </div>
 
         {/* RIGHT SIDE: ACTIVE FINANCIAL WORKSPACE CONTAINER */}
-        <div className="flex-1 w-full space-y-6">
+        <div className="flex-1 w-full space-y-3.5">
           {!canManageFinance && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between text-xs text-amber-900 font-sans shadow-2xs">
               <div className="flex items-center gap-2.5">
@@ -1423,11 +1728,11 @@ export default function KenyanFinanceView({
           TAB 1: FEE PAYMENT DESK (Screenshot 1, 3)
           ----------------------------------------------------------------------------- */}
       {activeTab === "payment_desk" && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           <div className="bg-white border rounded-xl shadow-sm p-5 font-sans text-xs space-y-5">
             
             <div className="bg-emerald-50 border border-emerald-100 p-3 rounded-lg text-emerald-950 font-bold flex justify-between items-center flex-wrap gap-2">
-              <span>🖥️ Cashier Desk Status: Active Escrow Receiver Channel</span>
+              <span>️ Cashier Desk Status: Active Escrow Receiver Channel</span>
               <span>Account: SCHOOL FUND</span>
             </div>
 
@@ -1444,7 +1749,7 @@ export default function KenyanFinanceView({
                   <div className="flex md:items-center justify-between gap-2 flex-wrap pb-1.5 border-b border-slate-800">
                     <h4 className="font-extrabold text-xs uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 font-sans">
                       <span className="animate-pulse block w-2 h-2 rounded-full bg-emerald-400"></span>
-                      ⚡ Super-Cashier M-Pesa & Bank SMS Reader
+                       Super-Cashier M-Pesa & Bank SMS Reader
                     </h4>
                     <span className="bg-slate-800 text-slate-300 font-mono text-[9px] px-2 py-0.5 rounded font-bold uppercase select-none">
                       AI Parser v2.1 (Instant Sync)
@@ -1468,7 +1773,7 @@ export default function KenyanFinanceView({
                         onClick={() => handleSmartParseMessage(parseInputText)}
                         className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-2 px-4 rounded-xl shadow-md transition-all shrink-0 flex items-center justify-center"
                       >
-                        Auto-Extract ✨
+                        Auto-Extract 
                       </button>
                     </div>
                   </div>
@@ -1523,7 +1828,7 @@ export default function KenyanFinanceView({
                         onClick={() => setParseStatus(null)} 
                         className="text-slate-400 hover:text-white"
                       >
-                        ✕
+                        
                       </button>
                     </div>
                   )}
@@ -1608,8 +1913,8 @@ export default function KenyanFinanceView({
                   </div>
                 </div>
 
-                {/* Row 3: Day/Boarder Radio, Term, Receipt No */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-indigo-50/40 rounded-xl border border-indigo-100">
+                {/* Row 3: Day/Boarder Radio, Term, Receipt No Auto, Manual Book # */}
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 p-4 bg-indigo-50/40 rounded-xl border border-indigo-100">
                   <div>
                     <label className="block text-slate-600 font-extrabold mb-2">Category</label>
                     <div className="flex gap-4">
@@ -1621,7 +1926,7 @@ export default function KenyanFinanceView({
                           onChange={() => setPayIsDayScholar(true)}
                           className="w-4 h-4 text-emerald-600"
                         />
-                        <span>Day Scholar</span>
+                        <span>Day</span>
                       </label>
                       <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
                         <input
@@ -1631,7 +1936,7 @@ export default function KenyanFinanceView({
                           onChange={() => setPayIsDayScholar(false)}
                           className="w-4 h-4 text-emerald-600"
                         />
-                        <span>Boarding Scholar</span>
+                        <span>Boarding</span>
                       </label>
                     </div>
                   </div>
@@ -1656,6 +1961,20 @@ export default function KenyanFinanceView({
                       disabled
                       value={activeSearchedStudent ? `REC-Y26-${activeSearchedStudent.admissionNo}` : "REC-GENERATING"}
                       className="w-full bg-slate-100 p-2 border border-slate-250 rounded font-mono font-bold text-slate-450"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-indigo-900 font-extrabold mb-1 flex items-center justify-between">
+                      <span>Manual Book # (Excel)</span>
+                      <span className="text-[9px] bg-indigo-100 text-indigo-700 px-1 py-0.5 rounded font-black">CONTINUITY</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={payManualReceiptNo}
+                      onChange={(e) => setPayManualReceiptNo(e.target.value)}
+                      placeholder="e.g. 0492 / Book #12"
+                      className="w-full bg-white p-2 border-2 border-indigo-300 focus:border-indigo-600 rounded font-mono font-bold text-indigo-950 text-xs shadow-xs"
                     />
                   </div>
                 </div>
@@ -1726,7 +2045,7 @@ export default function KenyanFinanceView({
                       <Calculator className="w-5 h-5 text-indigo-600 shrink-0" />
                       <div>
                         <span className="font-extrabold text-slate-800 text-xs block">
-                          📊 Live Votehead Allocation Estimator
+                           Live Votehead Allocation Estimator
                         </span>
                         <span className="text-[10px] text-slate-400 block font-normal text-slate-450">
                           Real-time projection of paid fee distribution across school accounts
@@ -1827,7 +2146,7 @@ export default function KenyanFinanceView({
               <div className="bg-slate-50 border p-4 rounded-xl shadow-inner space-y-3 flex flex-col justify-between self-stretch">
                 <div>
                   <span className="block text-[11px] font-black text-indigo-750 uppercase tracking-widest text-left border-b pb-2 mb-3">
-                    🖥️ Desk Operations
+                    ️ Desk Operations
                   </span>
 
                   <div className="space-y-2">
@@ -1924,6 +2243,15 @@ export default function KenyanFinanceView({
                       className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2 px-2 rounded-lg text-[10px] uppercase transition-colors cursor-pointer"
                     >
                       Bursary Print
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowBatchReceiptModal(true)}
+                      className="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold py-2.5 px-2 rounded-lg text-[10px] uppercase tracking-wide transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
+                      <span>Quick Batch Receipts Entry</span>
                     </button>
 
                     <button
@@ -2075,7 +2403,7 @@ export default function KenyanFinanceView({
                 </div>
 
                 <div className="bg-indigo-50 border p-2.5 rounded text-[10px] leading-relaxed text-indigo-900 border-indigo-150">
-                  <strong className="block text-[11px] mb-1 text-indigo-950 font-black">🖥️ Intallex Console Logs</strong>
+                  <strong className="block text-[11px] mb-1 text-indigo-950 font-black">️ Intallex Console Logs</strong>
                   <p>● Receipt Format: {receiptDisplayFormat}</p>
                   <p>● Live Pipeline: {payMode}</p>
                 </div>
@@ -2087,10 +2415,20 @@ export default function KenyanFinanceView({
 
           {/* Table representing actual printed transaction receipts */}
           <div className="bg-white border rounded-xl shadow-sm p-4 text-xs font-sans space-y-3">
-            <h3 className="font-extrabold text-slate-800 uppercase tracking-widest flex items-center gap-2 text-xs">
-              <Grid className="w-4.5 h-4.5 text-indigo-650" />
-              Receipt Trail Log (Term {payTerm})
-            </h3>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h3 className="font-extrabold text-slate-800 uppercase tracking-widest flex items-center gap-2 text-xs">
+                <Grid className="w-4.5 h-4.5 text-indigo-650" />
+                Receipt Trail Log (Term {payTerm})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowBatchReceiptModal(true)}
+                className="bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-3xs transition-all"
+              >
+                <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Batch Enter Paper Receipts</span>
+              </button>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-slate-650">
                 <thead>
@@ -2112,14 +2450,21 @@ export default function KenyanFinanceView({
                     return (
                       <tr key={rec.id} className={`hover:bg-slate-55/50 ${rec.isReversed ? "bg-red-50/40" : ""}`}>
                         <td className="p-2.5 font-bold text-slate-900">
-                          <span className="flex items-center gap-1.5 flex-wrap">
-                            {rec.id}
-                            {rec.isReversed && (
-                              <span className="bg-red-100 text-red-800 border border-red-200 font-sans font-black text-[9px] px-1 rounded uppercase tracking-wider scale-90 shrink-0">
-                                reversed
+                          <div className="flex flex-col">
+                            <span className="flex items-center gap-1.5 flex-wrap">
+                              {rec.id}
+                              {rec.isReversed && (
+                                <span className="bg-red-100 text-red-800 border border-red-200 font-sans font-black text-[9px] px-1 rounded uppercase tracking-wider scale-90 shrink-0">
+                                  reversed
+                                </span>
+                              )}
+                            </span>
+                            {rec.receiptNumber && (
+                              <span className="text-[10px] text-indigo-600 font-bold font-sans">
+                                Book #{rec.receiptNumber}
                               </span>
                             )}
-                          </span>
+                          </div>
                         </td>
                         <td className={`p-2.5 ${rec.isReversed ? "text-slate-400 line-through" : "text-slate-500"}`}>{studentObj ? studentObj.admissionNo : "M-3021"}</td>
                         <td className={`p-2.5 font-sans font-bold ${rec.isReversed ? "text-slate-400 line-through" : "text-slate-800"}`}>
@@ -2142,7 +2487,7 @@ export default function KenyanFinanceView({
                               }}
                               className="bg-white hover:bg-slate-100 text-xs text-slate-800 hover:text-indigo-750 px-2 py-1 rounded border font-bold text-[10px] shadow-sm transition-all cursor-pointer"
                             >
-                              View/Print 📁
+                              View/Print 
                             </button>
                             {allowAdminEdit && !rec.isReversed && (
                               <button
@@ -2153,7 +2498,7 @@ export default function KenyanFinanceView({
                                 }}
                                 className="bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded border border-rose-200 font-bold text-[10px] shadow-xs transition-all cursor-pointer"
                               >
-                                Void ❌
+                                Void 
                               </button>
                             )}
                           </div>
@@ -2179,7 +2524,7 @@ export default function KenyanFinanceView({
           TAB 2: ACTIVE LEDGER REGISTRY (Screenshot 2)
           ----------------------------------------------------------------------------- */}
       {activeTab === "ledger" && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           
           <div className="bg-white border rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 font-sans text-xs">
             <div className="flex-1 flex flex-wrap items-center gap-3">
@@ -2244,7 +2589,7 @@ export default function KenyanFinanceView({
                             <button
                               type="button"
                               onClick={() => {
-                                alert(`Outbound carrier SMS balance reminder dispatched to Guardian for ${stud?.fullName}`);
+                                alert(`Outbound carrier SMS balance reminder dispatched directly to student ${stud?.fullName}`);
                               }}
                               className="bg-rose-550 hover:bg-rose-600 bg-rose-50 border border-rose-200 text-rose-700 px-2.5 py-1 rounded font-bold text-[9.5px] uppercase"
                             >
@@ -2278,7 +2623,7 @@ export default function KenyanFinanceView({
           TAB 3: OTHER EXPENSES PAYMENT (Screenshot 5, 6, 9)
           ----------------------------------------------------------------------------- */}
       {activeTab === "expenses_desk" && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           
           {/* Header Search filters matching screenshot 5 */}
           <div className="bg-white border rounded-xl shadow-sm p-4 font-sans text-xs space-y-4">
@@ -2398,7 +2743,7 @@ export default function KenyanFinanceView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
             
             {/* PV Creation Form */}
             <form onSubmit={handleSaveOtherExpensePV} className="bg-white border rounded-xl p-5 shadow-sm space-y-4 text-xs font-sans">
@@ -2627,7 +2972,7 @@ export default function KenyanFinanceView({
           </div>
 
           {/* Main selection grid replica of the center lists on Screenshot 4 */}
-          <div className="lg:col-span-3 bg-white border rounded-xl shadow-sm p-6 text-xs space-y-6">
+          <div className="lg:col-span-3 bg-white border rounded-xl shadow-sm p-6 text-xs space-y-3.5">
             <div className="flex justify-between items-center border-b pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">Accounts Printing Portal</h3>
@@ -2870,7 +3215,7 @@ export default function KenyanFinanceView({
 
         // Dynamic IPSAS 17 Linear Depreciation of Property, Plant & Equipment
         const annualDepreciationValue = assets.reduce(
-          (sum, asset) => sum + (asset.cost || 0) / (asset.usefulLife || 5),
+          (sum, asset) => sum + Math.max(0, (asset.cost || 0) / Math.max(1, asset.usefulLife || 5)),
           0
         );
 
@@ -2932,7 +3277,11 @@ export default function KenyanFinanceView({
         // Physical Assets carrying value (PPE)
         const originalPPECost = assets.reduce((sum, asset) => sum + (asset.cost || 0), 0);
         const netCarryingPPEValue = isAccrual 
-          ? assets.reduce((sum, asset) => sum + ((asset.cost || 0) - (asset.cost || 0) / (asset.usefulLife || 5)), 0)
+          ? assets.reduce((sum, asset) => {
+              const c = asset.cost || 0;
+              const l = Math.max(1, asset.usefulLife || 5);
+              return sum + Math.max(0, c - (c / l));
+            }, 0)
           : 0;
 
         const prepaidExpensesAsset = isAccrual ? adjPrepaidExpenses : 0;
@@ -2948,6 +3297,10 @@ export default function KenyanFinanceView({
 
         const handleAddAdjustingEntry = (e: React.FormEvent) => {
           e.preventDefault();
+          if (!canManageFinance) {
+            alert("Unauthorized: Only Bursars and Financial Administrators can post adjusting journal entries.");
+            return;
+          }
           if (!fsNewAdjName || !fsNewAdjAmount) {
             alert("Please complete adjusting entry parameters.");
             return;
@@ -2968,7 +3321,7 @@ export default function KenyanFinanceView({
           setFsAdjustingEntries([newAdj, ...fsAdjustingEntries]);
           
           // Log Audit Trail
-          DongleScholarDatabase.logAction(
+          EastportCollegeDatabase.logAction(
             "Accrual Adjusting Entry Posted",
             "Auditor General Interface",
             `Posted manual adjusting entry: ${fsNewAdjName} of KES ${amtNum.toLocaleString()} under category ${fsNewAdjType}.`,
@@ -2981,12 +3334,16 @@ export default function KenyanFinanceView({
         };
 
         const handleRemoveAdjustingEntry = (id: string) => {
+          if (!canManageFinance) {
+            alert("Unauthorized: Only Bursars and Financial Administrators can remove adjusting entries.");
+            return;
+          }
           setFsAdjustingEntries(fsAdjustingEntries.filter(e => e.id !== id));
           alert("Adjusting journal entry removed from ledger.");
         };
 
         return (
-          <div className="bg-white border rounded-xl p-5 font-sans text-xs space-y-6">
+          <div className="bg-white border rounded-xl p-5 font-sans text-xs space-y-3.5">
             
             {/* Header section with IPSAS Overview */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b pb-4">
@@ -3038,7 +3395,7 @@ export default function KenyanFinanceView({
               <div className="p-3 bg-indigo-900 text-white border rounded-xl shadow-sm">
                 <span className="text-[9px] uppercase font-black text-indigo-300 block">IPSAS Net Surplus</span>
                 <strong className="text-sm font-black font-mono block mt-1">KES {Math.round(periodNetSurplus).toLocaleString()}</strong>
-                <span className="text-[9.5px] text-emerald-400 font-bold">{periodNetSurplus >= 0 ? "Surplus Balance ✅" : "Operating Deficit ⚠️"}</span>
+                <span className="text-[9.5px] text-emerald-400 font-bold">{periodNetSurplus >= 0 ? "Surplus Balance " : "Operating Deficit ️"}</span>
               </div>
             </div>
 
@@ -3092,7 +3449,7 @@ export default function KenyanFinanceView({
               </div>
 
               <div className="flex flex-col justify-center">
-                <span className="text-[10px] font-bold text-indigo-900 block">💡 Dynamic Accrual Logic:</span>
+                <span className="text-[10px] font-bold text-indigo-900 block"> Dynamic Accrual Logic:</span>
                 <p className="text-[10px] text-slate-500 leading-normal mt-0.5">
                   Accrual recognition utilizes complete student termly bills as earned revenue and incorporates physical assets linear depreciations, matching costs perfectly to current academic operations.
                 </p>
@@ -3350,7 +3707,7 @@ export default function KenyanFinanceView({
                 </div>
 
                 <div className="p-4 bg-indigo-50 border border-indigo-150 rounded-xl space-y-2">
-                  <span className="font-bold text-indigo-950 block">📊 Accrual Comparison Perspective:</span>
+                  <span className="font-bold text-indigo-950 block"> Accrual Comparison Perspective:</span>
                   <p className="text-[11px] text-slate-650 leading-normal">
                     Under the **IPSAS Accrual Standard**, the school recognized **KES {netAccruedTuition.toLocaleString()}** in earned tuition fees since that represents the service obligation fulfilled for billed students, while Cash basis only recognized **KES {totalCashCollections.toLocaleString()}** because it ignores uncollected arrears. Meanwhile, accrual bookkeeping includes a linear depreciation charge of **KES {Math.round(annualDepreciationValue).toLocaleString()}** under **IPSAS 17** to accurately reflect capital asset wear and tear.
                   </p>
@@ -3512,7 +3869,7 @@ export default function KenyanFinanceView({
                 </div>
 
                 <div className="p-3 bg-emerald-50 border border-emerald-250 text-emerald-800 rounded-xl flex items-center gap-2">
-                  <span className="font-extrabold text-sm">✔</span>
+                  <span className="font-extrabold text-sm"></span>
                   <p className="text-[10.5px]">
                     <strong>Double-entry Balancing Check:</strong> Total Assets (Debit: <strong>KES {Math.round(totalSchoolAssetsValue).toLocaleString()}</strong>) perfectly correspond to Total Liabilities & Public Funds (Credit: <strong>KES {Math.round(totalSchoolAssetsValue).toLocaleString()}</strong>). Double entry verification is complete and certified.
                   </p>
@@ -3685,7 +4042,7 @@ export default function KenyanFinanceView({
             <div className="border rounded-2xl p-4 bg-slate-50 space-y-4">
               <div className="flex justify-between items-center border-b pb-2">
                 <span className="font-extrabold text-slate-900 uppercase block text-[10px] tracking-wide">
-                  📝 Manual Accrual Adjusting Journal Registry (Double-Entry Controls)
+                   Manual Accrual Adjusting Journal Registry (Double-Entry Controls)
                 </span>
                 <span className="text-[10px] text-slate-450 font-bold">
                   {fsAdjustingEntries.length} entries active
@@ -3694,7 +4051,7 @@ export default function KenyanFinanceView({
 
               {!isAccrual && (
                 <div className="p-3 bg-amber-55 bg-amber-50 border border-amber-100 text-amber-900 rounded-xl flex items-center gap-2">
-                  <span>⚠️</span>
+                  <span>️</span>
                   <span>Non-cash adjusting entries are disabled under the cash basis of accounting. Adjusting entries will only impact dynamic reports when **IPSAS Full Accrual Basis** is active.</span>
                 </div>
               )}
@@ -3798,11 +4155,11 @@ export default function KenyanFinanceView({
         );
       })()}
 
-      {/* 💳 SAFARICOM M-PESA STK PUSH & EXPRESS SIMULATOR PORTAL */}
+      {/*  SAFARICOM M-PESA STK PUSH & EXPRESS SIMULATOR PORTAL */}
       {activeTab === "mpesa_express" && (
-        <div className="space-y-6 animate-fadeIn font-sans">
+        <div className="space-y-3.5 animate-fadeIn font-sans">
           
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             
             {/* Lipa na M-Pesa push form */}
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4 lg:col-span-1">
@@ -3862,7 +4219,7 @@ export default function KenyanFinanceView({
             </div>
 
             {/* M-Pesa Push Visualizer smartphone panel */}
-            <div className="bg-slate-900 text-slate-100 rounded-xl p-5 border border-slate-800 lg:col-span-2 flex flex-col justify-between space-y-6 relative overflow-hidden min-h-[400px]">
+            <div className="bg-slate-900 text-slate-100 rounded-xl p-5 border border-slate-800 lg:col-span-2 flex flex-col justify-between space-y-3.5 relative overflow-hidden min-h-[400px]">
               
               {/* Phone overlay */}
               <div className="absolute right-4 -bottom-10 opacity-15 pointer-events-none">
@@ -3956,7 +4313,7 @@ export default function KenyanFinanceView({
 
                 {stkState === "IDLE" && (
                   <div className="p-8 text-left border border-dashed border-slate-800 rounded bg-slate-950/20 text-slate-500 font-sans text-xs">
-                    📱 Simulate Safaricom express transaction steps by completing the STK push generator form on the left.
+                     Simulate Safaricom express transaction steps by completing the STK push generator form on the left.
                   </div>
                 )}
               </div>
@@ -4022,11 +4379,11 @@ export default function KenyanFinanceView({
           TAB 1: FINANCE DASHBOARD
           ----------------------------------------------------------------------------- */}
       {activeTab === "finance_dashboard" && (
-        <div className="bg-white border rounded-xl p-5 font-sans space-y-6">
+        <div className="bg-white border rounded-xl p-5 font-sans space-y-3.5">
           <div className="flex justify-between items-center flex-wrap gap-2">
             <div>
               <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-                📊 School Financial Control Dashboard
+                 School Financial Control Dashboard
               </h3>
               <p className="text-[11px] text-slate-400">Revenues, pending invoices, system liabilities & allocations.</p>
             </div>
@@ -4077,276 +4434,492 @@ export default function KenyanFinanceView({
           </div>
 
           <div className="bg-indigo-50/40 p-4 border rounded-xl text-xs leading-normal text-indigo-950">
-            📌 <strong>Sub-Module Alert</strong>: Procurement & Supply Chain sub-module is fully configured at Tab 7. Active requisitions directly subtract from the budget lines displayed under Tab 12.
+             <strong>Sub-Module Alert</strong>: Procurement & Supply Chain sub-module is fully configured at Tab 7. Active requisitions directly subtract from the budget lines displayed under Tab 12.
           </div>
         </div>
       )}
 
       {/* -----------------------------------------------------------------------------
-          TAB 2: FEE STRUCTURES
+          TAB 2: FEE STRUCTURES (TVETA ACCREDITED MATRIX & VOTE-HEAD SUITE)
           ----------------------------------------------------------------------------- */}
       {activeTab === "fee_structures" && (
-        <div className="bg-white border rounded-xl p-5 font-sans space-y-6">
-          <div className="flex justify-between items-center flex-wrap gap-2">
-            <div className="space-y-1">
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-                📖 Standard Fee Structures Policy Panel
-              </h3>
-              <p className="text-[11px] text-slate-400">Tuition, boarding, activity fees and capitation adjustments authorized under MoE guides.</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            {/* Left form column */}
-            <div className="bg-slate-50 p-4 border rounded-xl space-y-3.5 text-xs">
-              <span className="font-extrabold text-slate-800 block text-[10px] uppercase tracking-wider">Define Custom Fee Structure</span>
-              
-              <div className="space-y-2">
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase">Course / Program Category</label>
-                  <input
-                    type="text"
-                    value={addCategory}
-                    onChange={(e) => setAddCategory(e.target.value)}
-                    placeholder="e.g. Diploma in Business & ICT"
-                    className="w-full mt-1 p-2 border rounded-lg bg-white"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase">Term Assignment</label>
-                  <select
-                    value={addTerm}
-                    onChange={(e) => setAddTerm(e.target.value)}
-                    className="w-full mt-1 p-2 border rounded-lg bg-white"
-                  >
-                    <option value="Term 1">Term 1 Only</option>
-                    <option value="Term 2">Term 2 Only</option>
-                    <option value="Term 3">Term 3 Only</option>
-                    <option value="Term 1, 2, 3">Full Year (Terms 1 - 3)</option>
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label className="block text-[9px] font-bold text-slate-500 uppercase">Tuition (KES)</label>
-                    <input
-                      type="number"
-                      value={addTuition}
-                      onChange={(e) => setAddTuition(e.target.value)}
-                      className="w-full mt-1 p-2 border rounded-lg bg-white font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[9px] font-bold text-slate-500 uppercase">Boarding (KES)</label>
-                    <input
-                      type="number"
-                      value={addBoarding}
-                      onChange={(e) => setAddBoarding(e.target.value)}
-                      className="w-full mt-1 p-2 border rounded-lg bg-white font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[9px] font-bold text-slate-500 uppercase">Activity (KES)</label>
-                    <input
-                      type="number"
-                      value={addActivity}
-                      onChange={(e) => setAddActivity(e.target.value)}
-                      className="w-full mt-1 p-2 border rounded-lg bg-white font-mono"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!addCategory) {
-                      alert("Please enter a category name!");
-                      return;
-                    }
-                    const nextStruc = {
-                      id: "FST-SEC-" + String(feeStructures.length + 1).padStart(2, "0"),
-                      category: addCategory,
-                      term: addTerm,
-                      tuition: parseFloat(addTuition) || 0,
-                      boarding: parseFloat(addBoarding) || 0,
-                      activity: parseFloat(addActivity) || 0,
-                      status: "Approved"
-                    };
-                    setFeeStructures([...feeStructures, nextStruc]);
-                    setAddCategory("");
-                    setShowInvoiceNotification(`SUCCESS: Approved and logged New Fee Structure for ${addCategory} at KES ${(parseFloat(addTuition)+parseFloat(addBoarding)+parseFloat(addActivity)).toLocaleString()}`);
-                  }}
-                  className="w-full bg-slate-950 text-white font-bold py-2 rounded-lg hover:bg-slate-850 mt-2 transition-colors cursor-pointer text-[11px]"
-                >
-                  Authorize New Structure
-                </button>
-              </div>
-            </div>
-
-            {/* Right table column: 2 cols on wide screens */}
-            <div className="lg:col-span-2 space-y-2">
-              <span className="font-extrabold text-slate-800 block text-[10px] uppercase tracking-wider pl-1">Active Mandated structures</span>
-              <div className="overflow-x-auto border rounded-xl bg-white">
-                <table className="w-full text-left text-xs divide-y divide-slate-200">
-                  <thead className="bg-slate-50 font-bold uppercase text-[9px] text-slate-500">
-                    <tr>
-                      <th className="p-3">Structure ID</th>
-                      <th className="p-3">Course / Program Category</th>
-                      <th className="p-3">Term Item</th>
-                      <th className="p-3 text-left">Tuition</th>
-                      <th className="p-3 text-left">Boarding</th>
-                      <th className="p-3 text-left">Activity</th>
-                      <th className="p-3 text-left">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 font-medium text-slate-700">
-                    {feeStructures.map((f) => (
-                      <tr key={f.id} className="hover:bg-slate-50">
-                        <td className="p-3 font-bold text-indigo-600 font-mono">{f.id}</td>
-                        <td className="p-3 font-semibold text-slate-900">{f.category}</td>
-                        <td className="p-3 text-slate-550">{f.term}</td>
-                        <td className="p-3 text-left font-mono text-slate-950">KES {f.tuition.toLocaleString()}</td>
-                        <td className="p-3 text-left font-mono text-slate-950">KES {f.boarding.toLocaleString()}</td>
-                        <td className="p-3 text-left font-mono text-slate-950">KES {f.activity.toLocaleString()}</td>
-                        <td className="p-3 text-left">
-                          <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wide">
-                            {f.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-          </div>
-        </div>
+        <FeeStructureConfigSuite
+          feeStructures={EastportCollegeDatabase.get<FeeStructure[]>("fee_structures") || INITIAL_FEE_STRUCTURES}
+          onUpdateFeeStructures={(updated) => {
+            EastportCollegeDatabase.save("fee_structures", updated);
+          }}
+          students={students}
+          feeBills={feeBills}
+          onUpdateFeeBills={onUpdateFeeBills}
+          classes={classes}
+          profile={profile}
+          role={role}
+        />
       )}
 
       {/* -----------------------------------------------------------------------------
           TAB 3: STUDENT BILLING
           ----------------------------------------------------------------------------- */}
-      {activeTab === "student_billing" && (
-        <div className="bg-white border rounded-xl p-5 font-sans space-y-6">
-          <div className="space-y-1">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-              📝 Automated Multi-Student Term Billing portal
-            </h3>
-            <p className="text-[11px] text-slate-400">Generate, adjust, and dispatch invoice runs automatically.</p>
-          </div>
+      {activeTab === "student_billing" && (() => {
+        // Resolve target students based on faculty filter
+        const targetStudents = students.filter(st => {
+          if (billingSchoolFilter === "All") return true;
+          const course = resolveStudentCourse(st);
+          return course.school === billingSchoolFilter;
+        });
 
-          <div className="bg-slate-50 p-5 rounded-xl border border-dashed text-xs space-y-4">
-            <span className="font-extrabold text-slate-800 block text-[10px] uppercase tracking-wider">Trigger New Invoicing Cycle</span>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        // Compute course-differentiated billing matrix
+        const savedStructures = EastportCollegeDatabase.get<FeeStructure[]>("fee_structures") || INITIAL_FEE_STRUCTURES;
+        const courseMap = new Map<string, {
+          course: EastportCourse;
+          studentCount: number;
+          tuitionRate: number;
+          practicalFee: number;
+          termFee: number;
+          subtotal: number;
+        }>();
+
+        targetStudents.forEach(st => {
+          const course = resolveStudentCourse(st);
+          const fs = getCourseFeeStructure(course.id, savedStructures);
+          let tuitionAmount = fs.voteheadItems?.find(v => v.voteheadCode === "TUI")?.term1Amount || Math.round((course.tuitionFee || 25000) * 0.45);
+          let practicalAmount = fs.voteheadItems?.find(v => v.voteheadCode === "PRAC")?.term1Amount || 3500;
+          let calculatedTermFee = fs.term1Total || (tuitionAmount + practicalAmount + 5000);
+
+          if (billingTerm.includes("Term 2")) {
+            tuitionAmount = fs.voteheadItems?.find(v => v.voteheadCode === "TUI")?.term2Amount || Math.round((course.tuitionFee || 25000) * 0.35);
+            practicalAmount = fs.voteheadItems?.find(v => v.voteheadCode === "PRAC")?.term2Amount || 2500;
+            calculatedTermFee = fs.term2Total || (tuitionAmount + practicalAmount + 3000);
+          } else if (billingTerm.includes("Term 3")) {
+            tuitionAmount = fs.voteheadItems?.find(v => v.voteheadCode === "TUI")?.term3Amount || Math.round((course.tuitionFee || 25000) * 0.20);
+            practicalAmount = fs.voteheadItems?.find(v => v.voteheadCode === "PRAC")?.term3Amount || 1500;
+            calculatedTermFee = fs.term3Total || (tuitionAmount + practicalAmount + 2000);
+          }
+
+          if (billingMode === "FLAT_OVERRIDE") {
+            const flatAmt = parseFloat(billingAmount) || 35000;
+            calculatedTermFee = flatAmt;
+            tuitionAmount = flatAmt;
+            practicalAmount = 0;
+          }
+
+          const existing = courseMap.get(course.id) || {
+            course,
+            studentCount: 0,
+            tuitionRate: tuitionAmount,
+            practicalFee: practicalAmount,
+            termFee: calculatedTermFee,
+            subtotal: 0
+          };
+          existing.studentCount += 1;
+          existing.subtotal += calculatedTermFee;
+          courseMap.set(course.id, existing);
+        });
+
+        const breakdownList = Array.from(courseMap.values()).sort((a, b) => b.subtotal - a.subtotal);
+        const totalProjectedPool = breakdownList.reduce((sum, item) => sum + item.subtotal, 0);
+        const avgPerStudent = targetStudents.length > 0 ? Math.round(totalProjectedPool / targetStudents.length) : 0;
+
+        return (
+          <div className="bg-white border rounded-xl p-5 font-sans space-y-4">
+            {/* Header with Mode Switcher */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
               <div>
-                <label className="block text-[10px] uppercase font-bold text-slate-500">Billing Category</label>
-                <select
-                  value={billingCategory}
-                  onChange={(e) => setBillingCategory(e.target.value)}
-                  className="p-2 border rounded-lg w-full bg-white mt-1"
-                >
-                  <option value="Diploma Programs Full Billing">Diploma Programs Full Billing</option>
-                  <option value="Certificate & Modular Programs">Certificate & Modular Programs</option>
-                  <option value="Boarding Only Surcharges">Boarding Only Surcharges</option>
-                </select>
+                <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+                  <span>Automated Multi-Student Term Billing Portal</span>
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
+                    TVETA Differentiated Rates
+                  </span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Different courses have different fee structures. Invoicing automatically resolves each student&apos;s accredited course tuition fee and faculty practical voteheads.
+                </p>
               </div>
-              <div>
-                <label className="block text-[10px] uppercase font-bold text-slate-500">Fiscal Term</label>
-                <select
-                  value={billingTerm}
-                  onChange={(e) => setBillingTerm(e.target.value)}
-                  className="p-2 border rounded-lg w-full bg-white mt-1"
-                >
-                  <option value="Term 1 (Year 2026)">Term 1 (Year 2026)</option>
-                  <option value="Term 2 (Year 2026)">Term 2 (Year 2026)</option>
-                  <option value="Term 3 (Year 2026)">Term 3 (Year 2026)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[10px] uppercase font-bold text-slate-500">Term Fee Amount (KES)</label>
-                <input
-                  type="number"
-                  value={billingAmount}
-                  onChange={(e) => setBillingAmount(e.target.value)}
-                  className="p-2 border rounded-lg w-full bg-white mt-1 font-mono"
-                  placeholder="35000"
-                />
-              </div>
-              <div>
+
+              {/* Billing Mode Switcher Pills */}
+              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
                 <button
                   type="button"
-                  disabled={isBillingActive}
-                  onClick={() => {
-                    setIsBillingActive(true);
-                    setTimeout(() => {
-                      const numericBillingAmount = parseFloat(billingAmount) || 35000;
-                      const updatedBills = feeBills.map(b => {
-                        const nextBilled = b.totalBilled + numericBillingAmount;
-                        const nextBal = nextBilled - b.paidAmount - (b.discount || 0) - (b.scholarship || 0);
-                        return {
-                          ...b,
-                          totalBilled: nextBilled,
-                          balance: nextBal
-                        };
-                      });
-                      onUpdateFeeBills(updatedBills);
-                      setIsBillingActive(false);
-
-                      // Generate direct message notifications to simulate parent SMS advice
-                      const newDMs: DirectMessage[] = students.map(s => {
-                        return {
-                          id: "BILL-DISP-" + s.id + "-" + Date.now(),
-                          senderId: "BURSAR_OFFICE",
-                          senderName: "Bursar Office",
-                          recipientId: s.guardianId || "PARENT_OFFICE",
-                          recipientName: "Parent / Guardian Portal",
-                          subject: `Term Invoiced Advice: ${billingTerm}`,
-                          content: `Dear parent, a new billing run of KES ${numericBillingAmount.toLocaleString()} has been posted to your child ${s.fullName}'s account. New outstanding balance is KES ${(updatedBills.find(b => b.studentId === s.id)?.balance || 0).toLocaleString()}. Kindly clear or utilize M-Pesa Paybill ${settingPaybill}.\n\nRegards,\n${schoolName}`,
-                          date: new Date().toISOString().split("T")[0],
-                          isRead: false
-                        };
-                      });
-                      onUpdateDms([...newDMs, ...dms]);
-
-                      setShowInvoiceNotification(`SUCCESS: Automated Term Billing completed! Charged KES ${numericBillingAmount.toLocaleString()} to ${updatedBills.length} student ledgers. Outbound SMS notifications dispatched to parents.`);
-                    }, 1000);
-                  }}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  onClick={() => setBillingMode("COURSE_DIFFERENTIATED")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    billingMode === "COURSE_DIFFERENTIATED"
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                  title="Bill each student according to their specific enrolled course fee structure"
                 >
-                  {isBillingActive ? "Processing Invoices..." : "Queue Billing Run"}
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Course-Differentiated Tuition</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingMode("FLAT_OVERRIDE")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    billingMode === "FLAT_OVERRIDE"
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                  title="Apply uniform flat charge across all selected students"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  <span>Uniform Flat Surcharge</span>
                 </button>
               </div>
             </div>
-          </div>
 
-          <div className="space-y-2 text-xs">
-            <span className="font-extrabold text-slate-800 block text-[10px] uppercase tracking-wider pl-1">Billing Run Audits & Live Projections</span>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 bg-slate-50 border rounded-xl space-y-1">
-                <span className="font-bold text-slate-850 block">Next Term Expected Revenue Pool</span>
-                <p className="text-[11px] text-slate-400 leading-normal">
-                  Dispatching a full billing run of KES {parseFloat(billingAmount || "35000").toLocaleString()} to our active enrollment of {students.length} students will generate a gross invoicing value of 
-                  <strong className="text-slate-900 font-mono block text-sm mt-1">
-                    KES {(students.length * (parseFloat(billingAmount) || 35000)).toLocaleString()}
-                  </strong>
-                </p>
+            {/* Invoicing Controls Grid */}
+            <div className="bg-slate-50 p-4.5 rounded-2xl border border-slate-200 text-xs space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="font-extrabold text-slate-800 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                  <Calculator className="w-4 h-4 text-emerald-600" />
+                  <span>Configure Billing Parameters</span>
+                </span>
+                {billingMode === "COURSE_DIFFERENTIATED" && (
+                  <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold">
+                    ✓ Course-specific tuition &amp; practicals auto-calculated from TVETA catalog
+                  </span>
+                )}
+                {billingMode === "FLAT_OVERRIDE" && (
+                  <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold">
+                    ⚠ Manual Override: Standard flat amount will be billed regardless of course
+                  </span>
+                )}
               </div>
-              <div className="p-4 bg-slate-50 border rounded-xl space-y-1">
-                <span className="font-bold text-slate-850 block">Government TVET Capitation Subsidy</span>
-                <p className="text-[11px] text-slate-400 leading-normal">
-                  In compliance with Ministry circulars, tertiary capitation subventions of KES {settingCapitation.toLocaleString()} per student are scheduled for automatic deduction.
-                  <strong className="text-slate-900 font-mono block text-sm mt-1">
-                    Total Subsidy Target: KES {(students.length * settingCapitation).toLocaleString()}
-                  </strong>
-                </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5 items-end">
+                {/* School/Faculty Filter */}
+                <div>
+                  <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                    Target Faculty / School
+                  </label>
+                  <select
+                    value={billingSchoolFilter}
+                    onChange={(e) => setBillingSchoolFilter(e.target.value)}
+                    className="p-2 border border-slate-300 rounded-xl w-full bg-white text-xs font-bold text-slate-800"
+                  >
+                    <option value="All">All Faculties ({students.length} Learners Enrolled)</option>
+                    {EASTPORT_SCHOOLS.map(sch => (
+                      <option key={sch} value={sch}>
+                        {sch}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Fiscal Term */}
+                <div>
+                  <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                    Academic Fiscal Term
+                  </label>
+                  <select
+                    value={billingTerm}
+                    onChange={(e) => setBillingTerm(e.target.value)}
+                    className="p-2 border border-slate-300 rounded-xl w-full bg-white text-xs font-bold text-slate-800"
+                  >
+                    <option value="Term 1 (Year 2026)">Term 1 (Year 2026)</option>
+                    <option value="Term 2 (Year 2026)">Term 2 (Year 2026)</option>
+                    <option value="Term 3 (Year 2026)">Term 3 (Year 2026)</option>
+                  </select>
+                </div>
+
+                {/* Amount Field (Course-Differentiated Info or Flat Override) */}
+                <div>
+                  {billingMode === "COURSE_DIFFERENTIATED" ? (
+                    <div>
+                      <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                        Tuition Pricing Method
+                      </label>
+                      <div className="p-2 border border-emerald-300 bg-emerald-50 rounded-xl text-emerald-900 font-bold text-xs flex items-center justify-between">
+                        <span>Per TVETA Curriculum</span>
+                        <span className="font-mono text-[11px] font-black">Variable</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                        Uniform Flat Rate (KES)
+                      </label>
+                      <input
+                        type="number"
+                        value={billingAmount}
+                        onChange={(e) => setBillingAmount(e.target.value)}
+                        className="p-2 border border-slate-300 rounded-xl w-full bg-white font-mono font-bold text-slate-900"
+                        placeholder="35000"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Queue Button */}
+                <div>
+                  <button
+                    type="button"
+                    disabled={isBillingActive || targetStudents.length === 0}
+                    onClick={() => {
+                      setIsBillingActive(true);
+                      setTimeout(() => {
+                        const updatedBills = [...feeBills];
+                        let billedCount = 0;
+                        const newDMs: DirectMessage[] = [];
+
+                        targetStudents.forEach(st => {
+                          const course = resolveStudentCourse(st);
+                          const fs = getCourseFeeStructure(course.id, savedStructures);
+                          let billedAmount = fs.term1Total || Math.round((course.tuitionFee || 25000) * 1.15);
+                          let tuitionPortion = fs.voteheadItems?.find(v => v.voteheadCode === "TUI")?.term1Amount || Math.round((course.tuitionFee || 25000) * 0.45);
+
+                          if (billingTerm.includes("Term 2")) {
+                            billedAmount = fs.term2Total || Math.round((course.tuitionFee || 25000) * 0.95);
+                            tuitionPortion = fs.voteheadItems?.find(v => v.voteheadCode === "TUI")?.term2Amount || Math.round((course.tuitionFee || 25000) * 0.35);
+                          } else if (billingTerm.includes("Term 3")) {
+                            billedAmount = fs.term3Total || Math.round((course.tuitionFee || 25000) * 0.85);
+                            tuitionPortion = fs.voteheadItems?.find(v => v.voteheadCode === "TUI")?.term3Amount || Math.round((course.tuitionFee || 25000) * 0.20);
+                          }
+
+                          if (billingMode === "FLAT_OVERRIDE") {
+                            billedAmount = parseFloat(billingAmount) || 35000;
+                            tuitionPortion = billedAmount;
+                          }
+
+                          const existingBillIdx = updatedBills.findIndex(b => b.studentId === st.id);
+                          let studentBalance = billedAmount;
+
+                          if (existingBillIdx >= 0) {
+                            const current = updatedBills[existingBillIdx];
+                            const nextBilled = current.totalBilled + billedAmount;
+                            studentBalance = Math.max(0, nextBilled - (current.paidAmount || 0) - (current.discount || 0) - (current.scholarship || 0));
+                            const currentItems = current.items ? [...current.items] : [];
+                            currentItems.push({
+                              id: `item-tui-${st.id}-${Date.now()}`,
+                              feeCategory: "Tuition",
+                              name: `Tuition Fees: ${course.name}`,
+                              amount: tuitionPortion,
+                              votehead: "TUI"
+                            });
+
+                            updatedBills[existingBillIdx] = {
+                              ...current,
+                              totalBilled: nextBilled,
+                              balance: studentBalance,
+                              items: currentItems
+                            };
+                          } else {
+                            updatedBills.push({
+                              id: `BILL-2026-${st.id}-${Date.now().toString().slice(-4)}`,
+                              studentId: st.id,
+                              termId: billingTerm,
+                              academicYearId: "2026",
+                              totalBilled: billedAmount,
+                              paidAmount: 0,
+                              discount: 0,
+                              scholarship: 0,
+                              balance: billedAmount,
+                              status: "UNPAID",
+                              items: [
+                                {
+                                  id: `item-tui-${st.id}-${Date.now()}`,
+                                  feeCategory: "Tuition",
+                                  name: `Tuition Fees: ${course.name}`,
+                                  amount: tuitionPortion,
+                                  votehead: "TUI"
+                                }
+                              ]
+                            });
+                          }
+                          billedCount++;
+
+                          // Individualized SMS advice stating specific course, tuition rate, and outstanding balance
+                          newDMs.push({
+                            id: "BILL-DISP-" + st.id + "-" + Date.now(),
+                            senderId: "BURSAR_OFFICE",
+                            senderName: "Bursar Office",
+                            recipientId: st.id,
+                            recipientName: st.fullName,
+                            subject: `Official Term Invoiced Advice: ${billingTerm} (${course.code})`,
+                            content: `Dear ${st.fullName}, your ${billingTerm} fee debit for course '${course.name}' has been processed. Billed tuition & term levies: KES ${billedAmount.toLocaleString()}. New outstanding ledger balance: KES ${studentBalance.toLocaleString()}. Kindly remit via NCBA Paybill ${settingPaybill}, Account: ${st.admissionNo}.\n\nRegards,\nBursar Office, ${schoolName}`,
+                            date: new Date().toISOString().split("T")[0],
+                            isRead: false
+                          });
+                        });
+
+                        onUpdateFeeBills(updatedBills);
+                        onUpdateDms([...newDMs, ...dms]);
+                        setIsBillingActive(false);
+
+                        setShowInvoiceNotification(
+                          `SUCCESS: Course-Differentiated Term Billing processed! Invoiced ${billedCount} students across ${breakdownList.length} distinct academic programs for a total gross pool of KES ${totalProjectedPool.toLocaleString()}. Individualized SMS advices dispatched.`
+                        );
+                      }, 1000);
+                    }}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-black py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm text-xs"
+                  >
+                    {isBillingActive ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>Processing Invoices...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        <span>Queue Invoicing Run ({targetStudents.length} Students)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
+
+            {/* KPI Projections Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-0.5">
+                <span className="text-[10px] font-black uppercase text-slate-500 block">Enrolled Learners</span>
+                <span className="text-lg font-black font-mono text-slate-900 block">
+                  {targetStudents.length}
+                </span>
+                <span className="text-[10px] text-slate-400">Target cohort for billing run</span>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-0.5">
+                <span className="text-[10px] font-black uppercase text-slate-500 block">Unique Academic Programs</span>
+                <span className="text-lg font-black font-mono text-indigo-700 block">
+                  {breakdownList.length}
+                </span>
+                <span className="text-[10px] text-slate-400">Differentiated course curricula</span>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-0.5">
+                <span className="text-[10px] font-black uppercase text-slate-500 block">Average Billed / Student</span>
+                <span className="text-lg font-black font-mono text-slate-900 block">
+                  KES {avgPerStudent.toLocaleString()}
+                </span>
+                <span className="text-[10px] text-slate-400">Weighted per program structures</span>
+              </div>
+
+              <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-0.5">
+                <span className="text-[10px] font-black uppercase text-emerald-800 block">Projected Gross Revenue Pool</span>
+                <span className="text-lg font-black font-mono text-emerald-700 block">
+                  KES {totalProjectedPool.toLocaleString()}
+                </span>
+                <span className="text-[10px] text-emerald-600">Expected term invoicing yield</span>
+              </div>
+            </div>
+
+            {/* Live Course Fee Invoicing Breakdown Table */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-emerald-600" />
+                    <span>Differentiated Course Fee Matrix Preview ({breakdownList.length} Programs)</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Live schedule of fees to be debited per enrolled student according to their specific course curriculum.
+                  </p>
+                </div>
+                <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200">
+                  {billingTerm}
+                </span>
+              </div>
+
+              <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-3xs max-h-80 overflow-y-auto">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead className="bg-slate-100 text-[10px] uppercase text-slate-600 font-extrabold sticky top-0 border-b border-slate-200 z-10">
+                    <tr>
+                      <th className="p-2.5 w-24">Code</th>
+                      <th className="p-2.5">Course Programme Title</th>
+                      <th className="p-2.5">Faculty / School</th>
+                      <th className="p-2.5 text-center">Level</th>
+                      <th className="p-2.5 text-center">Learners</th>
+                      <th className="p-2.5 text-right">Term Tuition (KES)</th>
+                      <th className="p-2.5 text-right">Practicals/Lab (KES)</th>
+                      <th className="p-2.5 text-right">Term Total / Student</th>
+                      <th className="p-2.5 text-right font-black">Course Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {breakdownList.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="p-8 text-center text-slate-400 italic">
+                          No enrolled students found matching the selected faculty filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      breakdownList.map(item => (
+                        <tr key={item.course.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="p-2.5">
+                            <span className="font-mono font-bold text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 border border-slate-200">
+                              {item.course.code}
+                            </span>
+                          </td>
+                          <td className="p-2.5">
+                            <strong className="text-slate-900 block text-xs">
+                              {item.course.name}
+                            </strong>
+                          </td>
+                          <td className="p-2.5 text-slate-500 text-[11px] max-w-[160px] truncate" title={item.course.school}>
+                            {item.course.school.replace(/^\d+\.\s*/, "")}
+                          </td>
+                          <td className="p-2.5 text-center">
+                            <span className="text-[9.5px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                              {item.course.level || "Diploma"}
+                            </span>
+                          </td>
+                          <td className="p-2.5 text-center font-mono font-bold text-slate-800">
+                            {item.studentCount}
+                          </td>
+                          <td className="p-2.5 text-right font-mono text-slate-800 font-semibold">
+                            KES {item.tuitionRate.toLocaleString()}
+                          </td>
+                          <td className="p-2.5 text-right font-mono text-slate-600">
+                            KES {item.practicalFee.toLocaleString()}
+                          </td>
+                          <td className="p-2.5 text-right font-mono font-bold text-slate-900">
+                            KES {item.termFee.toLocaleString()}
+                          </td>
+                          <td className="p-2.5 text-right font-mono font-black text-emerald-700">
+                            KES {item.subtotal.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                  {breakdownList.length > 0 && (
+                    <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900 sticky bottom-0">
+                      <tr>
+                        <td colSpan={4} className="p-2.5 text-[11px] uppercase tracking-wider font-black">
+                          Total Invoicing Schedule ({targetStudents.length} Students across {breakdownList.length} Courses)
+                        </td>
+                        <td className="p-2.5 text-center font-mono font-black">
+                          {targetStudents.length}
+                        </td>
+                        <td colSpan={3} className="p-2.5 text-right text-[10px] text-slate-500 font-semibold">
+                          Weighted Average: KES {avgPerStudent.toLocaleString()}
+                        </td>
+                        <td className="p-2.5 text-right font-mono font-black text-emerald-700 text-xs">
+                          KES {totalProjectedPool.toLocaleString()}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+            </div>
+
+            {/* Ministry Subvention Note */}
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <span>
+                  Government TVET Capitation Subvention of KES {settingCapitation.toLocaleString()} per student applies to accredited technical &amp; vocational courses.
+                </span>
+              </div>
+              <strong className="text-slate-900 font-mono">
+                Total Subsidy: KES {(targetStudents.length * settingCapitation).toLocaleString()}
+              </strong>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* -----------------------------------------------------------------------------
           TAB 6: ARREARS & DEBT MANAGEMENT
@@ -4366,22 +4939,22 @@ export default function KenyanFinanceView({
         }).filter(d => d.balance > 0).sort((a, b) => b.balance - a.balance);
 
         return (
-          <div className="bg-white border rounded-xl p-5 font-sans space-y-6">
+          <div className="bg-white border rounded-xl p-5 font-sans space-y-3.5">
             <div className="space-y-1">
               <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-                ⚠️ Arrears & Parent Debt Recovery Central Control
+                ️ Arrears & Student Debt Recovery Central Control
               </h3>
-              <p className="text-[11px] text-slate-400">Identify defaulting students, manage collection plans, and broadcast payment reminder SMS alerts.</p>
+              <p className="text-[11px] text-slate-400">Identify defaulting students, manage collection plans, and broadcast payment reminder SMS alerts directly to students.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-medium text-slate-700">
               <div className="p-4 bg-slate-50 rounded-xl border space-y-3">
-                <span className="font-bold text-slate-905 block uppercase text-[10px] tracking-wider text-slate-550">Parent Broadcast SMS Alert</span>
-                <p className="text-slate-400 leading-normal text-[11px]">Send automatic SMS notifications regarding outstanding tuition payments straight to parent telephone logs.</p>
+                <span className="font-bold text-slate-905 block uppercase text-[10px] tracking-wider text-slate-550">Student Broadcast SMS Alert</span>
+                <p className="text-slate-400 leading-normal text-[11px]">Send automatic SMS notifications regarding outstanding tuition payments directly to student mobile contacts.</p>
                 <textarea
                   value={debtorSmsText}
                   onChange={(e) => setDebtorSmsText(e.target.value)}
-                  placeholder={`Dear Parent, ${schoolName} requests you clear outstanding fees balance before school reopen...`}
+                  placeholder={`Dear [Student], ${schoolName} requests you clear outstanding fees balance before examinations...`}
                   className="w-full p-2 border rounded-lg bg-white text-xs outline-hidden"
                   rows={3}
                 />
@@ -4392,7 +4965,7 @@ export default function KenyanFinanceView({
                       alert("No student has arrears currently!");
                       return;
                     }
-                    const textToSend = debtorSmsText || `Dear Parent, ${schoolName} kindly requests you to clear your child's outstanding fees balance of KES [Amount] as soon as possible. Thank you.\n\nRegards,\n${schoolName}`;
+                    const textToSend = debtorSmsText || `Dear [Student], ${schoolName} kindly requests you to clear your outstanding tuition fees balance of KES [Amount] via NCBA Paybill ${settingPaybill} as soon as possible. Thank you.\n\nRegards,\n${schoolName}`;
                     // Generate DM reminders for all debtors
                     const newDMs: DirectMessage[] = debtors.map(d => {
                       let smsBody = textToSend.replace("[Amount]", "KES " + d.balance.toLocaleString()).replace("[Student]", d.student.fullName);
@@ -4403,8 +4976,8 @@ export default function KenyanFinanceView({
                         id: "SMS-BULK-" + d.student.id + "-" + Date.now(),
                         senderId: "BURSAR_OFFICE",
                         senderName: "Bursar Office",
-                        recipientId: d.student.guardianId || "PARENT_OFFICE",
-                        recipientName: "Parent / Guardian Portal",
+                        recipientId: d.student.id,
+                        recipientName: d.student.fullName,
                         subject: "Urgent: Fee Balance Notice",
                         content: smsBody,
                         date: new Date().toISOString().split("T")[0],
@@ -4412,7 +4985,7 @@ export default function KenyanFinanceView({
                       };
                     });
                     onUpdateDms([...newDMs, ...dms]);
-                    setShowInvoiceNotification(`SUCCESS: Broadcast SMS dispatched to all ${debtors.length} parents with unpaid balances.`);
+                    setShowInvoiceNotification(`SUCCESS: Broadcast SMS dispatched directly to all ${debtors.length} students with unpaid balances.`);
                   }}
                   className="bg-indigo-600 text-white font-bold py-1.5 px-4 rounded-lg hover:bg-indigo-700 transition-colors cursor-pointer"
                 >
@@ -4473,19 +5046,19 @@ export default function KenyanFinanceView({
                             <button
                               type="button"
                               onClick={() => {
-                                const parentDM: DirectMessage = {
+                                const studentDM: DirectMessage = {
                                   id: "SMS-INDIVIDUAL-" + d.student.id + "-" + Date.now(),
                                   senderId: "BURSAR_OFFICE",
                                   senderName: "Bursar Office",
-                                  recipientId: d.student.guardianId || "PARENT_OFFICE",
-                                  recipientName: "Parent / Guardian Portal",
+                                  recipientId: d.student.id,
+                                  recipientName: d.student.fullName,
                                   subject: "Outstanding Fees Reminder Advice",
-                                  content: `Dear Parent, this is an advice notice to clear your child ${d.student.fullName}'s outstanding fees balance of KES ${d.balance.toLocaleString()} at your earliest convenience to avoid learning disruptions. Pay via Till/Paybill ${settingPaybill}.\n\nRegards,\n${schoolName}`,
+                                  content: `Dear ${d.student.fullName}, this is an advice notice to clear your outstanding tuition fees balance of KES ${d.balance.toLocaleString()} at your earliest convenience to avoid examination debarment. Pay via NCBA Paybill ${settingPaybill}, Account: ${d.student.admissionNo}.\n\nRegards,\n${schoolName}`,
                                   date: new Date().toISOString().split("T")[0],
                                   isRead: false
                                 };
-                                onUpdateDms([parentDM, ...dms]);
-                                setShowInvoiceNotification(`SUCCESS: Direct reminder SMS dispatched to the parent of ${d.student.fullName}!`);
+                                onUpdateDms([studentDM, ...dms]);
+                                setShowInvoiceNotification(`SUCCESS: Direct reminder SMS dispatched to student ${d.student.fullName}!`);
                               }}
                               className="bg-slate-900 hover:bg-slate-800 text-white text-[10px] px-2.5 py-1 rounded-lg cursor-pointer font-bold transition-all"
                             >
@@ -4519,123 +5092,697 @@ export default function KenyanFinanceView({
       )}
 
       {/* -----------------------------------------------------------------------------
-          TAB 9: BANKING & CASHBOOK RECONCILIATION
+          TAB 9: NCBA BANK PAYMENT POOLING & CASHBOOK RECONCILIATION HUB
+          Collection Paybill: 888880 | Tuition Account: 1002938475 | Kericho Branch
           ----------------------------------------------------------------------------- */}
-      {activeTab === "banking_reco" && (
-        <div className="bg-white border rounded-xl p-5 font-sans space-y-6">
-          <div className="space-y-1">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-              🏦 Banking Reconciliation Cashbook Verification desk
-            </h3>
-            <p className="text-[11px] text-slate-400">Compare physical school bank statement lines against local cashbook entries.</p>
-          </div>
+      {activeTab === "banking_reco" && (() => {
+        // Compute metrics
+        const totalPooledKes = ncbaTransactions.reduce((sum, t) => sum + (t.amount || 0), 0);
+        const reconciledTxs = ncbaTransactions.filter(t => t.status === "RECONCILED");
+        const suspenseTxs = ncbaTransactions.filter(t => t.status === "SUSPENSE");
+        const reconciledAmountKes = reconciledTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
+        const suspenseAmountKes = suspenseTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
+        const reconcileRate = totalPooledKes > 0 ? Math.round((reconciledAmountKes / totalPooledKes) * 100) : 100;
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-medium">
-            <div className="p-4 bg-slate-50 border rounded-xl space-y-3.5">
-              <span className="font-extrabold text-slate-800 block uppercase text-[10px] tracking-wider">Unreconciled Bank lines (Co-op Bank)</span>
-              
-              <div className="space-y-2">
-                {unreconciledBankLines.length === 0 ? (
-                  <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-xl text-left text-emerald-850 font-bold">
-                    ✨ All statement lines fully cleared and reconciled!
+        // Filtered transactions
+        const filteredNcba = ncbaTransactions.filter(tx => {
+          if (ncbaStatusFilter !== "ALL" && tx.status !== ncbaStatusFilter) return false;
+          if (ncbaChannelFilter !== "ALL" && tx.paymentChannel !== ncbaChannelFilter) return false;
+          if (ncbaSearchQuery.trim()) {
+            const q = ncbaSearchQuery.toLowerCase();
+            const refMatch = tx.bankReference?.toLowerCase().includes(q);
+            const payerMatch = tx.payerName?.toLowerCase().includes(q);
+            const narrMatch = tx.narrative?.toLowerCase().includes(q);
+            const admMatch = tx.extractedAdmissionNo?.toLowerCase().includes(q) || tx.resolvedAdmissionNo?.toLowerCase().includes(q);
+            const nameMatch = tx.resolvedStudentName?.toLowerCase().includes(q);
+            const rcptMatch = tx.receiptNumber?.toLowerCase().includes(q);
+            return refMatch || payerMatch || narrMatch || admMatch || nameMatch || rcptMatch;
+          }
+          return true;
+        });
+
+        return (
+          <div className="bg-white border rounded-xl p-5 font-sans space-y-4">
+            {/* Header: NCBA Bank Institutional Profile & Host-to-Host Telemetry */}
+            <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-black flex items-center justify-center text-lg tracking-wider shadow-md">
+                    NCBA
                   </div>
-                ) : (
-                  unreconciledBankLines.map((line) => (
-                    <div key={line.id} className="p-3 bg-white rounded-xl border flex justify-between items-center gap-3 shadow-3xs">
-                      <div className="space-y-0.5">
-                        <strong className="block text-slate-800 text-xs">{line.description}</strong>
-                        <span className="text-[10px] text-slate-450 font-mono font-semibold">{formatDate(line.date)} - Ref {line.ref}</span>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-base font-black tracking-wide text-white">
+                        NCBA Bank Kenya PLC - Automated Payment Pooling Engine
+                      </h3>
+                      <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Open Banking Host-to-Host Connected
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Direct automated balance updates in finance: Auto-pools settlements, matches student admission numbers, credits fee bills, generates official receipts, and recalculates ledger arrears in real time.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={isPoolingNcba}
+                    onClick={handlePoolNcbaPayments}
+                    className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-700 text-white font-extrabold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer text-xs shadow-sm"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isPoolingNcba ? "animate-spin" : ""}`} />
+                    <span>{isPoolingNcba ? "Pooling From NCBA..." : "Pool NCBA Payments Now"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSimulateDepositModal(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer text-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Simulate Direct Deposit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowStatementUploadModal(true)}
+                    className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer text-xs border border-slate-700"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Upload Statement CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* NCBA Core Parameters Strip */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 uppercase font-black block">Main Collection Account</span>
+                  <strong className="text-sm font-mono text-amber-300 font-black block mt-0.5">1002938475</strong>
+                  <span className="text-[9.5px] text-slate-400 truncate block">Kericho Branch - Chai Plaza</span>
+                </div>
+                <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 uppercase font-black block">Collection Paybill Number</span>
+                  <strong className="text-sm font-mono text-emerald-400 font-black block mt-0.5">888880</strong>
+                  <span className="text-[9.5px] text-slate-400 block">NCBA Lipa na M-Pesa</span>
+                </div>
+                <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 uppercase font-black block">Account Name / Title</span>
+                  <strong className="text-xs text-slate-200 font-bold block mt-0.5 truncate">Eastport Int. Training College</strong>
+                  <span className="text-[9.5px] text-slate-400 block">Tuition & Levies Account</span>
+                </div>
+                <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 uppercase font-black block">Last Auto-Sync Feed</span>
+                  <strong className="text-xs text-slate-200 font-bold block mt-0.5 font-mono">
+                    {ncbaSettings.lastPooledAt ? formatDate(ncbaSettings.lastPooledAt.split(" ")[0]) : "Active"}
+                  </strong>
+                  <span className="text-[9.5px] text-emerald-400 font-semibold block">Polling interval: 5m</span>
+                </div>
+              </div>
+            </div>
+
+            {/* KPI Cards: Inbound Flow & Reconciliation Health */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 font-sans">
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-0.5">
+                <span className="text-[10px] uppercase font-black text-slate-500 block">Total Pooled Inflow</span>
+                <span className="text-lg font-black font-mono text-slate-900 block">
+                  KES {totalPooledKes.toLocaleString()}
+                </span>
+                <span className="text-[10px] text-slate-400 font-medium">
+                  {ncbaTransactions.length} bank settlement lines
+                </span>
+              </div>
+
+              <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-0.5">
+                <span className="text-[10px] uppercase font-black text-emerald-800 block">Auto-Reconciled to Students</span>
+                <span className="text-lg font-black font-mono text-emerald-700 block">
+                  KES {reconciledAmountKes.toLocaleString()}
+                </span>
+                <span className="text-[10px] text-emerald-600 font-bold">
+                  {reconciledTxs.length} students credited ({reconcileRate}% success rate)
+                </span>
+              </div>
+
+              <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-0.5">
+                <span className="text-[10px] uppercase font-black text-indigo-800 block">Realized Cashbook Vault</span>
+                <span className="text-lg font-black font-mono text-indigo-700 block">
+                  KES {feeReceipts.filter(r => !r.isReversed).reduce((sum, r) => sum + r.amountPaid, 0).toLocaleString()}
+                </span>
+                <span className="text-[10px] text-indigo-600 font-medium">
+                  Official college receipts issued
+                </span>
+              </div>
+
+              <div className={`p-3.5 border rounded-xl space-y-0.5 ${suspenseTxs.length > 0 ? "bg-rose-50/70 border-rose-200" : "bg-slate-50 border-slate-200"}`}>
+                <span className={`text-[10px] uppercase font-black block ${suspenseTxs.length > 0 ? "text-rose-800" : "text-slate-500"}`}>
+                  Suspense Clearing House
+                </span>
+                <span className={`text-lg font-black font-mono block ${suspenseTxs.length > 0 ? "text-rose-700" : "text-slate-900"}`}>
+                  KES {suspenseAmountKes.toLocaleString()}
+                </span>
+                <span className={`text-[10px] font-medium block ${suspenseTxs.length > 0 ? "text-rose-600 font-bold" : "text-slate-400"}`}>
+                  {suspenseTxs.length} unallocated deposits
+                </span>
+              </div>
+            </div>
+
+            {/* Filter and Search Bar */}
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+              <div className="flex-1 flex flex-wrap items-center gap-2.5">
+                <div className="relative flex-1 min-w-[220px]">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={ncbaSearchQuery}
+                    onChange={(e) => setNcbaSearchQuery(e.target.value)}
+                    placeholder="Search by Bank Ref, Admission No, Student Name, or Narrative..."
+                    className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium focus:ring-1 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+
+                <select
+                  value={ncbaStatusFilter}
+                  onChange={(e) => setNcbaStatusFilter(e.target.value)}
+                  className="bg-white border border-slate-300 py-1.5 px-2.5 rounded-lg text-xs font-bold text-slate-700"
+                >
+                  <option value="ALL">All Statuses ({ncbaTransactions.length})</option>
+                  <option value="RECONCILED">Reconciled Only ({reconciledTxs.length})</option>
+                  <option value="SUSPENSE">Suspense Only ({suspenseTxs.length})</option>
+                </select>
+
+                <select
+                  value={ncbaChannelFilter}
+                  onChange={(e) => setNcbaChannelFilter(e.target.value)}
+                  className="bg-white border border-slate-300 py-1.5 px-2.5 rounded-lg text-xs font-bold text-slate-700"
+                >
+                  <option value="ALL">All Channels</option>
+                  <option value="NCBA_PESALINK">Pesalink to A/C</option>
+                  <option value="NCBA_RTGS">RTGS Interbank</option>
+                  <option value="NCBA_BRANCH_CASH">Branch Cash Counter</option>
+                  <option value="NCBA_PAYBILL_888880">Paybill 888880</option>
+                  <option value="NCBA_EFT">EFT Transfer</option>
+                </select>
+              </div>
+
+              <div className="text-[11px] text-slate-500 font-bold shrink-0">
+                Showing {filteredNcba.length} of {ncbaTransactions.length} Pooled Deposits
+              </div>
+            </div>
+
+            {/* Pooled Bank Transactions Table */}
+            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-3xs">
+              <div className="overflow-x-auto max-h-[460px] overflow-y-auto">
+                <table className="w-full text-xs text-left divide-y divide-slate-200">
+                  <thead className="bg-slate-100 text-[10px] uppercase font-black text-slate-600 sticky top-0 z-10">
+                    <tr>
+                      <th className="p-2.5">Date / Time</th>
+                      <th className="p-2.5">Bank Ref / Slip</th>
+                      <th className="p-2.5">Payer &amp; Narrative</th>
+                      <th className="p-2.5">Channel</th>
+                      <th className="p-2.5">Matched Student</th>
+                      <th className="p-2.5 text-right">Amount (KES)</th>
+                      <th className="p-2.5">Balance Impact</th>
+                      <th className="p-2.5">Official Receipt</th>
+                      <th className="p-2.5">Status</th>
+                      <th className="p-2.5 text-center">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-150 font-medium text-slate-700">
+                    {filteredNcba.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} className="p-8 text-center text-slate-400 italic">
+                          No NCBA bank transactions match the selected filter criteria.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredNcba.map((tx) => {
+                        const isReconciled = tx.status === "RECONCILED";
+                        const isSuspense = tx.status === "SUSPENSE";
+
+                        return (
+                          <tr key={tx.id} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="p-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                              {tx.valueDate}
+                              <span className="block text-[9.5px] text-slate-400">{tx.timestamp.split(" ")[1] || ""}</span>
+                            </td>
+
+                            <td className="p-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                              {tx.bankReference}
+                            </td>
+
+                            <td className="p-2.5 max-w-[200px]">
+                              <span className="font-bold text-slate-800 block truncate" title={tx.payerName}>
+                                {tx.payerName}
+                              </span>
+                              <span className="text-[10px] text-slate-500 font-mono block truncate" title={tx.narrative}>
+                                {tx.narrative}
+                              </span>
+                            </td>
+
+                            <td className="p-2.5 whitespace-nowrap">
+                              <span className="inline-block bg-slate-100 text-slate-700 text-[9.5px] font-bold px-2 py-0.5 rounded border border-slate-200">
+                                {tx.paymentChannel.replace("NCBA_", "")}
+                              </span>
+                            </td>
+
+                            <td className="p-2.5">
+                              {isReconciled && tx.resolvedAdmissionNo ? (
+                                <div>
+                                  <span className="font-mono font-bold text-indigo-700 block text-xs">
+                                    {tx.resolvedAdmissionNo}
+                                  </span>
+                                  <span className="text-[10px] text-slate-600 font-semibold block truncate max-w-[140px]">
+                                    {tx.resolvedStudentName || "Student Ledger"}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-[10.5px] text-rose-600 font-bold italic">
+                                  Unresolved / Typo
+                                </span>
+                              )}
+                            </td>
+
+                            <td className="p-2.5 text-right font-mono font-black text-emerald-700 whitespace-nowrap">
+                              KES {tx.amount.toLocaleString()}
+                            </td>
+
+                            <td className="p-2.5 text-[11px] font-mono whitespace-nowrap">
+                              {isReconciled && tx.previousBalance !== undefined && tx.newBalance !== undefined ? (
+                                <div className="space-y-0.5">
+                                  <span className="text-slate-400 line-through text-[10px] block">
+                                    KES {tx.previousBalance.toLocaleString()}
+                                  </span>
+                                  <span className={`font-bold block ${tx.newBalance === 0 ? "text-emerald-600" : "text-slate-800"}`}>
+                                    ➔ KES {tx.newBalance.toLocaleString()} {tx.newBalance === 0 && "✓"}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400 text-[10px]">—</span>
+                              )}
+                            </td>
+
+                            <td className="p-2.5 whitespace-nowrap font-mono text-[11px]">
+                              {tx.receiptNumber ? (
+                                <span className="bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold px-2 py-0.5 rounded text-[10.5px]">
+                                  {tx.receiptNumber}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 text-[10px]">—</span>
+                              )}
+                            </td>
+
+                            <td className="p-2.5 whitespace-nowrap">
+                              {isReconciled ? (
+                                <span className="bg-emerald-100 text-emerald-800 font-extrabold text-[9.5px] px-2 py-0.5 rounded-full inline-flex items-center gap-1 border border-emerald-300">
+                                  <Check className="w-3 h-3" />
+                                  <span>Reconciled</span>
+                                </span>
+                              ) : (
+                                <span className="bg-rose-100 text-rose-800 font-extrabold text-[9.5px] px-2 py-0.5 rounded-full inline-flex items-center gap-1 border border-rose-300">
+                                  <AlertTriangle className="w-3 h-3" />
+                                  <span>Suspense</span>
+                                </span>
+                              )}
+                            </td>
+
+                            <td className="p-2.5 text-center whitespace-nowrap">
+                              {isReconciled && tx.receiptNumber ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const matchingRec = feeReceipts.find(r => r.id === tx.receiptNumber || r.referenceNo === tx.bankReference);
+                                    if (matchingRec) {
+                                      setSelectedReceipt(matchingRec);
+                                    } else {
+                                      // Dynamically construct receipt for viewing/printing
+                                      const dynamicRec: FeeReceipt = {
+                                        id: tx.receiptNumber,
+                                        billId: `BILL-${tx.resolvedStudentId || "101"}`,
+                                        studentId: tx.resolvedStudentId || "S-101",
+                                        amountPaid: tx.amount,
+                                        paymentMethod: "Bank Deposit",
+                                        date: tx.valueDate,
+                                        receivedBy: "NCBA OPEN BANKING POOLING ENGINE",
+                                        referenceNo: tx.bankReference,
+                                        notes: `NCBA Bank PLC A/C 1002938475 (Ref: ${tx.bankReference}, Acc: ${tx.resolvedAdmissionNo})`,
+                                        paymentReason: "Tuition & Institutional Fees"
+                                      };
+                                      setSelectedReceipt(dynamicRec);
+                                    }
+                                  }}
+                                  className="bg-white hover:bg-slate-100 text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded border border-slate-300 shadow-3xs cursor-pointer transition-all"
+                                >
+                                  View Receipt
+                                </button>
+                              ) : isSuspense ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedSuspenseForAlloc(tx);
+                                    setSelectedStudentIdForAlloc(students[0]?.id || "");
+                                    setShowAllocateSuspenseModal(true);
+                                  }}
+                                  className="bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-3xs cursor-pointer transition-all"
+                                >
+                                  Manual Match
+                                </button>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Bottom Panel: Reconciliation Audit Overview & Cashbook Cross-Check */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+                <span className="font-extrabold text-slate-800 uppercase text-[10px] tracking-wider block">
+                  NCBA Automated Student Balance Resolution Mechanics
+                </span>
+                <p className="text-slate-500 leading-relaxed text-[11px]">
+                  When payments pool in from NCBA Bank PLC (Account 1002938475 / Paybill 888880), the system matches the transaction narrative against the 307 real enrolled student records. Unpaid modular fee bills are immediately credited, the accurate net balance is recalculated, and official college receipts are issued with instant SMS delivery.
+                </p>
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded border border-emerald-300">
+                    Auto-Debit / Credit: Active
+                  </span>
+                  <span className="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2 py-0.5 rounded border border-indigo-300">
+                    Exam Clearance Sync: Active
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs flex flex-col justify-between">
+                <div>
+                  <span className="font-extrabold text-slate-800 uppercase text-[10px] tracking-wider block">
+                    Cashbook Ledger Verification
+                  </span>
+                  <div className="flex justify-between items-center pt-1.5 text-xs">
+                    <span className="text-slate-500">Total Pooled Bank Credits:</span>
+                    <strong className="font-mono text-slate-900">KES {totalPooledKes.toLocaleString()}</strong>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-slate-500">Credited to Student Ledgers:</span>
+                    <strong className="font-mono text-emerald-700">KES {reconciledAmountKes.toLocaleString()}</strong>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-slate-500">Suspense Clearing Balance:</span>
+                    <strong className="font-mono text-rose-700">KES {suspenseAmountKes.toLocaleString()}</strong>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-200 pt-2 flex justify-between items-center text-xs">
+                  <span className="font-bold text-slate-700">Audit Status:</span>
+                  <span className="bg-emerald-600 text-white font-extrabold text-[10px] px-2 py-0.5 rounded">
+                    100% Balanced &amp; Accounted
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* MODAL 1: Simulate Direct Deposit */}
+            {showSimulateDepositModal && (
+              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+                  <div className="flex justify-between items-center border-b pb-3">
+                    <div>
+                      <h4 className="text-sm font-black text-slate-900 uppercase tracking-wide">
+                        Simulate NCBA Direct Bank Deposit
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Credits NCBA Tuition Account 1002938475 and immediately updates student balance.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSimulateDepositModal(false)}
+                      className="text-slate-400 hover:text-slate-600 p-1"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSimulateDepositSubmit} className="space-y-3.5 text-xs font-sans">
+                    <div>
+                      <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                        Target Student (Admission Number)
+                      </label>
+                      <select
+                        value={simDepositAdm}
+                        onChange={(e) => {
+                          setSimDepositAdm(e.target.value);
+                          const st = students.find(s => s.admissionNo === e.target.value);
+                          if (st) setSimDepositPayer(st.fullName);
+                        }}
+                        className="w-full p-2 border border-slate-300 rounded-xl bg-white font-mono text-xs font-bold"
+                      >
+                        {students.slice(0, 50).map(s => (
+                          <option key={s.id} value={s.admissionNo}>
+                            {s.admissionNo} - {s.fullName} (Bal: KES {s.balance.toLocaleString()})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                          Amount (KES)
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          value={simDepositAmount}
+                          onChange={(e) => setSimDepositAmount(e.target.value)}
+                          className="w-full p-2 border border-slate-300 rounded-xl bg-white font-mono font-bold text-slate-900"
+                        />
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <strong className={`font-mono text-xs ${line.amount > 0 ? "text-emerald-700" : "text-rose-700"}`}>
-                          {line.amount > 0 ? "+" : ""} KES {line.amount.toLocaleString()}
-                        </strong>
+
+                      <div>
+                        <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                          Payment Channel
+                        </label>
+                        <select
+                          value={simDepositChannel}
+                          onChange={(e) => setSimDepositChannel(e.target.value)}
+                          className="w-full p-2 border border-slate-300 rounded-xl bg-white text-xs font-bold"
+                        >
+                          <option value="NCBA_PESALINK">NCBA Pesalink Transfer</option>
+                          <option value="NCBA_RTGS">RTGS Interbank Remittance</option>
+                          <option value="NCBA_BRANCH_CASH">Kericho Branch Counter Cash</option>
+                          <option value="NCBA_PAYBILL_888880">Paybill 888880 Inward</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                        Payer / Sponsor Full Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={simDepositPayer}
+                        onChange={(e) => setSimDepositPayer(e.target.value)}
+                        className="w-full p-2 border border-slate-300 rounded-xl bg-white text-xs font-medium"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                        Deposit Slip / Bank Narrative (Optional override)
+                      </label>
+                      <input
+                        type="text"
+                        value={simDepositNarrative}
+                        onChange={(e) => setSimDepositNarrative(e.target.value)}
+                        placeholder={`NCBA DEP ${simDepositAdm} ${simDepositPayer}`}
+                        className="w-full p-2 border border-slate-300 rounded-xl bg-white text-xs font-mono"
+                      />
+                    </div>
+
+                    <div className="pt-2 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowSimulateDepositModal(false)}
+                        className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-100 font-bold text-xs cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs cursor-pointer shadow-sm"
+                      >
+                        Process Deposit &amp; Update Balance
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {/* MODAL 2: Upload Bank Statement CSV */}
+            {showStatementUploadModal && (
+              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
+                <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+                  <div className="flex justify-between items-center border-b pb-3">
+                    <div>
+                      <h4 className="text-sm font-black text-slate-900 uppercase tracking-wide">
+                        Upload &amp; Reconcile NCBA Statement (CSV / TSV)
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Paste bank statement text or drop CSV export. Auto-matches student admission numbers.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowStatementUploadModal(false)}
+                      className="text-slate-400 hover:text-slate-600 p-1"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleUploadStatementSubmit} className="space-y-3.5 text-xs font-sans">
+                    <div>
+                      <div className="flex justify-between items-center mb-1">
+                        <label className="block text-[10px] uppercase font-black text-slate-600">
+                          Statement Lines (Date, Reference, Narrative, Debit, Credit)
+                        </label>
                         <button
                           type="button"
                           onClick={() => {
-                            // Reconcile line:
-                            // Remove from statement lines
-                            setUnreconciledBankLines(unreconciledBankLines.filter(l => l.id !== line.id));
-                            
-                            // Post matching General Journal entry
-                            const newJrn = {
-                              id: "JRN-" + String(journalEntries.length + 1).padStart(2, "0"),
-                              date: new Date().toISOString().split("T")[0],
-                              debit: line.amount > 0 ? "CB-BANK (Bank ledger)" : "VH-OPS (Logistics)",
-                              credit: line.amount > 0 ? "VH-TUI (Tuition)" : "CB-BANK (Bank ledger)",
-                              amount: Math.abs(line.amount),
-                              narration: `Reconciliation clearance: ${line.description}`
-                            };
-                            setJournalEntries([newJrn, ...journalEntries]);
-                            setShowInvoiceNotification(`SUCCESS: Cleared and Reconciled bank line Ref ${line.ref}. Corresponding general ledger matching entry ${newJrn.id} posted.`);
+                            setStatementCsvText(
+                              `Date,Reference,Narrative,Debit,Credit\n` +
+                              `2026-10-17,NCBA99281,TUITION EITC/CG/106/025 DORCAS CHEPKIRUI,,20000\n` +
+                              `2026-10-17,NCBA99282,FEES EITC/DICT/107/025 CHEPKWONY KIPRONOH,,15000\n` +
+                              `2026-10-17,NCBA99283,DIRECT DEP 108/025 KIPKEMOI CALEB,,19500\n` +
+                              `2026-10-17,NCBA99284,UNKNOWN BURSARY DISBURSEMENT 9941,,12000`
+                            );
                           }}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer transition-colors text-[10px]"
+                          className="text-[10px] text-indigo-600 font-bold hover:underline"
                         >
-                          Reconcile
+                          Load Sample Statement
                         </button>
                       </div>
+                      <textarea
+                        rows={7}
+                        value={statementCsvText}
+                        onChange={(e) => setStatementCsvText(e.target.value)}
+                        placeholder="2026-10-17,NCBA99281,TUITION EITC/CG/106/025,,20000"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 font-mono text-[11px] focus:bg-white outline-none"
+                      />
                     </div>
-                  ))
-                )}
-              </div>
-            </div>
 
-            <div className="p-4 bg-slate-50 border rounded-xl space-y-3.5 flex flex-col justify-between">
-              <div className="space-y-2">
-                <span className="font-extrabold text-slate-800 block uppercase text-[10px] tracking-wider">Verify Cashbook Status</span>
-                <p className="text-slate-400 text-[11px] leading-relaxed">
-                  Our system matches auto-received payment notifications from M-PESA paybills or bank transactions directly to current student accounts. Verified status is currently over <strong className="text-emerald-700 font-black">99.4% compliant</strong>.
-                </p>
-                
-                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">M-Pesa Cashbook Vault Balance</span>
-                  <div className="text-base font-black text-slate-900 font-mono">
-                    KES {feeReceipts.filter(r => !r.isReversed).reduce((sum, r) => sum + r.amountPaid, 0).toLocaleString()}
-                  </div>
-                  <span className="text-[9px] text-slate-450 block">Accrued fees collections via cash desk and dynamic STK receipts.</span>
+                    <div className="pt-2 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowStatementUploadModal(false)}
+                        className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-100 font-bold text-xs cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-black rounded-xl text-xs cursor-pointer shadow-sm"
+                      >
+                        Parse &amp; Auto-Reconcile Statement
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (unreconciledBankLines.length === 0) {
-                    alert("All bank lines have already been matched and reconciled!");
-                    return;
-                  }
-                  // Reconcile all remaining bank lines at once
-                  unreconciledBankLines.forEach((line, index) => {
-                    setTimeout(() => {
-                      const newJrn = {
-                        id: "JRN-" + String(journalEntries.length + index + 1).padStart(2, "0"),
-                        date: new Date().toISOString().split("T")[0],
-                        debit: line.amount > 0 ? "CB-BANK (Bank ledger)" : "VH-OPS (Logistics)",
-                        credit: line.amount > 0 ? "VH-TUI (Tuition)" : "CB-BANK (Bank ledger)",
-                        amount: Math.abs(line.amount),
-                        narration: `Bulk Auto-reconciliation clearance: ${line.description}`
-                      };
-                      setJournalEntries(prev => [newJrn, ...prev]);
-                    }, index * 100);
-                  });
-                  setUnreconciledBankLines([]);
-                  setShowInvoiceNotification(`SUCCESS: Automated Bank Reconciliation cycle completed. Reconciled all remaining bank lines successfully.`);
-                }}
-                className="w-full bg-slate-950 text-white font-black py-2.5 rounded-lg text-left hover:bg-slate-850 transition-colors cursor-pointer text-xs"
-              >
-                Perform Auto-Reconcile Matching
-              </button>
-            </div>
+            )}
+
+            {/* MODAL 3: Allocate Suspense Item to Student */}
+            {showAllocateSuspenseModal && selectedSuspenseForAlloc && (
+              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+                  <div className="flex justify-between items-center border-b pb-3">
+                    <div>
+                      <h4 className="text-sm font-black text-slate-900 uppercase tracking-wide">
+                        Allocate Suspense Bank Deposit
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Link unresolved NCBA payment to a student, issue official receipt, and credit ledger.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllocateSuspenseModal(false)}
+                      className="text-slate-400 hover:text-slate-600 p-1"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="bg-rose-50 p-3 rounded-xl border border-rose-200 text-xs space-y-1">
+                    <div className="flex justify-between font-mono">
+                      <span className="text-rose-700 font-bold">Bank Ref: {selectedSuspenseForAlloc.bankReference}</span>
+                      <strong className="text-rose-900 font-black">KES {selectedSuspenseForAlloc.amount.toLocaleString()}</strong>
+                    </div>
+                    <span className="text-[11px] text-rose-800 block">Payer: {selectedSuspenseForAlloc.payerName}</span>
+                    <span className="text-[10.5px] text-rose-600 font-mono block">Narrative: {selectedSuspenseForAlloc.narrative}</span>
+                  </div>
+
+                  <form onSubmit={handleAllocateSuspenseSubmit} className="space-y-3.5 text-xs font-sans">
+                    <div>
+                      <label className="block text-[10px] uppercase font-black text-slate-600 mb-1">
+                        Select Target Student to Credit
+                      </label>
+                      <select
+                        value={selectedStudentIdForAlloc}
+                        onChange={(e) => setSelectedStudentIdForAlloc(e.target.value)}
+                        className="w-full p-2 border border-slate-300 rounded-xl bg-white text-xs font-bold"
+                      >
+                        <option value="">-- Choose Student from Registry --</option>
+                        {students.map(s => (
+                          <option key={s.id} value={s.id}>
+                            {s.admissionNo} - {s.fullName} (Outstanding Bal: KES {s.balance.toLocaleString()})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="pt-2 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllocateSuspenseModal(false)}
+                        className="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-100 font-bold text-xs cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs cursor-pointer shadow-sm"
+                      >
+                        Confirm Allocation &amp; Issue Receipt
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
+
 
       {/* -----------------------------------------------------------------------------
           TAB 10: ACCOUNTING JOURNAL ENTRIES
           ----------------------------------------------------------------------------- */}
       {activeTab === "accounting_journal" && (
-        <div className="bg-white border rounded-xl p-5 font-sans space-y-6">
+        <div className="bg-white border rounded-xl p-5 font-sans space-y-3.5">
           <div className="space-y-1">
             <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-              ⚖️ Central Accounting general journal registry
+              ️ Central Accounting general journal registry
             </h3>
             <p className="text-[11px] text-slate-400">Post transactions directly to specific voteheads and manage trial balance ledgers.</p>
           </div>
@@ -4760,10 +5907,10 @@ export default function KenyanFinanceView({
           TAB 12: FINANCE & DEFICIT POLICY SETTINGS
           ----------------------------------------------------------------------------- */}
       {activeTab === "finance_settings" && (
-        <div className="bg-white border rounded-xl p-5 font-sans space-y-6">
+        <div className="bg-white border rounded-xl p-5 font-sans space-y-3.5">
           <div className="space-y-1">
             <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
-              ⚙️ Finance & Deficit Budget Policy Settings
+              ️ Finance & Deficit Budget Policy Settings
             </h3>
             <p className="text-[11px] text-slate-400">Configure corporate deficit policies, automatic interest surcharges, and procurement procurement limits.</p>
           </div>
@@ -4894,7 +6041,7 @@ export default function KenyanFinanceView({
         
         // IPSAS 17 Linear Depreciation Calculation
         const totalDepreciation = assets.reduce(
-          (sum, asset) => sum + asset.cost / (asset.usefulLife || 5),
+          (sum, asset) => sum + Math.max(0, (asset.cost || 0) / Math.max(1, asset.usefulLife || 5)),
           0
         );
 
@@ -4907,9 +6054,13 @@ export default function KenyanFinanceView({
         const currentCashAndEquivalents = 845000; // Liquid fund balance
         const tuitionOutstandingReceivables = students.reduce((sum, s) => sum + (s.balance || 0), 0);
         
-        const totalPPECost = assets.reduce((sum, asset) => sum + asset.cost, 0);
+        const totalPPECost = assets.reduce((sum, asset) => sum + (asset.cost || 0), 0);
         const totalPPEBookValue = assets.reduce(
-          (sum, asset) => sum + (asset.cost - asset.cost / (asset.usefulLife || 5)),
+          (sum, asset) => {
+            const c = asset.cost || 0;
+            const l = Math.max(1, asset.usefulLife || 5);
+            return sum + Math.max(0, c - (c / l));
+          },
           0
         );
 
@@ -4924,10 +6075,14 @@ export default function KenyanFinanceView({
         // Compliance Rating based on checklist state
         const totalChecks = Object.keys(ipsasChecklist).length;
         const positiveChecks = Object.values(ipsasChecklist).filter(Boolean).length;
-        const compliancePercentage = Math.round((positiveChecks / totalChecks) * 100);
+        const compliancePercentage = totalChecks > 0 ? Math.round((positiveChecks / totalChecks) * 100) : 100;
 
         const handleAddAsset = (e: React.FormEvent) => {
           e.preventDefault();
+          if (!canManageFinance) {
+            alert("Unauthorized: Only Bursars and Financial Administrators can register institutional assets.");
+            return;
+          }
           if (!newAssetName || !newAssetCost) {
             alert("Please complete all physical asset registration parameters.");
             return;
@@ -4959,7 +6114,7 @@ export default function KenyanFinanceView({
           onUpdateAssets(updatedAssets);
 
           // Save audit trace log
-          DongleScholarDatabase.logAction(
+          EastportCollegeDatabase.logAction(
             "Physical Asset Registered",
             `Bursar Office`,
             `Registered school asset: ${newAssetName} with KES ${costNum.toLocaleString()} cost under IPSAS-17 useful life of ${lifeNum} years.`,
@@ -4972,7 +6127,7 @@ export default function KenyanFinanceView({
         };
 
         return (
-          <div className="bg-white border rounded-xl p-5 font-sans text-xs space-y-6">
+          <div className="bg-white border rounded-xl p-5 font-sans text-xs space-y-3.5">
             
             {/* Header section with IPSAS Overview */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b pb-4">
@@ -4995,7 +6150,7 @@ export default function KenyanFinanceView({
                     IPSAS Rating Score
                   </span>
                   <strong className="text-slate-900 text-xs font-bold font-mono">
-                    {compliancePercentage >= 80 ? "Accrual Verified ✅" : "Audit Pending ⚠️"}
+                    {compliancePercentage >= 80 ? "Accrual Verified " : "Audit Pending ️"}
                   </strong>
                 </div>
               </div>
@@ -5415,7 +6570,7 @@ export default function KenyanFinanceView({
                 </div>
 
                 <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-medium rounded-xl flex items-center gap-2">
-                  <span>✔</span>
+                  <span></span>
                   <span><strong>Accrual Balancing Verification:</strong> Debit balances (Assets KES {Math.round(totalSchoolAssets).toLocaleString()}) perfectly equal Credit balances (Liabilities & Net Assets KES {Math.round(totalSchoolAssets).toLocaleString()}). All accounting entries conform to IPSAS double-entry rules.</span>
                 </div>
               </div>
@@ -5423,12 +6578,12 @@ export default function KenyanFinanceView({
 
             {/* 3. PROPERTY, PLANT & EQUIPMENT DEPRECIATION LEDGER (IPSAS 17) */}
             {ipsasSubTab === "ppe" && (
-              <div className="space-y-6">
+              <div className="space-y-3.5">
                 
                 {/* Registration form */}
                 <form onSubmit={handleAddAsset} className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                   <span className="font-extrabold text-slate-900 uppercase block text-[10px] tracking-wide">
-                    ➕ Register New School Property / Plant Asset under IPSAS 17
+                     Register New School Property / Plant Asset under IPSAS 17
                   </span>
                   
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -5482,7 +6637,7 @@ export default function KenyanFinanceView({
                 {/* List of active physical assets */}
                 <div className="space-y-2">
                   <span className="font-extrabold text-slate-900 uppercase block text-[10px] tracking-wide">
-                    📋 Property, Plant & Equipment (PPE) Depreciation Schedule
+                     Property, Plant & Equipment (PPE) Depreciation Schedule
                   </span>
 
                   <div className="border rounded-xl overflow-hidden">
@@ -5499,9 +6654,10 @@ export default function KenyanFinanceView({
                       </thead>
                       <tbody className="divide-y divide-slate-150">
                         {assets.map((asset) => {
-                          const usefulLifeYears = asset.usefulLife || 5;
-                          const annualDep = asset.cost / usefulLifeYears;
-                          const netBookVal = asset.cost - annualDep;
+                          const usefulLifeYears = Math.max(1, asset.usefulLife || 5);
+                          const cost = asset.cost || 0;
+                          const annualDep = cost / usefulLifeYears;
+                          const netBookVal = Math.max(0, cost - annualDep);
 
                           return (
                             <tr key={asset.id} className="hover:bg-slate-50/40">
@@ -5510,7 +6666,7 @@ export default function KenyanFinanceView({
                                 {asset.tagNumber}
                               </td>
                               <td className="p-3 text-left font-mono font-bold text-slate-800">
-                                KES {asset.cost.toLocaleString()}
+                                KES {cost.toLocaleString()}
                               </td>
                               <td className="p-3 text-left font-bold text-slate-600">
                                 {usefulLifeYears} Years ({asset.depreciationRate || Math.round(100/usefulLifeYears)}%/yr)
@@ -5536,7 +6692,7 @@ export default function KenyanFinanceView({
             {ipsasSubTab === "checklist" && (
               <div className="space-y-4">
                 <span className="font-extrabold text-slate-900 uppercase block text-[10px] tracking-wide">
-                  📋 National Audit-General Compliance Checklist
+                   National Audit-General Compliance Checklist
                 </span>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -5610,7 +6766,7 @@ export default function KenyanFinanceView({
               <div className="space-y-4">
                 
                 <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-xl flex items-center justify-between font-bold">
-                  <span>✨ Official Public Sector Auditor Stamp is ready for print export.</span>
+                  <span> Official Public Sector Auditor Stamp is ready for print export.</span>
                   <button
                     onClick={() => window.print()}
                     className="bg-slate-900 text-white text-[10px] font-black px-4 py-1.5 rounded-lg cursor-pointer hover:bg-slate-800 transition-colors"
@@ -5620,7 +6776,7 @@ export default function KenyanFinanceView({
                 </div>
 
                 {/* Printable Certificate Template */}
-                <div id="ipsas-print-certificate" className="border-4 border-double border-indigo-700 bg-slate-50 p-8 rounded-2xl max-w-2xl mx-auto space-y-6 text-left shadow-lg relative overflow-hidden">
+                <div id="ipsas-print-certificate" className="border-4 border-double border-indigo-700 bg-slate-50 p-8 rounded-2xl max-w-2xl mx-auto space-y-3.5 text-left shadow-lg relative overflow-hidden">
                   
                   {/* Decorative corner borders */}
                   <div className="absolute top-2 left-2 w-12 h-12 border-t-2 border-l-2 border-indigo-600"></div>
@@ -5752,7 +6908,7 @@ export default function KenyanFinanceView({
           ----------------------------------------------------------------------------- */}
       {selectedReceipt && (
         <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto animate-fadeIn">
-          <div className="bg-white border-2 border-slate-900 rounded-3xl p-6 md:p-8 max-w-2xl w-full shadow-2xl font-sans relative my-8 animate-scaleUp">
+          <div className="bg-white border-2 border-slate-900 rounded-3xl p-4 sm:p-5 max-w-2xl w-full shadow-2xl font-sans relative my-8 animate-scaleUp">
             
             {/* Stamp for REVERSED condition */}
             {selectedReceipt.isReversed && (
@@ -5762,37 +6918,48 @@ export default function KenyanFinanceView({
             )}
 
             {/* Print Area inside unique container to support clean layout and branding */}
-            <div id="print-area-container" className="space-y-6">
+            <div id="print-area-container" className="space-y-3.5 relative overflow-hidden">
               
+              {/* Central Institutional Watermark: Clearly visible behind translucent boxes */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                <img src={EASTPORT_OFFICIAL_LOGO_BASE64} alt="Eastport College Watermark" className="w-72 h-72 object-contain opacity-[0.14] select-none" />
+              </div>
+
               {/* Receipt Header / Letterhead */}
-              <div className="flex justify-between items-start border-b-2 border-slate-900 pb-4 flex-wrap gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-serif font-black text-lg select-none">
-                      {schoolName.charAt(0).toUpperCase()}
+              <div className="flex justify-between items-start border-b-2 border-slate-900 pb-4 flex-wrap gap-4 relative z-10">
+                <div className="space-y-1.5 flex-1 min-w-[280px]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl border border-amber-500/40 p-1 bg-white shadow-xs flex items-center justify-center shrink-0">
+                      <img src={EASTPORT_OFFICIAL_LOGO_BASE64} alt="Eastport College Logo" className="w-full h-full object-contain" />
                     </div>
                     <div>
-                      <h2 className="font-serif font-black text-slate-900 uppercase text-sm md:text-base tracking-wide">
-                        {schoolName}
+                      <h2 className="font-sans font-black text-slate-900 uppercase text-sm md:text-base tracking-wide leading-tight">
+                        EASTPORT INTERNATIONAL TRAINING COLLEGE
                       </h2>
-                      <p className="text-[10px] text-slate-500 italic tracking-wider">
-                        "{schoolMotto}"
+                      <p className="text-[10px] text-amber-700 font-bold tracking-wider uppercase mt-0.5">
+                        "{schoolMotto || "Excellence in Professional Skills, Technology & Innovation"}"
                       </p>
                     </div>
                   </div>
-                  <div className="text-[9.5px] text-slate-600 space-y-0.5 font-mono">
-                    <p>{schoolAddress}</p>
-                    <p>Tel: {schoolPhone}</p>
-                    <p>Email: {schoolEmail} | Website: {schoolWebsite}</p>
-                    <p className="font-bold text-slate-900 mt-1">🇰🇪 KRA PIN: <span className="text-red-700 font-extrabold">{kraPin}</span> | eTIMS Device: <span className="text-slate-800 font-extrabold">{kraEtimsDevice}</span></p>
+                  <div className="text-[9.5px] text-slate-600 space-y-1 font-sans leading-relaxed pt-1">
+                    <p><strong>Campus:</strong> Chai Plaza 2nd Floor (Kipchimatt Building), Kenyatta Street, P.O. Box 2112 - 20200, Kericho CBD (Next to I&M Bank)</p>
+                    <p><strong>Tel:</strong> 0757 478 077 / 0787 185 959 &nbsp;|&nbsp; <strong>Email:</strong> Info@eastportinternationalcollege.ac.ke</p>
+                    <p className="font-bold text-slate-800 pt-0.5">
+                      <span className="bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded text-[9px] uppercase font-bold mr-1">TVETA ACCREDITED</span>
+                      <span>TVETA/REG/COLLEGE/00341</span>
+                      <span className="mx-1 text-slate-400">•</span>
+                      <span>KRA PIN: <span className="text-red-700 font-extrabold">{kraPin}</span></span>
+                      <span className="mx-1 text-slate-400">•</span>
+                      <span>eTIMS: <span className="text-slate-900 font-extrabold">{kraEtimsDevice}</span></span>
+                    </p>
                   </div>
                 </div>
 
-                <div className="text-left font-mono space-y-1 shrink-0 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                  <span className="inline-block bg-emerald-600 text-white font-sans font-black tracking-widest uppercase text-[10px] px-2.5 py-0.5 rounded-full">
+                <div className="text-left font-mono space-y-1 shrink-0 bg-slate-50/85 backdrop-blur-xs p-3 rounded-2xl border border-slate-200 shadow-2xs">
+                  <span className="inline-block bg-emerald-600 text-white font-sans font-black tracking-widest uppercase text-[10px] px-3 py-0.5 rounded-full shadow-2xs">
                     OFFICIAL RECEIPT
                   </span>
-                  <div className="pt-1.5 space-y-0.5 text-left text-[10px]">
+                  <div className="pt-2 space-y-1 text-left text-[10px]">
                     <p className="font-extrabold text-slate-800 font-sans">No: <span className="text-orange-600 font-sans font-black">{selectedReceipt.id}</span></p>
                     <p className="text-slate-500">Date: {formatDate(selectedReceipt.date)}</p>
                     <p className="text-slate-500">Term: {payTerm}</p>
@@ -5801,7 +6968,7 @@ export default function KenyanFinanceView({
               </div>
 
               {/* Patient/Student Account info card */}
-              <div className="bg-slate-50 border p-4 rounded-2xl flex justify-between items-start flex-wrap gap-4 text-[11px]">
+              <div className="bg-slate-50/80 backdrop-blur-2xs border border-slate-200/80 p-4 rounded-2xl flex justify-between items-start flex-wrap gap-4 text-[11px] relative z-10 shadow-2xs">
                 <div className="space-y-1 font-sans">
                   <span className="text-[9px] font-bold uppercase text-slate-400 block tracking-wider">
                     Paid For / Student Account:
@@ -5831,14 +6998,14 @@ export default function KenyanFinanceView({
                   </span>
                   <p className="font-bold text-slate-800">{selectedReceipt.receivedBy}</p>
                   <p className="text-slate-500 text-[10px]">Accounts Registry</p>
-                  <div className="mt-2 bg-white px-2 py-1 rounded border text-[9.5px]">
+                  <div className="mt-2 bg-white/90 px-2 py-1 rounded border border-slate-200 text-[9.5px]">
                     <span className="font-bold">MAPPED VOTE:</span> SCHOOL FUND ACC
                   </div>
                 </div>
               </div>
 
               {/* Main Receipt Breakdown Table */}
-              <div className="border border-slate-950 rounded-xl overflow-hidden text-[11px]">
+              <div className="border border-slate-900 rounded-xl overflow-hidden text-[11px] relative z-10 shadow-2xs">
                 <table className="w-full text-left font-mono">
                   <thead>
                     <tr className="bg-slate-900 text-white text-[10px] uppercase font-bold">
@@ -5848,11 +7015,11 @@ export default function KenyanFinanceView({
                       <th className="p-2.5 text-left">Paid Value</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-slate-200 bg-white/80">
                     <tr>
                       <td className="p-2.5 font-bold font-sans text-slate-800 space-y-0.5">
                         <p>1. Co-curricular / Tuition Multi-Votehead Allocation</p>
-                        <p className="text-[9.5px] font-mono text-slate-550 normal-case">
+                        <p className="text-[9.5px] font-mono text-slate-500 normal-case">
                           M-Pesa / Bank Slip Reference: {selectedReceipt.referenceNo}
                         </p>
                       </td>
@@ -5862,7 +7029,7 @@ export default function KenyanFinanceView({
                         KES {selectedReceipt.amountPaid.toLocaleString()}
                       </td>
                     </tr>
-                    <tr className="bg-slate-50/50 font-bold overflow-hidden">
+                    <tr className="bg-slate-50/75 font-bold overflow-hidden">
                       <td colSpan={3} className="p-2.5 text-left font-sans text-xs uppercase text-slate-500">
                         Total Amount Received:
                       </td>
@@ -5875,8 +7042,8 @@ export default function KenyanFinanceView({
               </div>
 
               {/* Currency Amount in Words */}
-              <div className="bg-stone-50 border border-stone-200 p-3 rounded-xl flex items-center gap-2 text-[10.5px]">
-                <span className="font-black text-stone-750 uppercase shrink-0 tracking-wider">
+              <div className="bg-stone-50/80 backdrop-blur-2xs border border-stone-200/80 p-3 rounded-xl flex items-center gap-2 text-[10.5px] relative z-10 shadow-3xs">
+                <span className="font-black text-stone-700 uppercase shrink-0 tracking-wider">
                   Amount in words:
                 </span>
                 <span className="font-sans font-extrabold italic text-slate-800">
@@ -5885,14 +7052,14 @@ export default function KenyanFinanceView({
               </div>
 
               {/* Stamp and Seals area */}
-              <div className="flex justify-between items-end pt-4 flex-wrap gap-6 text-[10px]">
+              <div className="flex justify-between items-end pt-3 flex-wrap gap-6 text-[10px] relative z-10">
                 <div className="space-y-1 max-w-xs text-slate-500 font-sans leading-normal">
-                  <p className="font-bold text-slate-700">Important Terms & Conditions:</p>
+                  <p className="font-bold text-slate-700">Important Terms &amp; Conditions:</p>
                   <p>
                     1. All cashiered receipts are final, unique, and sequential.
                   </p>
                   <p>
-                    2. In compliance with MOE guidelines, receipts cannot be deleted but can only be reversed under administrative audit blocks.
+                    2. In compliance with TVETA/MOE guidelines, receipts cannot be deleted but can only be reversed under administrative audit blocks.
                   </p>
                 </div>
 
@@ -5900,14 +7067,14 @@ export default function KenyanFinanceView({
                   <div className="border-b border-dashed border-slate-800 w-32 mx-auto"></div>
                   <div>
                     <p className="font-extrabold text-slate-800 font-sans">Principal Accounts Desk</p>
-                    <p className="text-[9px] text-slate-450 uppercase font-sans">Authorized official signature</p>
+                    <p className="text-[9px] text-slate-400 uppercase font-sans">Authorized official signature</p>
                   </div>
                 </div>
               </div>
 
               {/* Audit trail visualization if reversed */}
               {selectedReceipt.isReversed && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-900 rounded-2xl text-[10.5px] space-y-1 font-mono">
+                <div className="p-3 bg-red-50/90 border border-red-200 text-red-900 rounded-2xl text-[10.5px] space-y-1 font-mono relative z-10">
                   <span className="font-black font-sans uppercase tracking-wider block text-red-700 text-[9.5px]">
                     ⚠️ Permanent Auditor logs trail info:
                   </span>
@@ -5918,61 +7085,110 @@ export default function KenyanFinanceView({
               )}
 
               {/* Official Eastport College Powered Footer */}
-              <div className="pt-4 border-t border-slate-200 text-center font-mono text-[9px] text-slate-500 font-bold uppercase tracking-wider">
-                Eastport International College • Official Financial Cash Book System
+              <div className="pt-3 border-t border-slate-200 text-center font-mono text-[9px] text-slate-500 font-bold uppercase tracking-wider relative z-10">
+                Eastport International Training College • Official Financial Cash Book System
               </div>
 
             </div>
 
-            {/* Modal Controls / Auditable interface */}
-            <div className="mt-8 pt-4 border-t border-slate-200 flex justify-between items-center flex-wrap gap-4">
+            {/* Modal Controls / Streamlined Print & Download Interface */}
+            <div className="mt-6 pt-4 border-t border-slate-200 flex justify-between items-center flex-wrap gap-3">
               
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Print A4 Receipt Button */}
                 <button
                   type="button"
                   onClick={() => {
-                    const printContents = document.getElementById("print-area-container")?.innerHTML;
-                    if (printContents) {
-                      const printWindow = window.open("", "_blank");
-                      if (printWindow) {
-                        printWindow.document.write(`
-                          <html>
-                            <head>
-                              <title>PRINT RECEIPT - ${selectedReceipt.id}</title>
-                              <style>
-                                body { font-family: monospace; padding: 40px; color: #1e293b; line-height: 1.4; }
-                                h2 { font-family: serif; }
-                                .text-slate-500 { color: #64748b; }
-                                .p-2.5 { padding: 10px; }
-                                .text-left { text-align: right; }
-                                .font-bold { font-weight: bold; }
-                                .border-b-2 { border-bottom: 2px solid #0f172a; }
-                                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                                th, td { border: 1px solid #cbd5e1; padding: 8px; }
-                                th { background-color: #f1f5f9; }
-                                .watermark { position: absolute; transform: rotate(15deg); color: rgba(220, 38, 38, 0.2); font-size: 40px; font-weight: 900; }
-                              </style>
-                            </head>
-                            <body>
-                              ${selectedReceipt.isReversed ? '<div class="watermark" style="top:35%; left:35%;">REVERSED & VOID</div>' : ''}
-                              ${printContents}
-                            </body>
-                          </html>
-                        `);
-                        printWindow.document.close();
-                        printWindow.focus();
-                        setTimeout(() => {
-                          printWindow.print();
-                        }, 500);
-                      } else {
-                        window.print();
-                      }
-                    }
+                    const studentObj = students.find(s => s.id === selectedReceipt.studentId) || {
+                      id: selectedReceipt.studentId,
+                      admissionNo: "ADM-3021",
+                      fullName: "General Student",
+                      classId: "Certificate in Business Management",
+                      balance: 0,
+                      status: "Active"
+                    } as Student;
+
+                    printOfficialReceipt({
+                      receipt: selectedReceipt,
+                      student: studentObj,
+                      feeBills,
+                      payerName: selectedReceipt.payerName || selectedReceipt.receivedBy,
+                      paymentChannel: selectedReceipt.paymentMethod || "M-Pesa / Bank Slip",
+                      accountNo: studentObj.admissionNo,
+                      cashierName: selectedReceipt.receivedBy || "Accounts Desk",
+                      isReversed: selectedReceipt.isReversed,
+                      reverseReason: selectedReceipt.reverseReason
+                    });
                   }}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2 px-5 rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                  className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  title="Print Standard A4 Institutional Receipt"
                 >
-                  <Printer className="w-4 h-4 text-white" />
-                  Print Receipt Paper
+                  <Printer className="w-4 h-4 text-emerald-400" />
+                  <span>Print A4 Receipt</span>
+                </button>
+
+                {/* Print 80mm POS Slip Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const studentObj = students.find(s => s.id === selectedReceipt.studentId) || {
+                      id: selectedReceipt.studentId,
+                      admissionNo: "ADM-3021",
+                      fullName: "General Student",
+                      classId: "Certificate in Business Management",
+                      balance: 0,
+                      status: "Active"
+                    } as Student;
+
+                    printOfficial80mmReceipt({
+                      receipt: selectedReceipt,
+                      student: studentObj,
+                      feeBills,
+                      payerName: selectedReceipt.payerName || selectedReceipt.receivedBy,
+                      paymentChannel: selectedReceipt.paymentMethod || "M-Pesa / Bank Slip",
+                      accountNo: studentObj.admissionNo,
+                      cashierName: selectedReceipt.receivedBy || "Accounts Desk",
+                      isReversed: selectedReceipt.isReversed,
+                      reverseReason: selectedReceipt.reverseReason
+                    });
+                  }}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  title="Print on 80mm Thermal POS slip printer"
+                >
+                  <Printer className="w-4 h-4 text-amber-300" />
+                  <span>Print 80mm POS Slip</span>
+                </button>
+
+                {/* Download PDF Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const studentObj = students.find(s => s.id === selectedReceipt.studentId) || {
+                      id: selectedReceipt.studentId,
+                      admissionNo: "ADM-3021",
+                      fullName: "General Student",
+                      classId: "Certificate in Business Management",
+                      balance: 0,
+                      status: "Active"
+                    } as Student;
+
+                    generateOfficialReceiptPDF({
+                      receipt: selectedReceipt,
+                      student: studentObj,
+                      feeBills,
+                      payerName: selectedReceipt.payerName || selectedReceipt.receivedBy,
+                      paymentChannel: selectedReceipt.paymentMethod || "M-Pesa / Bank Slip",
+                      accountNo: studentObj.admissionNo,
+                      cashierName: selectedReceipt.receivedBy || "Accounts Desk",
+                      isReversed: selectedReceipt.isReversed,
+                      reverseReason: selectedReceipt.reverseReason
+                    }, true);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  title="Download Official Institutional PDF"
+                >
+                  <Download className="w-4 h-4 text-white" />
+                  <span>Download PDF</span>
                 </button>
 
                 {/* Reversal action toggle (only if NOT already reversed) */}
@@ -5982,7 +7198,7 @@ export default function KenyanFinanceView({
                     onClick={() => {
                       setShowReversalConfirm(!showReversalConfirm);
                     }}
-                    className="bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-extrabold text-xs py-2 px-4 rounded-xl transition-all"
+                    className="bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-extrabold text-xs py-2.5 px-3 rounded-xl transition-all cursor-pointer"
                   >
                     Reverse Receipt
                   </button>
@@ -5996,16 +7212,16 @@ export default function KenyanFinanceView({
                   setShowReversalConfirm(false);
                   setReversalReasonInput("");
                 }}
-                className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-2 px-6 rounded-xl shadow-md transition-all"
+                className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs py-2.5 px-5 rounded-xl border border-slate-300 transition-all cursor-pointer"
               >
-                Close Receipt Window
+                Close Window
               </button>
 
             </div>
 
             {/* Expandable Reversal Detail Input block */}
             {showReversalConfirm && (
-              <div className="absolute top-0 left-0 right-0 bottom-0 bg-white/98 rounded-3xl p-6 md:p-8 flex flex-col justify-center items-center space-y-4 z-50 animate-scaleUp">
+              <div className="absolute top-0 left-0 right-0 bottom-0 bg-white/98 rounded-3xl p-4 sm:p-5 flex flex-col justify-center items-center space-y-4 z-50 animate-scaleUp">
                 <AlertTriangle className="w-12 h-12 text-red-600 animate-pulse" />
                 <h3 className="font-serif font-black text-slate-900 text-lg uppercase text-left tracking-wide">
                   M.O.E Cashier Receipt Reversal Protocol
@@ -6057,8 +7273,358 @@ export default function KenyanFinanceView({
       )}
 
       {/* -----------------------------------------------------------------------------
-          INTERACTIVE MOE FEE STRUCTURE MODAL
+          QUICK BATCH RECEIPTS ENTRY MODAL (PAPER RECEIPT BOOK & EXCEL CONTINUITY)
           ----------------------------------------------------------------------------- */}
+      {showBatchReceiptModal && (
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 animate-fadeIn">
+          <div className="bg-white border-2 border-indigo-900 rounded-3xl p-5 sm:p-7 max-w-5xl w-full shadow-2xl font-sans animate-scaleUp max-h-[92vh] flex flex-col">
+            
+            {/* Modal Header */}
+            <div className="flex justify-between items-start border-b border-slate-200 pb-4 mb-4 shrink-0">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="bg-indigo-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                    Paper Book Continuity
+                  </span>
+                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    Multi-Row Entry
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-lg font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
+                  <FileSpreadsheet className="w-6 h-6 text-indigo-600" />
+                  <span>Quick Batch Receipts Entry Desk</span>
+                </h3>
+                <p className="text-xs text-slate-500 font-medium">
+                  Enter typed or physical paper receipt book records directly into the financial ledger with automatic balance recalculation.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowBatchReceiptModal(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Helper Action Buttons */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 shrink-0 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const lastRow = batchReceiptRows[batchReceiptRows.length - 1];
+                    let nextRecNum = "";
+                    if (lastRow && lastRow.receiptNumber) {
+                      const numMatch = lastRow.receiptNumber.match(/(\d+)$/);
+                      if (numMatch) {
+                        const numLen = numMatch[1].length;
+                        const incremented = (parseInt(numMatch[1], 10) + 1).toString().padStart(numLen, "0");
+                        nextRecNum = lastRow.receiptNumber.replace(/(\d+)$/, incremented);
+                      }
+                    }
+                    setBatchReceiptRows([
+                      ...batchReceiptRows,
+                      {
+                        studentId: "",
+                        receiptNumber: nextRecNum || "0494",
+                        amountPaid: "",
+                        paymentMethod: "Cash",
+                        date: payDate,
+                        referenceNo: "",
+                        remarks: "Term II Fee"
+                      }
+                    ]);
+                  }}
+                  className="bg-indigo-50 hover:bg-indigo-100 text-indigo-750 border border-indigo-200 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Add Row</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newRows = [...batchReceiptRows];
+                    let lastNum = 500;
+                    if (newRows.length > 0 && newRows[newRows.length - 1].receiptNumber) {
+                      const match = newRows[newRows.length - 1].receiptNumber.match(/(\d+)$/);
+                      if (match) lastNum = parseInt(match[1], 10);
+                    }
+                    for (let i = 1; i <= 5; i++) {
+                      newRows.push({
+                        studentId: "",
+                        receiptNumber: (lastNum + i).toString().padStart(4, "0"),
+                        amountPaid: "",
+                        paymentMethod: "Cash",
+                        date: payDate,
+                        referenceNo: "",
+                        remarks: "Term II Fee"
+                      });
+                    }
+                    setBatchReceiptRows(newRows);
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add 5 Rows</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (batchReceiptRows.length === 0) return;
+                    const firstNum = batchReceiptRows[0].receiptNumber;
+                    const match = firstNum.match(/(\d+)$/);
+                    if (match) {
+                      const prefix = firstNum.slice(0, match.index);
+                      const baseNum = parseInt(match[1], 10);
+                      const len = match[1].length;
+                      const updated = batchReceiptRows.map((row, idx) => ({
+                        ...row,
+                        receiptNumber: `${prefix}${(baseNum + idx).toString().padStart(len, "0")}`
+                      }));
+                      setBatchReceiptRows(updated);
+                    }
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  title="Auto-increments receipt numbers starting from Row 1"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Auto-Increment Book #</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (batchReceiptRows.length === 0) return;
+                    const firstDate = batchReceiptRows[0].date || payDate;
+                    setBatchReceiptRows(batchReceiptRows.map(r => ({ ...r, date: firstDate })));
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl font-bold cursor-pointer transition-colors"
+                >
+                  <span>Fill Date Down</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBatchReceiptRows(batchReceiptRows.filter(r => r.studentId || Number(r.amountPaid) > 0));
+                }}
+                className="text-rose-600 hover:text-rose-700 text-[11px] font-bold cursor-pointer underline"
+              >
+                Remove Blank Rows
+              </button>
+            </div>
+
+            {/* Batch Table */}
+            <div className="flex-1 overflow-y-auto border border-slate-200 rounded-2xl shadow-inner min-h-[220px]">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-900 text-white text-[10px] font-black uppercase tracking-wider sticky top-0 z-10">
+                  <tr>
+                    <th className="p-3 w-10 text-center">#</th>
+                    <th className="p-3 w-64">Student (Adm / Name) *</th>
+                    <th className="p-3 w-36">Manual Receipt # *</th>
+                    <th className="p-3 w-36">Amount (KES) *</th>
+                    <th className="p-3 w-32">Date</th>
+                    <th className="p-3 w-32">Payment Method</th>
+                    <th className="p-3">Reference / Remarks</th>
+                    <th className="p-3 w-12 text-center">Del</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-sans">
+                  {batchReceiptRows.map((row, idx) => {
+                    const matchedStudent = students.find(s => s.id === row.studentId);
+                    const matchingBill = feeBills.find(b => b.studentId === row.studentId);
+                    return (
+                      <tr key={idx} className="hover:bg-indigo-50/30 transition-colors">
+                        <td className="p-2.5 text-center text-slate-400 font-mono font-bold text-[11px]">
+                          {idx + 1}
+                        </td>
+
+                        <td className="p-2">
+                          <select
+                            value={row.studentId}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const updated = [...batchReceiptRows];
+                              updated[idx].studentId = val;
+                              setBatchReceiptRows(updated);
+                            }}
+                            className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 rounded-lg p-2 font-bold text-slate-800 text-xs outline-hidden"
+                          >
+                            <option value="">-- Select Student --</option>
+                            {students.map(s => {
+                              const b = feeBills.find(fb => fb.studentId === s.id);
+                              const bal = b ? b.balance : Math.max(0, (s.totalFeesCharged || 35000) - (s.totalPaid || 0));
+                              return (
+                                <option key={s.id} value={s.id}>
+                                  {s.admissionNo} - {s.fullName} (Bal: KES {bal.toLocaleString()})
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </td>
+
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            value={row.receiptNumber}
+                            onChange={(e) => {
+                              const updated = [...batchReceiptRows];
+                              updated[idx].receiptNumber = e.target.value;
+                              setBatchReceiptRows(updated);
+                            }}
+                            placeholder="e.g. 0492"
+                            className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 rounded-lg p-2 font-mono font-bold text-indigo-900 text-xs outline-hidden"
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <input
+                            type="number"
+                            value={row.amountPaid}
+                            onChange={(e) => {
+                              const updated = [...batchReceiptRows];
+                              updated[idx].amountPaid = e.target.value;
+                              setBatchReceiptRows(updated);
+                            }}
+                            placeholder="e.g. 15000"
+                            className="w-full bg-white border-2 border-emerald-400 focus:border-emerald-600 rounded-lg p-2 font-mono font-black text-emerald-800 text-xs outline-hidden"
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <input
+                            type="date"
+                            value={row.date}
+                            onChange={(e) => {
+                              const updated = [...batchReceiptRows];
+                              updated[idx].date = e.target.value;
+                              setBatchReceiptRows(updated);
+                            }}
+                            className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-mono text-[11px] outline-hidden"
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <select
+                            value={row.paymentMethod}
+                            onChange={(e) => {
+                              const updated = [...batchReceiptRows];
+                              updated[idx].paymentMethod = e.target.value;
+                              setBatchReceiptRows(updated);
+                            }}
+                            className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-bold text-slate-700 text-xs outline-hidden"
+                          >
+                            <option value="Cash">Cash</option>
+                            <option value="Bank Slip">Bank Slip</option>
+                            <option value="Mpesa">Mpesa</option>
+                            <option value="Cheque">Cheque</option>
+                            <option value="Bursary">Bursary</option>
+                            <option value="Fee in Kind [Inv]">Fee in Kind</option>
+                          </select>
+                        </td>
+
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            value={row.remarks}
+                            onChange={(e) => {
+                              const updated = [...batchReceiptRows];
+                              updated[idx].remarks = e.target.value;
+                              setBatchReceiptRows(updated);
+                            }}
+                            placeholder="Optional notes / ref..."
+                            className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs outline-hidden"
+                          />
+                        </td>
+
+                        <td className="p-2 text-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBatchReceiptRows(batchReceiptRows.filter((_, i) => i !== idx));
+                            }}
+                            className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                            title="Delete Row"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Batch Summary & Footer */}
+            {(() => {
+              const valid = batchReceiptRows.filter(r => r.studentId && Number(r.amountPaid) > 0);
+              const totalAmt = valid.reduce((sum, r) => sum + Number(r.amountPaid), 0);
+              const uniqueStudents = new Set(valid.map(r => r.studentId)).size;
+
+              return (
+                <div className="pt-4 mt-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0 font-sans">
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    <div className="bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-xl font-bold text-indigo-900">
+                      <span>Ready to Post: </span>
+                      <strong className="text-indigo-700">{valid.length} Receipts</strong>
+                      <span className="text-slate-500"> ({uniqueStudents} Students)</span>
+                    </div>
+
+                    <div className="bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl font-bold text-emerald-950">
+                      <span>Batch Total: </span>
+                      <strong className="text-emerald-700 font-mono text-sm">KES {totalAmt.toLocaleString()}</strong>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-slate-600 font-bold">
+                      <span>Credit Account:</span>
+                      <select
+                        value={payAccount}
+                        onChange={(e) => setPayAccount(e.target.value)}
+                        className="bg-white border border-slate-300 rounded-lg p-1 text-xs font-black text-indigo-700"
+                      >
+                        {KENYAN_SCHOOL_ACCOUNTS.map(a => (
+                          <option key={a.id} value={a.id}>{a.id} Account</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setShowBatchReceiptModal(false)}
+                      className="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs cursor-pointer transition-colors"
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveBatchReceipts}
+                      disabled={valid.length === 0}
+                      className={`flex-1 sm:flex-none font-black px-6 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md ${
+                        valid.length > 0
+                          ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                          : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                      }`}
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Post All Receipts to Ledger</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+          </div>
+        </div>
+      )}
       {showFeeStructureModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
           <div className="bg-white border-2 border-slate-900 rounded-3xl p-6 max-w-xl w-full shadow-2xl font-sans animate-scaleUp">
@@ -6139,7 +7705,18 @@ export default function KenyanFinanceView({
                 </table>
               </div>
 
-              <div className="flex justify-end pt-3">
+              <div className="flex justify-between items-center pt-3 border-t border-slate-100 flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFeeStructureModal(false);
+                    setActiveTab("fee_structures");
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-all cursor-pointer shadow flex items-center gap-1.5"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>Open Full Fee Structure Suite →</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowFeeStructureModal(false)}

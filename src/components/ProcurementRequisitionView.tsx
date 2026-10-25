@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { DongleScholarDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
 import { formatDate } from "../lib/dateUtils";
 import { getSchoolLogoSvgRaw } from "../lib/logoPresets";
+import { getNextLPONumber, generateLPONumber } from "../utils/idFormatter";
+import { generateOfficialLPOPDF } from "../lib/generateLPOPDF";
 import {
   ProcurementRequisition,
   ProcurementRequisitionItem,
@@ -31,7 +33,9 @@ import {
   Award,
   ArrowLeft,
   Download,
-  Mail
+  Mail,
+  Lock,
+  Search
 } from "lucide-react";
 
 interface RequisitionViewProps {
@@ -42,31 +46,31 @@ interface RequisitionViewProps {
 export default function ProcurementRequisitionView({ role, onLog }: RequisitionViewProps) {
   // Load data from DB
   const [requisitions, setRequisitions] = useState<ProcurementRequisition[]>(() =>
-    DongleScholarDatabase.get<ProcurementRequisition[]>("procurement_requisitions") || []
+    EastportCollegeDatabase.get<ProcurementRequisition[]>("procurement_requisitions") || []
   );
   const [requisitionItems, setRequisitionItems] = useState<ProcurementRequisitionItem[]>(() =>
-    DongleScholarDatabase.get<ProcurementRequisitionItem[]>("procurement_requisition_items") || []
+    EastportCollegeDatabase.get<ProcurementRequisitionItem[]>("procurement_requisition_items") || []
   );
   const [approvals, setApprovals] = useState<ProcurementApproval[]>(() =>
-    DongleScholarDatabase.get<ProcurementApproval[]>("procurement_approvals") || []
+    EastportCollegeDatabase.get<ProcurementApproval[]>("procurement_approvals") || []
   );
   const [quotations, setQuotations] = useState<SupplierQuotation[]>(() =>
-    DongleScholarDatabase.get<SupplierQuotation[]>("supplier_quotations") || []
+    EastportCollegeDatabase.get<SupplierQuotation[]>("supplier_quotations") || []
   );
   const [quotationItems, setQuotationItems] = useState<QuotationItem[]>(() =>
-    DongleScholarDatabase.get<QuotationItem[]>("quotation_items") || []
+    EastportCollegeDatabase.get<QuotationItem[]>("quotation_items") || []
   );
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(() =>
-    DongleScholarDatabase.get<PurchaseOrder[]>("purchase_orders") || []
+    EastportCollegeDatabase.get<PurchaseOrder[]>("purchase_orders") || []
   );
   const [purchaseOrderItems, setPurchaseOrderItems] = useState<PurchaseOrderItem[]>(() =>
-    DongleScholarDatabase.get<PurchaseOrderItem[]>("purchase_order_items") || []
+    EastportCollegeDatabase.get<PurchaseOrderItem[]>("purchase_order_items") || []
   );
   const [budgetLines, setBudgetLines] = useState<ProcurementBudgetLine[]>(() =>
-    DongleScholarDatabase.get<ProcurementBudgetLine[]>("procurement_budget_lines") || []
+    EastportCollegeDatabase.get<ProcurementBudgetLine[]>("procurement_budget_lines") || []
   );
   const [budgets, setBudgets] = useState<ProcurementBudget[]>(() =>
-    DongleScholarDatabase.get<ProcurementBudget[]>("procurement_budgets") || []
+    EastportCollegeDatabase.get<ProcurementBudget[]>("procurement_budgets") || []
   );
 
   // Policy Settings
@@ -81,753 +85,49 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
   const [selectedReq, setSelectedReq] = useState<ProcurementRequisition | null>(null);
   const [inspectedReq, setInspectedReq] = useState<ProcurementRequisition | null>(null);
   const [selectedLpo, setSelectedLpo] = useState<PurchaseOrder | null>(null);
-  const profile = DongleScholarDatabase.get<any>("profile") || {};
+  
+  // Direct & Requisition-backed LPO Generation State
+  const [showCreateLpoModal, setShowCreateLpoModal] = useState<boolean>(false);
+  const [lpoEditingId, setLpoEditingId] = useState<string | null>(null);
+  const [lpoSupplierName, setLpoSupplierName] = useState<string>("Crown Laboratory Supplies Ltd");
+  const [lpoSupplierPin, setLpoSupplierPin] = useState<string>("P051283741X");
+  const [lpoSupplierPhone, setLpoSupplierPhone] = useState<string>("+254 722 112 233");
+  const [lpoSupplierEmail, setLpoSupplierEmail] = useState<string>("sales@crownlabsupplies.co.ke");
+  const [lpoDeliveryDueDate, setLpoDeliveryDueDate] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 14);
+    return d.toISOString().split("T")[0];
+  });
+  const [lpoDeliveryLocation, setLpoDeliveryLocation] = useState<string>("Eastport Main Academic Stores & Central Inventory (Kericho CBD)");
+  const [lpoVatTreatment, setLpoVatTreatment] = useState<"Standard 16%" | "Zero Rated 0%" | "Exempt / Non-Taxable">("Standard 16%");
+  const [lpoLinkedRequisitionId, setLpoLinkedRequisitionId] = useState<string>("");
+  const [lpoPaymentTerms, setLpoPaymentTerms] = useState<string>("Payment within 30 Days Net upon Inspection and Goods Received Note (GRN) verification.");
+  const [lpoItems, setLpoItems] = useState<Array<{ id: string; description: string; unitOfMeasure: string; quantity: number; unitPrice: number; isTaxable: boolean }>>([
+    { id: "1", description: "Standard Campus Laboratory & Science Reagents", unitOfMeasure: "Units", quantity: 10, unitPrice: 2500, isTaxable: true }
+  ]);
+  const [lpoSearchQuery, setLpoSearchQuery] = useState<string>("");
+  const [lpoStatusFilter, setLpoStatusFilter] = useState<string>("ALL");
+  const profile = EastportCollegeDatabase.get<any>("profile") || {};
 
-  const downloadLpoAsHtml = (lpo: PurchaseOrder) => {
-    const items = purchaseOrderItems.filter((item) => item.purchaseOrderId === lpo.id);
-    const itemsRowsHtml = items.map((item, idx) => `
-      <tr style="border-bottom: 1px solid #e2e8f0;">
-        <td style="padding: 10px; text-align: center; border-right: 1px solid #e2e8f0; color: #64748b; font-family: monospace;">${idx + 1}</td>
-        <td style="padding: 10px; border-right: 1px solid #e2e8f0; font-weight: 500; color: #1e293b;">${item.description}</td>
-        <td style="padding: 10px; text-align: center; border-right: 1px solid #e2e8f0; color: #475569; font-weight: bold; font-family: monospace;">${item.quantity}</td>
-        <td style="padding: 10px; text-align: right; border-right: 1px solid #e2e8f0; color: #475569; font-family: monospace;">KES ${item.unitPrice.toLocaleString()}</td>
-        <td style="padding: 10px; text-align: right; font-family: monospace; color: #0f172a; font-weight: bold;">KES ${item.totalPrice.toLocaleString()}</td>
-      </tr>
-    `).join("");
-
-    const schoolLogoSvg = getSchoolLogoSvgRaw(profile.logoUrl, "#1e293b", 120);
-
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Local Purchase Order - ${lpo.id}</title>
-        <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
-          
-          body {
-            font-family: 'Inter', -apple-system, sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-            padding: 40px;
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-          }
-          
-          .lpo-sheet {
-            width: 100%;
-            max-width: 800px;
-            background: white;
-            border: 1px solid #cbd5e1;
-            padding: 48px;
-            border-radius: 16px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-            position: relative;
-            box-sizing: border-box;
-            overflow: hidden;
-          }
-
-          .watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 320px;
-            height: 320px;
-            opacity: 0.3;
-            pointer-events: none;
-            user-select: none;
-            z-index: 0;
-          }
-
-          .legal-stamp {
-            position: absolute;
-            top: 130px;
-            right: 48px;
-            border: 2px dashed #94a3b8;
-            padding: 8px 14px;
-            font-weight: 700;
-            color: #64748b;
-            font-size: 10px;
-            text-align: center;
-            border-radius: 8px;
-            background-color: #f8fafc;
-            z-index: 10;
-          }
-
-          .header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 24px;
-            margin-bottom: 24px;
-            position: relative;
-            z-index: 10;
-          }
-
-          .school-info h1 {
-            margin: 0 0 8px 0;
-            font-size: 18px;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            color: #0f172a;
-          }
-          
-          .school-info p {
-            margin: 0;
-            font-size: 11px;
-            color: #64748b;
-            line-height: 1.5;
-          }
-
-          .lpo-title {
-            text-align: right;
-          }
-
-          .lpo-title h2 {
-            margin: 0 0 6px 0;
-            font-size: 22px;
-            font-weight: 900;
-            color: #312e81;
-            letter-spacing: -0.5px;
-          }
-
-          .lpo-title .ref {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            color: #475569;
-            font-weight: bold;
-          }
-
-          .grid-info {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 32px;
-            margin-bottom: 32px;
-          }
-
-          .info-card {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 16px;
-          }
-
-          .info-card h3 {
-            margin: 0 0 8px 0;
-            font-size: 11px;
-            color: #4f46e5;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-weight: 800;
-          }
-
-          .info-card p {
-            margin: 0 0 6px 0;
-            font-size: 12px;
-            font-weight: 500;
-            color: #334155;
-          }
-
-          .info-card p:last-child {
-            margin-bottom: 0;
-          }
-
-          .items-table {
-            width: 100%;
-            border-collapse: collapse;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            overflow: hidden;
-            margin-bottom: 32px;
-          }
-
-          .items-table th {
-            background-color: #f1f5f9;
-            color: #475569;
-            font-size: 10px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 12px 10px;
-            border-bottom: 2px solid #e2e8f0;
-          }
-
-          .items-table td {
-            font-size: 12px;
-          }
-
-          .totals-row {
-            display: flex;
-            justify-content: flex-end;
-            margin-bottom: 40px;
-          }
-
-          .totals-box {
-            background: #f1f5f9;
-            border-radius: 12px;
-            padding: 16px;
-            width: 280px;
-          }
-
-          .total-line {
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-            margin-bottom: 8px;
-          }
-
-          .total-line.final {
-            margin-bottom: 0;
-            border-top: 1px solid #cbd5e1;
-            padding-top: 8px;
-            font-weight: 800;
-            font-size: 14px;
-            color: #0f172a;
-          }
-
-          .signatures {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 40px;
-            margin-top: 48px;
-          }
-
-          .sig-block {
-            border-top: 1px dashed #cbd5e1;
-            padding-top: 12px;
-            text-align: center;
-          }
-
-          .sig-block span {
-            display: block;
-            font-size: 11px;
-            font-weight: 500;
-            color: #64748b;
-          }
-
-          .sig-block strong {
-            display: block;
-            font-size: 12px;
-            color: #1e293b;
-            margin-bottom: 4px;
-          }
-
-          @media print {
-            body {
-              background-color: white;
-              padding: 0;
-            }
-            .lpo-sheet {
-              border: none;
-              box-shadow: none;
-              padding: 0;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="lpo-sheet">
-          <div class="watermark">${schoolLogoSvg}</div>
-          <div class="legal-stamp">Stamp & Signature</div>
-          
-          <div class="header-row">
-            <div style="display: flex; align-items: center; gap: 16px;">
-              <div style="background: #1e293b; padding: 10px; border-radius: 12px; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px;">
-                ${schoolLogoSvg}
-              </div>
-              <div class="school-info">
-                <h1>${profile.name || "EASTPORT INTERNATIONAL COLLEGE"}</h1>
-                <p style="font-style: italic; color: #d97706; font-weight: 700; margin-bottom: 2px;">"${profile.motto || "Excellence in Tertiary Education, Leadership & Innovation"}"</p>
-                <p>${profile.address || "Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD, Kenya"}</p>
-                <p>Email: ${profile.email || "eastportinternationalcollege@gmail.com"} | Tel: ${profile.phone || "+254 757 478 077 / +254 787 185 959"}</p>
-                <p>TVETA Accredited Institution • TVETA/MIS/2018/3421 | Web: ${profile.website || "www.eastportinternationalcollege.co.ke"}</p>
-              </div>
-            </div>
-            
-            <div class="lpo-title">
-              <h2>LOCAL PURCHASE ORDER</h2>
-              <div class="ref">REF: ${lpo.id}</div>
-              <div style="font-size: 11px; color: #64748b; margin-top: 6px;">Date: ${lpo.orderDate}</div>
-            </div>
-          </div>
-
-          <div class="grid-info">
-            <div class="info-card">
-              <h3>Supplier / Contractor Partner</h3>
-              <p><strong>${lpo.supplierName}</strong></p>
-              <p>Vendor Ref: SUPp-${lpo.supplierName.replace(/\s+/g, "")}</p>
-              <p>Approved Supply Chain Network Contractor</p>
-            </div>
-            <div class="info-card">
-              <h3>Delivery Logistics & Due Date</h3>
-              <p><strong>Deliver To:</strong> Central Stores, Main Campus</p>
-              <p><strong>Required By:</strong> ${lpo.deliveryDueDate}</p>
-              <p><strong>Terms:</strong> Net 30 Days after certified GRN delivery</p>
-            </div>
-          </div>
-
-          <table class="items-table">
-            <thead>
-              <tr>
-                <th style="width: 50px; text-align: center;">Item #</th>
-                <th style="text-align: left;">Detailed Description</th>
-                <th style="width: 70px; text-align: center;">Quantity</th>
-                <th style="width: 140px; text-align: right;">Unit Cost</th>
-                <th style="width: 150px; text-align: right;">Total Price</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${itemsRowsHtml}
-            </tbody>
-          </table>
-
-          <div class="totals-row">
-            <div class="totals-box">
-              <div class="total-line">
-                <span>Subtotal Amount:</span>
-                <span style="font-family: monospace; font-weight: bold;">KES ${lpo.totalAmount.toLocaleString()}</span>
-              </div>
-              <div class="total-line">
-                <span>Value Added Tax (0% Exempt):</span>
-                <span style="font-family: monospace; font-weight: bold;">KES 0</span>
-              </div>
-              <div class="total-line final">
-                <span>Total Committed Sum:</span>
-                <span style="font-family: monospace;">KES ${lpo.totalAmount.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-
-          <div style="font-size: 10px; color: #64748b; line-height: 1.6; border-top: 1px solid #e2e8f0; padding-top: 16px; margin-bottom: 40px;">
-            <strong>Official Purchasing Instructions:</strong> Please supply the items detailed above in accordance with general procurement guidelines, public financial policies, and standard school board service level protocols. Deliveries must be accompanied by original delivery notes, invoices, and signed GRN vouchers.
-          </div>
-
-          <div class="signatures">
-            <div class="sig-block">
-              <strong>Procurement & Stores Controller</strong>
-              <span>Authorized Signatory & Seal</span>
-            </div>
-            <div class="sig-block">
-              <strong>Principal / Accounting Officer</strong>
-              <span>Verified & Approved Board Signatory</span>
-            </div>
-          </div>
-          <div style="margin-top: 30px; border-top: 2px solid #e2e8f0; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #475569;">
-            <div style="font-weight: 700; color: #0f172a; text-transform: uppercase;">
-              EASTPORT INTERNATIONAL COLLEGE • Kericho Town CBD
-            </div>
-            <div style="font-weight: 700; color: #d97706;">
-              TVETA REG: TVETA/MIS/2018/3421
-            </div>
-            <div>
-              Web: www.eastportinternationalcollege.co.ke
-            </div>
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `LPO-${lpo.id}.html`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    onLog("Downloaded LPO", `Downloaded Local Purchase Order [${lpo.id}] successfully`);
+  const handleDownloadLpoPdf = async (lpo: PurchaseOrder) => {
+    try {
+      const items = purchaseOrderItems.filter((item) => item.purchaseOrderId === lpo.id);
+      await generateOfficialLPOPDF({
+        lpo,
+        items,
+        profile,
+        saveAtEnd: true
+      });
+      onLog("Downloaded LPO PDF", `Generated and downloaded official LPO document [${lpo.id}] for ${lpo.supplierName}`);
+    } catch (err) {
+      console.error("Error generating LPO PDF:", err);
+      alert("An error occurred while generating the LPO PDF document.");
+    }
   };
 
   const openLpoInNewWindow = (lpo: PurchaseOrder) => {
-    downloadLpoAsHtml(lpo);
-    return;
+    handleDownloadLpoPdf(lpo);
   };
-
-    /* duplicate block removed
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Local Purchase Order - ${lpo.id}</title>
-        <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
-          
-          body {
-            font-family: 'Inter', -apple-system, sans-serif;
-            background-color: #f1f5f9;
-            color: #1e293b;
-            padding: 40px;
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-          }
-          
-          .no-print-bar {
-            width: 100%;
-            max-width: 800px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            padding: 12px 24px;
-            border-radius: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-            box-sizing: border-box;
-          }
-          
-          .btn {
-            background-color: #4f46e5;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            font-weight: bold;
-            font-size: 13px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background 0.15s ease;
-          }
-          .btn:hover {
-            background-color: #4338ca;
-          }
-          .btn-secondary {
-            background-color: #0f172a;
-          }
-          .btn-secondary:hover {
-            background-color: #1e293b;
-          }
-
-          .lpo-sheet {
-            width: 100%;
-            max-width: 800px;
-            background: white;
-            border: 1px solid #cbd5e1;
-            padding: 48px;
-            border-radius: 16px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-            position: relative;
-            box-sizing: border-box;
-            overflow: hidden;
-          }
-
-          .watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 320px;
-            height: 320px;
-            opacity: 0.3;
-            pointer-events: none;
-            user-select: none;
-            z-index: 0;
-          }
-
-          .legal-stamp {
-            position: absolute;
-            top: 130px;
-            right: 48px;
-            border: 2px dashed #94a3b8;
-            padding: 8px 14px;
-            font-weight: 700;
-            color: #64748b;
-            font-size: 10px;
-            text-align: center;
-            border-radius: 8px;
-            background-color: #f8fafc;
-            z-index: 10;
-          }
-
-          .header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 24px;
-            margin-bottom: 24px;
-            position: relative;
-            z-index: 10;
-          }
-
-          .school-info h1 {
-            margin: 0 0 8px 0;
-            font-size: 18px;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            color: #0f172a;
-          }
-          
-          .school-info p {
-            margin: 0;
-            font-size: 11px;
-            color: #64748b;
-            line-height: 1.5;
-          }
-
-          .lpo-title {
-            text-align: right;
-          }
-
-          .lpo-title h2 {
-            margin: 0 0 6px 0;
-            font-size: 22px;
-            font-weight: 900;
-            color: #312e81;
-            letter-spacing: -0.5px;
-          }
-
-          .lpo-title .ref {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            color: #475569;
-            font-weight: bold;
-          }
-
-          .grid-info {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 32px;
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 24px;
-            margin-bottom: 24px;
-            font-size: 11px;
-            position: relative;
-            z-index: 10;
-          }
-
-          .info-block h3 {
-            margin: 0 0 6px 0;
-            font-size: 9px;
-            font-weight: 800;
-            color: #94a3b8;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-          }
-
-          .info-block strong {
-            font-size: 13px;
-            color: #1e293b;
-            display: block;
-            margin-bottom: 4px;
-          }
-
-          .info-block p {
-            margin: 0;
-            color: #64748b;
-            line-height: 1.5;
-          }
-
-          table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-            margin-bottom: 24px;
-            border: 1px solid #cbd5e1;
-            position: relative;
-            z-index: 10;
-          }
-
-          th {
-            background-color: #f8fafc;
-            color: #475569;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 9px;
-            letter-spacing: 0.5px;
-            padding: 10px;
-            border-bottom: 1px solid #cbd5e1;
-            border-right: 1px solid #cbd5e1;
-          }
-
-          td {
-            padding: 10px;
-            border-right: 1px solid #cbd5e1;
-            border-bottom: 1px solid #cbd5e1;
-          }
-
-          .terms-block {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 16px;
-            font-size: 11px;
-            color: #64748b;
-            line-height: 1.6;
-            margin-bottom: 32px;
-            font-style: italic;
-            position: relative;
-            z-index: 10;
-          }
-
-          .terms-block strong {
-            font-style: normal;
-            font-weight: 800;
-            color: #475569;
-            display: block;
-            margin-bottom: 6px;
-            font-size: 9px;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-          }
-
-          .signatures-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 40px;
-            text-align: center;
-            font-size: 11px;
-            margin-top: 32px;
-            position: relative;
-            z-index: 10;
-          }
-
-          .sig-box {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-          }
-
-          .sig-line {
-            border-bottom: 1px solid #cbd5e1;
-            width: 200px;
-            height: 32px;
-            margin-bottom: 8px;
-            font-family: serif;
-            font-style: italic;
-            font-size: 14px;
-            color: #475569;
-            line-height: 40px;
-          }
-
-          .sig-title {
-            font-size: 9px;
-            font-weight: 800;
-            color: #94a3b8;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-          }
-
-          @media print {
-            body {
-              background-color: white;
-              padding: 0;
-            }
-            .no-print-bar {
-              display: none;
-            }
-            .lpo-sheet {
-              border: none;
-              box-shadow: none;
-              padding: 0;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="no-print-bar">
-          <div style="font-size: 13px; font-weight: bold; color: #0f172a;">
-            Local Purchase Order Print Preview Window
-          </div>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn" onclick="window.print()">Print LPO Document</button>
-            <button class="btn btn-secondary" onclick="window.close()">Close Preview</button>
-          </div>
-        </div>
-
-        <div class="lpo-sheet">
-          <svg class="watermark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-            ${schoolLogoSvg}
-          </svg>
-
-          <div class="legal-stamp">
-            Stamp & Signature
-          </div>
-
-          <div class="header-row">
-            <div class="school-info">
-              <h1>${(profile.name || "EASTPORT INTERNATIONAL COLLEGE").toUpperCase()}</h1>
-              <p>
-                ${profile.address || "Chai Plaza 2nd Floor, Kenyatta Street, P.O. Box 2112 - 20200, Kericho Town CBD, Kenya"}<br />
-                Tel: ${profile.phone || "+254 757 478 077 / +254 787 185 959"} | Email: ${profile.email || "eastportinternationalcollege@gmail.com"}
-              </p>
-            </div>
-            <div class="lpo-title">
-              <h2>LOCAL PURCHASE ORDER</h2>
-              <div class="ref">REF NO: ${lpo.id}</div>
-            </div>
-          </div>
-
-          <div class="grid-info">
-            <div class="info-block">
-              <h3>SUPPLIER PARTNER CONTRACTOR:</h3>
-              <strong>${lpo.supplierName}</strong>
-              <p>
-                Registered merchant, Kericho City<br />
-                Vendor Code: ${lpo.supplierId}
-              </p>
-            </div>
-            <div class="info-block" style="text-align: right;">
-              <h3>SHIPPING / DISPATCH TIMELINES:</h3>
-              <p style="color: #1e293b;">
-                LPO Issue Date: <strong>${lpo.orderDate}</strong><br />
-                Required Delivery Due: <strong>${lpo.deliveryDueDate}</strong><br />
-                Consignee: School Stores Office, Compound Block C
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <h3 style="margin: 0 0 10px 0; font-size: 9px; font-weight: 800; color: #94a3b8; letter-spacing: 0.5px; text-transform: uppercase;">
-              MATERIAL PURCHASE QUANTITIES & RATES:
-            </h3>
-            <table>
-              <thead>
-                <tr>
-                  <th style="width: 50px; text-align: center;">Sl No</th>
-                  <th style="text-align: left;">Material Description</th>
-                  <th style="width: 70px; text-align: center;">Qty</th>
-                  <th style="width: 120px; text-align: right;">Unit Price</th>
-                  <th style="width: 140px; text-align: right; border-right: none;">Total Price</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${itemsRowsHtml}
-                <tr style="background: #f8fafc; font-weight: bold;">
-                  <td colspan="4" style="padding: 12px; text-align: right; text-transform: uppercase; font-size: 9px; letter-spacing: 0.5px; border-right: 1px solid #cbd5e1; border-bottom: none;">Consolidated Committed Sum:</td>
-                  <td style="padding: 12px; text-align: right; color: #312e81; font-size: 13px; font-family: 'JetBrains Mono', monospace; border-right: none; border-bottom: none;">KES &nbsp;${lpo.totalAmount.toLocaleString()}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="terms-block">
-            <strong>TERMS & INSTRUCTIONS DECLARATIONS:</strong>
-            ${lpo.termsAndConditions || "This Local purchase order represents a legally binding offer subject to immediate TVETA & internal financial audit. All billing notes must detail the assigned requisition code, matching delivery note counts and high-compliance invoice rates. Disbursed liabilities undergo full-accrual trial audits prior to subsequent cash release."}
-          </div>
-
-          <div class="signatures-row">
-            <div class="sig-box">
-              <div class="sig-line">SHARON BOWEN</div>
-              <div class="sig-title">FINANCE OFFICER (PROCUREMENT & SUPPLY CHAIN)</div>
-            </div>
-            <div class="sig-box">
-              <div class="sig-line">M.K.BENJAMIN</div>
-              <div class="sig-title">PRINCIPAL BOARD AUTHORIZED SIGNATORY</div>
-            </div>
-          </div>
-        </div>
-      </body>
-      </html>
-    `);
-    newWindow.document.close();
-  };
-  */
   const [rfqReqId, setRfqReqId] = useState<string | null>(null);
 
   // New Requisition Form State
@@ -849,27 +149,27 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
 
   // Helper sync calls
   const syncRequisitions = (updated: ProcurementRequisition[]) => {
-    DongleScholarDatabase.save("procurement_requisitions", updated);
+    EastportCollegeDatabase.save("procurement_requisitions", updated);
     setRequisitions(updated);
   };
 
   const syncRequisitionItems = (updated: ProcurementRequisitionItem[]) => {
-    DongleScholarDatabase.save("procurement_requisition_items", updated);
+    EastportCollegeDatabase.save("procurement_requisition_items", updated);
     setRequisitionItems(updated);
   };
 
   const syncApprovals = (updated: ProcurementApproval[]) => {
-    DongleScholarDatabase.save("procurement_approvals", updated);
+    EastportCollegeDatabase.save("procurement_approvals", updated);
     setApprovals(updated);
   };
 
   const syncQuotations = (updated: SupplierQuotation[]) => {
-    DongleScholarDatabase.save("supplier_quotations", updated);
+    EastportCollegeDatabase.save("supplier_quotations", updated);
     setQuotations(updated);
   };
 
   const syncPurchaseOrders = (updated: PurchaseOrder[]) => {
-    DongleScholarDatabase.save("purchase_orders", updated);
+    EastportCollegeDatabase.save("purchase_orders", updated);
     setPurchaseOrders(updated);
   };
 
@@ -1025,7 +325,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
           }
           return line;
         });
-        DongleScholarDatabase.save("procurement_budget_lines", updatedLines);
+        EastportCollegeDatabase.save("procurement_budget_lines", updatedLines);
         setBudgetLines(updatedLines);
 
         // Update overall parent budgetspent amount
@@ -1039,7 +339,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
           }
           return b;
         });
-        DongleScholarDatabase.save("procurement_budgets", updatedBudgets);
+        EastportCollegeDatabase.save("procurement_budgets", updatedBudgets);
         setBudgets(updatedBudgets);
       }
     }
@@ -1086,7 +386,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
     const updatedQuoteItems = [...quotationItems, ...newItems];
 
     syncQuotations(updatedQuotes);
-    DongleScholarDatabase.save("quotation_items", updatedQuoteItems);
+    EastportCollegeDatabase.save("quotation_items", updatedQuoteItems);
     setQuotationItems(updatedQuoteItems);
 
     onLog("Quotation Registered", `Registered quotation from [${rfqSupplier}] for requisition [${rfqReqId}]`);
@@ -1108,8 +408,8 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
 
     syncQuotations(updatedQuotes);
 
-    // 2. Generate LPO number
-    const nextLpoNo = "LPO-2026-" + Math.floor(Math.random() * 900 + 100);
+    // 2. Generate sequential LPO number
+    const nextLpoNo = getNextLPONumber(purchaseOrders, 2026);
 
     const newLpo: PurchaseOrder = {
       id: nextLpoNo,
@@ -1139,11 +439,139 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
     const updatedLpoItems = [...purchaseOrderItems, ...nextLpoItems];
 
     syncPurchaseOrders(updatedLpos);
-    DongleScholarDatabase.save("purchase_order_items", updatedLpoItems);
+    EastportCollegeDatabase.save("purchase_order_items", updatedLpoItems);
     setPurchaseOrderItems(updatedLpoItems);
 
     onLog("LPO Issued", `Selected quotation ${q.id} and generated Local Purchase Order ${nextLpoNo}`);
     alert(`Quotation Awarded! System automatically generated Local Purchase Order (${nextLpoNo}) for supplier [${q.supplierName}] totaling KES ${q.totalAmount.toLocaleString()}`);
+  };
+
+  // Preset verified institutional suppliers
+  const VERIFIED_SUPPLIERS = [
+    { name: "Crown Laboratory Supplies Ltd", pin: "P051283741X", phone: "+254 722 112 233", email: "sales@crownlabsupplies.co.ke" },
+    { name: "Apex Educational Publishers & Stationers", pin: "P051938472M", phone: "+254 733 445 566", email: "orders@apexpublishers.co.ke" },
+    { name: "Kipchimchim Fresh Food Wholesale & Catering", pin: "P051493820L", phone: "+254 720 998 877", email: "supply@kipchimchimfoods.co.ke" },
+    { name: "TechnoByte ICT Solutions & Network Hardware Ltd", pin: "P051839201Z", phone: "+254 711 334 455", email: "info@technobyte.co.ke" },
+    { name: "Kericho Medical & Hospital Care Supplies", pin: "P051748293Y", phone: "+254 700 667 788", email: "tenders@kerichomed.co.ke" },
+    { name: "Kericho Power & Industrial Hardware Ltd", pin: "P051638291K", phone: "+254 722 889 900", email: "sales@kerichohardware.co.ke" }
+  ];
+
+  // Initialize LPO creation from an approved Requisition
+  const handleInitLpoFromRequisition = (req: ProcurementRequisition) => {
+    const items = requisitionItems.filter(ri => ri.requisitionId === req.id);
+    setLpoLinkedRequisitionId(req.id);
+    setLpoEditingId(null);
+    if (items.length > 0) {
+      setLpoItems(items.map((it, idx) => ({
+        id: String(idx + 1),
+        description: it.description,
+        unitOfMeasure: "Units",
+        quantity: it.quantity,
+        unitPrice: it.unitCost,
+        isTaxable: true
+      })));
+    } else {
+      setLpoItems([{ id: "1", description: req.title, unitOfMeasure: "Lot", quantity: 1, unitPrice: req.totalCost, isTaxable: true }]);
+    }
+    setShowCreateLpoModal(true);
+    setActiveSubTab("lpos");
+  };
+
+  // Add Item to LPO Modal
+  const handleAddLpoItem = () => {
+    setLpoItems(prev => [
+      ...prev,
+      { id: String(Date.now()), description: "", unitOfMeasure: "Units", quantity: 1, unitPrice: 0, isTaxable: true }
+    ]);
+  };
+
+  // Remove Item from LPO Modal
+  const handleRemoveLpoItem = (id: string) => {
+    if (lpoItems.length <= 1) {
+      alert("An LPO must contain at least one line item.");
+      return;
+    }
+    setLpoItems(prev => prev.filter(it => it.id !== id));
+  };
+
+  // Update Item in LPO Modal
+  const handleUpdateLpoItem = (id: string, field: string, value: any) => {
+    setLpoItems(prev => prev.map(it => it.id === id ? { ...it, [field]: value } : it));
+  };
+
+  // Save Direct or Requisition-Backed LPO
+  const handleSaveDirectLpo = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+
+    if (!lpoSupplierName.trim()) {
+      alert("Please select or enter the supplier partner name.");
+      return;
+    }
+    const validItems = lpoItems.filter(it => it.description.trim() && it.quantity > 0 && it.unitPrice >= 0);
+    if (validItems.length === 0) {
+      alert("Please enter at least one valid line item with description, quantity, and unit price.");
+      return;
+    }
+
+    // Calculate totals
+    const taxableSubtotal = validItems.filter(it => it.isTaxable).reduce((sum, it) => sum + (it.quantity * it.unitPrice), 0);
+    const nonTaxableSubtotal = validItems.filter(it => !it.isTaxable).reduce((sum, it) => sum + (it.quantity * it.unitPrice), 0);
+    const vatRate = lpoVatTreatment === "Standard 16%" ? 0.16 : 0;
+    const vatAmount = Math.round(taxableSubtotal * vatRate);
+    const totalGross = taxableSubtotal + nonTaxableSubtotal + vatAmount;
+
+    const nextLpoNo = lpoEditingId || getNextLPONumber(purchaseOrders, 2026);
+    const today = new Date().toISOString().split("T")[0];
+
+    const newLpo: PurchaseOrder = {
+      id: nextLpoNo,
+      requisitionId: lpoLinkedRequisitionId || "DIR-PROC",
+      supplierId: "SUP-" + lpoSupplierName.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8),
+      supplierName: lpoSupplierName.trim(),
+      orderDate: today,
+      deliveryDueDate: lpoDeliveryDueDate || today,
+      totalAmount: totalGross,
+      vatTreatment: lpoVatTreatment,
+      taxableAmount: taxableSubtotal,
+      vatAmount: vatAmount,
+      isVatInclusive: true,
+      status: "Approved",
+      termsAndConditions: lpoPaymentTerms + " | Delivery Location: " + lpoDeliveryLocation
+    };
+
+    const newLpoItems: PurchaseOrderItem[] = validItems.map((item, idx) => ({
+      id: "POI-" + nextLpoNo + "-" + (idx + 1),
+      purchaseOrderId: nextLpoNo,
+      description: item.description.trim(),
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      totalPrice: item.quantity * item.unitPrice,
+      vatRate: item.isTaxable ? (lpoVatTreatment === "Standard 16%" ? 16 : 0) : 0,
+      isTaxable: item.isTaxable
+    }));
+
+    let updatedLpos: PurchaseOrder[];
+    let updatedLpoItems: PurchaseOrderItem[];
+
+    if (lpoEditingId) {
+      updatedLpos = purchaseOrders.map(p => p.id === lpoEditingId ? newLpo : p);
+      updatedLpoItems = [
+        ...purchaseOrderItems.filter(poi => poi.purchaseOrderId !== lpoEditingId),
+        ...newLpoItems
+      ];
+    } else {
+      updatedLpos = [newLpo, ...purchaseOrders];
+      updatedLpoItems = [...purchaseOrderItems, ...newLpoItems];
+    }
+
+    syncPurchaseOrders(updatedLpos);
+    EastportCollegeDatabase.save("purchase_order_items", updatedLpoItems);
+    setPurchaseOrderItems(updatedLpoItems);
+
+    onLog("LPO Created", "Generated Official Local Purchase Order (" + nextLpoNo + ") for supplier [" + lpoSupplierName + "] totaling KES " + totalGross.toLocaleString());
+    setShowCreateLpoModal(false);
+    setSelectedLpo(newLpo);
+    alert("Success! Official Local Purchase Order (" + nextLpoNo + ") generated for [" + lpoSupplierName + "] totaling KES " + totalGross.toLocaleString() + ".");
   };
 
   const handleSimulateEmail = (lpo: PurchaseOrder) => {
@@ -1154,7 +582,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {/* Sub Navigation Row */}
       <div className="bg-slate-50 border p-3 rounded-xl">
         <div className="flex flex-wrap gap-1 font-sans text-xs font-bold">
@@ -1195,7 +623,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
 
       {/* SUB TAB 1: REQUISITIONS LEDGER */}
       {activeSubTab === "reqs" && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-4 rounded-xl border border-slate-205 gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900 leading-tight">Requisition Tracker cabinet</h3>
@@ -1218,9 +646,9 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                   }}
                   className="bg-transparent border-none text-slate-800 font-bold text-[11px] outline-none cursor-pointer pr-1"
                 >
-                  <option value="warn">⚠️ Warn Only</option>
-                  <option value="balanced">⚖️ Balanced 10%</option>
-                  <option value="block">🚫 Strict Block</option>
+                  <option value="warn">Warn Only</option>
+                  <option value="balanced">Balanced 10%</option>
+                  <option value="block">Strict Block</option>
                 </select>
               </div>
 
@@ -1398,9 +826,9 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                       onChange={(e) => setReqPriority(e.target.value as any)}
                       className="bg-slate-50 border rounded p-1 text-slate-800 font-sans cursor-pointer text-xs"
                     >
-                      <option value="Low">🟢 Low</option>
-                      <option value="Medium">🟡 Medium</option>
-                      <option value="High">🔴 High Priority</option>
+                      <option value="Low">Low</option>
+                      <option value="Medium">Medium</option>
+                      <option value="High">High Priority</option>
                     </select>
                   </label>
                 </div>
@@ -1431,24 +859,24 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
             <table className="w-full text-left font-sans text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-100 border-b text-slate-700 font-extrabold uppercase tracking-wide text-[10px]">
-                  <th className="p-3">Req ID</th>
-                  <th className="p-3">Department</th>
-                  <th className="p-3">Title Description</th>
-                  <th className="p-3 text-center">Priority</th>
-                  <th className="p-3 text-right">Valuation</th>
-                  <th className="p-3 text-center">Stage Level</th>
-                  <th className="p-3 text-center">Pipeline Status</th>
-                  <th className="p-3 w-28">Actions</th>
+                  <th className="py-2.5 px-3 text-left w-28 min-w-[95px]">Req ID</th>
+                  <th className="py-2.5 px-3 text-left w-44 min-w-[140px]">Department</th>
+                  <th className="py-2.5 px-3 text-left min-w-[160px]">Title Description</th>
+                  <th className="py-2.5 px-3 text-center w-24 min-w-[80px]">Priority</th>
+                  <th className="py-2.5 px-3 text-right w-32 min-w-[110px]">Valuation</th>
+                  <th className="py-2.5 px-3 text-center w-28 min-w-[95px]">Stage Level</th>
+                  <th className="py-2.5 px-3 text-center w-28 min-w-[95px]">Pipeline Status</th>
+                  <th className="py-2.5 px-3 text-center w-36 min-w-[120px]">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {requisitions.map((req) => (
                   <React.Fragment key={req.id}>
                     <tr className="hover:bg-slate-50/70 border-b">
-                      <td className="p-3 font-bold text-slate-900">{req.id}</td>
-                      <td className="p-3 text-slate-600">{req.department}</td>
-                      <td className="p-3 font-semibold text-slate-800">{req.title}</td>
-                      <td className="p-3 text-center">
+                      <td className="py-2.5 px-3 font-mono font-bold text-slate-900">{req.id}</td>
+                      <td className="py-2.5 px-3 text-slate-600">{req.department}</td>
+                      <td className="py-2.5 px-3 font-semibold text-slate-800">{req.title}</td>
+                      <td className="py-2.5 px-3 text-center">
                         <span
                           className={`px-2 py-0.5 rounded font-bold text-[9px] ${
                             req.priority === "High"
@@ -1461,10 +889,10 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                           {req.priority}
                         </span>
                       </td>
-                      <td className="p-3 text-right font-extrabold text-slate-900">
+                      <td className="py-2.5 px-3 text-right font-mono font-extrabold text-slate-900 whitespace-nowrap">
                         KES {req.totalCost.toLocaleString()}
                       </td>
-                      <td className="p-3 text-center text-slate-500 font-medium">
+                      <td className="py-2.5 px-3 text-center text-slate-500 font-medium">
                         {req.status === "Approved" ? (
                           <span className="text-emerald-700 font-bold">Closed</span>
                         ) : req.status === "Rejected" ? (
@@ -1473,7 +901,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                           req.currentApprovalStage
                         )}
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="py-2.5 px-3 text-center">
                         <span
                           className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
                             req.status === "Approved"
@@ -1486,14 +914,25 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                           {req.status}
                         </span>
                       </td>
-                      <td className="p-3">
-                        <div className="flex gap-1.5">
+                      <td className="py-2.5 px-3 text-center">
+                        <div className="flex gap-1.5 justify-center">
                           <button
                             onClick={() => setInspectedReq(req)}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10px] py-1 px-3 rounded shadow-2xs transition-colors"
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10px] py-1 px-3 rounded shadow-2xs transition-colors cursor-pointer"
                           >
                             Inspect
                           </button>
+                          {req.status === "Approved" && (
+                            <button
+                              type="button"
+                              onClick={() => handleInitLpoFromRequisition(req)}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] py-1 px-2.5 rounded shadow-2xs transition-colors flex items-center gap-1 cursor-pointer"
+                              title="Generate Official Local Purchase Order (LPO) from this approved requisition"
+                            >
+                              <FileText className="w-3 h-3" />
+                              <span>Generate LPO</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1578,7 +1017,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
 
       {/* SUB TAB 2: PENDING APPROVALS LIST WORKFLOW */}
       {activeSubTab === "approvals" && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           <div className="bg-white p-4 rounded-xl border">
             <h3 className="text-sm font-bold text-slate-900">Approval Workspace Terminal</h3>
             <p className="text-[10px] text-slate-500">
@@ -1688,8 +1127,9 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                               </div>
                             </div>
                           ) : (
-                            <div className="bg-slate-50 border p-3 rounded text-[10px] text-slate-500 italic block">
-                              🔒 Stage authority lock: Your current simulated role ({role}) does not hold authority to authorize this purchase stage [{req.currentApprovalStage}]. Test this workflow by switching roles in the top-right settings.
+                            <div className="bg-slate-50 border p-3 rounded text-[10px] text-slate-500 italic block flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>Stage authority lock: Your current simulated role ({role}) does not hold authority to authorize this purchase stage [{req.currentApprovalStage}]. Test this workflow by switching roles in the top-right settings.</span>
                             </div>
                           )}
                         </div>
@@ -1704,7 +1144,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
 
       {/* SUB TAB 3: SUPPLIER QUOTATIONS (RFQ COMPARISONS) */}
       {activeSubTab === "quotes" && (
-        <div className="space-y-6">
+        <div className="space-y-3.5">
           <div className="bg-white p-4 rounded-xl border">
             <h3 className="text-sm font-bold text-slate-900">Request for Quotation bidding desk</h3>
             <p className="text-[10px] text-slate-500">
@@ -1712,7 +1152,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
             <div className="lg:col-span-2 space-y-4">
               <span className="font-bold text-slate-800 text-xs block">Approved Requisitions Awaiting Bidding:</span>
               <div className="bg-white border rounded-xl overflow-hidden shadow-3xs">
@@ -1776,8 +1216,8 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                 <div className="bg-white border rounded-xl p-4 space-y-4 animate-scaleUp">
                   <div className="border-b pb-2 flex justify-between items-center">
                     <div>
-                      <span className="text-xs font-bold text-indigo-900 block uppercase">
-                        🔎 Supplier Bid Comparison Engine
+                      <span className="text-xs font-bold text-indigo-900 flex items-center gap-1.5 uppercase">
+                        <Search className="w-3.5 h-3.5 text-indigo-600" /> Supplier Bid Comparison Engine
                       </span>
                       <p className="text-[10px] text-slate-500">
                         Comparing Quotations Registered for: {selectedReq.title} ({selectedReq.id})
@@ -1925,470 +1365,500 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
         </div>
       )}
 
-      {/* SUB TAB 4: LPO WORKSPACE (PRINT LAYOUT) */}
-      {activeSubTab === "lpos" && (
-        <div className="space-y-6">
-          <div className="bg-white p-4 rounded-xl border">
-            <h3 className="text-sm font-bold text-slate-900">Local Purchase Order (LPO) Central registry</h3>
-            <p className="text-[10px] text-slate-500">
-              Generate PDF documents, print previews and transmit dispatched contractual agreements directly to supplier portals.
-            </p>
-          </div>
+      {/* SUB TAB 4: LPO WORKSPACE & GENERATION SUITE */}
+      {activeSubTab === "lpos" && (() => {
+        const filteredLpos = purchaseOrders.filter((lpo) => {
+          const matchQuery =
+            !lpoSearchQuery ||
+            lpo.id.toLowerCase().includes(lpoSearchQuery.toLowerCase()) ||
+            lpo.supplierName.toLowerCase().includes(lpoSearchQuery.toLowerCase()) ||
+            (lpo.requisitionId && lpo.requisitionId.toLowerCase().includes(lpoSearchQuery.toLowerCase()));
+          const matchStatus = lpoStatusFilter === "ALL" || lpo.status === lpoStatusFilter;
+          return matchQuery && matchStatus;
+        });
 
-          {/* Active LPOs Registry List Table */}
-          <div className="bg-white p-5 rounded-xl border space-y-4 shadow-xs font-sans">
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-              <div className="space-y-0.5">
-                <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                  📁 Active LPOs Registry Ledger
-                </span>
-                <p className="text-[9px] text-slate-400">Select any LPO action dropdown option to open in a new tab/window, view details on screen, or dispatch.</p>
-              </div>
-              <span className="text-[10px] bg-slate-100 text-slate-650 px-2.5 py-1 rounded-full font-bold font-mono self-start sm:self-auto">
-                TOTAL: {purchaseOrders.length} ISSUED
-              </span>
-            </div>
-
-            <div className="overflow-x-auto border rounded-lg bg-slate-50/10">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[9px] tracking-wider">
-                    <th className="p-3">LPO Reference</th>
-                    <th className="p-3">Supplier Partner / Contractor</th>
-                    <th className="p-3">Issue Date</th>
-                    <th className="p-3">Delivery Due</th>
-                    <th className="p-3 text-right">Committed Sum</th>
-                    <th className="p-3 text-center">Status</th>
-                    <th className="p-3 text-center">Option of Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {purchaseOrders.map((lpo) => {
-                    const isSelected = selectedLpo?.id === lpo.id;
-                    return (
-                      <tr 
-                        key={lpo.id} 
-                        className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
-                          isSelected ? "bg-emerald-500/5 font-medium" : "bg-white"
-                        }`}
-                      >
-                        <td className="p-3 font-mono font-bold text-indigo-900">{lpo.id}</td>
-                        <td className="p-3 text-slate-700 font-sans font-medium">{lpo.supplierName}</td>
-                        <td className="p-3 text-slate-500 font-mono text-[11px]">{lpo.orderDate}</td>
-                        <td className="p-3 text-slate-500 font-mono text-[11px]">{lpo.deliveryDueDate}</td>
-                        <td className="p-3 text-right font-mono font-bold text-slate-900">
-                          KES {lpo.totalAmount.toLocaleString()}
-                        </td>
-                        <td className="p-3 text-center">
-                          <span
-                            className={`text-[9px] font-extrabold px-2.5 py-0.5 rounded-full inline-block ${
-                              lpo.status === "Completed"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : lpo.status === "Sent"
-                                ? "bg-blue-100 text-blue-800"
-                                : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {lpo.status}
-                          </span>
-                        </td>
-                        <td className="p-3 text-center">
-                          <select
-                            value={isSelected ? "preview" : ""}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val === "preview") {
-                                setSelectedLpo(lpo);
-                              } else if (val === "download") {
-                                downloadLpoAsHtml(lpo);
-                              } else if (val === "dispatch") {
-                                handleSimulateEmail(lpo);
-                              }
-                            }}
-                            className="text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer hover:border-slate-400 transition-colors"
-                          >
-                            <option value="">Select Action...</option>
-                            <option value="preview">👁️ View LPO Popup Dialog</option>
-                            <option value="download">📥 Download LPO Document</option>
-                            {lpo.status === "Approved" && role !== "System Auditor" && (
-                              <option value="dispatch">✉️ Direct Dispatch to Dealer</option>
-                            )}
-                          </select>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* LPO Workspace Help Tip */}
-          <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-5 text-center text-slate-700 italic font-sans text-xs shadow-2xs">
-            <strong>Action Insight:</strong> Click the Action dropdown of any active LPO in the list above to view its high-fidelity printable local purchase order inside an interactive popup modal, or download/dispatch it directly with automated departmental budget tracking.
-          </div>
-        </div>
-      )}
-
-      {/* REQUISITION DETAILED INSPECTOR WINDOW MODAL */}
-      {inspectedReq && (() => {
-        const req = inspectedReq;
-        const matchedLine = budgetLines.find((bl) => bl.id === req.budgetLineId);
-        const lineBalance = matchedLine ? matchedLine.allocatedAmount - matchedLine.spentAmount : 0;
-        const items = requisitionItems.filter((item) => item.requisitionId === req.id);
-        const timeline = approvals.filter((ap) => ap.requisitionId === req.id);
-
-        // Determine if active simulated role is valid for this stage
-        let isEligible = false;
-        if (req.status === "Pending approval") {
-          if (role === "Super Admin" || role === "Principal / Director") {
-            isEligible = true;
-          } else if (req.currentApprovalStage === "Dept Head" && (role === "Teacher" || role === "Class Teacher" || role === "Academic Dean")) {
-            isEligible = true;
-          } else if (req.currentApprovalStage === "Finance" && (role === "Accountant / Bursar")) {
-            isEligible = true;
-          } else if (req.currentApprovalStage === "Principal" && (role === "Deputy Principal" || role === "School Admin")) {
-            isEligible = true;
-          }
-        }
+        const totalCommitted = purchaseOrders.reduce((sum, p) => sum + (p.totalAmount || 0), 0);
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-            <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] animate-scaleUp">
-              
-              {/* Window Header */}
-              <div className="bg-slate-800 text-white px-4 py-3 flex items-center justify-between select-none shrink-0">
-                <div className="flex items-center gap-2">
-                  <span className="flex gap-1.5 items-center">
-                    <span className="w-3 h-3 rounded-full bg-rose-500 hover:bg-rose-600 cursor-pointer block" onClick={() => setInspectedReq(null)} title="Close Window" />
-                    <span className="w-3 h-3 rounded-full bg-amber-500 cursor-not-allowed block" title="Minimize" />
-                    <span className="w-3 h-3 rounded-full bg-emerald-500 cursor-not-allowed block" title="Maximize" />
-                  </span>
-                  <div className="h-4 w-px bg-slate-600 mx-1" />
-                  <FileText className="w-4 h-4 text-emerald-400" />
-                  <span className="font-mono text-[11px] font-black uppercase tracking-wider text-slate-200">
-                    Inspector Console — Requisition ID: {req.id}
+          <div className="space-y-4 animate-fadeIn">
+            {/* Top Overview & Action Bar */}
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 rounded-2xl shadow-sm border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg border border-emerald-500/30">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-black text-white">
+                    Local Purchase Order (LPO) Central Registry &amp; Generator
+                  </h3>
+                  <span className="bg-emerald-500 text-slate-950 text-[10px] font-black uppercase px-2 py-0.5 rounded-full font-mono">
+                    {purchaseOrders.length} Issued
                   </span>
                 </div>
+                <p className="text-xs text-indigo-200">
+                  Generate official institutional purchase orders, calculate 16% VAT, manage vendor commitments, and transmit verified LPO documents.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="text-right hidden sm:block bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Total Committed Value</span>
+                  <span className="text-xs font-mono font-black text-emerald-300">KES {totalCommitted.toLocaleString()}</span>
+                </div>
                 <button
-                  onClick={() => setInspectedReq(null)}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  type="button"
+                  onClick={() => {
+                    setLpoEditingId(null);
+                    setLpoLinkedRequisitionId("");
+                    setLpoSupplierName("Crown Laboratory Supplies Ltd");
+                    setLpoSupplierPin("P051283741X");
+                    setLpoSupplierPhone("+254 722 112 233");
+                    setLpoSupplierEmail("sales@crownlabsupplies.co.ke");
+                    setLpoItems([
+                      { id: "1", description: "Standard Campus Laboratory & Science Reagents", unitOfMeasure: "Units", quantity: 10, unitPrice: 2500, isTaxable: true }
+                    ]);
+                    setShowCreateLpoModal(true);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer"
                 >
-                  <span className="text-sm font-black">✕</span>
+                  <Plus className="w-4 h-4" />
+                  <span>+ Generate New LPO</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Search & Filter Bar */}
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={lpoSearchQuery}
+                  onChange={(e) => setLpoSearchQuery(e.target.value)}
+                  placeholder="Search LPO registry by LPO # (e.g. LPO-2026), supplier name, or requisition reference..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 outline-hidden"
+                />
+              </div>
+
+              {/* Status Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                {["ALL", "Approved", "Sent", "Completed", "Cancelled"].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setLpoStatusFilter(st)}
+                    className={"px-3 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer " + (
+                      lpoStatusFilter === st
+                        ? "bg-slate-900 text-white shadow-3xs"
+                        : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                    )}
+                  >
+                    {st === "ALL" ? "All LPOs" : st}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Active LPOs Registry List Table */}
+            <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden font-sans">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100/90 text-slate-700 font-black uppercase text-[10px] tracking-wider border-b border-slate-200">
+                      <th className="p-3 w-36">LPO Reference</th>
+                      <th className="p-3 min-w-[200px]">Supplier Partner / Contractor</th>
+                      <th className="p-3 w-28">Issue Date</th>
+                      <th className="p-3 w-28">Delivery Due</th>
+                      <th className="p-3 w-32">VAT Treatment</th>
+                      <th className="p-3 w-36 text-right">Committed Sum</th>
+                      <th className="p-3 w-28 text-center">Status</th>
+                      <th className="p-3 w-48 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                    {filteredLpos.length > 0 ? (
+                      filteredLpos.map((lpo) => {
+                        const isSelected = selectedLpo?.id === lpo.id;
+                        return (
+                          <tr
+                            key={lpo.id}
+                            className={"hover:bg-slate-50 transition-colors " + (isSelected ? "bg-emerald-50/40" : "")}
+                          >
+                            <td className="p-3 font-mono font-black text-indigo-900">
+                              <span className="bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded text-[11px] shadow-3xs">
+                                {lpo.id}
+                              </span>
+                            </td>
+                            <td className="p-3 font-bold text-slate-900">
+                              {lpo.supplierName}
+                              {lpo.requisitionId && lpo.requisitionId !== "DIR-PROC" && (
+                                <span className="block text-[10px] text-slate-400 font-mono font-normal">
+                                  Ref: {lpo.requisitionId}
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-3 text-slate-600 font-mono text-[11px]">{lpo.orderDate}</td>
+                            <td className="p-3 text-slate-600 font-mono text-[11px]">{lpo.deliveryDueDate}</td>
+                            <td className="p-3 text-slate-600 text-[11px]">
+                              <span className="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-semibold border border-slate-200">
+                                {lpo.vatTreatment || "Standard 16%"}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right font-mono font-black text-slate-900">
+                              KES {lpo.totalAmount.toLocaleString()}
+                            </td>
+                            <td className="p-3 text-center">
+                              <span
+                                className={"text-[9px] font-black uppercase px-2.5 py-0.5 rounded-full inline-block border " + (
+                                  lpo.status === "Completed"
+                                    ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                                    : lpo.status === "Sent"
+                                    ? "bg-blue-100 text-blue-900 border-blue-300"
+                                    : lpo.status === "Cancelled"
+                                    ? "bg-rose-100 text-rose-900 border-rose-300"
+                                    : "bg-amber-100 text-amber-900 border-amber-300"
+                                )}
+                              >
+                                {lpo.status}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedLpo(lpo)}
+                                  className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded font-bold text-[10px] inline-flex items-center gap-1 transition-all cursor-pointer"
+                                  title="Inspect Official LPO Dialog"
+                                >
+                                  <Eye className="w-3 h-3" /> View
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadLpoPdf(lpo)}
+                                  className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded font-bold text-[10px] inline-flex items-center gap-1 transition-all cursor-pointer"
+                                  title="Download Official PDF Document"
+                                >
+                                  <Download className="w-3 h-3 text-emerald-600" />
+                                  <span>PDF</span>
+                                </button>
+                                {lpo.status === "Approved" && role !== "System Auditor" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSimulateEmail(lpo)}
+                                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold text-[10px] inline-flex items-center gap-1 transition-all cursor-pointer"
+                                    title="Transmit LPO to Vendor"
+                                  >
+                                    <Send className="w-3 h-3" /> Dispatch
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td colSpan={8} className="p-8 text-center text-slate-400">
+                          No Local Purchase Orders found matching the active filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+      {/* ========================================================================= */}
+      {/* DIRECT & REQUISITION-BACKED LPO CREATION & EDIT MODAL */}
+      {/* ========================================================================= */}
+      {showCreateLpoModal && (() => {
+        const taxableSubtotal = lpoItems.filter(it => it.isTaxable).reduce((sum, it) => sum + (it.quantity * it.unitPrice), 0);
+        const nonTaxableSubtotal = lpoItems.filter(it => !it.isTaxable).reduce((sum, it) => sum + (it.quantity * it.unitPrice), 0);
+        const vatRate = lpoVatTreatment === "Standard 16%" ? 0.16 : 0;
+        const vatAmount = Math.round(taxableSubtotal * vatRate);
+        const totalGross = taxableSubtotal + nonTaxableSubtotal + vatAmount;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh] animate-scaleUp">
+              {/* Modal Header */}
+              <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 flex items-center justify-between border-b border-slate-800 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white">
+                      {lpoEditingId ? ("Edit Local Purchase Order (" + lpoEditingId + ")") : "Generate Official Local Purchase Order (LPO)"}
+                    </h3>
+                    <p className="text-[11px] text-indigo-200">
+                      Eastport International Training College • TVETA/REG/COLLEGE/00341 • Kericho CBD
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateLpoModal(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
+                >
+                  <XCircle className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Action Toolbar */}
-              <div className="bg-slate-100 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2 shrink-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase font-extrabold tracking-wider text-slate-500">
-                    Window Tools:
-                  </span>
-                  <button
-                    onClick={() => {
-                      window.print();
-                    }}
-                    className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-[10px] px-2.5 py-1 rounded flex items-center gap-1 transition-all"
-                  >
-                    <Printer className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Print Requisition Slip</span>
-                  </button>
-                </div>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                  <span className="font-medium">System Secure Link Active</span>
-                </div>
-              </div>
+              {/* Modal Body */}
+              <form onSubmit={handleSaveDirectLpo} className="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs font-sans">
+                {/* Supplier Selection Row */}
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-extrabold text-slate-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-indigo-600" />
+                      Supplier / Contractor Details
+                    </h4>
+                    <span className="text-[10px] text-slate-500 font-medium">Select verified vendor or type custom</span>
+                  </div>
 
-              {/* Window Content */}
-              <div className="p-6 overflow-y-auto space-y-6 flex-1 text-slate-800">
-                
-                {/* Visual Header / Title Badge */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="block text-slate-700 font-bold mb-1">Supplier / Company Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={lpoSupplierName}
+                        onChange={(e) => setLpoSupplierName(e.target.value)}
+                        placeholder="e.g. Crown Laboratory Supplies Ltd"
+                        className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
+                      />
+                      {/* Quick preset buttons */}
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {VERIFIED_SUPPLIERS.map((s, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setLpoSupplierName(s.name);
+                              setLpoSupplierPin(s.pin);
+                              setLpoSupplierPhone(s.phone);
+                              setLpoSupplierEmail(s.email);
+                            }}
+                            className="text-[9px] bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded border border-indigo-200"
+                          >
+                            {s.name.split(" ")[0]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">KRA PIN Number</label>
+                      <input
+                        type="text"
+                        value={lpoSupplierPin}
+                        onChange={(e) => setLpoSupplierPin(e.target.value)}
+                        placeholder="e.g. P051283741X"
+                        className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-mono font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Phone / Mobile Contact</label>
+                      <input
+                        type="text"
+                        value={lpoSupplierPhone}
+                        onChange={(e) => setLpoSupplierPhone(e.target.value)}
+                        placeholder="e.g. +254 722 112 233"
+                        className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Delivery & Tax Specifications */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div>
-                    <span className="text-[9px] font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider block w-max mb-1">
-                      Requisition Slip
-                    </span>
-                    <h2 className="text-base font-black text-slate-900 leading-tight">
-                      {req.title}
-                    </h2>
-                    <p className="text-[10px] text-slate-500 mt-1">
-                      Submitted on <strong className="text-slate-700 font-bold">{req.createdDate}</strong> by <strong className="text-slate-700 font-bold">{req.createdBy}</strong>
-                    </p>
+                    <label className="block text-slate-700 font-bold mb-1">Expected Delivery Date *</label>
+                    <input
+                      type="date"
+                      required
+                      value={lpoDeliveryDueDate}
+                      onChange={(e) => setLpoDeliveryDueDate(e.target.value)}
+                      className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
+                    />
                   </div>
-                  <div className="text-right">
-                    <span className="text-lg font-black text-slate-900 block font-mono">
-                      KES {req.totalCost.toLocaleString()}
-                    </span>
-                    <div className="flex gap-1.5 mt-1 justify-end items-center">
-                      <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
-                        STATUS:
-                      </span>
-                      <span className={`px-2.5 py-0.5 rounded-full font-black text-[9px] uppercase tracking-wider ${
-                        req.status === "Approved"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : req.status === "Rejected"
-                          ? "bg-rose-100 text-rose-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}>
-                        {req.status}
-                      </span>
-                    </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">VAT Treatment</label>
+                    <select
+                      value={lpoVatTreatment}
+                      onChange={(e) => setLpoVatTreatment(e.target.value as any)}
+                      className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
+                    >
+                      <option value="Standard 16%">Standard 16% (VAT Taxable)</option>
+                      <option value="Zero Rated 0%">Zero Rated 0%</option>
+                      <option value="Exempt / Non-Taxable">Exempt / Non-Taxable</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Delivery Destination</label>
+                    <input
+                      type="text"
+                      value={lpoDeliveryLocation}
+                      onChange={(e) => setLpoDeliveryLocation(e.target.value)}
+                      placeholder="e.g. Main Stores (Kericho CBD)"
+                      className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-900 focus:border-indigo-600 outline-hidden"
+                    />
                   </div>
                 </div>
 
-                {/* Metadata & Budget context */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-slate-50 p-4 border border-slate-200 rounded-lg space-y-2.5">
-                    <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-b pb-1">
-                      Requisition Specification
-                    </h4>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block uppercase font-medium">Requisition Code</span>
-                        <span className="font-mono font-bold text-slate-700">{req.id}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 block uppercase font-medium">Department</span>
-                        <span className="font-bold text-slate-700">{req.department}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 block uppercase font-medium">Priority Level</span>
-                        <span className={`font-bold ${
-                          req.priority === "High" ? "text-rose-600" : req.priority === "Medium" ? "text-amber-600" : "text-slate-600"
-                        }`}>{req.priority}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 block uppercase font-medium">Approval Stage</span>
-                        <span className="font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]">{req.currentApprovalStage} Level</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-50 p-4 border border-slate-200 rounded-lg space-y-2.5">
-                    <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-b pb-1">
-                      Linked Budget Allocation
-                    </h4>
-                    {matchedLine ? (
-                      <div className="space-y-1 text-xs">
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Budget Line Name:</span>
-                          <span className="font-bold text-slate-700">{matchedLine.name}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Total Allocation:</span>
-                          <span className="font-bold text-slate-700">KES {matchedLine.allocatedAmount.toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Spent to Date:</span>
-                          <span className="font-bold text-slate-700">KES {matchedLine.spentAmount.toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between border-t pt-1 mt-1">
-                          <span className="text-slate-700 font-extrabold">Leftover Balance:</span>
-                          <span className={`font-extrabold ${lineBalance >= req.totalCost ? "text-emerald-700" : "text-rose-700"}`}>
-                            KES {lineBalance.toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-rose-600 italic">Error: No budget line matched for code [{req.budgetLineId}]</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Overspend Settings Toggle Details */}
-                <div className={`p-4 rounded-lg border ${
-                  lineBalance >= req.totalCost
-                    ? "bg-emerald-50/50 border-emerald-200 text-emerald-900"
-                    : budgetPolicy === "block"
-                    ? "bg-rose-50 border-rose-200 text-rose-900"
-                    : budgetPolicy === "balanced"
-                    ? "bg-indigo-50 border-indigo-200 text-indigo-900"
-                    : "bg-amber-50 border-amber-200 text-amber-900"
-                }`}>
-                  <div className="flex items-start gap-3">
-                    <span className="text-base mt-0.5">
-                      {lineBalance >= req.totalCost ? "✅" : budgetPolicy === "block" ? "🚫" : budgetPolicy === "balanced" ? "⚖️" : "⚠️"}
-                    </span>
-                    <div className="text-xs space-y-1">
-                      <div className="font-extrabold uppercase tracking-wide">
-                        Budget Deficit Policy Analysis: {budgetPolicy === "block" ? "Strict Block" : budgetPolicy === "balanced" ? "Balanced (10% Tolerance)" : "Warn Only"}
-                      </div>
-                      {lineBalance >= req.totalCost ? (
-                        <p>
-                          Excellent! This requisition cost falls fully within the leftover budget allocation of KES {lineBalance.toLocaleString()} for {matchedLine?.name}. No deficit controls are triggered.
-                        </p>
-                      ) : (
-                        <div className="space-y-1">
-                          <p className="font-semibold text-rose-800">
-                            Warning: Requisition total (KES {req.totalCost.toLocaleString()}) exceeds leftover balance (KES {lineBalance.toLocaleString()}) by KES {(req.totalCost - lineBalance).toLocaleString()}.
-                          </p>
-                          {budgetPolicy === "block" && (
-                            <p>
-                              <strong>Enforcement Action:</strong> Blocked. Under the current Strict Block deficit policy, any overspending is strictly prohibited, and this request will be denied submission if reset.
-                            </p>
-                          )}
-                          {budgetPolicy === "balanced" && (() => {
-                            const buffer = matchedLine ? Math.round(matchedLine.allocatedAmount * 0.10) : 0;
-                            const withinBuffer = (req.totalCost - lineBalance) <= buffer;
-                            return (
-                              <p>
-                                <strong>Enforcement Action:</strong> Balanced Mode. Allowed overspend buffer is 10% of total line allocation (Buffer: KES {buffer.toLocaleString()}). The overspent amount of KES {(req.totalCost - lineBalance).toLocaleString()} is <strong>{withinBuffer ? "WITHIN" : "OUTSIDE"}</strong> the permitted tolerance buffer. {withinBuffer ? "This request is eligible for approval but will flag an audit." : "This request exceeds the 10% buffer and is strictly BLOCKED."}
-                              </p>
-                            );
-                          })()}
-                          {budgetPolicy === "warn" && (
-                            <p>
-                              <strong>Enforcement Action:</strong> Warn Only. The deficit will generate visual warning prompts for approving Heads of Department, but will not block the transaction.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Items List */}
+                {/* Line Items Dynamic Table */}
                 <div className="space-y-2">
-                  <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                    Requested Parts & Items Checklist ({items.length})
-                  </h4>
-                  <div className="border rounded-lg overflow-hidden">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b select-none">
-                        <tr>
-                          <th className="p-2.5">Item Description</th>
-                          <th className="p-2.5 text-center w-20">Quantity</th>
-                          <th className="p-2.5 text-right w-32">Unit Price (KES)</th>
-                          <th className="p-2.5 text-right w-36">Sub-Total (KES)</th>
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-extrabold text-slate-900 uppercase text-[11px] tracking-wider">
+                      Itemized Order Schedule ({lpoItems.length} Lines)
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={handleAddLpoItem}
+                      className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1 rounded-lg flex items-center gap-1 shadow-3xs cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Item</span>
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-slate-100 text-slate-700 font-black uppercase text-[10px] tracking-wider border-b border-slate-200">
+                          <th className="p-2.5 w-12 text-center">#</th>
+                          <th className="p-2.5 min-w-[220px]">Item Description</th>
+                          <th className="p-2.5 w-24">Unit</th>
+                          <th className="p-2.5 w-20 text-center">Qty</th>
+                          <th className="p-2.5 w-28 text-right">Unit Price (KES)</th>
+                          <th className="p-2.5 w-20 text-center">16% VAT</th>
+                          <th className="p-2.5 w-32 text-right">Subtotal</th>
+                          <th className="p-2.5 w-12 text-center">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 font-medium">
-                        {items.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="p-4 text-center text-slate-400 italic">No items attached to this requisition.</td>
-                          </tr>
-                        ) : (
-                          items.map((item, idx) => (
-                            <tr key={idx} className="hover:bg-slate-50/50">
-                              <td className="p-2.5 font-bold text-slate-800">{item.description}</td>
-                              <td className="p-2.5 text-center font-bold text-slate-600">{item.quantity}</td>
-                              <td className="p-2.5 text-right font-mono text-slate-600">{item.unitCost.toLocaleString()}</td>
-                              <td className="p-2.5 text-right font-mono font-bold text-slate-900">{(item.quantity * item.unitCost).toLocaleString()}</td>
+                      <tbody className="divide-y divide-slate-100">
+                        {lpoItems.map((item, idx) => {
+                          const itemSubtotal = item.quantity * item.unitPrice;
+                          return (
+                            <tr key={item.id} className="hover:bg-slate-50">
+                              <td className="p-2 text-center font-mono text-slate-400 font-bold">{idx + 1}</td>
+                              <td className="p-2">
+                                <input
+                                  type="text"
+                                  required
+                                  value={item.description}
+                                  onChange={(e) => handleUpdateLpoItem(item.id, "description", e.target.value)}
+                                  placeholder="Item name & specifications..."
+                                  className="w-full bg-white border border-slate-200 rounded p-1.5 text-xs font-semibold focus:border-indigo-600 outline-hidden"
+                                />
+                              </td>
+                              <td className="p-2">
+                                <input
+                                  type="text"
+                                  value={item.unitOfMeasure}
+                                  onChange={(e) => handleUpdateLpoItem(item.id, "unitOfMeasure", e.target.value)}
+                                  placeholder="e.g. Pcs, Reams"
+                                  className="w-full bg-white border border-slate-200 rounded p-1.5 text-xs focus:border-indigo-600 outline-hidden"
+                                />
+                              </td>
+                              <td className="p-2 text-center">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  required
+                                  value={item.quantity}
+                                  onChange={(e) => handleUpdateLpoItem(item.id, "quantity", parseInt(e.target.value) || 1)}
+                                  className="w-full bg-white border border-slate-200 rounded p-1.5 text-xs text-center font-bold focus:border-indigo-600 outline-hidden"
+                                />
+                              </td>
+                              <td className="p-2 text-right">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  required
+                                  value={item.unitPrice}
+                                  onChange={(e) => handleUpdateLpoItem(item.id, "unitPrice", parseFloat(e.target.value) || 0)}
+                                  className="w-full bg-white border border-slate-200 rounded p-1.5 text-xs text-right font-mono font-bold focus:border-indigo-600 outline-hidden"
+                                />
+                              </td>
+                              <td className="p-2 text-center">
+                                <input
+                                  type="checkbox"
+                                  checked={item.isTaxable}
+                                  onChange={(e) => handleUpdateLpoItem(item.id, "isTaxable", e.target.checked)}
+                                  className="w-4 h-4 rounded text-indigo-600 cursor-pointer"
+                                />
+                              </td>
+                              <td className="p-2 text-right font-mono font-bold text-slate-900">
+                                KES {itemSubtotal.toLocaleString()}
+                              </td>
+                              <td className="p-2 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveLpoItem(item.id)}
+                                  className="text-rose-500 hover:text-rose-700 p-1"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
                             </tr>
-                          ))
-                        )}
-                        <tr className="bg-slate-50 font-extrabold border-t-2 border-slate-200">
-                          <td colSpan={3} className="p-3 text-right uppercase text-[10px] tracking-wide text-slate-600">Requisition Net Total:</td>
-                          <td className="p-3 text-right font-mono text-slate-900 text-sm">KES {req.totalCost.toLocaleString()}</td>
-                        </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
                 </div>
 
-                {/* Approval Audited History */}
-                <div className="space-y-2">
-                  <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                    Audited Workflow Approval History
-                  </h4>
-                  <div className="border rounded-lg bg-slate-50/40 p-4 space-y-3.5 max-h-48 overflow-y-auto">
-                    {timeline.length === 0 ? (
-                      <p className="text-xs text-slate-400 italic text-center py-2">No formal approval stages recorded yet. Requisition is newly spawned.</p>
-                    ) : (
-                      timeline.map((step) => (
-                        <div key={step.id} className="text-xs border-b border-slate-200/60 pb-3 last:border-0 last:pb-0 space-y-1">
-                          <div className="flex justify-between items-center">
-                            <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                              <span className={`w-2 h-2 rounded-full ${step.status === "Approved" ? "bg-emerald-500" : "bg-rose-500"}`} />
-                              {step.approverRole} — {step.approverName}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded-full font-black text-[9px] uppercase tracking-wider ${
-                              step.status === "Approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
-                            }`}>
-                              {step.status}
-                            </span>
-                          </div>
-                          <p className="text-slate-600 italic pl-3.5 font-medium">&ldquo;{step.comments || "No comments written"}&rdquo;</p>
-                          <div className="text-[10px] text-slate-400 pl-3.5 flex justify-between">
-                            <span>Step reference ID: {step.id}</span>
-                            <span>Date signed: {formatDate(step.date)}</span>
-                          </div>
-                        </div>
-                      ))
-                    )}
+                {/* Calculation Summary Card */}
+                <div className="bg-slate-900 text-white p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <div className="space-y-1 text-xs text-indigo-200">
+                    <div>• <strong>Net Taxable Base:</strong> KES {taxableSubtotal.toLocaleString()}</div>
+                    <div>• <strong>16% Value Added Tax (VAT):</strong> KES {vatAmount.toLocaleString()}</div>
+                    {nonTaxableSubtotal > 0 && <div>• <strong>Exempt / Zero-Rated Sum:</strong> KES {nonTaxableSubtotal.toLocaleString()}</div>}
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Gross LPO Total Amount</span>
+                    <span className="text-lg sm:text-xl font-mono font-black text-emerald-400">
+                      KES {totalGross.toLocaleString()}
+                    </span>
                   </div>
                 </div>
 
-                {/* Live Decision Controls */}
-                {req.status === "Pending approval" && (
-                  <div className="bg-indigo-50/50 p-4 border border-indigo-200 rounded-lg space-y-3">
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">
-                          🛡️ Interactive Stage Authorization Console
-                        </h4>
-                        <p className="text-[10px] text-slate-500">
-                          Sign off or reject this requisition based on your role ({role}) and the current stage ({req.currentApprovalStage}).
-                        </p>
-                      </div>
-                      <span className="text-[10px] bg-indigo-100 text-indigo-950 font-black px-2 py-0.5 rounded-md uppercase">
-                        {req.currentApprovalStage} Stage
-                      </span>
-                    </div>
+                {/* Terms & Conditions */}
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Contractual Terms &amp; Special Conditions</label>
+                  <textarea
+                    rows={2}
+                    value={lpoPaymentTerms}
+                    onChange={(e) => setLpoPaymentTerms(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:bg-white focus:border-indigo-600 outline-hidden"
+                  />
+                </div>
 
-                    {isEligible ? (
-                      <div className="space-y-3">
-                        <textarea
-                          placeholder="Type approval comments or specific instructions..."
-                          value={approvalComments}
-                          onChange={(e) => setApprovalComments(e.target.value)}
-                          className="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none placeholder:text-slate-400"
-                          rows={2}
-                        />
-                        <div className="flex gap-2 justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleApproveStage("Rejected", req)}
-                            className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] py-2 px-4 rounded-lg flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Reject & Terminate</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleApproveStage("Approved", req)}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] py-2 px-5 rounded-lg flex items-center gap-1 shadow-2xs cursor-pointer transition-all animate-pulse"
-                          >
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            <span>Approve & Advance</span>
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-[10px] text-slate-500 italic bg-white p-3 border border-slate-200 rounded-lg">
-                        🔒 Stage authority lock: Your current simulated role ({role}) does not hold authority to authorize this purchase stage [{req.currentApprovalStage}]. Test this workflow by switching roles in the top-right settings.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-              </div>
-
-              {/* Window Footer */}
-              <div className="bg-slate-50 px-6 py-3 border-t border-slate-200 flex justify-between items-center shrink-0">
-                <span className="text-[9.5px] font-mono text-slate-400">
-                  EASTPORT-REQUISITION-INSPECTOR-V1.4
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setInspectedReq(null)}
-                  className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs py-1.5 px-4 rounded-lg shadow-2xs transition-all"
-                >
-                  Close Inspector
-                </button>
-              </div>
-
+                {/* Modal Footer Actions */}
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateLpoModal(false)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-all cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    <span>Generate &amp; Issue Official LPO</span>
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         );
@@ -2429,7 +1899,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
               </div>
 
               {/* Printable Area / Scrollable View */}
-              <div className="p-6 md:p-8 overflow-y-auto space-y-6 bg-slate-50/50">
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 bg-slate-50/50">
                 
                 {/* Action Row */}
                 <div className="flex justify-between items-center bg-white p-3 border rounded-xl gap-2 shadow-2xs">
@@ -2439,11 +1909,11 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                   </span>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => downloadLpoAsHtml(lpo)}
+                      onClick={() => handleDownloadLpoPdf(lpo)}
                       className="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold py-1.5 px-3.5 rounded-lg flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Download HTML</span>
+                      <span>Download Official PDF</span>
                     </button>
                     {lpo.status === "Approved" && role !== "System Auditor" && (
                       <button
@@ -2460,7 +1930,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                 </div>
 
                 {/* Printable Local Purchase Order Sheet */}
-                <div className="border border-slate-350 p-6 md:p-8 rounded-xl bg-white space-y-6 relative block shadow-sm w-full overflow-hidden text-xs">
+                <div className="border border-slate-350 p-4 sm:p-5 rounded-xl bg-white space-y-3.5 relative block shadow-sm w-full overflow-hidden text-xs">
                   
                   {/* Stamp & Signature Placeholder */}
                   <div className="absolute top-20 right-12 border-2 border-dashed border-slate-300 px-3 py-2 font-bold text-slate-500 text-center select-none rounded bg-slate-50/80 uppercase tracking-wider text-[9px] z-10">
@@ -2476,7 +1946,7 @@ export default function ProcurementRequisitionView({ role, onLog }: RequisitionV
                   <div className="flex justify-between items-start relative z-10 border-b pb-4">
                     <div className="space-y-1">
                       <span className="text-sm font-extrabold text-slate-900 tracking-tight block">
-                        {(profile.name || "EASTPORT INTERNATIONAL COLLEGE").toUpperCase()}
+                        {(profile.name || "EASTPORT INTERNATIONAL TRAINING COLLEGE").toUpperCase()}
                       </span>
                       <p className="text-[10px] text-slate-500 leading-normal">
                         Chai Plaza 2nd Floor, Kenyatta Street, P.O. Box 2112 - 20200, Kericho Town CBD, Kenya <br />

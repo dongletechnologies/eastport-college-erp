@@ -1,0 +1,2887 @@
+{
+  "timestamp": "2026-08-20T19:53:20.452Z",
+  "institution": "Eastport International College",
+  "tables": {
+    "user_accounts": [
+      {
+        "id": "USR-SUPERADMIN",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "Kevin Nyabuto",
+        "email": "dongletechnologies@gmail.com",
+        "phone": "0704247729",
+        "employeeNo": "DEV-001",
+        "role": "Super Admin",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-ADMIN-MUTAI",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "KIPKOECH MUTAI",
+        "email": "BENJAMIN.MUTAI3@GMAIL.COM",
+        "phone": "0728723453",
+        "employeeNo": "EITC/001/ST/025",
+        "role": "School Admin",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-BURSAR-BOWEN",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "SHARON BOWEN",
+        "email": "SHARONJBOWEN@GMAIL.COM",
+        "phone": "0722144252",
+        "employeeNo": "EITC/002/ST/025",
+        "role": "Accountant / Bursar",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-MARKETER-ERICK",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "KOECH K. ERICK",
+        "email": "koech.erick@eastportcollege.ac.ke",
+        "phone": "0712345601",
+        "employeeNo": "EITC/003/ST/025",
+        "role": "Marketer",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-TEACHER-BETT",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "VINCENT KIPKOECH BETT",
+        "email": "vincent.bett@eastportcollege.ac.ke",
+        "phone": "0712345602",
+        "employeeNo": "EITC/004/ST/025",
+        "role": "Teacher",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-EXAMMASTER-KIGEN",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "WICKLIFF KIGEN",
+        "email": "KCWYCLIFFE@GMAIL.COM",
+        "phone": "0797202099",
+        "employeeNo": "EITC/005/ST/025",
+        "role": "Class Teacher",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-DEAN-CHEROTICH",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "JACKLINE CHEROTICH",
+        "email": "jackline.cherotich@eastportcollege.ac.ke",
+        "phone": "0712345604",
+        "employeeNo": "EITC/006/ST/025",
+        "role": "Academic Dean",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-TEACHER-BYEGON",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "ALFRED BYEGON",
+        "email": "alfred.byegon@eastportcollege.ac.ke",
+        "phone": "0712345605",
+        "employeeNo": "EITC/007/ST/025",
+        "role": "Teacher",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-RECEPTION-CHERONO",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "ABIGAEL CHERONO",
+        "email": "abigael.cherono@eastportcollege.ac.ke",
+        "phone": "0712345606",
+        "employeeNo": "EITC/008/ST/025",
+        "role": "Receptionist",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-PARENT-KAMAU",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "John Kamau Kuria",
+        "email": "john.kamau@eastportcollege.ac.ke",
+        "phone": "+254 722 100 200",
+        "role": "Parent / Guardian",
+        "passwordHash": "1234",
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      },
+      {
+        "id": "USR-STUDENT-KELVIN",
+        "schoolId": "school-1",
+        "schoolName": "Eastport International Training College",
+        "fullName": "KELVIN KURIA KAMAU",
+        "email": "kelvin.kuria@eastportcollege.ac.ke",
+        "admissionNo": "EITC/CBM/0241/026",
+        "role": "Student",
+        "passwordHash": "1234",
+        "mustChangePassword": true,
+        "isFirstLogin": true,
+        "status": "Active",
+        "createdAt": "2026-01-01"
+      }
+    ],
+    "students": [
+      {
+        "id": "S-01",
+        "admissionNo": "EITC/CBM/0241/026",
+        "fullName": "KELVIN KURIA KAMAU",
+        "gender": "Male",
+        "dateOfBirth": "2002-06-18",
+        "classId": "C12-CNA",
+        "streamId": "C12-M",
+        "guardianId": "P-01",
+        "medicalInfo": {
+          "bloodGroup": "O+",
+          "allergies": [],
+          "chronicConditions": "None",
+          "emergencyContactName": "John Kamau Kuria",
+          "emergencyContactPhone": "+254 722 100 200"
+        },
+        "previousSchool": "Nakuru High School",
+        "status": "Active",
+        "admissionDate": "2025-01-05"
+      }
+    ],
+    "parents": [
+      {
+        "id": "P-01",
+        "fullName": "John Kamau Kuria",
+        "email": "john.kamau@eastportcollege.ac.ke",
+        "phone": "+254 722 100 200",
+        "occupation": "Business Owner / Sponsor",
+        "address": "Kilimani Estate, Nairobi",
+        "linkedStudentIds": [
+          "S-01"
+        ],
+        "parentPortalLogin": "0722100200"
+      }
+    ],
+    "staff": [
+      {
+        "id": "ST-PRIN",
+        "employeeNo": "EITC/001/ST/025",
+        "fullName": "KIPKOECH MUTAI",
+        "email": "BENJAMIN.MUTAI3@GMAIL.COM",
+        "phone": "0728723453",
+        "gender": "Male",
+        "type": "Non-Teaching",
+        "departmentId": "Accounting",
+        "role": "School Admin",
+        "dateOfJoining": "2020-01-10",
+        "status": "Active",
+        "leaveBalance": 30,
+        "salary": 220000,
+        "tscNo": "TVET-PRIN-001"
+      },
+      {
+        "id": "ST-FIN",
+        "employeeNo": "EITC/002/ST/025",
+        "fullName": "SHARON BOWEN",
+        "email": "SHARONJBOWEN@GMAIL.COM",
+        "phone": "0722144252",
+        "gender": "Female",
+        "type": "Non-Teaching",
+        "departmentId": "Procurement and Supply Chain",
+        "role": "Accountant / Bursar",
+        "dateOfJoining": "2021-03-15",
+        "status": "Active",
+        "leaveBalance": 25,
+        "salary": 180000,
+        "tscNo": "TVET-FIN-002"
+      },
+      {
+        "id": "ST-MKT",
+        "employeeNo": "EITC/003/ST/025",
+        "fullName": "KOECH K. ERICK",
+        "email": "koech.erick@eastportcollege.ac.ke",
+        "phone": "0712345601",
+        "gender": "Male",
+        "type": "Non-Teaching",
+        "departmentId": "Marketing & Public Relations",
+        "role": "Marketer",
+        "dateOfJoining": "2021-02-01",
+        "status": "Active",
+        "leaveBalance": 20,
+        "salary": 90000,
+        "tscNo": "TVET-MKT-003"
+      },
+      {
+        "id": "ST-JRN",
+        "employeeNo": "EITC/004/ST/025",
+        "fullName": "VINCENT KIPKOECH BETT",
+        "email": "vincent.bett@eastportcollege.ac.ke",
+        "phone": "0712345602",
+        "gender": "Male",
+        "type": "Teaching",
+        "departmentId": "Journalism and Media Studies",
+        "role": "Journalism Lecturer",
+        "dateOfJoining": "2020-05-10",
+        "status": "Active",
+        "leaveBalance": 22,
+        "salary": 110000,
+        "tscNo": "TVET-JRN-004"
+      },
+      {
+        "id": "ST-EXM",
+        "employeeNo": "EITC/005/ST/025",
+        "fullName": "WICKLIFF KIGEN",
+        "email": "KCWYCLIFFE@GMAIL.COM",
+        "phone": "0797202099",
+        "gender": "Male",
+        "type": "Teaching",
+        "departmentId": "Information Communication Technology",
+        "role": "Examination Master",
+        "dateOfJoining": "2021-03-15",
+        "status": "Active",
+        "leaveBalance": 20,
+        "salary": 115000,
+        "tscNo": "TVET-912445"
+      },
+      {
+        "id": "ST-DEAN",
+        "employeeNo": "EITC/006/ST/025",
+        "fullName": "JACKLINE CHEROTICH",
+        "email": "jackline.cherotich@eastportcollege.ac.ke",
+        "phone": "0712345604",
+        "gender": "Female",
+        "type": "Teaching",
+        "departmentId": "DEPT-ACAD",
+        "role": "Dean of Studies",
+        "dateOfJoining": "2019-06-10",
+        "status": "Active",
+        "leaveBalance": 25,
+        "salary": 150000,
+        "tscNo": "TVET-DEN-006"
+      },
+      {
+        "id": "ST-BUS",
+        "employeeNo": "EITC/007/ST/025",
+        "fullName": "ALFRED BYEGON",
+        "email": "alfred.byegon@eastportcollege.ac.ke",
+        "phone": "0712345605",
+        "gender": "Male",
+        "type": "Teaching",
+        "departmentId": "Business Management",
+        "role": "Business Trainer",
+        "dateOfJoining": "2020-08-15",
+        "status": "Active",
+        "leaveBalance": 22,
+        "salary": 105000,
+        "tscNo": "TVET-BUS-007"
+      },
+      {
+        "id": "ST-REC",
+        "employeeNo": "EITC/008/ST/025",
+        "fullName": "ABIGAEL CHERONO",
+        "email": "abigael.cherono@eastportcollege.ac.ke",
+        "phone": "0712345606",
+        "gender": "Female",
+        "type": "Non-Teaching",
+        "departmentId": "DEPT-ADMIN",
+        "role": "Receptionist",
+        "dateOfJoining": "2023-05-15",
+        "status": "Active",
+        "leaveBalance": 20,
+        "salary": 48000,
+        "tscNo": "TVET-REC-008"
+      },
+      {
+        "id": "ST-DK",
+        "employeeNo": "EITC/009/ST/025",
+        "fullName": "DAVID KIPROP",
+        "email": "david.kiprop@eastportcollege.ac.ke",
+        "phone": "0722998877",
+        "gender": "Male",
+        "type": "Teaching",
+        "departmentId": "Information Communication Technology",
+        "role": "ICT Lecturer",
+        "dateOfJoining": "2021-01-15",
+        "status": "Active",
+        "leaveBalance": 22,
+        "salary": 110000,
+        "tscNo": "TVET-DK-009"
+      }
+    ],
+    "classes": [
+      {
+        "id": "TECH-HAIR",
+        "name": "Hairdressing & Beauty Therapy",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "TECH-FB",
+        "name": "Food & Beverages",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "TECH-CAT",
+        "name": "Catering & Accommodation",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "SPEC-COMP",
+        "name": "Computer Packages (Special Offer)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "G7",
+        "name": "Business Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "G6",
+        "name": "Supply Chain Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "BUS-PM",
+        "name": "Project Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "BUS-SM",
+        "name": "Sales and Marketing",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "BUS-HRM",
+        "name": "Human Resource Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "BUS-INF",
+        "name": "Information Science (Records Management)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "BUS-SEC",
+        "name": "Secretarial Studies",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "BUS-ACC",
+        "name": "Accountancy",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "C8",
+        "name": "Information Communication Technology (ICT)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "ICT-PROF",
+        "name": "Computer Proficiency Certificate",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "ICT-PKG",
+        "name": "Accounting Packages (Quickbooks, Sage, Pastel)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "ICT-SOFT",
+        "name": "Software Development and Programming Packages",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "ICT-DIGI",
+        "name": "Digital Marketing",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "C9",
+        "name": "Journalism and Mass Communication",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "ICT-PR",
+        "name": "Public Relations",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "ICT-CCTV",
+        "name": "CCTV Installation and Control",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "ICT-GRAPH",
+        "name": "Graphic Design",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "C12-CNA",
+        "name": "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "HEALTH-PHLEB",
+        "name": "Phlebotomy",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "HEALTH-SUPP",
+        "name": "Health Support Services",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "HEALTH-REC",
+        "name": "Health Records Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "HEALTH-SWCD",
+        "name": "Social Work and Community Development",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "HEALTH-COUNS",
+        "name": "Guiding and Counseling",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "HEALTH-NUT",
+        "name": "Nutrition and Dietetics",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "HEALTH-PTT",
+        "name": "Perioperative Theatre Technology",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "HEALTH-CH",
+        "name": "Community Health",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "PROF-CPA",
+        "name": "Certified Public Accountants (CPA)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "PROF-CPSP",
+        "name": "Certified Procurement & Supply Professional (CPSP-K)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "PROF-CHRP",
+        "name": "Certified Human Resource Professional (CHRP)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "PROF-CS",
+        "name": "Certified Secretaries (CS)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABMA-SUPP",
+        "name": "ABMA: Supply and Logistics",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ABMA-OFF",
+        "name": "ABMA: Office Administration",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABMA-PROC",
+        "name": "ABMA: Procurement and Supply Chain",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ABMA-PM",
+        "name": "ABMA: Project Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABMA-DEV",
+        "name": "ABMA: Community Development Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ABMA-BUS",
+        "name": "ABMA: Business Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABMA-HR",
+        "name": "ABMA: Human Resource Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ABMA-COMP",
+        "name": "ABMA: Computing and Information Systems",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABMA-JOURN",
+        "name": "ABMA: Journalism and Media Studies",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ABMA-HIV",
+        "name": "ABMA: HIV Aids Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABE-BUS",
+        "name": "ABE: Business Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ABE-HR",
+        "name": "ABE: Human Resource Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABE-LEAD",
+        "name": "ABE: Leadership Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ABE-PM",
+        "name": "ABE: Project Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ABE-MKT",
+        "name": "ABE: Marketing",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-CNA-INT",
+        "name": "CNA: Certified Nurse Assistant Course / Caregivers",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ICM-JRN",
+        "name": "ICM: Journalism and Media Studies",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ICM-HAF",
+        "name": "ICM: Managing Health and Safety",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ICM-OFF",
+        "name": "ICM: Office Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ICM-TOUR",
+        "name": "ICM: Tourism and Business Studies",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "INT-ICM-HOSP",
+        "name": "ICM: Hospitality Management",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "INT-ICM-BAR",
+        "name": "ICM: Baristology (Coffee & Beverage Art)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "LANG-GER",
+        "name": "German Language (Levels A1, A2, B1, B2)",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      },
+      {
+        "id": "LANG-FRE",
+        "name": "French Language",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-01"
+      },
+      {
+        "id": "LANG-IELTS",
+        "name": "IELTS Preparation",
+        "academicYearId": "2026",
+        "classTeacherId": "ST-02"
+      }
+    ],
+    "streams": [
+      {
+        "id": "TECH-HAIR-M",
+        "classId": "TECH-HAIR",
+        "name": "Morning Session"
+      },
+      {
+        "id": "TECH-HAIR-E",
+        "classId": "TECH-HAIR",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "TECH-FB-M",
+        "classId": "TECH-FB",
+        "name": "Morning Session"
+      },
+      {
+        "id": "TECH-FB-E",
+        "classId": "TECH-FB",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "TECH-CAT-M",
+        "classId": "TECH-CAT",
+        "name": "Morning Session"
+      },
+      {
+        "id": "TECH-CAT-E",
+        "classId": "TECH-CAT",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "SPEC-COMP-M",
+        "classId": "SPEC-COMP",
+        "name": "Morning Session"
+      },
+      {
+        "id": "SPEC-COMP-E",
+        "classId": "SPEC-COMP",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "G7-M",
+        "classId": "G7",
+        "name": "Morning Session"
+      },
+      {
+        "id": "G7-E",
+        "classId": "G7",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "G6-M",
+        "classId": "G6",
+        "name": "Morning Session"
+      },
+      {
+        "id": "G6-E",
+        "classId": "G6",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "BUS-PM-M",
+        "classId": "BUS-PM",
+        "name": "Morning Session"
+      },
+      {
+        "id": "BUS-PM-E",
+        "classId": "BUS-PM",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "BUS-SM-M",
+        "classId": "BUS-SM",
+        "name": "Morning Session"
+      },
+      {
+        "id": "BUS-SM-E",
+        "classId": "BUS-SM",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "BUS-HRM-M",
+        "classId": "BUS-HRM",
+        "name": "Morning Session"
+      },
+      {
+        "id": "BUS-HRM-E",
+        "classId": "BUS-HRM",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "BUS-INF-M",
+        "classId": "BUS-INF",
+        "name": "Morning Session"
+      },
+      {
+        "id": "BUS-INF-E",
+        "classId": "BUS-INF",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "BUS-SEC-M",
+        "classId": "BUS-SEC",
+        "name": "Morning Session"
+      },
+      {
+        "id": "BUS-SEC-E",
+        "classId": "BUS-SEC",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "BUS-ACC-M",
+        "classId": "BUS-ACC",
+        "name": "Morning Session"
+      },
+      {
+        "id": "BUS-ACC-E",
+        "classId": "BUS-ACC",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "C8-M",
+        "classId": "C8",
+        "name": "Morning Session"
+      },
+      {
+        "id": "C8-E",
+        "classId": "C8",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "ICT-PROF-M",
+        "classId": "ICT-PROF",
+        "name": "Morning Session"
+      },
+      {
+        "id": "ICT-PROF-E",
+        "classId": "ICT-PROF",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "ICT-PKG-M",
+        "classId": "ICT-PKG",
+        "name": "Morning Session"
+      },
+      {
+        "id": "ICT-PKG-E",
+        "classId": "ICT-PKG",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "ICT-SOFT-M",
+        "classId": "ICT-SOFT",
+        "name": "Morning Session"
+      },
+      {
+        "id": "ICT-SOFT-E",
+        "classId": "ICT-SOFT",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "ICT-DIGI-M",
+        "classId": "ICT-DIGI",
+        "name": "Morning Session"
+      },
+      {
+        "id": "ICT-DIGI-E",
+        "classId": "ICT-DIGI",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "C9-M",
+        "classId": "C9",
+        "name": "Morning Session"
+      },
+      {
+        "id": "C9-E",
+        "classId": "C9",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "ICT-PR-M",
+        "classId": "ICT-PR",
+        "name": "Morning Session"
+      },
+      {
+        "id": "ICT-PR-E",
+        "classId": "ICT-PR",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "ICT-CCTV-M",
+        "classId": "ICT-CCTV",
+        "name": "Morning Session"
+      },
+      {
+        "id": "ICT-CCTV-E",
+        "classId": "ICT-CCTV",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "ICT-GRAPH-M",
+        "classId": "ICT-GRAPH",
+        "name": "Morning Session"
+      },
+      {
+        "id": "ICT-GRAPH-E",
+        "classId": "ICT-GRAPH",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "C12-CNA-M",
+        "classId": "C12-CNA",
+        "name": "Morning Session"
+      },
+      {
+        "id": "C12-CNA-E",
+        "classId": "C12-CNA",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-PHLEB-M",
+        "classId": "HEALTH-PHLEB",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-PHLEB-E",
+        "classId": "HEALTH-PHLEB",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-SUPP-M",
+        "classId": "HEALTH-SUPP",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-SUPP-E",
+        "classId": "HEALTH-SUPP",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-REC-M",
+        "classId": "HEALTH-REC",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-REC-E",
+        "classId": "HEALTH-REC",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-SWCD-M",
+        "classId": "HEALTH-SWCD",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-SWCD-E",
+        "classId": "HEALTH-SWCD",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-COUNS-M",
+        "classId": "HEALTH-COUNS",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-COUNS-E",
+        "classId": "HEALTH-COUNS",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-NUT-M",
+        "classId": "HEALTH-NUT",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-NUT-E",
+        "classId": "HEALTH-NUT",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-PTT-M",
+        "classId": "HEALTH-PTT",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-PTT-E",
+        "classId": "HEALTH-PTT",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "HEALTH-CH-M",
+        "classId": "HEALTH-CH",
+        "name": "Morning Session"
+      },
+      {
+        "id": "HEALTH-CH-E",
+        "classId": "HEALTH-CH",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "PROF-CPA-M",
+        "classId": "PROF-CPA",
+        "name": "Morning Session"
+      },
+      {
+        "id": "PROF-CPA-E",
+        "classId": "PROF-CPA",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "PROF-CPSP-M",
+        "classId": "PROF-CPSP",
+        "name": "Morning Session"
+      },
+      {
+        "id": "PROF-CPSP-E",
+        "classId": "PROF-CPSP",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "PROF-CHRP-M",
+        "classId": "PROF-CHRP",
+        "name": "Morning Session"
+      },
+      {
+        "id": "PROF-CHRP-E",
+        "classId": "PROF-CHRP",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "PROF-CS-M",
+        "classId": "PROF-CS",
+        "name": "Morning Session"
+      },
+      {
+        "id": "PROF-CS-E",
+        "classId": "PROF-CS",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-SUPP-M",
+        "classId": "INT-ABMA-SUPP",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-SUPP-E",
+        "classId": "INT-ABMA-SUPP",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-OFF-M",
+        "classId": "INT-ABMA-OFF",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-OFF-E",
+        "classId": "INT-ABMA-OFF",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-PROC-M",
+        "classId": "INT-ABMA-PROC",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-PROC-E",
+        "classId": "INT-ABMA-PROC",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-PM-M",
+        "classId": "INT-ABMA-PM",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-PM-E",
+        "classId": "INT-ABMA-PM",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-DEV-M",
+        "classId": "INT-ABMA-DEV",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-DEV-E",
+        "classId": "INT-ABMA-DEV",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-BUS-M",
+        "classId": "INT-ABMA-BUS",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-BUS-E",
+        "classId": "INT-ABMA-BUS",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-HR-M",
+        "classId": "INT-ABMA-HR",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-HR-E",
+        "classId": "INT-ABMA-HR",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-COMP-M",
+        "classId": "INT-ABMA-COMP",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-COMP-E",
+        "classId": "INT-ABMA-COMP",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-JOURN-M",
+        "classId": "INT-ABMA-JOURN",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-JOURN-E",
+        "classId": "INT-ABMA-JOURN",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABMA-HIV-M",
+        "classId": "INT-ABMA-HIV",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABMA-HIV-E",
+        "classId": "INT-ABMA-HIV",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABE-BUS-M",
+        "classId": "INT-ABE-BUS",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABE-BUS-E",
+        "classId": "INT-ABE-BUS",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABE-HR-M",
+        "classId": "INT-ABE-HR",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABE-HR-E",
+        "classId": "INT-ABE-HR",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABE-LEAD-M",
+        "classId": "INT-ABE-LEAD",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABE-LEAD-E",
+        "classId": "INT-ABE-LEAD",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABE-PM-M",
+        "classId": "INT-ABE-PM",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABE-PM-E",
+        "classId": "INT-ABE-PM",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ABE-MKT-M",
+        "classId": "INT-ABE-MKT",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ABE-MKT-E",
+        "classId": "INT-ABE-MKT",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-CNA-INT-M",
+        "classId": "INT-CNA-INT",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-CNA-INT-E",
+        "classId": "INT-CNA-INT",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ICM-JRN-M",
+        "classId": "INT-ICM-JRN",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ICM-JRN-E",
+        "classId": "INT-ICM-JRN",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ICM-HAF-M",
+        "classId": "INT-ICM-HAF",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ICM-HAF-E",
+        "classId": "INT-ICM-HAF",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ICM-OFF-M",
+        "classId": "INT-ICM-OFF",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ICM-OFF-E",
+        "classId": "INT-ICM-OFF",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ICM-TOUR-M",
+        "classId": "INT-ICM-TOUR",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ICM-TOUR-E",
+        "classId": "INT-ICM-TOUR",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ICM-HOSP-M",
+        "classId": "INT-ICM-HOSP",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ICM-HOSP-E",
+        "classId": "INT-ICM-HOSP",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "INT-ICM-BAR-M",
+        "classId": "INT-ICM-BAR",
+        "name": "Morning Session"
+      },
+      {
+        "id": "INT-ICM-BAR-E",
+        "classId": "INT-ICM-BAR",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "LANG-GER-M",
+        "classId": "LANG-GER",
+        "name": "Morning Session"
+      },
+      {
+        "id": "LANG-GER-E",
+        "classId": "LANG-GER",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "LANG-FRE-M",
+        "classId": "LANG-FRE",
+        "name": "Morning Session"
+      },
+      {
+        "id": "LANG-FRE-E",
+        "classId": "LANG-FRE",
+        "name": "Evening / Distance Session"
+      },
+      {
+        "id": "LANG-IELTS-M",
+        "classId": "LANG-IELTS",
+        "name": "Morning Session"
+      },
+      {
+        "id": "LANG-IELTS-E",
+        "classId": "LANG-IELTS",
+        "name": "Evening / Distance Session"
+      }
+    ],
+    "subjects": [
+      {
+        "id": "TECH-HAIR",
+        "name": "Hairdressing & Beauty Therapy",
+        "code": "HAIR-BT",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 150,
+        "courseFeeAmount": 24000,
+        "hasSpecialOffer": true,
+        "offerTitle": "New Intake Tool-Kit Scholarship",
+        "discountAmount": 4000,
+        "discountPercentage": 16.6
+      },
+      {
+        "id": "TECH-FB",
+        "name": "Food & Beverages Production & Service",
+        "code": "FOOD-BEV",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 150,
+        "courseFeeAmount": 26000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "TECH-CAT",
+        "name": "Catering & Accommodation Operations",
+        "code": "CAT-ACC",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 150,
+        "courseFeeAmount": 26000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "SPEC-COMP",
+        "name": "Computer Packages (MS Office, Windows, Internet & Email)",
+        "code": "COMP-PKG",
+        "curriculumType": "TVET",
+        "units": 2,
+        "hours": 60,
+        "courseFeeAmount": 6000,
+        "hasSpecialOffer": true,
+        "offerTitle": "Eastport Special Offer Package 3000/=",
+        "discountAmount": 3000,
+        "discountPercentage": 50
+      },
+      {
+        "id": "BUS-BM",
+        "name": "Business Management",
+        "code": "BM-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 22000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "BUS-SCM",
+        "name": "Supply Chain Management",
+        "code": "SCM-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 22000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "BUS-PM",
+        "name": "Project Management",
+        "code": "PM-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 22000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "BUS-SM",
+        "name": "Sales and Marketing",
+        "code": "SM-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 22000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "BUS-HRM",
+        "name": "Human Resource Management",
+        "code": "HRM-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 22000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "BUS-INF",
+        "name": "Information Science (Records Management)",
+        "code": "IS-RM",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 22000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "BUS-SEC",
+        "name": "Secretarial Studies",
+        "code": "SEC-STD",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 20000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "BUS-ACC",
+        "name": "Accountancy & Financial Bookkeeping",
+        "code": "ACCT-101",
+        "curriculumType": "KNEC",
+        "units": 4,
+        "hours": 120,
+        "courseFeeAmount": 24000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "ICT-CORE",
+        "name": "Information Communication Technology (ICT)",
+        "code": "ICT-101",
+        "curriculumType": "TVET",
+        "units": 4,
+        "hours": 120,
+        "courseFeeAmount": 28000,
+        "hasSpecialOffer": true,
+        "offerTitle": "Tech Innovators Early Bird Grant",
+        "discountAmount": 3500,
+        "discountPercentage": 12.5
+      },
+      {
+        "id": "ICT-PROF",
+        "name": "Computer Proficiency Certificate",
+        "code": "COMP-PROF",
+        "curriculumType": "TVET",
+        "units": 2,
+        "hours": 60,
+        "courseFeeAmount": 8000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "ICT-PKG",
+        "name": "Accounting Packages (Quickbooks, Sage, Pastel)",
+        "code": "ACCT-PKG",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 12000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "ICT-SOFT",
+        "name": "Software Development and Programming Packages",
+        "code": "SOFT-DEV",
+        "curriculumType": "TVET",
+        "units": 4,
+        "hours": 120,
+        "courseFeeAmount": 30000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "ICT-DIGI",
+        "name": "Digital Marketing & Social Media Strategy",
+        "code": "DIGI-MKT",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 15000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "ICT-JOURN",
+        "name": "Journalism and Mass Communication",
+        "code": "JOURN-MC",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 25000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "ICT-PR",
+        "name": "Public Relations & Corporate Communication",
+        "code": "PUB-REL",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 25000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "ICT-CCTV",
+        "name": "CCTV Installation and Security Control",
+        "code": "CCTV-INST",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 18000,
+        "hasSpecialOffer": true,
+        "offerTitle": "Practical Lab Hardware Discount",
+        "discountAmount": 2000
+      },
+      {
+        "id": "ICT-GRAPH",
+        "name": "Graphic Design & Digital Publishing",
+        "code": "GRAPH-DSG",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90,
+        "courseFeeAmount": 16000,
+        "hasSpecialOffer": false
+      },
+      {
+        "id": "HEALTH-CNA",
+        "name": "Certified Nurse Assistant / Caregivers Course",
+        "code": "CNA-CARE",
+        "curriculumType": "TVET",
+        "units": 4,
+        "hours": 180,
+        "courseFeeAmount": 35000,
+        "hasSpecialOffer": true,
+        "offerTitle": "Healthcare Overseas Placement Support Discount",
+        "discountAmount": 5000,
+        "discountPercentage": 14.2
+      },
+      {
+        "id": "HEALTH-PHLEB",
+        "name": "Phlebotomy & Blood Specimen Collection",
+        "code": "PHLEB",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "HEALTH-SUPP",
+        "name": "Health Support Services",
+        "code": "HSS-101",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "HEALTH-REC",
+        "name": "Health Records Management & Informatics",
+        "code": "HRM-REC",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "HEALTH-SWCD",
+        "name": "Social Work and Community Development",
+        "code": "SWCD-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "HEALTH-COUNS",
+        "name": "Guiding and Counseling",
+        "code": "GC-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "HEALTH-NUT",
+        "name": "Nutrition and Dietetics",
+        "code": "ND-101",
+        "curriculumType": "KNEC",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "HEALTH-PTT",
+        "name": "Perioperative Theatre Technology",
+        "code": "PTT-101",
+        "curriculumType": "TVET",
+        "units": 4,
+        "hours": 150
+      },
+      {
+        "id": "HEALTH-CH",
+        "name": "Community Health & Epidemiology",
+        "code": "CH-101",
+        "curriculumType": "TVET",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "PROF-CPA",
+        "name": "Certified Public Accountants (CPA-K)",
+        "code": "CPA-K",
+        "curriculumType": "KNEC",
+        "units": 4,
+        "hours": 120
+      },
+      {
+        "id": "PROF-CPSP",
+        "name": "Certified Procurement & Supply Professional (CPSP-K)",
+        "code": "CPSP-K",
+        "curriculumType": "KNEC",
+        "units": 4,
+        "hours": 120
+      },
+      {
+        "id": "PROF-CHRP",
+        "name": "Certified Human Resource Professional (CHRP-K)",
+        "code": "CHRP-K",
+        "curriculumType": "KNEC",
+        "units": 4,
+        "hours": 120
+      },
+      {
+        "id": "PROF-CS",
+        "name": "Certified Secretaries (CS-K)",
+        "code": "CS-K",
+        "curriculumType": "KNEC",
+        "units": 4,
+        "hours": 120
+      },
+      {
+        "id": "INT-ABMA-SUPP",
+        "name": "ABMA: Supply and Logistics",
+        "code": "ABMA-SUPP",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-OFF",
+        "name": "ABMA: Office Administration",
+        "code": "ABMA-OFF",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-PROC",
+        "name": "ABMA: Procurement and Supply Chain",
+        "code": "ABMA-PROC",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-PM",
+        "name": "ABMA: Project Management",
+        "code": "ABMA-PM",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-COMM",
+        "name": "ABMA: Community Development Management",
+        "code": "ABMA-COMM",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-BUS",
+        "name": "ABMA: Business Management",
+        "code": "ABMA-BUS",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-HR",
+        "name": "ABMA: Human Resource Management",
+        "code": "ABMA-HR",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-COMP",
+        "name": "ABMA: Computing and Information Systems",
+        "code": "ABMA-COMP",
+        "curriculumType": "Tertiary",
+        "units": 4,
+        "hours": 120
+      },
+      {
+        "id": "INT-ABMA-JRN",
+        "name": "ABMA: Journalism and Media Studies",
+        "code": "ABMA-JRN",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABMA-HIV",
+        "name": "ABMA: HIV Aids Management",
+        "code": "ABMA-HIV",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABE-BUS",
+        "name": "ABE: Business Management",
+        "code": "ABE-BUS",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABE-HR",
+        "name": "ABE: Human Resource Management",
+        "code": "ABE-HR",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABE-LEAD",
+        "name": "ABE: Leadership Management",
+        "code": "ABE-LEAD",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABE-PM",
+        "name": "ABE: Project Management",
+        "code": "ABE-PM",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ABE-MKT",
+        "name": "ABE: Marketing",
+        "code": "ABE-MKT",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ICM-JRN",
+        "name": "ICM: Journalism and Media Studies",
+        "code": "ICM-JRN",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ICM-HAF",
+        "name": "ICM: Managing Health and Safety",
+        "code": "ICM-HAF",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ICM-OFF",
+        "name": "ICM: Office Management",
+        "code": "ICM-OFF",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ICM-TOUR",
+        "name": "ICM: Tourism and Business Studies",
+        "code": "ICM-TOUR",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ICM-HOSP",
+        "name": "ICM: Hospitality Management",
+        "code": "ICM-HOSP",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "INT-ICM-BAR",
+        "name": "ICM: Baristology (Coffee & Beverage Art)",
+        "code": "ICM-BAR",
+        "curriculumType": "Tertiary",
+        "units": 2,
+        "hours": 60
+      },
+      {
+        "id": "LANG-GER",
+        "name": "German Language Course (Levels A1, A2, B1, B2)",
+        "code": "GER-LANG",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 120
+      },
+      {
+        "id": "LANG-FRE",
+        "name": "French Language Course",
+        "code": "FRE-LANG",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      },
+      {
+        "id": "LANG-IELTS",
+        "name": "IELTS Preparation Course",
+        "code": "IELTS-PREP",
+        "curriculumType": "Tertiary",
+        "units": 3,
+        "hours": 90
+      }
+    ],
+    "courses": [
+      {
+        "id": "TECH-HAIR",
+        "code": "HAIR-BT",
+        "name": "Hairdressing & Beauty Therapy",
+        "school": "1. SCHOOL OF TECHNICAL STUDIES",
+        "level": "Certificate / Diploma",
+        "duration": "1 Year",
+        "examBody": "NITA / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D & Above / Open"
+      },
+      {
+        "id": "TECH-FB",
+        "code": "FOOD-BEV",
+        "name": "Food & Beverages",
+        "school": "1. SCHOOL OF TECHNICAL STUDIES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "TECH-CAT",
+        "code": "CAT-ACC",
+        "name": "Catering & Accommodation",
+        "school": "1. SCHOOL OF TECHNICAL STUDIES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "SPEC-COMP",
+        "code": "COMP-PKG",
+        "name": "Computer Packages (Special Offer)",
+        "school": "2. SPECIAL OFFER (COMPUTER PACKAGES)",
+        "level": "Short Course",
+        "duration": "1-2 Months",
+        "examBody": "Eastport Internal Certificate",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "G7",
+        "code": "BM",
+        "name": "Business Management",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "G6",
+        "code": "SCM",
+        "name": "Supply Chain Management",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "BUS-PM",
+        "code": "PM",
+        "name": "Project Management",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "BUS-SM",
+        "code": "SM",
+        "name": "Sales and Marketing",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "BUS-HRM",
+        "code": "HRM",
+        "name": "Human Resource Management",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "BUS-INF",
+        "code": "IS-RM",
+        "name": "Information Science (Records Management)",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "BUS-SEC",
+        "code": "SEC-STD",
+        "name": "Secretarial Studies",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "BUS-ACC",
+        "code": "ACCT",
+        "name": "Accountancy",
+        "school": "3. SCHOOL OF BUSINESS",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "C8",
+        "code": "ICT",
+        "name": "Information Communication Technology (ICT)",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D / C-"
+      },
+      {
+        "id": "ICT-PROF",
+        "code": "COMP-PROF",
+        "name": "Computer Proficiency Certificate",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Short Course",
+        "duration": "3 Months",
+        "examBody": "NITA / Internal Cert",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "ICT-PKG",
+        "code": "ACCT-PKG",
+        "name": "Accounting Packages (Quickbooks, Sage, Pastel)",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Short Course",
+        "duration": "2 Months",
+        "examBody": "NITA / Internal Cert",
+        "kcsePrerequisite": "Basic Computer Literacy"
+      },
+      {
+        "id": "ICT-SOFT",
+        "code": "SOFT-DEV",
+        "name": "Software Development and Programming Packages",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Certificate / Diploma",
+        "duration": "6 Months - 1 Year",
+        "examBody": "NITA / Internal Cert",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "ICT-DIGI",
+        "code": "DIGI-MKT",
+        "name": "Digital Marketing",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Short Course",
+        "duration": "3 Months",
+        "examBody": "NITA / Internal Cert",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "C9",
+        "code": "JOURN-MC",
+        "name": "Journalism and Mass Communication",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC / ICM",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "ICT-PR",
+        "code": "PUB-REL",
+        "name": "Public Relations",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "ICT-CCTV",
+        "code": "CCTV-INST",
+        "name": "CCTV Installation and Control",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Short Course",
+        "duration": "2 Months",
+        "examBody": "NITA / Internal Cert",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "ICT-GRAPH",
+        "code": "GRAPH-DSG",
+        "name": "Graphic Design",
+        "school": "4. SCHOOL OF ICT AND COMMUNICATION",
+        "level": "Certificate",
+        "duration": "6 Months",
+        "examBody": "NITA / Internal Cert",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "C12-CNA",
+        "code": "CNA-CARE",
+        "name": "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate",
+        "duration": "1 Year",
+        "examBody": "TVET CDACC / NITA",
+        "kcsePrerequisite": "KCSE Grade D & Above"
+      },
+      {
+        "id": "HEALTH-PHLEB",
+        "code": "PHLEB",
+        "name": "Phlebotomy",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate",
+        "duration": "6 Months",
+        "examBody": "NITA / Internal Cert",
+        "kcsePrerequisite": "KCSE Grade D & Above"
+      },
+      {
+        "id": "HEALTH-SUPP",
+        "code": "HSS",
+        "name": "Health Support Services",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate",
+        "duration": "1 Year",
+        "examBody": "TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D & Above"
+      },
+      {
+        "id": "HEALTH-REC",
+        "code": "HRM",
+        "name": "Health Records Management",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "TVET CDACC / Board",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "HEALTH-SWCD",
+        "code": "SWCD",
+        "name": "Social Work and Community Development",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "HEALTH-COUNS",
+        "code": "GC",
+        "name": "Guiding and Counseling",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNEC / TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "HEALTH-NUT",
+        "code": "ND",
+        "name": "Nutrition and Dietetics",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "KNDI / KNEC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "HEALTH-PTT",
+        "code": "PTT",
+        "name": "Perioperative Theatre Technology",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "TVET CDACC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "HEALTH-CH",
+        "code": "CH",
+        "name": "Community Health",
+        "school": "5. SCHOOL OF HEALTH AND SOCIAL SCIENCES",
+        "level": "Certificate / Diploma",
+        "duration": "1-2 Years",
+        "examBody": "TVET CDACC / KNEC",
+        "kcsePrerequisite": "KCSE Grade D+ / C-"
+      },
+      {
+        "id": "PROF-CPA",
+        "code": "CPA-K",
+        "name": "Certified Public Accountants (CPA)",
+        "school": "6. SCHOOL OF PROFESSIONAL STUDIES",
+        "level": "Professional Certification",
+        "duration": "Modular (Foundation, Intermediate, Advanced)",
+        "examBody": "KASNEB",
+        "kcsePrerequisite": "KCSE Grade C+ / Degree"
+      },
+      {
+        "id": "PROF-CPSP",
+        "code": "CPSP-K",
+        "name": "Certified Procurement & Supply Professional (CPSP-K)",
+        "school": "6. SCHOOL OF PROFESSIONAL STUDIES",
+        "level": "Professional Certification",
+        "duration": "Modular",
+        "examBody": "KISM / KASNEB",
+        "kcsePrerequisite": "KCSE Grade C+ / Degree"
+      },
+      {
+        "id": "PROF-CHRP",
+        "code": "CHRP",
+        "name": "Certified Human Resource Professional (CHRP)",
+        "school": "6. SCHOOL OF PROFESSIONAL STUDIES",
+        "level": "Professional Certification",
+        "duration": "Modular",
+        "examBody": "HRMPEB",
+        "kcsePrerequisite": "KCSE Grade C+ / Degree"
+      },
+      {
+        "id": "PROF-CS",
+        "code": "CS-K",
+        "name": "Certified Secretaries (CS)",
+        "school": "6. SCHOOL OF PROFESSIONAL STUDIES",
+        "level": "Professional Certification",
+        "duration": "Modular",
+        "examBody": "KASNEB",
+        "kcsePrerequisite": "KCSE Grade C+ / Degree"
+      },
+      {
+        "id": "INT-ABMA-SUPP",
+        "code": "ABMA-SUPP",
+        "name": "ABMA: Supply and Logistics",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-OFF",
+        "code": "ABMA-OFF",
+        "name": "ABMA: Office Administration",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-PROC",
+        "code": "ABMA-PROC",
+        "name": "ABMA: Procurement and Supply Chain",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-PM",
+        "code": "ABMA-PM",
+        "name": "ABMA: Project Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-DEV",
+        "code": "ABMA-COMM",
+        "name": "ABMA: Community Development Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-BUS",
+        "code": "ABMA-BUS",
+        "name": "ABMA: Business Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-HR",
+        "code": "ABMA-HR",
+        "name": "ABMA: Human Resource Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-COMP",
+        "code": "ABMA-COMP",
+        "name": "ABMA: Computing and Information Systems",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-JOURN",
+        "code": "ABMA-JRN",
+        "name": "ABMA: Journalism and Media Studies",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABMA-HIV",
+        "code": "ABMA-HIV",
+        "name": "ABMA: HIV Aids Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABMA Education (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABE-BUS",
+        "code": "ABE-BUS",
+        "name": "ABE: Business Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABE (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABE-HR",
+        "code": "ABE-HR",
+        "name": "ABE: Human Resource Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABE (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABE-LEAD",
+        "code": "ABE-LEAD",
+        "name": "ABE: Leadership Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABE (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABE-PM",
+        "code": "ABE-PM",
+        "name": "ABE: Project Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABE (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ABE-MKT",
+        "code": "ABE-MKT",
+        "name": "ABE: Marketing",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ABE (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-CNA-INT",
+        "code": "INT-CNA",
+        "name": "CNA: Certified Nurse Assistant Course / Caregivers",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Certification",
+        "duration": "1 Year",
+        "examBody": "International Healthcare Cert",
+        "kcsePrerequisite": "KCSE Grade D & Above"
+      },
+      {
+        "id": "INT-ICM-JRN",
+        "code": "ICM-JRN",
+        "name": "ICM: Journalism and Media Studies",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ICM (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ICM-HAF",
+        "code": "ICM-HAF",
+        "name": "ICM: Managing Health and Safety",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1 Year",
+        "examBody": "ICM (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ICM-OFF",
+        "code": "ICM-OFF",
+        "name": "ICM: Office Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ICM (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ICM-TOUR",
+        "code": "ICM-TOUR",
+        "name": "ICM: Tourism and Business Studies",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ICM (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ICM-HOSP",
+        "code": "ICM-HOSP",
+        "name": "ICM: Hospitality Management",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Diploma",
+        "duration": "1-2 Years",
+        "examBody": "ICM (UK)",
+        "kcsePrerequisite": "KCSE Grade D+ & Above"
+      },
+      {
+        "id": "INT-ICM-BAR",
+        "code": "ICM-BAR",
+        "name": "ICM: Baristology (Coffee & Beverage Art)",
+        "school": "7. INTERNATIONAL COURSES (ABMA / ABE / CNA / ICM)",
+        "level": "International Certificate",
+        "duration": "3-6 Months",
+        "examBody": "ICM (UK)",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "LANG-GER",
+        "code": "GER-LANG",
+        "name": "German Language (Levels A1, A2, B1, B2)",
+        "school": "8. SCHOOL OF LANGUAGES",
+        "level": "Certificate",
+        "duration": "3-6 Months",
+        "examBody": "Goethe-Institut / Eastport Cert",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "LANG-FRE",
+        "code": "FRE-LANG",
+        "name": "French Language",
+        "school": "8. SCHOOL OF LANGUAGES",
+        "level": "Certificate",
+        "duration": "3-6 Months",
+        "examBody": "Alliance Française / Eastport Cert",
+        "kcsePrerequisite": "Open to All"
+      },
+      {
+        "id": "LANG-IELTS",
+        "code": "IELTS-PREP",
+        "name": "IELTS Preparation",
+        "school": "8. SCHOOL OF LANGUAGES",
+        "level": "Certificate",
+        "duration": "2-3 Months",
+        "examBody": "British Council / IELTS",
+        "kcsePrerequisite": "Open to All"
+      }
+    ],
+    "classrooms": [
+      {
+        "id": "LH1",
+        "code": "LH1",
+        "name": "Lecture Hall 1",
+        "type": "Lecture Hall",
+        "capacity": 60,
+        "building": "Main Academic Block",
+        "floor": "Ground Floor",
+        "equipment": "Projector, Whiteboard, PA System",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH2",
+        "code": "LH2",
+        "name": "Lecture Hall 2",
+        "type": "Lecture Hall",
+        "capacity": 60,
+        "building": "Main Academic Block",
+        "floor": "Ground Floor",
+        "equipment": "Projector, Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH3",
+        "code": "LH3",
+        "name": "Lecture Hall 3",
+        "type": "Lecture Hall",
+        "capacity": 50,
+        "building": "Main Academic Block",
+        "floor": "1st Floor",
+        "equipment": "Projector, Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH4",
+        "code": "LH4",
+        "name": "Lecture Hall 4",
+        "type": "Lecture Hall",
+        "capacity": 50,
+        "building": "Main Academic Block",
+        "floor": "1st Floor",
+        "equipment": "Whiteboard, Audio System",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH5",
+        "code": "LH5",
+        "name": "Lecture Hall 5",
+        "type": "Lecture Hall",
+        "capacity": 45,
+        "building": "Chai Plaza Wing A",
+        "floor": "2nd Floor",
+        "equipment": "Whiteboard, Smart Screen",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH6",
+        "code": "LH6",
+        "name": "Lecture Hall 6",
+        "type": "Lecture Hall",
+        "capacity": 45,
+        "building": "Chai Plaza Wing A",
+        "floor": "2nd Floor",
+        "equipment": "Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH7",
+        "code": "LH7",
+        "name": "Lecture Hall 7",
+        "type": "Classroom",
+        "capacity": 40,
+        "building": "Town Campus Suite",
+        "floor": "1st Floor",
+        "equipment": "Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH8",
+        "code": "LH8",
+        "name": "Lecture Hall 8",
+        "type": "Classroom",
+        "capacity": 40,
+        "building": "Town Campus Suite",
+        "floor": "1st Floor",
+        "equipment": "Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH9",
+        "code": "LH9",
+        "name": "Lecture Hall 9",
+        "type": "Classroom",
+        "capacity": 35,
+        "building": "Town Campus Suite",
+        "floor": "2nd Floor",
+        "equipment": "Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH10",
+        "code": "LH10",
+        "name": "Lecture Hall 10",
+        "type": "Classroom",
+        "capacity": 35,
+        "building": "Town Campus Suite",
+        "floor": "2nd Floor",
+        "equipment": "Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH11",
+        "code": "LH11",
+        "name": "Lecture Hall 11",
+        "type": "Classroom",
+        "capacity": 30,
+        "building": "Annex Block C",
+        "floor": "Ground Floor",
+        "equipment": "Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "LH12",
+        "code": "LH12",
+        "name": "Lecture Hall 12",
+        "type": "Classroom",
+        "capacity": 30,
+        "building": "Annex Block C",
+        "floor": "Ground Floor",
+        "equipment": "Whiteboard",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "CL1",
+        "code": "CL1",
+        "name": "Computer Lab 1 (Main Lab)",
+        "type": "Computer Lab",
+        "capacity": 35,
+        "building": "Chai Plaza ICT Complex",
+        "floor": "3rd Floor",
+        "equipment": "35 High-Spec PCs, Gigabit Switch, Projector",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "CL2",
+        "code": "CL2",
+        "name": "Computer Lab 2 (Software & Graphics)",
+        "type": "Computer Lab",
+        "capacity": 30,
+        "building": "Chai Plaza ICT Complex",
+        "floor": "3rd Floor",
+        "equipment": "30 Core-i7 Workstations, Graphic Tablets",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "PL1",
+        "code": "PL1",
+        "name": "Practical Lab 1 (Healthcare & CNA Skill Suite)",
+        "type": "Practical Lab",
+        "capacity": 25,
+        "building": "Health Sciences Pavilion",
+        "floor": "Ground Floor",
+        "equipment": "Medical Manikins, Patient Beds, Vital Sign Monitors",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "PL2",
+        "code": "PL2",
+        "name": "Practical Lab 2 (Beauty & Hair Studio)",
+        "type": "Specialized Lab",
+        "capacity": 25,
+        "building": "Technical Skills Block",
+        "floor": "1st Floor",
+        "equipment": "Salon Workstations, Styling Stations, Spa Chairs",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      },
+      {
+        "id": "PL3",
+        "code": "PL3",
+        "name": "Practical Lab 3 (Catering & Food Production)",
+        "type": "Practical Lab",
+        "capacity": 30,
+        "building": "Hospitality Wing",
+        "floor": "Ground Floor",
+        "equipment": "Commercial Ovens, Cooking Stations, Cold Storage",
+        "status": "Active",
+        "availableForTeaching": true,
+        "availableForExams": true
+      }
+    ],
+    "exams": [
+      {
+        "id": "EX-01",
+        "name": "Semester 1 Mid-Semester Examination",
+        "termId": "Y2026-T1",
+        "academicYearId": "2026",
+        "examDate": "2026-02-15",
+        "gradingType": "Tertiary"
+      },
+      {
+        "id": "EX-02",
+        "name": "Semester 1 Final Examination Series",
+        "termId": "Y2026-T1",
+        "academicYearId": "2026",
+        "examDate": "2026-04-03",
+        "gradingType": "Tertiary"
+      },
+      {
+        "id": "EX-CIE-01",
+        "name": "National TVETA Practical Modular Series",
+        "termId": "Y2026-T1",
+        "academicYearId": "2026",
+        "examDate": "2026-03-25",
+        "gradingType": "Tertiary"
+      }
+    ],
+    "exam_marks": [
+      {
+        "id": "M-S01-EX01-MED100",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "MED100",
+        "marksObtained": 78,
+        "remarks": "Credit"
+      },
+      {
+        "id": "M-S01-EX01-MED102",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "MED102",
+        "marksObtained": 82,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-MED103",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "MED103",
+        "marksObtained": 75,
+        "remarks": "Credit"
+      },
+      {
+        "id": "M-S01-EX01-UCU100",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "UCU100",
+        "marksObtained": 84,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-MED104",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "MED104",
+        "marksObtained": 88,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-UCU102",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "UCU102",
+        "marksObtained": 76,
+        "remarks": "Credit"
+      },
+      {
+        "id": "M-S01-EX01-MED105",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "MED105",
+        "marksObtained": 80,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-MED106",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "MED106",
+        "marksObtained": 70,
+        "remarks": "Credit"
+      },
+      {
+        "id": "M-S01-EX01-MED107",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "MED107",
+        "marksObtained": 89,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-CBM101",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "CBM101",
+        "marksObtained": 84,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-CBM102",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "CBM102",
+        "marksObtained": 78,
+        "remarks": "Credit"
+      },
+      {
+        "id": "M-S01-EX01-CBM103",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "CBM103",
+        "marksObtained": 81,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-CBM104",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "CBM104",
+        "marksObtained": 85,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX01-CBM105",
+        "examId": "EX-01",
+        "studentId": "S-01",
+        "subjectId": "CBM105",
+        "marksObtained": 79,
+        "remarks": "Credit"
+      },
+      {
+        "id": "M-S01-EX02-MED100",
+        "examId": "EX-02",
+        "studentId": "S-01",
+        "subjectId": "MED100",
+        "marksObtained": 85,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX02-MED104",
+        "examId": "EX-02",
+        "studentId": "S-01",
+        "subjectId": "MED104",
+        "marksObtained": 90,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX02-CBM101",
+        "examId": "EX-02",
+        "studentId": "S-01",
+        "subjectId": "CBM101",
+        "marksObtained": 88,
+        "remarks": "Distinction"
+      },
+      {
+        "id": "M-S01-EX02-CBM104",
+        "examId": "EX-02",
+        "studentId": "S-01",
+        "subjectId": "CBM104",
+        "marksObtained": 89,
+        "remarks": "Distinction"
+      }
+    ],
+    "fee_structures": [
+      {
+        "id": "FS-C8",
+        "classId": "C8",
+        "termId": "Y2026-T1",
+        "categoryAmounts": [
+          {
+            "categoryId": "FC-TUI",
+            "amount": 15000
+          },
+          {
+            "categoryId": "FC-DEV",
+            "amount": 2000
+          },
+          {
+            "categoryId": "FC-LUN",
+            "amount": 4500
+          }
+        ],
+        "totalAmount": 21500
+      },
+      {
+        "id": "FS-G7",
+        "classId": "G7",
+        "termId": "Y2026-T1",
+        "categoryAmounts": [
+          {
+            "categoryId": "FC-TUI",
+            "amount": 15000
+          },
+          {
+            "categoryId": "FC-DEV",
+            "amount": 2000
+          },
+          {
+            "categoryId": "FC-TRA",
+            "amount": 6000
+          }
+        ],
+        "totalAmount": 23000
+      }
+    ],
+    "fee_bills": [
+      {
+        "id": "FB-01",
+        "studentId": "S-01",
+        "termId": "Y2026-T1",
+        "totalBilled": 21500,
+        "discount": 1500,
+        "scholarship": 0,
+        "discountReason": "Scholarship Bursary Discount",
+        "paidAmount": 20000,
+        "balance": 0
+      }
+    ],
+    "fee_receipts": [
+      {
+        "id": "FR-01",
+        "studentId": "S-01",
+        "billId": "FB-01",
+        "amountPaid": 15000,
+        "paymentMethod": "M-Pesa",
+        "referenceNo": "RFF91XN892",
+        "date": "2026-01-10",
+        "receivedBy": "SHARON BOWEN"
+      },
+      {
+        "id": "FR-02",
+        "studentId": "S-01",
+        "billId": "FB-01",
+        "amountPaid": 5000,
+        "paymentMethod": "Bank Transfer",
+        "referenceNo": "KCB-DEP-77382",
+        "date": "2026-01-22",
+        "receivedBy": "SHARON BOWEN"
+      }
+    ],
+    "expenses": [
+      {
+        "id": "EXP-01",
+        "category": "Stationery & Computer Lab Accessories",
+        "amount": 12500,
+        "date": "2026-06-08",
+        "description": "Procured printing paper reams, toners, and ethernet cables",
+        "approvedBy": "KIPKOECH MUTAI"
+      },
+      {
+        "id": "EXP-02",
+        "category": "College Bus Maintenance",
+        "amount": 8700,
+        "date": "2026-06-10",
+        "description": "Brake pad replacement and routine service for KBX 093J",
+        "approvedBy": "KIPKOECH MUTAI"
+      }
+    ]
+  }
+}

@@ -18,6 +18,7 @@ import {
   HelpCircle
 } from "lucide-react";
 import { Applicant, Gender, SchoolClass, ClassStream } from "../types";
+import { generateStudentAdmissionNo } from "../utils/idFormatter";
 
 interface ApplicantCsvImporterProps {
   isOpen: boolean;
@@ -62,7 +63,7 @@ const TARGET_FIELDS = [
   { key: "gender", label: "Gender", required: false, aliases: ["gender", "sex"] },
   { key: "dateOfBirth", label: "Date of Birth", required: false, aliases: ["dob", "date of birth", "birthdate"] },
   { key: "classApplied", label: "Course / Class Applied", required: false, aliases: ["class", "course", "grade", "class applied", "course applied", "program"] },
-  { key: "streamApplied", label: "Stream / Campus", required: false, aliases: ["stream", "campus", "branch", "stream applied"] },
+  { key: "streamApplied", label: "Mode of Study / Campus", required: false, aliases: ["stream", "campus", "branch", "stream applied", "mode of study", "study mode"] },
   { key: "guardianName", label: "Guardian / Parent Name", required: false, aliases: ["guardian", "parent", "parent name", "guardian name", "next of kin"] },
   { key: "guardianPhone", label: "Guardian / Parent Phone", required: false, aliases: ["phone", "parent phone", "guardian phone", "mobile", "contact"] },
   { key: "guardianEmail", label: "Guardian / Parent Email", required: false, aliases: ["email", "parent email", "guardian email"] },
@@ -78,12 +79,12 @@ const TARGET_FIELDS = [
   { key: "chronicConditions", label: "Medical Conditions", required: false, aliases: ["medical", "chronic conditions", "health"] }
 ];
 
-const SAMPLE_CSV_CONTENT = `Full Name,Gender,Date of Birth,Course Applied,Stream Applied,Guardian Name,Guardian Phone,Guardian Email,KCSE Grade,KCSE Index No,National ID No,Previous School,Application Date,Status,Assessment Score,Blood Group,Allergies,Medical Conditions
-Kelvin Mutua,Male,2005-04-12,Diploma in Information Communication Technology (DICT),North Campus,John Mutua,+254 712 123 456,mutua.john@gmail.com,B-,12345678/001,38291042,Alliance High School,2026-08-01,Pending,78,A+,Peanuts,None
-Mercy Wanjiku,Female,2004-11-20,Diploma in Procurement and Supply Chain,East Campus,Peter Wanjiku,+254 722 987 654,pwanjiku@yahoo.com,B,87654321/002,39102934,Kenya High School,2026-08-02,Interview Scheduled,84,O+,Dust,Asthma
-Brian Ochieng,Male,2005-01-15,Certificate in Journalism and Mass Communication,Main Campus,Mary Ochieng,+254 733 456 789,mary.o@hotmail.com,C+,56781234/003,37482910,Maseno School,2026-08-03,Pending,65,B+,None,None
-Faith Chebet,Female,2004-09-08,Diploma in Business Administration & Accounting,South Campus,David Kiprono,+254 701 234 567,david.kiprono@gmail.com,A-,23456789/004,38901234,Moi Girls High School,2026-08-04,Passed,91,AB+,Penicillin,None
-Samuel Hassan,Male,2005-06-30,Diploma in Information Communication Technology (DICT),Main Campus,Amina Hassan,+254 798 765 432,amina.h@outlook.com,C,34567890/005,39501239,Garissa High School,2026-08-05,Pending,72,O-,None,None`;
+const SAMPLE_CSV_CONTENT = `Full Name,Gender,Date of Birth,Course Applied,Mode of Study,Guardian Name,Guardian Phone,Guardian Email,KCSE Grade,KCSE Index No,National ID No,Previous School,Application Date,Status,Assessment Score,Blood Group,Allergies,Medical Conditions
+Mercy Kiprop,Female,2005-04-12,NA: Certified Nurse Assistant Course / Caregivers (C12-CNA),Full Time / Regular,John Mutua,+254 712 123 456,mutua.john@gmail.com,B-,12345678/001,38291042,Alliance High School,2026-08-01,Pending,78,A+,Peanuts,None
+Mercy Wanjiku,Female,2004-11-20,Supply Chain Management,Part Time / Evening,Peter Wanjiku,+254 722 987 654,pwanjiku@yahoo.com,B,87654321/002,39102934,Kenya High School,2026-08-02,Interview Scheduled,84,O+,Dust,Asthma
+Brian Ochieng,Male,2005-01-15,Journalism and Mass Communication,Full Time / Regular,Mary Ochieng,+254 733 456 789,mary.o@hotmail.com,C+,56781234/003,37482910,Maseno School,2026-08-03,Pending,65,B+,None,None
+Faith Chebet,Female,2004-09-08,Business Management,Weekend / Distance,David Kiprono,+254 701 234 567,david.kiprono@gmail.com,A-,23456789/004,38901234,Moi Girls High School,2026-08-04,Passed,91,AB+,Penicillin,None
+Samuel Hassan,Male,2005-06-30,Information Communication Technology,Full Time / Regular,Amina Hassan,+254 798 765 432,amina.h@outlook.com,C,34567890/005,39501239,Garissa High School,2026-08-05,Pending,72,O-,None,None`;
 
 export const ApplicantCsvImporter: React.FC<ApplicantCsvImporterProps> = ({
   isOpen,
@@ -251,7 +252,7 @@ export const ApplicantCsvImporter: React.FC<ApplicantCsvImporterProps> = ({
   // Mapping confirmation -> Build preview records
   const handleConfirmMapping = () => {
     const todayStr = new Date().toISOString().split("T")[0];
-    const defaultClassName = classes.length > 0 ? classes[0].name : "Diploma in Information Communication Technology (DICT)";
+    const defaultClassName = classes.length > 0 ? classes[0].name : "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)";
     const defaultStreamName = streams.length > 0 ? streams[0].name : "Main Campus";
 
     const rows: ParsedRow[] = rawRows.map((raw, idx) => {
@@ -364,7 +365,7 @@ export const ApplicantCsvImporter: React.FC<ApplicantCsvImporterProps> = ({
 
         return {
           id: `APP-IMP-${nowTs}-${index + 1}`,
-          admissionNo: `EIC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+          admissionNo: generateStudentAdmissionNo(index + 101, m.classApplied, 2026),
           fullName: m.fullName,
           gender: m.gender,
           dateOfBirth: m.dateOfBirth,
@@ -451,7 +452,7 @@ export const ApplicantCsvImporter: React.FC<ApplicantCsvImporterProps> = ({
           <div className="flex items-center gap-2 sm:gap-6 w-full justify-between sm:justify-start">
             <div className={`flex items-center gap-1.5 ${step === "upload" ? "text-indigo-600 font-extrabold" : step !== "upload" ? "text-emerald-600" : ""}`}>
               <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${step === "upload" ? "bg-indigo-600 text-white" : step !== "upload" ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"}`}>
-                {step !== "upload" ? "✓" : "1"}
+                {step !== "upload" ? <Check className="w-3 h-3 text-white" /> : "1"}
               </span>
               <span>1. Upload File</span>
             </div>
@@ -460,7 +461,7 @@ export const ApplicantCsvImporter: React.FC<ApplicantCsvImporterProps> = ({
 
             <div className={`flex items-center gap-1.5 ${step === "map" ? "text-indigo-600 font-extrabold" : step === "preview" || step === "summary" ? "text-emerald-600" : ""}`}>
               <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${step === "map" ? "bg-indigo-600 text-white" : step === "preview" || step === "summary" ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"}`}>
-                {step === "preview" || step === "summary" ? "✓" : "2"}
+                {step === "preview" || step === "summary" ? <Check className="w-3 h-3 text-white" /> : "2"}
               </span>
               <span>2. Column Mapping</span>
             </div>
@@ -469,9 +470,9 @@ export const ApplicantCsvImporter: React.FC<ApplicantCsvImporterProps> = ({
 
             <div className={`flex items-center gap-1.5 ${step === "preview" ? "text-indigo-600 font-extrabold" : step === "summary" ? "text-emerald-600" : ""}`}>
               <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${step === "preview" ? "bg-indigo-600 text-white" : step === "summary" ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"}`}>
-                {step === "summary" ? "✓" : "3"}
+                {step === "summary" ? <Check className="w-3 h-3 text-white" /> : "3"}
               </span>
-              <span>3. Preview & Validate</span>
+              <span>3. Preview &amp; Validate</span>
             </div>
           </div>
 

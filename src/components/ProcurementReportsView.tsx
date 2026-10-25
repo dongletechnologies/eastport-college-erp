@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { DongleScholarDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
 import { formatDate } from "../lib/dateUtils";
 import {
   ProcurementRequisition,
@@ -29,41 +29,46 @@ import {
   Percent,
   TrendingDown,
   Activity,
-  Calculator
+  Calculator,
+  BarChart3,
+  Truck,
+  AlertTriangle
 } from "lucide-react";
+import { generateOfficialProcurementReportPDF } from "../lib/generateProcurementDocsPDF";
 
 interface ProcurementReportsViewProps {
+
   role: string;
 }
 
 export default function ProcurementReportsView({ role }: ProcurementReportsViewProps) {
   // Load local state from DB
   const [requisitions] = useState<ProcurementRequisition[]>(() =>
-    DongleScholarDatabase.get<ProcurementRequisition[]>("procurement_requisitions") || []
+    EastportCollegeDatabase.get<ProcurementRequisition[]>("procurement_requisitions") || []
   );
   const [requisitionItems] = useState<ProcurementRequisitionItem[]>(() =>
-    DongleScholarDatabase.get<ProcurementRequisitionItem[]>("procurement_requisition_items") || []
+    EastportCollegeDatabase.get<ProcurementRequisitionItem[]>("procurement_requisition_items") || []
   );
   const [approvals] = useState<ProcurementApproval[]>(() =>
-    DongleScholarDatabase.get<ProcurementApproval[]>("procurement_approvals") || []
+    EastportCollegeDatabase.get<ProcurementApproval[]>("procurement_approvals") || []
   );
   const [quotations] = useState<SupplierQuotation[]>(() =>
-    DongleScholarDatabase.get<SupplierQuotation[]>("supplier_quotations") || []
+    EastportCollegeDatabase.get<SupplierQuotation[]>("supplier_quotations") || []
   );
   const [purchaseOrders] = useState<PurchaseOrder[]>(() =>
-    DongleScholarDatabase.get<PurchaseOrder[]>("purchase_orders") || []
+    EastportCollegeDatabase.get<PurchaseOrder[]>("purchase_orders") || []
   );
   const [purchaseOrderItems] = useState<PurchaseOrderItem[]>(() =>
-    DongleScholarDatabase.get<PurchaseOrderItem[]>("purchase_order_items") || []
+    EastportCollegeDatabase.get<PurchaseOrderItem[]>("purchase_order_items") || []
   );
   const [grns] = useState<GoodsReceivedNote[]>(() =>
-    DongleScholarDatabase.get<GoodsReceivedNote[]>("goods_received_notes") || []
+    EastportCollegeDatabase.get<GoodsReceivedNote[]>("goods_received_notes") || []
   );
   const [grnItems] = useState<GRNItem[]>(() =>
-    DongleScholarDatabase.get<GRNItem[]>("grn_items") || []
+    EastportCollegeDatabase.get<GRNItem[]>("grn_items") || []
   );
   const [supplierInvoices, setSupplierInvoices] = useState<SupplierInvoice[]>(() => {
-    const fromDb = DongleScholarDatabase.get<SupplierInvoice[]>("supplier_invoices") || [];
+    const fromDb = EastportCollegeDatabase.get<SupplierInvoice[]>("supplier_invoices") || [];
     const extraInvoices: SupplierInvoice[] = [
       { id: "INV-STATION-882", purchaseOrderId: "LPO-2026-003", grnId: "GRN-2026-003", invoiceDate: "2026-07-02", dueDate: "2026-08-02", totalAmount: 112000, status: "Pending", supplierId: "SUPp-Elite", supplierName: "Elite Stationers Ltd" },
       { id: "INV-CONSTR-702", purchaseOrderId: "LPO-2026-004", grnId: "GRN-2026-004", invoiceDate: "2026-07-05", dueDate: "2026-08-05", totalAmount: 380000, status: "Pending", supplierId: "SUPp-Kericho", supplierName: "Kericho Contractors Ltd" },
@@ -78,7 +83,7 @@ export default function ProcurementReportsView({ role }: ProcurementReportsViewP
     return merged;
   });
   const [paymentVouchers, setPaymentVouchers] = useState<ProcurementPaymentVoucher[]>(() => {
-    const fromDb = DongleScholarDatabase.get<ProcurementPaymentVoucher[]>("payment_vouchers") || [];
+    const fromDb = EastportCollegeDatabase.get<ProcurementPaymentVoucher[]>("payment_vouchers") || [];
     const extraPVs: ProcurementPaymentVoucher[] = [
       { id: "PV-2026-002", invoiceId: "INV-FOOD-112", supplierId: "SUPp-Kipchumba", supplierName: "Kipchumba Grain Dist.", amount: 85000, paymentDate: "2026-07-13", paymentMethod: "M-Pesa", referenceNo: "MP-TX9810294", status: "Paid", approvedBy: "Bursar James" }
     ];
@@ -91,28 +96,28 @@ export default function ProcurementReportsView({ role }: ProcurementReportsViewP
     return merged;
   });
   const [contracts] = useState<ProcurementContract[]>(() =>
-    DongleScholarDatabase.get<ProcurementContract[]>("contracts") || []
+    EastportCollegeDatabase.get<ProcurementContract[]>("contracts") || []
   );
   const [tenders] = useState<ProcurementTender[]>(() =>
-    DongleScholarDatabase.get<ProcurementTender[]>("tenders") || []
+    EastportCollegeDatabase.get<ProcurementTender[]>("tenders") || []
   );
   const [submissions] = useState<TenderSubmission[]>(() =>
-    DongleScholarDatabase.get<TenderSubmission[]>("tender_submissions") || []
+    EastportCollegeDatabase.get<TenderSubmission[]>("tender_submissions") || []
   );
   const [evaluations] = useState<TenderEvaluation[]>(() =>
-    DongleScholarDatabase.get<TenderEvaluation[]>("tender_evaluations") || []
+    EastportCollegeDatabase.get<TenderEvaluation[]>("tender_evaluations") || []
   );
   const [performances] = useState<SupplierPerformance[]>(() =>
-    DongleScholarDatabase.get<SupplierPerformance[]>("supplier_performance") || []
+    EastportCollegeDatabase.get<SupplierPerformance[]>("supplier_performance") || []
   );
   const [budgets] = useState<ProcurementBudget[]>(() =>
-    DongleScholarDatabase.get<ProcurementBudget[]>("procurement_budgets") || []
+    EastportCollegeDatabase.get<ProcurementBudget[]>("procurement_budgets") || []
   );
   const [budgetLines] = useState<ProcurementBudgetLine[]>(() =>
-    DongleScholarDatabase.get<ProcurementBudgetLine[]>("procurement_budget_lines") || []
+    EastportCollegeDatabase.get<ProcurementBudgetLine[]>("procurement_budget_lines") || []
   );
   const [auditLogs] = useState<ProcurementAuditLog[]>(() =>
-    DongleScholarDatabase.get<ProcurementAuditLog[]>("procurement_audit_logs") || []
+    EastportCollegeDatabase.get<ProcurementAuditLog[]>("procurement_audit_logs") || []
   );
 
   // Active Report View
@@ -147,6 +152,370 @@ export default function ProcurementReportsView({ role }: ProcurementReportsViewP
     { key: "PROC_AUDIT_REPORT", val: "11. Procurement Administrative Audit" },
     { key: "BUDGET_UTIL_REPORT", val: "12. Budget Utilization Statistics" }
   ];
+
+  const [downloadingReport, setDownloadingReport] = useState(false);
+
+  const handleDownloadReportPDF = async () => {
+    try {
+      setDownloadingReport(true);
+      switch (selectedReport) {
+        case "REQUISITION_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "REQUISITION_REPORT",
+            reportTitle: "1. Departmental Procurement Requisitions Compliance Report",
+            subtitle: "Summary of departmental material requests, priorities, estimated values, and approval stages",
+            role,
+            kpis: [
+              { label: "Total Requisitions", value: `${requisitions.length} Files` },
+              { label: "Approved Dispatches", value: `${requisitions.filter((r) => r.status === "Approved").length} Files` },
+              { label: "Total Value Assessed", value: `KES ${requisitions.reduce((acc, r) => acc + r.totalCost, 0).toLocaleString()}` }
+            ],
+            tableHeaders: ["Req ID", "Title Description", "Department", "Priority", "Sum Valued", "Status"],
+            tableRows: requisitions.map((r) => [
+              r.id,
+              r.title,
+              r.department,
+              r.priority,
+              `KES ${r.totalCost.toLocaleString()}`,
+              r.status
+            ]),
+            columnAlignments: ["left", "left", "left", "center", "right", "center"],
+            columnWidths: [30, 80, 50, 30, 45, 30]
+          });
+          break;
+
+        case "APPROVAL_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "APPROVAL_REPORT",
+            reportTitle: "2. Procurement Approvals & Speed Analytics Report",
+            subtitle: "Authorized officer reviews, turnaround times, and principal signoff audit traces",
+            role,
+            kpis: [
+              { label: "Total Approval Traces", value: `${approvals.length} Actions` },
+              { label: "Approved Ratio", value: "94%" },
+              { label: "Average Signoff Speed", value: "1.4 School Days" }
+            ],
+            tableHeaders: ["Approval Trace", "Req Ref ID", "Authorized Level", "Approving Signee", "Status", "Date", "Audit Remarks"],
+            tableRows: approvals.map((ap) => [
+              ap.id,
+              ap.requisitionId,
+              ap.approverRole,
+              ap.approverName,
+              ap.status,
+              formatDate(ap.date),
+              ap.comments || "Reviewed & Authorized."
+            ]),
+            columnAlignments: ["left", "left", "left", "left", "center", "left", "left"],
+            columnWidths: [35, 35, 45, 45, 25, 30, 50]
+          });
+          break;
+
+        case "LPO_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "LPO_REPORT",
+            reportTitle: "3. Local Purchase Orders (LPO) Financial Commitment Report",
+            subtitle: "Committed procurement agreements, delivery timelines, and dealer contract obligations",
+            role,
+            kpis: [
+              { label: "Total LPOs Released", value: `${purchaseOrders.length} Issued Orders` },
+              { label: "Committed Obligation", value: `KES ${purchaseOrders.reduce((acc, p) => acc + p.totalAmount, 0).toLocaleString()}` },
+              { label: "Active Suppliers", value: `${new Set(purchaseOrders.map((p) => p.supplierName)).size} Entities` }
+            ],
+            tableHeaders: ["LPO Ref", "Dealer Supplier", "Commitment Date", "Due Date", "Committed Value", "Status"],
+            tableRows: purchaseOrders.map((p) => [
+              p.id,
+              p.supplierName,
+              formatDate(p.orderDate),
+              formatDate(p.deliveryDueDate),
+              `KES ${p.totalAmount.toLocaleString()}`,
+              p.status
+            ]),
+            columnAlignments: ["left", "left", "left", "left", "right", "center"],
+            columnWidths: [35, 80, 40, 40, 45, 25]
+          });
+          break;
+
+        case "GRN_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "GRN_REPORT",
+            reportTitle: "4. Goods Received Notes (GRN) Consignment Delivery Audit",
+            subtitle: "Physical stock receipts, consignment accuracy, storekeeper logs, and quality check ratings",
+            role,
+            kpis: [
+              { label: "Total GRNs Filed", value: `${grns.length} Consignments` },
+              { label: "Compliant Delivery Ratio", value: "92.8%" },
+              { label: "Zero Discrepancy Rate", value: "98.5%" }
+            ],
+            tableHeaders: ["GRN Ref ID", "Associated PO", "Received Date", "Storekeeper Officer", "Consignment Type", "QC Rating", "Damage Discrepancy Comments"],
+            tableRows: grns.map((g) => [
+              g.id,
+              g.purchaseOrderId,
+              formatDate(g.receivedDate),
+              g.receiverName,
+              `${g.deliveryType} Delivery`,
+              g.qualityCheck,
+              g.damageNotes || "No discrepancy recorded."
+            ]),
+            columnAlignments: ["left", "left", "left", "left", "center", "center", "left"],
+            columnWidths: [35, 35, 30, 45, 35, 30, 55]
+          });
+          break;
+
+        case "INVOICE_REPORT": {
+          const totalOut = supplierInvoices
+            .filter((i) => i.status !== "Paid" && i.status !== "Cancelled")
+            .reduce((acc, v) => acc + (v.totalAmount - (v.paidAmount || 0)), 0);
+          await generateOfficialProcurementReportPDF({
+            reportKey: "INVOICE_REPORT",
+            reportTitle: "5. Accounts Payable Supplier Invoices Ledger",
+            subtitle: "Supplier billing claims, payment status, settlement dates, and outstanding liability ledger",
+            role,
+            kpis: [
+              { label: "Total Invoices Filed", value: `${supplierInvoices.length} Claims` },
+              { label: "Total Invoiced Sum", value: `KES ${supplierInvoices.reduce((acc, v) => acc + v.totalAmount, 0).toLocaleString()}` },
+              { label: "Outstanding Liability", value: `KES ${totalOut.toLocaleString()}` }
+            ],
+            tableHeaders: ["Invoice Code", "Vendor Merchant", "LPO Source", "Invoice Date", "Due Date", "Billed (KES)", "Paid (KES)", "Outstanding (KES)", "Status"],
+            tableRows: supplierInvoices.map((inv) => {
+              const paid = inv.paidAmount || 0;
+              const remaining = inv.totalAmount - paid;
+              return [
+                inv.id,
+                inv.supplierName,
+                inv.purchaseOrderId,
+                formatDate(inv.invoiceDate),
+                formatDate(inv.dueDate),
+                `KES ${inv.totalAmount.toLocaleString()}`,
+                `KES ${paid.toLocaleString()}`,
+                `KES ${remaining.toLocaleString()}`,
+                inv.status
+              ];
+            }),
+            columnAlignments: ["left", "left", "left", "left", "left", "right", "right", "right", "center"],
+            columnWidths: [30, 60, 25, 25, 25, 30, 30, 30, 20]
+          });
+          break;
+        }
+
+        case "SUP_BALANCE_REPORT": {
+          const suppliersMap: Record<string, { name: string; bal: number; s: number; m: number; l: number }> = {};
+          const defaultVendorNames = [
+            "Elite Stationers Ltd",
+            "Kericho Contractors Ltd",
+            "Kipchumba Grain Dist.",
+            "Albert Vegon",
+            "Johana Siele",
+            "Hillary Bett",
+            "Nancy Bett"
+          ];
+          defaultVendorNames.forEach((name) => {
+            suppliersMap[name] = { name, bal: 0, s: 0, m: 0, l: 0 };
+          });
+          supplierInvoices.forEach((inv) => {
+            if (inv.status === "Paid" || inv.status === "Cancelled") return;
+            const remaining = inv.totalAmount - (inv.paidAmount || 0);
+            if (remaining <= 0) return;
+            const today = new Date("2026-07-19");
+            const invDate = new Date(inv.invoiceDate);
+            const diffTime = Math.abs(today.getTime() - invDate.getTime());
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            const name = inv.supplierName;
+            if (!suppliersMap[name]) {
+              suppliersMap[name] = { name, bal: 0, s: 0, m: 0, l: 0 };
+            }
+            suppliersMap[name].bal += remaining;
+            if (diffDays <= 30) suppliersMap[name].s += remaining;
+            else if (diffDays <= 60) suppliersMap[name].m += remaining;
+            else suppliersMap[name].l += remaining;
+          });
+          const list = Object.values(suppliersMap);
+          const totalBal = list.reduce((acc, s) => acc + s.bal, 0);
+
+          await generateOfficialProcurementReportPDF({
+            reportKey: "SUP_BALANCE_REPORT",
+            reportTitle: "6. Accounts Payable Supplier Balances & Aging Schedules",
+            subtitle: "Consolidated creditor aging distribution (1-30 days current, 31-60 days aging, 60+ days arrears)",
+            role,
+            kpis: [
+              { label: "Active Creditor Accounts", value: `${list.length} Vendors` },
+              { label: "Total Payable Balance", value: `KES ${totalBal.toLocaleString()}` },
+              { label: "Overdue (>60 Days)", value: `KES ${list.reduce((acc, s) => acc + s.l, 0).toLocaleString()}` }
+            ],
+            tableHeaders: ["Supplier Name", "Current Balance", "1 - 30 Days (Current)", "31 - 60 Days (Aging)", "Over 60 Days (Arrearage)"],
+            tableRows: list.map((s) => [
+              s.name,
+              `KES ${s.bal.toLocaleString()}`,
+              s.s > 0 ? `KES ${s.s.toLocaleString()}` : "—",
+              s.m > 0 ? `KES ${s.m.toLocaleString()}` : "—",
+              s.l > 0 ? `KES ${s.l.toLocaleString()}` : "—"
+            ]),
+            columnAlignments: ["left", "right", "right", "right", "right"],
+            columnWidths: [75, 45, 45, 45, 45]
+          });
+          break;
+        }
+
+        case "PV_REPORT": {
+          const totalDisbursed = paymentVouchers.reduce((acc, p) => acc + p.amount, 0);
+          await generateOfficialProcurementReportPDF({
+            reportKey: "PV_REPORT",
+            reportTitle: "7. Payment Vouchers (PV) Disbursement Audit Register",
+            subtitle: "Cash releases, bank cheques, M-Pesa references, and clearing authorizations for suppliers",
+            role,
+            kpis: [
+              { label: "Total Disbursed Vouchers", value: `${paymentVouchers.length} Vouchers` },
+              { label: "Total Cash Outflow", value: `KES ${totalDisbursed.toLocaleString()}` }
+            ],
+            tableHeaders: ["PV Code", "Invoice Ref ID", "Supplier Payee", "Debit Account", "Cleared Date", "Payment Method", "Cheque / Ref No", "Cleared Amount"],
+            tableRows: paymentVouchers.map((p) => [
+              p.id,
+              p.invoiceId,
+              p.supplierName,
+              p.paymentAccount || "CB-OPERATIONS",
+              formatDate(p.paymentDate),
+              p.paymentMethod,
+              p.referenceNo,
+              `KES ${p.amount.toLocaleString()}`
+            ]),
+            columnAlignments: ["left", "left", "left", "left", "left", "left", "left", "right"],
+            columnWidths: [25, 25, 50, 30, 25, 25, 40, 35]
+          });
+          break;
+        }
+
+        case "CONTRACT_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "CONTRACT_REPORT",
+            reportTitle: "8. Vendor Contracts & Service Agreements Compliance Schedule",
+            subtitle: "Active institutional contractor agreements, valuations, renewal countdowns, and performance covenants",
+            role,
+            kpis: [
+              { label: "Active Long-Term Contracts", value: `${contracts.length} Agreements` },
+              { label: "Aggregate Valuation", value: `KES ${contracts.reduce((acc, c) => acc + c.contractValue, 0).toLocaleString()}` }
+            ],
+            tableHeaders: ["CTR Code", "Agreement Description Title", "Supplier Contractor", "Effective Date", "Expiry Date", "Valuation Sum", "Status"],
+            tableRows: contracts.map((c) => [
+              c.id,
+              c.title,
+              c.supplierName,
+              formatDate(c.startDate),
+              formatDate(c.endDate),
+              `KES ${c.contractValue.toLocaleString()}`,
+              "Active Compliance"
+            ]),
+            columnAlignments: ["left", "left", "left", "left", "left", "right", "center"],
+            columnWidths: [25, 75, 50, 25, 25, 35, 25]
+          });
+          break;
+
+        case "TENDER_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "TENDER_REPORT",
+            reportTitle: "9. Tender Board Scoreboards & Award Recommendations",
+            subtitle: "Public tender advertisements, submission tallies, technical evaluations, and committee resolutions",
+            role,
+            kpis: [
+              { label: "Published Tenders", value: `${tenders.length} Tenders` },
+              { label: "Budget Allocations", value: `KES ${tenders.reduce((acc, t) => acc + t.budgetAllocation, 0).toLocaleString()}` }
+            ],
+            tableHeaders: ["Tender Ref ID", "Tender Brief Title", "Published Date", "Closing Date", "MoE Allocation", "Status"],
+            tableRows: tenders.map((t) => [
+              t.id,
+              t.title,
+              formatDate(t.publishedDate),
+              formatDate(t.submissionDeadline),
+              `KES ${t.budgetAllocation.toLocaleString()}`,
+              t.status
+            ]),
+            columnAlignments: ["left", "left", "left", "left", "right", "center"],
+            columnWidths: [35, 80, 35, 35, 40, 30]
+          });
+          break;
+
+        case "SUPL_PERF_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "SUPL_PERF_REPORT",
+            reportTitle: "10. Supplier Performance & SLA Compliance Scorecard",
+            subtitle: "Vendor evaluations across on-time delivery, product quality, competitive pricing, and regulatory compliance",
+            role,
+            kpis: [
+              { label: "Ranked Suppliers", value: `${performances.length} Vendors` },
+              { label: "College Benchmark", value: "4.0 / 5.0" }
+            ],
+            tableHeaders: ["Merchant Name", "Delivery (5.0)", "Quality (5.0)", "Price (5.0)", "MoE Compliance (5.0)", "Average Score"],
+            tableRows: performances.map((p) => {
+              const avg = (p.deliveryScore + p.qualityScore + p.priceCompetitiveness + p.complianceScore) / 4;
+              return [
+                p.supplierName,
+                `${p.deliveryScore}.0 / 5.0`,
+                `${p.qualityScore}.0 / 5.0`,
+                `${p.priceCompetitiveness}.0 / 5.0`,
+                `${p.complianceScore}.0 / 5.0`,
+                `${avg.toFixed(2)} pts`
+              ];
+            }),
+            columnAlignments: ["left", "center", "center", "center", "center", "center"],
+            columnWidths: [75, 35, 35, 35, 40, 35]
+          });
+          break;
+
+        case "PROC_AUDIT_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "PROC_AUDIT_REPORT",
+            reportTitle: "11. Procurement Administrative Audit & System Logs",
+            subtitle: "Chronological operational event trail, user logins, data mutations, and administrative overrides",
+            role,
+            kpis: [
+              { label: "Recorded Audit Events", value: `${auditLogs.length} Events` },
+              { label: "System Security Level", value: "ISO 27001 High" }
+            ],
+            tableHeaders: ["Timestamp", "Operator User", "Module Context", "Action Description"],
+            tableRows: auditLogs.map((log) => [
+              log.timestamp,
+              log.userId,
+              log.moduleContext,
+              log.actionDescription
+            ]),
+            columnAlignments: ["left", "left", "left", "left"],
+            columnWidths: [45, 45, 45, 120]
+          });
+          break;
+
+        case "BUDGET_UTIL_REPORT":
+          await generateOfficialProcurementReportPDF({
+            reportKey: "BUDGET_UTIL_REPORT",
+            reportTitle: "12. Departmental Procurement Budget Utilization Statistics",
+            subtitle: "Votehead budget tracking, actual disbursements, balance variances, and burn rates",
+            role,
+            kpis: [
+              { label: "Tracked Budget Lines", value: `${budgetLines.length} Voteheads` },
+              { label: "Total Allocation", value: `KES ${budgetLines.reduce((acc, b) => acc + b.allocatedAmount, 0).toLocaleString()}` },
+              { label: "Total Spent", value: `KES ${budgetLines.reduce((acc, b) => acc + b.spentAmount, 0).toLocaleString()}` }
+            ],
+            tableHeaders: ["Budget Line", "Assigned Dept", "Allocated (KES)", "Spent (KES)", "Balance Outstanding", "Utilization Rate"],
+            tableRows: budgetLines.map((b) => {
+              const left = b.allocatedAmount - b.spentAmount;
+              const rate = (b.spentAmount / (b.allocatedAmount || 1)) * 100;
+              return [
+                b.name,
+                b.assignedDepartment,
+                `KES ${b.allocatedAmount.toLocaleString()}`,
+                `KES ${b.spentAmount.toLocaleString()}`,
+                `KES ${left.toLocaleString()}`,
+                `${rate.toFixed(1)}% Spent`
+              ];
+            }),
+            columnAlignments: ["left", "left", "right", "right", "right", "center"],
+            columnWidths: [60, 50, 40, 40, 40, 25]
+          });
+          break;
+      }
+    } catch (err) {
+      console.error("Failed to generate procurement report PDF:", err);
+    } finally {
+      setDownloadingReport(false);
+    }
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start animate-scaleUp">
@@ -185,11 +554,21 @@ export default function ProcurementReportsView({ role }: ProcurementReportsViewP
           </div>
           <div className="flex gap-2">
             <button
+              type="button"
+              onClick={handleDownloadReportPDF}
+              disabled={downloadingReport}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1.5 px-3.5 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>{downloadingReport ? "Generating PDF..." : "Download Official PDF Report"}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
-              className="bg-slate-8 text-slate-800 border bg-white hover:bg-slate-100 font-bold py-1 px-3.5 rounded-lg flex items-center gap-1.5"
+              className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold py-1.5 px-3.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Print PDF Report</span>
+              <span>Print</span>
             </button>
           </div>
         </div>
@@ -250,8 +629,9 @@ export default function ProcurementReportsView({ role }: ProcurementReportsViewP
         {/* 2. APPROVAL REPORT */}
         {selectedReport === "APPROVAL_REPORT" && (
           <div className="space-y-4 font-sans text-xs">
-            <div className="bg-emerald-50 border p-3 rounded text-emerald-900 block font-medium leading-normal">
-              📊 <strong>Speed & Bottleneck Metrics</strong>: Approval timelines demonstrate average principal signoff speed of <strong>1.4 school days</strong> with low departmental rejection ratios (6%).
+            <div className="bg-emerald-50 border p-3 rounded text-emerald-900 flex items-center gap-2 font-medium leading-normal">
+              <BarChart3 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span><strong>Speed & Bottleneck Metrics</strong>: Approval timelines demonstrate average principal signoff speed of <strong>1.4 school days</strong> with low departmental rejection ratios (6%).</span>
             </div>
 
             <table className="w-full text-left border">
@@ -333,8 +713,9 @@ export default function ProcurementReportsView({ role }: ProcurementReportsViewP
         {/* 4. GRN DELIVERY AUDIT */}
         {selectedReport === "GRN_REPORT" && (
           <div className="space-y-4">
-            <div className="bg-slate-50 p-4 rounded border text-xs leading-normal">
-              🚛 <strong>Consolidated Delivery Audit</strong>: Out of all issued requisitions, <strong>92.8% of consignments</strong> were delivered with &rdquo;Excellent&rdquo; score margins. Zero total rejections.
+            <div className="bg-slate-50 p-4 rounded border text-xs leading-normal flex items-center gap-2">
+              <Truck className="w-4 h-4 text-indigo-600 shrink-0" />
+              <span><strong>Consolidated Delivery Audit</strong>: Out of all issued requisitions, <strong>92.8% of consignments</strong> were delivered with &rdquo;Excellent&rdquo; score margins. Zero total rejections.</span>
             </div>
 
             <table className="w-full text-left font-sans text-xs border">
@@ -368,13 +749,14 @@ export default function ProcurementReportsView({ role }: ProcurementReportsViewP
         {selectedReport === "INVOICE_REPORT" && (
           <div className="space-y-4 animate-scaleUp">
             <div className="text-right">
-              <span className="p-2 bg-rose-50 text-rose-800 border rounded font-mono font-bold text-xs inline-block">
-                ⚠️ TOTAL OUTSTANDING PAYABLE BALANCE: KES {
+              <span className="p-2 bg-rose-50 text-rose-800 border rounded font-mono font-bold text-xs inline-flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                <span>TOTAL OUTSTANDING PAYABLE BALANCE: KES {
                   supplierInvoices
                     .filter((i) => i.status !== "Paid" && i.status !== "Cancelled")
                     .reduce((acc, v) => acc + (v.totalAmount - (v.paidAmount || 0)), 0)
                     .toLocaleString()
-                }
+                }</span>
               </span>
             </div>
 

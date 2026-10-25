@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { SchoolProfile } from '../types';
-import { DTSchoolManagementDatabase } from '../db';
+import { EastportCollegeDatabase } from '../db';
 import { ShieldCheck, RefreshCw, QrCode, Building, AlertCircle, CheckCircle2, Zap, Send, Copy, Check, Settings2 } from 'lucide-react';
 
 interface KraEtimsSettingsCardProps {
@@ -61,7 +61,7 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
           statusMessage: "PIN verified active and in good standing with Kenya Revenue Authority (iTax)."
         });
         onSaveSettings("kraTaxComplianceStatus", "Compliant");
-        DTSchoolManagementDatabase.logAction(
+        EastportCollegeDatabase.logAction(
           "KRA PIN Verification",
           "Tenant Tax Manager",
           `KRA PIN ${currentPin} verified successfully for tenant [${profile.name}].`,
@@ -94,7 +94,7 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
 
       setLastGeneratedInvoice(sampleInv);
 
-      DTSchoolManagementDatabase.logAction(
+      EastportCollegeDatabase.logAction(
         "KRA eTIMS Transmission",
         "eTIMS ESD Gateway",
         `Test Tax Invoice ${invNum} transmitted to KRA eTIMS API. CU Sig: ${cuSig.slice(0, 10)}...`,
@@ -112,7 +112,7 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-red-50 text-red-700 border border-red-200 flex items-center justify-center font-black text-lg shadow-2xs shrink-0">
-            🇰🇪
+            <ShieldCheck className="w-5 h-5 text-red-700" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -309,9 +309,9 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
               onChange={(e) => onSaveSettings("kraEtimsEnvironment", e.target.value as any)}
               className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-slate-900 font-bold text-xs focus:bg-white focus:border-red-500 disabled:bg-slate-100 cursor-pointer"
             >
-              <option value="production">🔴 Production Live KRA eTIMS API</option>
-              <option value="sandbox">🟡 Sandbox Test Gateway</option>
-              <option value="disabled">⚪ Disabled / Manual Receipting</option>
+              <option value="production">Production Live KRA eTIMS API</option>
+              <option value="sandbox">Sandbox Test Gateway</option>
+              <option value="disabled">Disabled / Manual Receipting</option>
             </select>
           </div>
 
@@ -326,8 +326,8 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
               onChange={(e) => onSaveSettings("kraVatRegistered", e.target.value === "yes")}
               className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-slate-900 font-bold text-xs focus:bg-white focus:border-red-500 disabled:bg-slate-100 cursor-pointer"
             >
-              <option value="no">⚪ Non-VAT Registered (Exempt Educational Institution)</option>
-              <option value="yes">🔴 Registered for 16% VAT (Commercial / Hybrid School)</option>
+              <option value="no">Non-VAT Registered (Exempt Educational Institution)</option>
+              <option value="yes">Registered for 16% VAT (Commercial / Hybrid School)</option>
             </select>
           </div>
         </div>
@@ -349,19 +349,19 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
         </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
           <div className="bg-white p-3 rounded-lg border border-slate-200/80 space-y-1">
-            <span className="font-extrabold text-red-700 block text-[11px]">🔴 16% Standard VAT</span>
+            <span className="font-extrabold text-red-700 block text-[11px]">16% Standard VAT</span>
             <p className="text-[11px] text-slate-500 leading-snug">
               Applies to taxable goods & services from registered vendors (e.g. stationery, furniture, IT equipment, construction).
             </p>
           </div>
           <div className="bg-white p-3 rounded-lg border border-slate-200/80 space-y-1">
-            <span className="font-extrabold text-emerald-700 block text-[11px]">🟢 0% Zero-Rated Goods</span>
+            <span className="font-extrabold text-emerald-700 block text-[11px]">0% Zero-Rated Goods</span>
             <p className="text-[11px] text-slate-500 leading-snug">
               Applies to designated exports or special government / donor-funded educational supplies where tax rate is 0%.
             </p>
           </div>
           <div className="bg-white p-3 rounded-lg border border-slate-200/80 space-y-1">
-            <span className="font-extrabold text-slate-700 block text-[11px]">⚪ Exempt / Non-Taxable</span>
+            <span className="font-extrabold text-slate-700 block text-[11px]">Exempt / Non-Taxable</span>
             <p className="text-[11px] text-slate-500 leading-snug">
               Applies to unprocessed agricultural foodstuff (grains, milk), tuition fees, medical supplies, and non-VATable suppliers.
             </p>

@@ -4,10 +4,10 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { DongleScholarDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
 import { ExamMark, Student, SchoolClass, ClassStream, Subject, Staff, SystemAuditLog } from "../types";
 import { getProfilePhotoUrl } from "../lib/avatarUtils";
-import { Shield, ArrowLeft, Check, AlertCircle, RefreshCw, Save } from "lucide-react";
+import { Shield, ArrowLeft, Check, AlertCircle, RefreshCw, Save, X } from "lucide-react";
 
 interface MarksAuditStandalonePageProps {
   studentId: string;
@@ -17,22 +17,22 @@ interface MarksAuditStandalonePageProps {
 
 export default function MarksAuditStandalonePage({ studentId, examId, onClose }: MarksAuditStandalonePageProps) {
   // Load states from Database (localStorage)
-  const [examMarks, setExamMarks] = useState<ExamMark[]>(() => DongleScholarDatabase.get<ExamMark[]>("exam_marks") || []);
+  const [examMarks, setExamMarks] = useState<ExamMark[]>(() => EastportCollegeDatabase.get<ExamMark[]>("exam_marks") || []);
   const [selectedExamId, setSelectedExamId] = useState(examId);
 
-  const students = DongleScholarDatabase.get<Student[]>("students") || [];
-  const classes = DongleScholarDatabase.get<SchoolClass[]>("classes") || [];
-  const streams = DongleScholarDatabase.get<ClassStream[]>("streams") || [];
-  const subjects = DongleScholarDatabase.get<Subject[]>("subjects") || [];
-  const staff = DongleScholarDatabase.get<Staff[]>("staff") || [];
-  const exams = DongleScholarDatabase.get<any[]>("exams") || [];
-  const teacherSubjects = DongleScholarDatabase.get<any[]>("teacher_subjects") || [];
+  const students = EastportCollegeDatabase.get<Student[]>("students") || [];
+  const classes = EastportCollegeDatabase.get<SchoolClass[]>("classes") || [];
+  const streams = EastportCollegeDatabase.get<ClassStream[]>("streams") || [];
+  const subjects = EastportCollegeDatabase.get<Subject[]>("subjects") || [];
+  const staff = EastportCollegeDatabase.get<Staff[]>("staff") || [];
+  const exams = EastportCollegeDatabase.get<any[]>("exams") || [];
+  const teacherSubjects = EastportCollegeDatabase.get<any[]>("teacher_subjects") || [];
 
   const currentStudent = students.find((s) => s.id === studentId) || students[0];
   const currentExam = exams.find((e) => e.id === selectedExamId);
 
   // Simulated role
-  const currentRole = (localStorage.getItem("dongle_scholar_simulated_role") || localStorage.getItem("myshule_simulated_role")) || "Super Admin";
+  const currentRole = (localStorage.getItem("eastport_college_simulated_role") || localStorage.getItem("dongle_scholar_simulated_role") || localStorage.getItem("myshule_simulated_role")) || "Super Admin";
   const isAuditor = currentRole === "System Auditor";
   const isNonAcademic = [
     "Accountant / Bursar",
@@ -141,12 +141,12 @@ export default function MarksAuditStandalonePage({ studentId, examId, onClose }:
     }
 
     // Save back to db (localStorage)
-    DongleScholarDatabase.save("exam_marks", nextMarks);
+    EastportCollegeDatabase.save("exam_marks", nextMarks);
     setExamMarks(nextMarks);
 
     // Save audit log
     const subName = subjects.find((s) => s.id === subjId)?.name || subjId;
-    DongleScholarDatabase.logAction(
+    EastportCollegeDatabase.logAction(
       "Academic Score Overridden",
       `Portal ${currentRole}`,
       `Successfully overridden ${subName} mark to ${isCBC ? rubricVal : score + "%"} for student ${currentStudent.fullName}`,
@@ -155,7 +155,7 @@ export default function MarksAuditStandalonePage({ studentId, examId, onClose }:
 
     // Force dispatch storage event so parent tabs update instantly too!
     window.dispatchEvent(new StorageEvent("storage", {
-      key: "dongle_scholar_exam_marks",
+      key: "eastport_college_exam_marks",
       newValue: JSON.stringify(nextMarks)
     }));
 
@@ -224,7 +224,8 @@ export default function MarksAuditStandalonePage({ studentId, examId, onClose }:
             }}
             className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-4 py-2.5 rounded-xl transition-all cursor-pointer"
           >
-            ✕ Close Editing Tab
+            <X className="w-3.5 h-3.5" />
+            <span>Close Editing Tab</span>
           </button>
         </div>
 
@@ -249,7 +250,7 @@ export default function MarksAuditStandalonePage({ studentId, examId, onClose }:
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium mt-1">
-                Class: <strong className="text-slate-800">{currentStudentClass} (Stream: {currentStudentStream})</strong> • Grading Mode: <strong className="text-indigo-600 uppercase font-black">TVET &amp; Tertiary Course Standard</strong>
+                Course: <strong className="text-slate-800">{currentStudentClass} (Mode of Study: {currentStudentStream})</strong> • Grading Mode: <strong className="text-indigo-600 uppercase font-black">TVET &amp; Tertiary Course Standard</strong>
               </p>
             </div>
           </div>
@@ -304,7 +305,7 @@ export default function MarksAuditStandalonePage({ studentId, examId, onClose }:
                       <td className="p-4 font-bold text-slate-900">
                         <span>{sub.name}</span>
                         <span className="ml-1.5 px-1.5 py-0.5 rounded text-[8px] bg-slate-100 font-bold text-slate-500 uppercase font-mono">
-                          {sub.curriculumType || "8-4-4"}
+                          {sub.curriculumType || "TVET"}
                         </span>
                       </td>
                       <td className="p-4">

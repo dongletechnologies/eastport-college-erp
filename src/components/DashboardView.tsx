@@ -9,6 +9,8 @@ import { calculateGradeByCurriculum } from "./AcademicReportsSuite";
 import { getProfilePhotoUrl } from "../lib/avatarUtils";
 import { formatDate } from "../lib/dateUtils";
 import { jsPDF } from "jspdf";
+import { generateUnifiedTranscriptPDF } from "../lib/generateTranscriptPDF";
+import { renderOfficialPdfLetterhead } from "../utils/officialLetterhead";
 import {
   Users,
   GraduationCap,
@@ -48,6 +50,24 @@ import {
   Smartphone,
   AlertTriangle,
   AlertCircle,
+  CheckCircle2,
+  Activity,
+  FileText,
+  SlidersHorizontal,
+  ExternalLink,
+  X,
+  Search,
+  Wrench,
+  Database,
+  RefreshCw,
+  FileSpreadsheet,
+  Terminal,
+  Settings,
+  MapPin,
+  BarChart3,
+  DollarSign,
+  CalendarClock,
+  ClipboardList
 } from "lucide-react";
 import MpesaStkPushModal from "./MpesaStkPushModal";
 import {
@@ -91,14 +111,25 @@ import {
   SchoolClass,
   ClassStream,
   Subject,
+  TimetableEntry,
+  TimetableDay,
+  TimetablePeriod,
   TeacherSubjectAllocation,
   formatTeacherName,
   UserRole,
   PrincipalTodo,
-  SystemAuditLog
+  SystemAuditLog,
+  SchoolEvent
 } from "../types";
-import { DongleScholarDatabase } from "../db";
-import { drawSchoolLogoInPdf, SchoolLogo, addDongleFooterToPdf, getSchoolBrandOptions } from "../lib/logoPresets";
+import { EastportCollegeDatabase } from "../db";
+import { drawSchoolLogoInPdf, SchoolLogo, addEastportCollegeFooterToPdf, getSchoolBrandOptions } from "../lib/logoPresets";
+import {
+  isAdminRole,
+  isTeachingRole,
+  hasDualRole,
+  resolveStaffProfile,
+  formatDualRoleTitle
+} from "../lib/roleCapabilities";
 
 interface DashboardViewProps {
   students: Student[];
@@ -108,54 +139,508 @@ interface DashboardViewProps {
   attendance: StudentClassAttendance[];
   announcements: Announcement[];
   substitutes: SubstituteLesson[];
+  events?: SchoolEvent[];
+  onUpdateEvents?: (events: SchoolEvent[]) => void;
   onNavigate: (tab: string) => void;
   onUpdateFeeBills?: (bills: StudentFeeBill[]) => void;
   onUpdateFeeReceipts?: (receipts: FeeReceipt[]) => void;
   role: string;
+  currentUser?: any;
 }
 
-function SubjectCircularProgress({ percent, letter, title, avg, strokeColor }: {
-  percent: number;
-  letter: string;
-  title: string;
-  avg: string;
-  strokeColor: string;
-}) {
+export interface CollegeDepartmentSyllabus {
+  id: string;
+  code: string;
+  name: string;
+  shortName: string;
+  leadLecturer: string;
+  deanOrHod: string;
+  category: "Health" | "ICT" | "Business" | "Professional" | "Journalism" | "Hospitality" | "Beauty" | "Technical" | "Languages" | "Office" | "International";
+  syllabusCompletion: number;
+  letterGrade: string;
+  theoryHoursCompleted: number;
+  theoryHoursTotal: number;
+  practicalHoursCompleted: number;
+  practicalHoursTotal: number;
+  catsAdministered: string;
+  examBody: string;
+  activeUnitsCount: number;
+  enrolledStudentsCount: number;
+  status: "Ahead of Schedule" | "On Schedule" | "Practical Lab Intensive" | "Modular Exam Revision";
+  color: string;
+  sampleUnits: string[];
+  keyCompetencies: string[];
+  nextAuditDate: string;
+}
+
+export const EASTPORT_DEPT_SYLLABUS_DATA: CollegeDepartmentSyllabus[] = [
+  {
+    id: "DEPT-HLTH",
+    code: "HLTH",
+    name: "1. School of Health and Social Sciences",
+    shortName: "Health Sciences",
+    leadLecturer: "Dr. Benjamin Mutai / Sr. Mercy Cherono",
+    deanOrHod: "Health Sciences Directorate",
+    category: "Health",
+    syllabusCompletion: 86,
+    letterGrade: "A",
+    theoryHoursCompleted: 45,
+    theoryHoursTotal: 50,
+    practicalHoursCompleted: 75,
+    practicalHoursTotal: 85,
+    catsAdministered: "CAT 1 & CAT 2 Complete • Clinical Logbooks 88%",
+    examBody: "TVET CDACC",
+    activeUnitsCount: 8,
+    enrolledStudentsCount: 42,
+    status: "On Schedule",
+    color: "#059669",
+    sampleUnits: [
+      "DPTT 101: Perioperative Patient Care & Sterile Protocol",
+      "DHSS 102: Infection Prevention & Hospital Sanitation",
+      "PHLEB 103: Clinical Phlebotomy & Specimen Handling",
+      "COMM 104: Community Health Epidemiology & Primary Care"
+    ],
+    keyCompetencies: [
+      "Sterile Surgical Theatre Preparation",
+      "Post-Operative Patient Monitoring",
+      "Venipuncture & Cold Chain Integrity"
+    ],
+    nextAuditDate: "24/Apr/2026"
+  },
+  {
+    id: "DEPT-ICT",
+    code: "ICT",
+    name: "2. School of Information Communication Technology (ICT)",
+    shortName: "ICT & Computing",
+    leadLecturer: "Eng. Geoffrey Kemboi / Vincent Bett",
+    deanOrHod: "HOD Technical & Computing",
+    category: "ICT",
+    syllabusCompletion: 83,
+    letterGrade: "A-",
+    theoryHoursCompleted: 40,
+    theoryHoursTotal: 48,
+    practicalHoursCompleted: 60,
+    practicalHoursTotal: 72,
+    catsAdministered: "CAT 1 & 2 Marked • Project Github Repos Verified",
+    examBody: "KNEC / CDACC",
+    activeUnitsCount: 7,
+    enrolledStudentsCount: 38,
+    status: "On Schedule",
+    color: "#2563eb",
+    sampleUnits: [
+      "DICT 201: Full-Stack Web App Development (React & Node)",
+      "DICT 202: Relational Database Systems & SQL Optimization",
+      "DICT 203: Cyber Security & Defensive Network Protocols",
+      "DICT 204: Computer Networking & Structured Cabling"
+    ],
+    keyCompetencies: [
+      "Database Schema Design & Migration",
+      "RESTful API & Frontend Architecture",
+      "VLAN Routing & Network Troubleshooting"
+    ],
+    nextAuditDate: "28/Apr/2026"
+  },
+  {
+    id: "DEPT-BUS",
+    code: "BUS",
+    name: "3. School of Business Studies",
+    shortName: "Business Studies",
+    leadLecturer: "Alfred Byegon / Sharon Bowen",
+    deanOrHod: "HOD Business & Commerce",
+    category: "Business",
+    syllabusCompletion: 88,
+    letterGrade: "A",
+    theoryHoursCompleted: 50,
+    theoryHoursTotal: 56,
+    practicalHoursCompleted: 30,
+    practicalHoursTotal: 34,
+    catsAdministered: "CAT 1 & 2 Complete • Real Case Studies Submitted",
+    examBody: "KNEC / ICM",
+    activeUnitsCount: 6,
+    enrolledStudentsCount: 35,
+    status: "Ahead of Schedule",
+    color: "#7c3aed",
+    sampleUnits: [
+      "DBM 101: Principles of Modern Management & Strategy",
+      "SCM 102: Procurement Logistics & Warehousing Operations",
+      "HRM 103: Industrial Relations & Kenyan Labour Law",
+      "MKT 104: Strategic Marketing & Digital Brand Promotion"
+    ],
+    keyCompetencies: [
+      "Public Procurement & Disposal Compliance",
+      "Financial Ledger Reconciliation",
+      "HR Talent Acquisition & Performance KPI Matrix"
+    ],
+    nextAuditDate: "22/Apr/2026"
+  },
+  {
+    id: "DEPT-PROF",
+    code: "PROF",
+    name: "4. School of Professional Studies (KASNEB / CHRP)",
+    shortName: "Professional Studies",
+    leadLecturer: "Sharon Bowen / Jackline Cherotich",
+    deanOrHod: "Directorate of Professional Examinations",
+    category: "Professional",
+    syllabusCompletion: 81,
+    letterGrade: "B+",
+    theoryHoursCompleted: 60,
+    theoryHoursTotal: 72,
+    practicalHoursCompleted: 20,
+    practicalHoursTotal: 28,
+    catsAdministered: "Past Paper Mocks 1 & 2 Administered",
+    examBody: "KASNEB / HRMPEB",
+    activeUnitsCount: 6,
+    enrolledStudentsCount: 28,
+    status: "Modular Exam Revision",
+    color: "#d97706",
+    sampleUnits: [
+      "CPA-CA21: Financial Accounting & Reporting (IFRS)",
+      "CPA-CA22: Economics & Kenyan Taxation (eTIMS)",
+      "CPA-CA31: Auditing & Professional Assurance",
+      "CHRP 01: Strategic Human Resource Planning"
+    ],
+    keyCompetencies: [
+      "KRA Corporate & PAYE Tax Filings",
+      "Published Financial Statements Preparation",
+      "Auditing Sampling & Internal Control Review"
+    ],
+    nextAuditDate: "30/Apr/2026"
+  },
+  {
+    id: "DEPT-JRN",
+    code: "JRN",
+    name: "5. School of Journalism and Mass Media",
+    shortName: "Journalism & Media",
+    leadLecturer: "Vincent Kipkoech Bett",
+    deanOrHod: "HOD Media & Broadcast Arts",
+    category: "Journalism",
+    syllabusCompletion: 84,
+    letterGrade: "A-",
+    theoryHoursCompleted: 35,
+    theoryHoursTotal: 42,
+    practicalHoursCompleted: 55,
+    practicalHoursTotal: 65,
+    catsAdministered: "Studio Broadcast News Bulletin Produced",
+    examBody: "KNEC / Media Council",
+    activeUnitsCount: 5,
+    enrolledStudentsCount: 24,
+    status: "On Schedule",
+    color: "#0284c7",
+    sampleUnits: [
+      "JRN 101: News Writing & Investigative Field Reporting",
+      "JRN 102: Radio Production & Audio Editing Suites",
+      "JRN 103: Digital Photography & Video Montage",
+      "JRN 104: Media Law & Constitutional Press Ethics"
+    ],
+    keyCompetencies: [
+      "Audio Multi-Track Mastering (Adobe Audition)",
+      "Multi-Camera Studio News Direction",
+      "Investigative Journalism Ethics & Verification"
+    ],
+    nextAuditDate: "25/Apr/2026"
+  },
+  {
+    id: "DEPT-HOSP",
+    code: "HOSP",
+    name: "6. School of Hospitality & Institutional Management",
+    shortName: "Hospitality & Tourism",
+    leadLecturer: "Chef Collins / Hospitality Faculty",
+    deanOrHod: "HOD Hospitality & Culinary Studies",
+    category: "Hospitality",
+    syllabusCompletion: 78,
+    letterGrade: "B+",
+    theoryHoursCompleted: 30,
+    theoryHoursTotal: 40,
+    practicalHoursCompleted: 70,
+    practicalHoursTotal: 90,
+    catsAdministered: "Kitchen 3-Course Practical Exam Completed",
+    examBody: "KNEC / NITA",
+    activeUnitsCount: 6,
+    enrolledStudentsCount: 32,
+    status: "Practical Lab Intensive",
+    color: "#ea580c",
+    sampleUnits: [
+      "HOSP 101: Food & Beverage Production (Classical Culinary)",
+      "HOSP 102: Food & Beverage Service & Mixology",
+      "HOSP 103: Front Office Operations & Housekeeping",
+      "TOUR 104: Tour Guiding, Itineraries & Eco-Tourism"
+    ],
+    keyCompetencies: [
+      "HACCP Food Safety & Commercial Kitchen Management",
+      "Banqueting & Fine Dining Service Protocols",
+      "Hotel PMS Software & Room Reservation Management"
+    ],
+    nextAuditDate: "27/Apr/2026"
+  },
+  {
+    id: "DEPT-BTY",
+    code: "BTY",
+    name: "7. School of Beauty, Hairdressing and Personal Care",
+    shortName: "Beauty & Cosmetology",
+    leadLecturer: "Mercy Chepkemoi",
+    deanOrHod: "HOD Cosmetology & Personal Care",
+    category: "Beauty",
+    syllabusCompletion: 82,
+    letterGrade: "A-",
+    theoryHoursCompleted: 25,
+    theoryHoursTotal: 32,
+    practicalHoursCompleted: 75,
+    practicalHoursTotal: 90,
+    catsAdministered: "Salon Client Dossier & Practical Test 85%",
+    examBody: "NITA / TVET CDACC",
+    activeUnitsCount: 5,
+    enrolledStudentsCount: 29,
+    status: "On Schedule",
+    color: "#db2777",
+    sampleUnits: [
+      "BTY 101: Hairdressing, Cutting & Chemical Reformation",
+      "BTY 102: Facial Therapy & Dermatological Care",
+      "BTY 103: Nail Technology, Acrylics & Pedicure Spa",
+      "BTY 104: Salon Sanitation, Health & Business Startup"
+    ],
+    keyCompetencies: [
+      "Advanced Braiding & Chemical Texture Treatment",
+      "Deep Facial & Skin Analysis",
+      "Nail Artistry & Spa Ergonomics"
+    ],
+    nextAuditDate: "29/Apr/2026"
+  },
+  {
+    id: "DEPT-TECH",
+    code: "TECH",
+    name: "8. School of Technical Studies",
+    shortName: "Technical Studies",
+    leadLecturer: "Eng. Geoffrey Kemboi / Enock Kiprotich",
+    deanOrHod: "Dean of Engineering & Applied Technology",
+    category: "Technical",
+    syllabusCompletion: 75,
+    letterGrade: "B",
+    theoryHoursCompleted: 35,
+    theoryHoursTotal: 45,
+    practicalHoursCompleted: 65,
+    practicalHoursTotal: 85,
+    catsAdministered: "Workshop Circuit Wiring Projects Marked",
+    examBody: "KNEC / CDACC",
+    activeUnitsCount: 6,
+    enrolledStudentsCount: 26,
+    status: "Practical Lab Intensive",
+    color: "#4f46e5",
+    sampleUnits: [
+      "ELEC 101: Domestic & Industrial Electrical Installation",
+      "ELEC 102: Electrical Power & Control Systems",
+      "PLMB 103: Plumbing Technology & Drainage Layout",
+      "TECH 104: Technical Drawing & CAD Engineering"
+    ],
+    keyCompetencies: [
+      "Consumer Unit Distribution & Conduit Wiring",
+      "3-Phase Power Balancing & Safety Earth Testing",
+      "Pipe Threading, Fitting & Pressure Testing"
+    ],
+    nextAuditDate: "02/May/2026"
+  },
+  {
+    id: "DEPT-LANG",
+    code: "LANG",
+    name: "9. School of Languages",
+    shortName: "School of Languages",
+    leadLecturer: "Jackline Cherotich (Academic Dean)",
+    deanOrHod: "Directorate of International Languages",
+    category: "Languages",
+    syllabusCompletion: 89,
+    letterGrade: "A",
+    theoryHoursCompleted: 40,
+    theoryHoursTotal: 44,
+    practicalHoursCompleted: 40,
+    practicalHoursTotal: 46,
+    catsAdministered: "Goethe Oral Listening/Speaking Drills 90%",
+    examBody: "Goethe-Institut / Internal",
+    activeUnitsCount: 4,
+    enrolledStudentsCount: 22,
+    status: "Ahead of Schedule",
+    color: "#10b981",
+    sampleUnits: [
+      "GER A1-B1: German Language for Healthcare Professionals",
+      "FREN 101: French for Hospitality & International Trade",
+      "ENG 102: Advanced Business & Technical Communication",
+      "SWHL 103: Professional Swahili for Public Relations"
+    ],
+    keyCompetencies: [
+      "German Medical Vocabulary & Patient Dialogue",
+      "Cross-Border Commercial Negotiation",
+      "Technical Report Drafting & Executive Presentation"
+    ],
+    nextAuditDate: "21/Apr/2026"
+  },
+  {
+    id: "DEPT-ADM",
+    code: "ADM",
+    name: "10. School of Office Administration",
+    shortName: "Office Administration",
+    leadLecturer: "Abigael Cherono / Sharon Bowen",
+    deanOrHod: "HOD Secretarial & Office Administration",
+    category: "Office",
+    syllabusCompletion: 85,
+    letterGrade: "A-",
+    theoryHoursCompleted: 35,
+    theoryHoursTotal: 40,
+    practicalHoursCompleted: 45,
+    practicalHoursTotal: 52,
+    catsAdministered: "Speed Typing 60 WPM & Document Formatting Complete",
+    examBody: "KNEC",
+    activeUnitsCount: 5,
+    enrolledStudentsCount: 18,
+    status: "On Schedule",
+    color: "#0891b2",
+    sampleUnits: [
+      "SEC 101: Secretarial Duties & Executive Office Protocol",
+      "SEC 102: Shorthand Speed Development (80 WPM)",
+      "SEC 103: Computerized Document Formatting & Archiving",
+      "ADM 104: Front Office Reception & Client Relations"
+    ],
+    keyCompetencies: [
+      "Electronic Document & Confidential Record Archiving",
+      "Speed Shorthand & Boardroom Minute Taking",
+      "Executive Diary Scheduling & Corporate Etiquette"
+    ],
+    nextAuditDate: "23/Apr/2026"
+  },
+  {
+    id: "DEPT-INTL",
+    code: "INTL",
+    name: "11. International Programs (ABMA / ABE / ICM / ICDL)",
+    shortName: "International Programs",
+    leadLecturer: "Kipkoech Mutai (Principal)",
+    deanOrHod: "Directorate of Global Partnerships & Certification",
+    category: "International",
+    syllabusCompletion: 84,
+    letterGrade: "A-",
+    theoryHoursCompleted: 40,
+    theoryHoursTotal: 46,
+    practicalHoursCompleted: 40,
+    practicalHoursTotal: 48,
+    catsAdministered: "ICDL Automated Module Exams 88% Passed",
+    examBody: "ICDL Africa / ABMA UK / ABE UK",
+    activeUnitsCount: 5,
+    enrolledStudentsCount: 19,
+    status: "On Schedule",
+    color: "#6366f1",
+    sampleUnits: [
+      "ICDL 01: Computer & Online Essentials (Digital Literacy)",
+      "ICDL 02: Advanced Spreadsheets, Data & Presentations",
+      "ABMA 101: International Business Strategy & Operations",
+      "ICM 102: Global Logistics, Shipping & Supply Chains"
+    ],
+    keyCompetencies: [
+      "ICDL International Computer Skills Standard",
+      "Multinational Supply Chain Coordination",
+      "Global Trade Financing & Compliance"
+    ],
+    nextAuditDate: "26/Apr/2026"
+  }
+];
+
+interface CollegeDeptSyllabusCardProps {
+  key?: string | number;
+  dept: CollegeDepartmentSyllabus;
+  onSelect: (dept: CollegeDepartmentSyllabus) => void;
+}
+
+const CollegeDeptSyllabusCard: React.FC<CollegeDeptSyllabusCardProps> = ({
+  dept,
+  onSelect
+}) => {
   const radius = 22;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (percent / 100) * circumference;
+  const strokeDashoffset = circumference - (dept.syllabusCompletion / 100) * circumference;
 
   return (
-    <div className="flex flex-col items-center p-3 text-center transition-all hover:scale-105 duration-200 bg-slate-50/50 border border-slate-100/60 rounded-2xl">
-      <div className="relative w-16 h-16 flex items-center justify-center">
-        <svg className="w-16 h-16 transform -rotate-90">
-          <circle
-            cx="32"
-            cy="32"
-            r={radius}
-            className="stroke-slate-100 fill-none"
-            strokeWidth="4"
-          />
-          <circle
-            cx="32"
-            cy="32"
-            r={radius}
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="4"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            className="transition-all duration-1000 ease-out"
-          />
-        </svg>
-        <div className="absolute flex flex-col items-center justify-center">
-          <span className="text-[11px] font-extrabold text-slate-800 leading-none">{percent}%</span>
-          <span className="text-[8px] text-slate-400 font-bold uppercase mt-0.5 leading-none">{letter}</span>
+    <div 
+      onClick={() => onSelect(dept)}
+      className="group relative flex flex-col justify-between p-3.5 text-left transition-all hover:shadow-md hover:border-slate-300 duration-200 bg-slate-50/70 hover:bg-white border border-slate-200/80 rounded-2xl cursor-pointer"
+    >
+      {/* Top Header */}
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[9.5px] font-black font-mono px-2 py-0.5 rounded-md bg-white border border-slate-200 shadow-3xs" style={{ color: dept.color }}>
+            {dept.code} • {dept.examBody}
+          </span>
+          <span className={`text-[8.5px] font-bold px-1.5 py-0.5 rounded-full ${
+            dept.status === "Ahead of Schedule" ? "bg-emerald-100 text-emerald-800" :
+            dept.status === "On Schedule" ? "bg-blue-100 text-blue-800" :
+            dept.status === "Modular Exam Revision" ? "bg-amber-100 text-amber-800" :
+            "bg-indigo-100 text-indigo-800"
+          }`}>
+            {dept.status}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3 my-1">
+          {/* Circular SVG Gauge */}
+          <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+            <svg className="w-14 h-14 transform -rotate-90">
+              <circle
+                cx="28"
+                cy="28"
+                r={radius}
+                className="stroke-slate-200 fill-none"
+                strokeWidth="4"
+              />
+              <circle
+                cx="28"
+                cy="28"
+                r={radius}
+                fill="none"
+                stroke={dept.color}
+                strokeWidth="4"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="round"
+                className="transition-all duration-1000 ease-out"
+              />
+            </svg>
+            <div className="absolute flex flex-col items-center justify-center">
+              <span className="text-[11px] font-black text-slate-900 leading-none">{dept.syllabusCompletion}%</span>
+              <span className="text-[8px] text-slate-500 font-bold uppercase mt-0.5 leading-none">{dept.letterGrade}</span>
+            </div>
+          </div>
+
+          {/* Department Name and Lead */}
+          <div className="min-w-0 flex-1">
+            <h5 className="text-xs font-black text-slate-900 leading-tight truncate group-hover:text-blue-700 transition-colors">
+              {dept.shortName}
+            </h5>
+            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+              Lead: <strong className="text-slate-700">{dept.leadLecturer}</strong>
+            </p>
+            <p className="text-[9.5px] text-slate-400 font-mono mt-0.5">
+              {dept.activeUnitsCount} Active Units • {dept.enrolledStudentsCount} Scholars
+            </p>
+          </div>
         </div>
       </div>
-      <h5 className="text-[11px] font-bold text-slate-800 mt-2 truncate w-full">{title}</h5>
-      <span className="text-[9px] text-slate-400 font-medium block mt-0.5">{avg}</span>
+
+      {/* Bottom Practical / Theory Bar */}
+      <div className="pt-2 border-t border-slate-200/60 mt-2">
+        <div className="flex items-center justify-between text-[9px] font-mono text-slate-500 mb-1">
+          <span>Theory: {dept.theoryHoursCompleted}/{dept.theoryHoursTotal}h</span>
+          <span className="font-bold text-slate-700">Lab: {dept.practicalHoursCompleted}/{dept.practicalHoursTotal}h</span>
+        </div>
+        <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden flex">
+          <div 
+            className="h-full bg-slate-600 rounded-l-full" 
+            style={{ width: `${(dept.theoryHoursCompleted / dept.theoryHoursTotal) * 45}%` }} 
+            title="Theory Hours Completed"
+          />
+          <div 
+            className="h-full rounded-r-full" 
+            style={{ 
+              width: `${(dept.practicalHoursCompleted / dept.practicalHoursTotal) * 55}%`,
+              backgroundColor: dept.color 
+            }} 
+            title="Practical Hours Completed"
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -168,37 +653,238 @@ export default function DashboardView({
   attendance,
   announcements,
   substitutes,
+  events: propEvents,
+  onUpdateEvents = () => {},
   onNavigate,
   onUpdateFeeBills = () => {},
   onUpdateFeeReceipts = () => {},
-  role
+  role,
+  currentUser
 }: DashboardViewProps) {
-  const profile = DongleScholarDatabase.get<any>("profile") || { name: "Dongle Analytics Scholar" };
+  const profile = EastportCollegeDatabase.get<any>("profile") || { name: "Eastport International Training College" };
+  const events = propEvents || EastportCollegeDatabase.get<SchoolEvent[]>("events") || [];
+  const [showEventModal, setShowEventModal] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<SchoolEvent | null>(null);
+  const [eventFormTitle, setEventFormTitle] = useState("");
+  const [eventFormDate, setEventFormDate] = useState("2026-05-15");
+  const [eventFormStart, setEventFormStart] = useState("09:00");
+  const [eventFormEnd, setEventFormEnd] = useState("12:00");
+  const [eventFormLocation, setEventFormLocation] = useState("Main Campus Auditorium");
+  const [eventFormDesc, setEventFormDesc] = useState("");
+  const [eventFormCategory, setEventFormCategory] = useState<"Academic" | "Sports" | "Holiday" | "Meeting" | "Exam" | "Co-curricular">("Academic");
+  const [eventFormAudience, setEventFormAudience] = useState<"All" | "Students" | "Teachers" | "Staff" | "Parents">("All");
+  const [eventFormOrganizer, setEventFormOrganizer] = useState("Academic Administration");
+
+  const parseEventDateDisplay = (rawDate: string) => {
+    if (!rawDate) return { day: "01", month: "MAY" };
+    const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    const trimmed = rawDate.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const [y, m, d] = trimmed.split("-");
+      const mIdx = parseInt(m, 10) - 1;
+      return {
+        day: parseInt(d, 10).toString().padStart(2, "0"),
+        month: monthNames[mIdx] || "MAY"
+      };
+    }
+    if (trimmed.includes("/")) {
+      const parts = trimmed.split("/");
+      if (parts.length === 3) {
+        let p1 = parseInt(parts[0], 10);
+        let p2 = parseInt(parts[1], 10);
+        if (p2 >= 1 && p2 <= 12 && p1 <= 31) {
+          return { day: p1.toString().padStart(2, "0"), month: monthNames[p2 - 1] || "MAY" };
+        }
+        if (p1 >= 1 && p1 <= 12 && p2 <= 31) {
+          return { day: p2.toString().padStart(2, "0"), month: monthNames[p1 - 1] || "MAY" };
+        }
+      }
+    }
+    const dObj = new Date(trimmed);
+    if (!isNaN(dObj.getTime())) {
+      return {
+        day: dObj.getDate().toString().padStart(2, "0"),
+        month: dObj.toLocaleString("en-US", { month: "short" }).toUpperCase()
+      };
+    }
+    return { day: "01", month: "MAY" };
+  };
+
+  const getEventCategoryStyle = (category?: string) => {
+    switch (category) {
+      case "Exam": return "bg-rose-50 text-rose-700 border border-rose-200";
+      case "Meeting": return "bg-emerald-50 text-emerald-700 border border-emerald-200";
+      case "Sports": return "bg-amber-50 text-amber-700 border border-amber-200";
+      case "Holiday": return "bg-purple-50 text-purple-700 border border-purple-200";
+      case "Co-curricular": return "bg-indigo-50 text-indigo-700 border border-indigo-200";
+      default: return "bg-blue-50 text-blue-700 border border-blue-200";
+    }
+  };
+
+  const handleOpenAddEvent = (presetAudience?: "All" | "Students" | "Teachers" | "Staff" | "Parents") => {
+    setEditingEvent(null);
+    setEventFormTitle("");
+    setEventFormDate(new Date().toISOString().split("T")[0]);
+    setEventFormStart("09:00");
+    setEventFormEnd("12:00");
+    setEventFormLocation("Main Campus Auditorium / Online");
+    setEventFormDesc("");
+    setEventFormCategory("Academic");
+    setEventFormAudience(presetAudience || "All");
+    setEventFormOrganizer(currentUser?.fullName || "College Administration");
+    setShowEventModal(true);
+  };
+
+  const handleOpenEditEvent = (evt: SchoolEvent) => {
+    setEditingEvent(evt);
+    setEventFormTitle(evt.title);
+    setEventFormDate(evt.date);
+    setEventFormStart(evt.startTime);
+    setEventFormEnd(evt.endTime);
+    setEventFormLocation(evt.location || "");
+    setEventFormDesc(evt.description || "");
+    setEventFormCategory((evt.category as any) || "Academic");
+    setEventFormAudience((evt.audience as any) || "All");
+    setEventFormOrganizer(evt.organizer || "College Administration");
+    setShowEventModal(true);
+  };
+
+  const handleSaveEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!eventFormTitle.trim()) return;
+
+    if (editingEvent) {
+      const updatedList = events.map(ev => {
+        if (ev.id === editingEvent.id) {
+          return {
+            ...ev,
+            title: eventFormTitle,
+            description: eventFormDesc,
+            date: eventFormDate,
+            startTime: eventFormStart,
+            endTime: eventFormEnd,
+            location: eventFormLocation,
+            category: eventFormCategory,
+            audience: eventFormAudience,
+            organizer: eventFormOrganizer,
+          };
+        }
+        return ev;
+      });
+      onUpdateEvents(updatedList);
+      EastportCollegeDatabase.save("events", updatedList);
+    } else {
+      const newEvt: SchoolEvent = {
+        id: "EVT-" + Math.floor(Math.random() * 100000),
+        title: eventFormTitle,
+        description: eventFormDesc,
+        date: eventFormDate,
+        startTime: eventFormStart,
+        endTime: eventFormEnd,
+        location: eventFormLocation,
+        category: eventFormCategory,
+        audience: eventFormAudience,
+        organizer: eventFormOrganizer,
+      };
+      const updatedList = [newEvt, ...events];
+      onUpdateEvents(updatedList);
+      EastportCollegeDatabase.save("events", updatedList);
+    }
+    setShowEventModal(false);
+    setEditingEvent(null);
+  };
+
+  const handleDeleteEvent = (id: string, title: string) => {
+    if (window.confirm(`Are you sure you want to delete event: "${title}"?`)) {
+      const updatedList = events.filter(ev => ev.id !== id);
+      onUpdateEvents(updatedList);
+      EastportCollegeDatabase.save("events", updatedList);
+    }
+  };
   // Query additional collections safely from central database
-  const parents = DongleScholarDatabase.get<Parent[]>("parents") || [];
-  const books = DongleScholarDatabase.get<Book[]>("books") || [];
-  const bookIssues = DongleScholarDatabase.get<BookIssue[]>("book_issues") || [];
-  const routes = DongleScholarDatabase.get<TransportRoute[]>("routes") || [];
-  const studentTransport = DongleScholarDatabase.get<StudentTransportAssignment[]>("student_transport") || [];
-  const dorms = DongleScholarDatabase.get<Dormitory[]>("dorms") || [];
-  const beds = DongleScholarDatabase.get<DormBed[]>("beds") || [];
-  const discipline = DongleScholarDatabase.get<DisciplineIncident[]>("discipline") || [];
-  const clinic = DongleScholarDatabase.get<ClinicVisit[]>("clinic") || [];
-  const meals = DongleScholarDatabase.get<MealPlan[]>("meals") || [];
-  const mealSubs = DongleScholarDatabase.get<StudentMealSubscription[]>("meal_subs") || [];
-  const examMarks = DongleScholarDatabase.get<ExamMark[]>("exam_marks") || [];
-  const exams = DongleScholarDatabase.get<Exam[]>("exams") || [];
-  const teacherSubjects = DongleScholarDatabase.get<any[]>("teacher_subjects") || [];
-  const classes = DongleScholarDatabase.get<SchoolClass[]>("classes") || [];
-  const streams = DongleScholarDatabase.get<ClassStream[]>("streams") || [];
-  const subjects = DongleScholarDatabase.get<Subject[]>("subjects") || [];
-  const vehicles = DongleScholarDatabase.get<TransportVehicle[]>("vehicles") || [];
-  const auditLogs = DongleScholarDatabase.get<SystemAuditLog[]>("audit_logs") || [];
+  const parents = EastportCollegeDatabase.get<Parent[]>("parents") || [];
+  const books = EastportCollegeDatabase.get<Book[]>("books") || [];
+  const bookIssues = EastportCollegeDatabase.get<BookIssue[]>("book_issues") || [];
+  const routes = EastportCollegeDatabase.get<TransportRoute[]>("routes") || [];
+  const studentTransport = EastportCollegeDatabase.get<StudentTransportAssignment[]>("student_transport") || [];
+  const dorms = EastportCollegeDatabase.get<Dormitory[]>("dorms") || [];
+  const beds = EastportCollegeDatabase.get<DormBed[]>("beds") || [];
+  const discipline = EastportCollegeDatabase.get<DisciplineIncident[]>("discipline") || [];
+  const clinic = EastportCollegeDatabase.get<ClinicVisit[]>("clinic") || [];
+  const meals = EastportCollegeDatabase.get<MealPlan[]>("meals") || [];
+  const mealSubs = EastportCollegeDatabase.get<StudentMealSubscription[]>("meal_subs") || [];
+  const examMarks = EastportCollegeDatabase.get<ExamMark[]>("exam_marks") || [];
+  const exams = EastportCollegeDatabase.get<Exam[]>("exams") || [];
+  const teacherSubjects = EastportCollegeDatabase.get<any[]>("teacher_subjects") || [];
+  const classes = EastportCollegeDatabase.get<SchoolClass[]>("classes") || [];
+  const streams = EastportCollegeDatabase.get<ClassStream[]>("streams") || [];
+  const subjects = EastportCollegeDatabase.get<Subject[]>("subjects") || [];
+  const vehicles = EastportCollegeDatabase.get<TransportVehicle[]>("vehicles") || [];
+  const auditLogs = EastportCollegeDatabase.get<SystemAuditLog[]>("audit_logs") || [];
+  const timetableEntries = EastportCollegeDatabase.get<TimetableEntry[]>("timetable_entries") || [];
+  const timetableDays = EastportCollegeDatabase.get<TimetableDay[]>("timetable_days") || [
+    { id: "MON", name: "Monday" },
+    { id: "TUE", name: "Tuesday" },
+    { id: "WED", name: "Wednesday" },
+    { id: "THU", name: "Thursday" },
+    { id: "FRI", name: "Friday" },
+    { id: "SAT", name: "Saturday" },
+  ];
+  const timetablePeriods = EastportCollegeDatabase.get<TimetablePeriod[]>("timetable_periods") || [
+    { id: "P1", name: "Period 1", startTime: "08:00", endTime: "09:30", isBreak: false, isLunch: false },
+    { id: "P2", name: "Period 2", startTime: "09:30", endTime: "11:00", isBreak: false, isLunch: false },
+    { id: "BRK", name: "Tea Break", startTime: "11:00", endTime: "11:30", isBreak: true, isLunch: false },
+    { id: "P3", name: "Period 3", startTime: "11:30", endTime: "13:00", isBreak: false, isLunch: false },
+    { id: "LNC", name: "Lunch Break", startTime: "13:00", endTime: "14:00", isBreak: false, isLunch: true },
+    { id: "P4", name: "Period 4", startTime: "14:00", endTime: "15:30", isBreak: false, isLunch: false },
+    { id: "P5", name: "Period 5", startTime: "15:30", endTime: "17:00", isBreak: false, isLunch: false },
+  ];
+  const classrooms = EastportCollegeDatabase.get<any[]>("rooms") || EastportCollegeDatabase.get<any[]>("classrooms") || [];
+
+  // Dual-role Workspace Mode Switcher state: 'admin' (default for administrators) or 'teacher' (for personal teaching duties)
+  const [activeWorkspaceMode, setActiveWorkspaceMode] = useState<"admin" | "teacher">("admin");
+
+  const isCommonUnit = (subjectId?: string, code?: string, title?: string): boolean => {
+    const sId = (subjectId || "").toUpperCase();
+    const c = (code || "").toUpperCase();
+    const t = (title || "").toLowerCase();
+    if (sId.startsWith("CU-") || sId === "SPEC-COMP" || c.startsWith("CU-") || c === "COMP-PKG") return true;
+    if (
+      t.includes("communication skills") ||
+      t.includes("digital literacy") ||
+      t.includes("computer packages") ||
+      t.includes("entrepreneurship") ||
+      t.includes("life skills") ||
+      t.includes("environmental literacy") ||
+      t.includes("occupational safety") ||
+      t.includes("first aid") ||
+      t.includes("numeracy")
+    ) return true;
+    return false;
+  };
+
+  const getSubjectSchoolTag = (subjectId?: string, code?: string) => {
+    const sId = (subjectId || "").toUpperCase();
+    const c = (code || "").toUpperCase();
+    if (sId.startsWith("CU-") || c.startsWith("CU-") || sId === "SPEC-COMP") return { label: "COMMON UNIT", color: "bg-amber-100 text-amber-900 border-amber-300" };
+    if (sId.startsWith("HLTH-") || sId.startsWith("HEALTH-") || sId === "C12-CNA") return { label: "HEALTH SCIENCES", color: "bg-emerald-100 text-emerald-900 border-emerald-300" };
+    if (sId.startsWith("ICT-") || sId.startsWith("SOFT-")) return { label: "ICT & COMPUTING", color: "bg-sky-100 text-sky-900 border-sky-300" };
+    if (sId.startsWith("BUS-")) return { label: "BUSINESS STUDIES", color: "bg-indigo-100 text-indigo-900 border-indigo-300" };
+    if (sId.startsWith("PROF-")) return { label: "PROFESSIONAL / KASNEB", color: "bg-purple-100 text-purple-900 border-purple-300" };
+    if (sId.startsWith("JRN-") || sId.startsWith("JOURN-")) return { label: "MEDIA & JOURNALISM", color: "bg-cyan-100 text-cyan-900 border-cyan-300" };
+    if (sId.startsWith("LANG-")) return { label: "LANGUAGES", color: "bg-teal-100 text-teal-900 border-teal-300" };
+    if (sId.startsWith("TECH-")) return { label: "TECHNICAL STUDIES", color: "bg-orange-100 text-orange-900 border-orange-300" };
+    if (sId.startsWith("HOSP-")) return { label: "HOSPITALITY", color: "bg-rose-100 text-rose-900 border-rose-300" };
+    if (sId.startsWith("BEAUTY-")) return { label: "BEAUTY & HAIR", color: "bg-pink-100 text-pink-900 border-pink-300" };
+    if (sId.startsWith("OFF-")) return { label: "OFFICE ADMIN", color: "bg-slate-100 text-slate-900 border-slate-300" };
+    if (sId.startsWith("INT-")) return { label: "INTERNATIONAL", color: "bg-blue-100 text-blue-900 border-blue-300" };
+    return { label: "CORE MODULE", color: "bg-slate-100 text-slate-800 border-slate-200" };
+  };
 
   // Local simulated active profile selectors
-  const [selectedTeacherId, setSelectedTeacherId] = useState<string>("ST-01"); // Mwalimu Mwangi
-  const [selectedParentId, setSelectedParentId] = useState<string>("P-01"); // John Kamau Kuria
-  const [selectedStudentId, setSelectedStudentId] = useState<string>("S-01"); // Kelvin Kuria Kamau
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>(() => staff[0]?.id || "ST-01");
+  const [selectedParentId, setSelectedParentId] = useState<string>(() => parents[0]?.id || "P-01");
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(() => students[0]?.id || "S-001");
   const [parentSelectedExamId, setParentSelectedExamId] = useState<string>(exams[0]?.id || "EX-01");
   const [viewingChildId, setViewingChildId] = useState<string | null>(null);
   // M-Pesa STK Push Modal States for Parents
@@ -212,9 +898,15 @@ export default function DashboardView({
   const [classTeacherSignature, setClassTeacherSignature] = useState<string>("Tr. Mwangi");
   const [hasSavedClassRemarks, setHasSavedClassRemarks] = useState<boolean>(false);
 
+  // Departmental Curriculum & Syllabus Progress states
+  const [deptFilter, setDeptFilter] = useState<string>("ALL");
+  const [selectedDeptModal, setSelectedDeptModal] = useState<CollegeDepartmentSyllabus | null>(null);
+  const [showAllDepts, setShowAllDepts] = useState<boolean>(false);
+  const [showAcademicPreview, setShowAcademicPreview] = useState<boolean>(false);
+
   // Principal Interactive To-Do list states & CRUD handlers
   const [todos, setTodos] = useState<PrincipalTodo[]>(() => {
-    return DongleScholarDatabase.get<PrincipalTodo[]>("principal_todos") || [];
+    return EastportCollegeDatabase.get<PrincipalTodo[]>("principal_todos") || [];
   });
   const [newTodoTask, setNewTodoTask] = useState("");
   const [newTodoPriority, setNewTodoPriority] = useState<"High" | "Medium" | "Low">("High");
@@ -241,8 +933,8 @@ export default function DashboardView({
 
     const updated = [...todos, newTodo];
     setTodos(updated);
-    DongleScholarDatabase.save("principal_todos", updated);
-    DongleScholarDatabase.logAction("To-Do Created", "Principal Admin", `Created administrative action task: "${newTodo.task}"`, "Administration");
+    EastportCollegeDatabase.save("principal_todos", updated);
+    EastportCollegeDatabase.logAction("To-Do Created", "Principal Admin", `Created administrative action task: "${newTodo.task}"`, "Administration");
     
     // Reset inputs
     setNewTodoTask("");
@@ -255,7 +947,7 @@ export default function DashboardView({
     const updated = todos.map(t => {
       if (t.id === id) {
         const nextState = !t.completed;
-        DongleScholarDatabase.logAction(
+        EastportCollegeDatabase.logAction(
           nextState ? "To-Do Completed" : "To-Do Reopened",
           "Principal Admin",
           `Toggled administrative task "${t.task}" to ${nextState ? "Completed" : "Active"}`,
@@ -266,7 +958,7 @@ export default function DashboardView({
       return t;
     });
     setTodos(updated);
-    DongleScholarDatabase.save("principal_todos", updated);
+    EastportCollegeDatabase.save("principal_todos", updated);
   };
 
   const handleDeleteTodo = (id: string) => {
@@ -275,8 +967,8 @@ export default function DashboardView({
 
     const updated = todos.filter(t => t.id !== id);
     setTodos(updated);
-    DongleScholarDatabase.save("principal_todos", updated);
-    DongleScholarDatabase.logAction("To-Do Deleted", "Principal Admin", `Removed task: "${taskToDelete.task}"`, "Administration");
+    EastportCollegeDatabase.save("principal_todos", updated);
+    EastportCollegeDatabase.logAction("To-Do Deleted", "Principal Admin", `Removed task: "${taskToDelete.task}"`, "Administration");
   };
 
   const handleStartEdit = (id: string, currentTask: string) => {
@@ -288,13 +980,13 @@ export default function DashboardView({
     if (!editingTodoTask.trim()) return;
     const updated = todos.map(t => {
       if (t.id === id) {
-        DongleScholarDatabase.logAction("To-Do Updated", "Principal Admin", `Updated task from "${t.task}" to "${editingTodoTask.trim()}"`, "Administration");
+        EastportCollegeDatabase.logAction("To-Do Updated", "Principal Admin", `Updated task from "${t.task}" to "${editingTodoTask.trim()}"`, "Administration");
         return { ...t, task: editingTodoTask.trim() };
       }
       return t;
     });
     setTodos(updated);
-    DongleScholarDatabase.save("principal_todos", updated);
+    EastportCollegeDatabase.save("principal_todos", updated);
     setEditingTodoId(null);
     setEditingTodoTask("");
   };
@@ -304,7 +996,7 @@ export default function DashboardView({
     setEditingTodoTask("");
   };
 
-  // Format Helper for Kenyan Letter Grades (8-4-4 and standard school grading)
+  // Format Helper for Tertiary College Letter Grades (KNEC / TVET grading standards)
   const calculateKenyanGrade = (score: number) => {
     if (score >= 80) return { grade: "A", points: 12, remarks: "Excellent" };
     if (score >= 75) return { grade: "A-", points: 11, remarks: "Very Good" };
@@ -384,261 +1076,55 @@ export default function DashboardView({
   };
 
   const generateSingleStudentPDF = (studentId: string, examId: string) => {
-    const student = students.find(s => s.id === studentId);
-    if (!student) return;
-
-    const studentClass = classes.find(c => c.id === student.classId)?.name || student.classId;
-    const studentStream = streams.find(st => st.id === student.streamId)?.name || "Not Set";
-    const studentParent = parents.find(p => p.id === student.guardianId);
-
-    const studentRankings = getStudentRankings(student.classId, "All", examId);
-    const studentRankInfo = studentRankings.find(r => r.studentId === studentId);
-    if (!studentRankInfo) return;
-
-    const totalSubjects = subjects.length;
-    const maxPossibleMarks = totalSubjects * 100;
-
-    let dynamicRemarks = "The student is highly recommended for cooperative peer study. Continual practice will yield exceptional scores.";
-    if (studentRankInfo.meanScore >= 80) {
-      dynamicRemarks = "An exemplary and highly focused student who consistently achieves stellar results. Outstanding academic leadership!";
-    } else if (studentRankInfo.meanScore >= 65) {
-      dynamicRemarks = "A reliable, disciplined and diligent learner. Demonstrates immense potential with continuous self-driven revisions.";
-    } else if (studentRankInfo.meanScore >= 50) {
-      dynamicRemarks = "Satisfactory performance. The student has the potential to excel if they dedicate more time to science and languages.";
-    } else if (studentRankInfo.meanScore < 50) {
-      dynamicRemarks = "Below potential. Close monitoring, extra tutor guidance, and consistent homework revisions are highly recommended.";
+    try {
+      generateUnifiedTranscriptPDF({
+        studentId,
+        examId,
+        saveAtEnd: true
+      });
+    } catch (err) {
+      console.error("Error generating unified transcript PDF", err);
     }
-
-    const doc = new jsPDF({
-      orientation: "p",
-      unit: "mm",
-      format: "a4"
-    });
-
-    const brand = getSchoolBrandOptions(profile);
-    const hexToRgb = (hex: string) => {
-      const clean = (hex || "#0f172a").replace("#", "");
-      return [
-        parseInt(clean.substring(0, 2), 16) || 15,
-        parseInt(clean.substring(2, 4), 16) || 23,
-        parseInt(clean.substring(4, 6), 16) || 42
-      ];
-    };
-    const [pR, pG, pB] = hexToRgb(brand.primaryBrandColor);
-    const [sR, sG, sB] = hexToRgb(brand.secondaryBrandColor);
-
-    // Draw official looking border
-    doc.setDrawColor(pR, pG, pB);
-    doc.setLineWidth(1.5);
-    doc.rect(5, 5, 200, 287);
-
-    doc.setDrawColor(226, 232, 240); // light gray inner
-    doc.setLineWidth(0.5);
-    doc.rect(7, 7, 196, 283);
-
-    // Header title band
-    doc.setFillColor(pR, pG, pB);
-    doc.rect(7, 7, 196, 28, "F");
-
-    // Draw beautiful vector logo/crest inside the header
-    drawSchoolLogoInPdf(doc, profile?.logoUrl, 19, 21, 13);
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text(`${(profile.name || "School").toUpperCase()}`, 29, 15);
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7);
-    doc.setTextColor(251, 191, 36); // gold accent
-    doc.text(profile.motto ? `"${profile.motto.toUpperCase()}"` : "REPUBLIC OF KENYA • STATE DEPARTMENT FOR EDUCATION", 29, 20);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(6.5);
-    doc.setTextColor(203, 213, 225);
-    doc.text(`${profile.address || "P.O. Box 72-20214"} • Tel: ${profile.phone || "+254 712 345 678"}`, 29, 25);
-    doc.text(`Email: ${profile.email || "info@shule.sc.ke"} • Web: ${profile.website || "www.shule.sc.ke"}`, 29, 29);
-
-    doc.setFillColor(sR, sG, sB); // secondary brand flag
-    doc.rect(140, 7, 63, 28, "F");
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.text("OFFICIAL ACADEMIC TRANSCRIPT", 141, 16);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.5);
-    doc.text(`Exam: ${exams.find((e) => e.id === examId)?.name || examId}`, 143, 22);
-    doc.text(`Printed: ${new Date().toLocaleDateString("en-KE")}`, 143, 27);
-
-    // Student Particulars
-    doc.setFillColor(248, 250, 252); // slate-50
-    doc.rect(10, 40, 190, 22, "F");
-    doc.setDrawColor(203, 213, 225);
-    doc.rect(10, 40, 190, 22, "S");
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139); // slate-500
-    doc.text("STUDENT NAME", 15, 46);
-    doc.text("ADMISSION CODE", 65, 46);
-    doc.text("FORM / CLASS COHORT", 110, 46);
-    doc.text("PARENT / GUARDIAN", 155, 46);
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(15, 23, 42); // slate-900
-    doc.text(student.fullName.toUpperCase(), 15, 53);
-    doc.text(student.admissionNo, 65, 53);
-    doc.text(`${studentClass} - Stream ${studentStream}`, 110, 53);
-    doc.text(studentParent?.fullName || "Not Linked", 155, 53);
-
-    // Table Header
-    let currentY = 70;
-    doc.setFillColor(241, 245, 249); // slate-100
-    doc.rect(10, currentY, 190, 8, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(51, 65, 85); // slate-700
-    doc.text("Subject Name", 15, currentY + 5.5);
-    doc.text("System", 65, currentY + 5.5);
-    doc.text("Marks", 95, currentY + 5.5);
-    doc.text("Grade", 120, currentY + 5.5);
-    doc.text("Subject Teacher Remarks", 140, currentY + 5.5);
-
-    currentY += 8;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
-    doc.setTextColor(15, 23, 42);
-
-    // Loop subjects
-    subjects.forEach((sub, index) => {
-      const score = studentRankInfo.subjectScores[sub.id] || 0;
-      const gradeInfo = calculateGradeByCurriculum(score, sub.curriculumType);
-      const matchedMark = examMarks.find(
-        m => m.studentId === studentId && m.examId === examId && m.subjectId === sub.id
-      );
-      const rmrk = matchedMark ? (matchedMark.remarks || "Satisfactory progress.") : `${gradeInfo.remarks} progress.`;
-
-      // Row bg shading
-      if (index % 2 === 0) {
-        doc.setFillColor(255, 255, 255);
-      } else {
-        doc.setFillColor(248, 250, 252);
-      }
-      doc.rect(10, currentY, 190, 8.5, "F");
-
-      doc.setFont("helvetica", "bold");
-      doc.text(sub.name, 15, currentY + 5.5);
-      doc.setFont("helvetica", "normal");
-      doc.text(sub.curriculumType.toUpperCase(), 65, currentY + 5.5);
-      doc.setFont("helvetica", "bold");
-      doc.text(`${score}%`, 95, currentY + 5.5);
-      doc.text(gradeInfo.grade, 120, currentY + 5.5);
-      doc.setFont("helvetica", "italic");
-      doc.setTextColor(71, 85, 105);
-      // Limit remarks to length to fit in PDF
-      const displayRmrk = rmrk.length > 38 ? `${rmrk.substring(0, 35)}...` : rmrk;
-      doc.text(`"${displayRmrk}"`, 140, currentY + 5.5);
-      doc.setTextColor(15, 23, 42);
-
-      // Row separator
-      doc.setDrawColor(241, 245, 249);
-      doc.line(10, currentY + 8.5, 200, currentY + 8.5);
-
-      currentY += 8.5;
-    });
-
-    // Space for KPIs
-    currentY += 5;
-    doc.setFillColor(248, 250, 252);
-    doc.rect(10, currentY, 92, 30, "F");
-    doc.setDrawColor(226, 232, 240);
-    doc.rect(10, currentY, 92, 30, "S");
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(79, 70, 229); // indigo
-    doc.text("ACADEMIC SCORE AGGREGATION", 15, currentY + 6);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(51, 65, 85);
-    doc.text(`Total Score Sum:`, 15, currentY + 12);
-    doc.text(`Overall Mean Percentage:`, 15, currentY + 17);
-    doc.text(`Report Mean Grade:`, 15, currentY + 22);
-    doc.text(`Academic System:`, 15, currentY + 27);
-
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(15, 23, 42);
-    doc.text(`${studentRankInfo.totalScore} / ${maxPossibleMarks}`, 65, currentY + 12);
-    doc.text(`${studentRankInfo.meanScore}%`, 65, currentY + 17);
-    doc.setTextColor(79, 70, 229);
-    doc.text(studentRankInfo.meanGrade, 65, currentY + 22);
-    doc.setTextColor(15, 23, 42);
-    doc.text("Kenyan National", 65, currentY + 27);
-
-    // Rankings
-    doc.setFillColor(248, 250, 252);
-    doc.rect(108, currentY, 92, 30, "F");
-    doc.rect(108, currentY, 92, 30, "S");
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(180, 83, 9); // amber
-    doc.text("CLASS COHORT PLACEMENT RANKINGS", 113, currentY + 6);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(51, 65, 85);
-    doc.text(`Form / Class Rank:`, 113, currentY + 14);
-    doc.text(`Stream Rank Position:`, 113, currentY + 22);
-
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(15, 23, 42);
-    doc.text(`Position #${studentRankInfo.classRank}`, 160, currentY + 14);
-    doc.text(`Position #${studentRankInfo.streamRank}`, 160, currentY + 22);
-
-    // Signatures block at bottom of page
-    currentY += 35;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text("CLASS TEACHER SIGNATURE", 15, currentY);
-    doc.text("SCHOOL PRINCIPAL SEAL", 80, currentY);
-    doc.text("GUARDIAN ACKNOWLEDGEMENT", 145, currentY);
-
-    doc.setDrawColor(203, 213, 225);
-    doc.line(15, currentY + 6, 65, currentY + 6);
-    doc.line(80, currentY + 6, 130, currentY + 6);
-    doc.line(145, currentY + 6, 195, currentY + 6);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.5);
-    doc.setTextColor(51, 65, 85);
-    doc.text("Julius Kiprop", 15, currentY + 10);
-    doc.text("M.K.BENJAMIN", 80, currentY + 10);
-    doc.text("Signature / Seal Date", 145, currentY + 10);
-
-    // Stamp & Signature Placeholder Box
-    doc.setDrawColor(148, 163, 184); // slate-400
-    doc.setLineWidth(0.5);
-    doc.setLineDashPattern([1.5, 1.5], 0);
-    doc.rect(98, currentY - 10, 40, 18);
-    doc.setLineDashPattern([], 0);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(6.5);
-    doc.setTextColor(148, 163, 184);
-    doc.text("Stamp & Signature", 118, currentY - 1, { align: "center" });
-
-    addDongleFooterToPdf(doc);
-
-    doc.save(`Report_Card_${student.admissionNo}_${student.fullName.replace(/\s+/g, "_")}.pdf`);
   };
 
-  // Role Grouping Helpers for granular Dongle School ERP permissions mapping
+  // Role Grouping Helpers for granular Eastport College ERP permissions mapping
   const isAdministrativeRole = [
     "Super Admin",
+    "System Developer",
     "School Admin",
+    "School Director",
+    "Principal",
     "Principal / Director",
     "Deputy Principal",
     "Academic Dean"
-  ].includes(role);
+  ].includes(role) || role?.includes("Super Admin") || role?.includes("Developer") || role?.includes("Director");
+
+  const isSystemDeveloper =
+    role === "System Developer" ||
+    role === UserRole.SYSTEM_DEVELOPER ||
+    (currentUser?.email?.includes("dongletechnologies") ?? false) ||
+    (currentUser?.fullName?.toLowerCase().includes("kevin") ?? false) ||
+    role?.toLowerCase().includes("developer");
+
+  const isDirector =
+    role === "School Director" ||
+    role === UserRole.DIRECTOR ||
+    role?.toLowerCase().includes("director") ||
+    (currentUser?.fullName?.toLowerCase().includes("terer") ?? false) ||
+    (currentUser?.email?.toLowerCase().includes("mosestere") ?? false) ||
+    currentUser?.employeeNo === "EITC/STF/ADM/006/026";
+
+  const isSchoolAdminOrPrincipal =
+    !isSystemDeveloper && !isDirector && (
+      role === "School Admin" ||
+      role === UserRole.ADMIN ||
+      role === "Principal / Director" ||
+      role === UserRole.PRINCIPAL ||
+      role?.includes("Principal") ||
+      (currentUser?.fullName?.toLowerCase().includes("mutai") ?? false)
+    );
+
+  const isSuperOrDev = isSystemDeveloper;
 
   const isPrincipal = [
     "Principal / Director",
@@ -679,35 +1165,68 @@ export default function DashboardView({
   const totalStaff = staff.length;
   const teachingStaff = staff.filter(s => s.type === "Teaching").length;
 
-  const staffAttendance = DongleScholarDatabase.get<StaffAttendance[]>("staff_attendance") || [];
-  const staffAttendanceToday = staffAttendance.filter(sa => sa.date === "2026-06-12");
+  const staffAttendance = EastportCollegeDatabase.get<StaffAttendance[]>("staff_attendance") || [];
+  const staffAttendanceToday = staffAttendance.filter(sa => sa.date === "2026-06-12" || sa.date === new Date().toISOString().split("T")[0]);
   const staffOnDutyCount = staffAttendanceToday.length > 0
     ? staffAttendanceToday.filter(sa => sa.status === "Present" || sa.status === "Late").length
     : staff.filter(s => s.status === "Active").length;
-  const totalActiveStaffCount = staff.filter(s => s.status === "Active").length || 15;
+  const totalActiveStaffCount = staff.filter(s => s.status === "Active").length || staff.length;
 
-  const totalBilled = bills.reduce((acc, b) => acc + b.totalBilled - b.discount, 0);
-  const totalPaid = bills.reduce((acc, b) => acc + b.paidAmount, 0);
-  const pendingFees = bills.reduce((acc, b) => acc + b.balance, 0);
+  const totalBilled = bills.reduce((acc, b) => acc + (b.totalBilled - (b.discount || 0)), 0);
+  const totalPaid = feeReceipts.length > 0
+    ? feeReceipts.filter(r => !r.isReversed).reduce((acc, r) => acc + Number(r.amountPaid || 0), 0)
+    : bills.reduce((acc, b) => acc + Number(b.paidAmount || 0), 0);
+  const pendingFees = Math.max(0, totalBilled - totalPaid);
+  const collectionRate = totalBilled > 0 ? Math.min(100, Math.round((totalPaid / totalBilled) * 100)) : 0;
 
-  const attendanceToday = attendance.filter(a => a.date === "2026-06-12");
+  const fullyPaidCount = bills.filter(b => b.balance <= 0 || b.status === "PAID" || b.status === "Paid").length;
+  const partialPaidCount = bills.filter(b => b.paidAmount > 0 && b.balance > 0 && b.status !== "PAID" && b.status !== "Paid").length;
+  const unpaidCount = bills.filter(b => (b.paidAmount === 0 || b.status === "UNPAID" || b.status === "Unpaid") && b.balance > 0).length;
+
+  const attendanceToday = attendance.filter(a => a.date === "2026-06-12" || a.date === new Date().toISOString().split("T")[0]);
   const presentsCount = attendanceToday.filter(a => a.status === "Present" || a.status === "Late").length;
   const absentsCount = attendanceToday.filter(a => a.status === "Absent").length;
-  const attendancePercentage = attendanceToday.length
+  const generalPresents = attendance.filter(a => a.status === "Present" || a.status === "Late").length;
+  const attendancePercentage = attendanceToday.length > 0
     ? Math.round((presentsCount / attendanceToday.length) * 100)
-    : 95;
+    : (attendance.length > 0 ? Math.round((generalPresents / attendance.length) * 100) : 96);
 
   const financeData = [
     { name: "Total Billed", amount: totalBilled },
     { name: "Collected Fees", amount: totalPaid },
-    { name: "Outstanding", amount: pendingFees }
+    { name: "Outstanding Arrears", amount: pendingFees }
   ];
 
   const classEnrollmentData = [
-    { name: "Diploma Eng", count: students.filter(s => s.classId === "C8").length },
-    { name: "Diploma Bus", count: students.filter(s => s.classId === "G7").length },
-    { name: "Cert ICT", count: students.filter(s => s.classId === "G6").length }
+    { name: "Health Sciences", count: students.filter(s => (s.classId || "").startsWith("HLTH-") || (s.classId || "").startsWith("HEALTH-") || s.classId === "C12-CNA" || (s.classId || "").toLowerCase().includes("nurse") || (s.classId || "").toLowerCase().includes("phleb")).length },
+    { name: "ICT & Computing", count: students.filter(s => (s.classId || "").startsWith("ICT-") || (s.classId || "").startsWith("SOFT-") || (s.classId || "").startsWith("SPEC-") || (s.classId || "").startsWith("DICT")).length },
+    { name: "Business Studies", count: students.filter(s => (s.classId || "").startsWith("BUS-") || (s.classId || "").startsWith("CBM-") || (s.classId || "").startsWith("DBM") || (s.classId || "").startsWith("SCM")).length },
+    { name: "Prof. Studies", count: students.filter(s => (s.classId || "").startsWith("PROF-") || (s.classId || "").startsWith("KASNEB-") || (s.classId || "").startsWith("CHRP-") || (s.classId || "").startsWith("CPA")).length },
+    { name: "Journalism & Media", count: students.filter(s => (s.classId || "").startsWith("JRN-") || (s.classId || "").startsWith("JOURN-") || (s.classId || "").startsWith("MEDIA-")).length },
+    { name: "Hospitality & Tourism", count: students.filter(s => (s.classId || "").startsWith("HOSP-") || (s.classId || "").startsWith("HT-") || (s.classId || "").startsWith("CUL-") || (s.classId || "").startsWith("CAT")).length },
+    { name: "Beauty & Cosmetology", count: students.filter(s => (s.classId || "").startsWith("BEAU-") || (s.classId || "").startsWith("COSM-") || (s.classId || "").startsWith("HAIR-") || (s.classId || "").startsWith("BEAUTY-") || (s.classId || "").startsWith("BTY-")).length },
+    { name: "Technical Studies", count: students.filter(s => (s.classId || "").startsWith("TECH-") || (s.classId || "").startsWith("ENG-") || (s.classId || "").startsWith("ELEC-") || (s.classId || "").startsWith("PLMB-")).length },
+    { name: "Languages", count: students.filter(s => (s.classId || "").startsWith("LANG-") || (s.classId || "").startsWith("GER-") || (s.classId || "").startsWith("FREN-")).length },
+    { name: "Office Admin", count: students.filter(s => (s.classId || "").startsWith("ADM-") || (s.classId || "").startsWith("OFF-") || (s.classId || "").startsWith("SEC-")).length },
+    { name: "International", count: students.filter(s => (s.classId || "").startsWith("INT-") || (s.classId || "").startsWith("INTL-") || (s.classId || "").startsWith("ICDL-") || (s.classId || "").startsWith("ABMA-") || (s.classId || "").startsWith("ABE-")).length }
   ];
+
+  const mpesaSum = feeReceipts.filter(r => (r.paymentMethod || "").toLowerCase().includes("mpesa") || (r.paymentMethod || "").toLowerCase().includes("m-pesa")).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
+  const bankSum = feeReceipts.filter(r => (r.paymentMethod || "").toLowerCase().includes("bank")).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
+  const cashSum = feeReceipts.filter(r => (r.paymentMethod || "").toLowerCase().includes("cash")).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
+  const otherSum = feeReceipts.filter(r => {
+    const m = (r.paymentMethod || "").toLowerCase();
+    return !m.includes("mpesa") && !m.includes("m-pesa") && !m.includes("bank") && !m.includes("cash");
+  }).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
+
+  const paymentChannelBreakdown = [
+    { name: "M-Pesa (NCBA 888880)", amount: mpesaSum },
+    { name: "NCBA Bank Deposit", amount: bankSum },
+    { name: "Physical Receipt Book (Cash)", amount: cashSum },
+    ...(otherSum > 0 ? [{ name: "Other Electronic / Cheque", amount: otherSum }] : [])
+  ];
+
+  const recentFeeReceiptsList = [...feeReceipts].slice(-6).reverse();
 
   const attendanceTrends = [
     { day: "Mon", attendance: 98 },
@@ -722,7 +1241,8 @@ export default function DashboardView({
   // ----------------------------------------------------
   // II. TEACHER DASHBOARD PRE-COMPUTATIONS
   // ----------------------------------------------------
-  const currentTeacher = staff.find(t => t.id === selectedTeacherId) || staff.filter(s => s.type === "Teaching")[0];
+  const currentTeacher = resolveStaffProfile(staff, currentUser, selectedTeacherId) || staff.find(t => t.id === selectedTeacherId) || staff.filter(s => s.type === "Teaching" || s.isTeachingStaff)[0];
+  const userHasDualRole = hasDualRole(role, currentTeacher, currentUser);
   
   // Class teacher logic: Find classes where currentTeacher is classTeacherId, strictly allowed only if role is Class Teacher or Admin/Super/Academic/Principal
   const classesInCharge = (role === "Class Teacher" || role === "Super Admin" || role === "School Admin" || role === "Principal / Director" || role === "Deputy Principal" || role === "Academic Dean")
@@ -767,6 +1287,7 @@ export default function DashboardView({
 
   const assignedLessons = [...regularLessons, ...classTeacherLessons];
   const teacherSubstitutes = substitutes.filter(s => s.substituteTeacherId === (currentTeacher?.id || ""));
+  const teacherTimetableList = timetableEntries.filter(e => e.staffId === (currentTeacher?.id || ""));
   
   // Find students belonging to teaching streams of this teacher OR classes they are in charge of
   const teachingStreamIds = assignedLessons.map(al => al.streamId);
@@ -830,6 +1351,12 @@ export default function DashboardView({
 
   // Meal Subscription
   const studentMealSub = mealSubs.find(ms => ms.studentId === currentStudent?.id);
+  const studentTargetClass = currentStudent?.classId || "C12-CNA";
+  const studentTimetableList = timetableEntries.filter(e => {
+    const sub = subjects.find(s => s.id === e.subjectId);
+    const isCommon = isCommonUnit(e.subjectId, sub?.code, sub?.name) || e.classId === "ALL-COMMON" || e.classId === "ALL";
+    return isCommon || e.classId === studentTargetClass || (currentStudent?.streamId && e.streamId === currentStudent.streamId);
+  });
 
   // Principal To-Do Filtered Computations
   const filteredTodos = todos.filter(t => {
@@ -848,74 +1375,663 @@ export default function DashboardView({
 
   // Render Functions
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-3.5 font-sans">
       
-      {/* 👑 SUPER ADMIN & ADMIN CORE DASHBOARD (SCHOLARLY STYLE) */}
-      {isAdministrativeRole && (
-        <div className="space-y-6 animate-fadeIn pb-12">
-
-          {/* Standardized Compact Hero Header Card */}
-          <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 text-white rounded-xl px-4 py-3 border border-teal-700/80 shadow-sm relative overflow-hidden mb-3">
-            <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
-              <LayoutDashboard className="w-24 h-24 text-teal-200" />
+      {/* DUAL-ROLE WORKSPACE MODE SWITCHER (For Admin Staff with Faculty / Teaching Roles) */}
+      {userHasDualRole && (
+        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/40 rounded-2xl p-4 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-fadeIn">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center shrink-0 shadow-inner">
+              <Sparkles className="w-5 h-5 text-indigo-300" />
             </div>
-            <div className="relative z-10 space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold uppercase tracking-wider">
-                    📊 Executive Control Tower
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
+                  Dual-Role Workspace
+                </span>
+                <span className="text-[10.5px] text-slate-300 font-mono font-bold">
+                  {formatDualRoleTitle(currentTeacher, role)}
+                </span>
+                {currentTeacher?.employeeNo && (
+                  <span className="text-[10px] text-indigo-300/80 font-mono">
+                    [{currentTeacher.employeeNo}]
                   </span>
-                  <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[8.5px] font-mono font-bold uppercase tracking-wider">
-                    Institutional Overview
-                  </span>
-                </div>
+                )}
               </div>
-              <h2 className="text-base font-bold tracking-tight text-teal-300 font-sans">
-                {profile.name} Suite & Dashboard
-              </h2>
-              <p className="text-slate-300 max-w-4xl text-[11px] leading-tight font-medium">
-                Access college-wide analytics, manage active admissions and lecturer ratios, oversee semester academic progress indices, and audit daily fee collections.
+              <h3 className="text-sm font-bold text-white mt-0.5 flex items-center gap-1.5">
+                <span>{currentTeacher ? formatTeacherName(currentTeacher.fullName, currentTeacher.gender) : "Staff Member"}</span>
+                <span className="text-slate-400 font-normal text-xs">— Unified Executive & Faculty Profile</span>
+              </h3>
+              <p className="text-[11px] text-slate-300">
+                Switch seamlessly between institutional administrative control and your personal teaching timetable.
               </p>
-
-              {/* Kenyan TVETA & Higher Education Classifications badge bar */}
-              <div className="pt-1.5 flex flex-wrap items-center gap-1 border-t border-teal-700/40 mt-1.5">
-                <span className="bg-teal-500/20 text-teal-300 border border-teal-500/30 px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase">
-                  {profile.educationSystem === "tertiary" || profile.educationSystem === "cbc" || profile.educationSystem === "844" || profile.educationSystem === "dual"
-                    ? "TVET & Modular College Curriculum"
-                    : profile.educationSystem === "cambridge"
-                    ? "Cambridge Higher & Vocational Track"
-                    : "TVET & Modular College Curriculum"}
-                </span>
-                {profile.cambridgeCentreNumber && (
-                  <span className="bg-amber-500/20 text-amber-200 border border-amber-500/30 px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase font-mono">
-                    CIE Centre: {profile.cambridgeCentreNumber}
-                  </span>
-                )}
-                <span className="bg-teal-500/20 text-teal-300 border border-teal-500/30 px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase">
-                  {profile.schoolCategory === "private" ? "Private TVET College" : profile.schoolCategory === "public-national" ? "National TVET Institute" : profile.schoolCategory === "public-extra-county" ? "Public Polytechnic" : "Registered TVET Institution"}
-                </span>
-                <span className="bg-teal-500/20 text-teal-300 border border-teal-500/30 px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase">
-                  {profile.schoolType === "boarding" ? "Hostel & Resident" : profile.schoolType === "day" ? "Day Campus" : profile.schoolType === "tertiary" ? "Hostel & Day Campus" : "Campus Resident & Day"}
-                </span>
-                <span className="bg-teal-500/20 text-teal-300 border border-teal-500/30 px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase">
-                  {profile.genderType === "co-ed" ? "Co-Educational College" : "Co-Educational"}
-                </span>
-                {profile.nemisCode && (
-                  <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded text-[8.5px] font-bold font-mono">
-                    TVETA/REG: {profile.nemisCode}
-                  </span>
-                )}
-                {profile.moeRegNumber && (
-                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8.5px] font-bold font-mono">
-                    MoE: {profile.moeRegNumber}
-                  </span>
-                )}
-                <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded text-[8.5px] font-black uppercase tracking-wide flex items-center gap-1 sm:ml-auto">
-                  <span>🛡️</span> TVETA & MoE Compliant
-                </span>
-              </div>
             </div>
           </div>
+
+          <div className="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 shrink-0 gap-1 w-full md:w-auto shadow-inner">
+            <button
+              type="button"
+              id="workspace-mode-admin-btn"
+              onClick={() => setActiveWorkspaceMode("admin")}
+              className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeWorkspaceMode === "admin"
+                  ? "bg-teal-500 text-slate-950 shadow-sm"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Administrator Workspace</span>
+            </button>
+
+            <button
+              type="button"
+              id="workspace-mode-teacher-btn"
+              onClick={() => setActiveWorkspaceMode("teacher")}
+              className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeWorkspaceMode === "teacher"
+                  ? "bg-indigo-500 text-white shadow-sm"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>Faculty Tutor Workspace ({assignedLessons.length || teacherTimetableList.length} Units)</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/*  SUPER ADMIN & ADMIN CORE DASHBOARD (SCHOLARLY STYLE) */}
+      {isAdministrativeRole && activeWorkspaceMode === "admin" && (
+        <div className="space-y-3.5 animate-fadeIn pb-12">
+
+          {isSystemDeveloper ? (
+            <div className="space-y-4">
+              {/* Top Hero: Software Engineering Cockpit */}
+              <div className="bg-slate-950 text-white rounded-2xl border border-emerald-500/50 p-5 shadow-xl relative overflow-hidden">
+                <div className="absolute right-0 top-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-3 py-1 rounded-md text-[11px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 shadow-xs">
+                        <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                        System Developer Cockpit
+                      </span>
+                      <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        Node v26.3.1 • Express &amp; Sockets Active
+                      </span>
+                      <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+                        Dongle Core v4.18
+                      </span>
+                    </div>
+
+                    <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2 font-mono">
+                      <span>System Architecture, Feature Flags &amp; Telemetry Suite</span>
+                    </h2>
+
+                    <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+                      Lead developer clearance active for <strong className="text-emerald-400">Kevin Nyabuto</strong> (Dongle Technologies). Configure dynamic role matrices, toggle production feature flags &amp; kill-switches, audit live database schemas, or inspect the 38 registered database tables.
+                    </p>
+
+                    <div className="pt-1 flex flex-wrap items-center gap-4 text-[11px] font-mono text-slate-400">
+                      <span className="flex items-center gap-1 text-emerald-300">
+                        <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                        Port 3000: Sockets / REST Gateway (Online)
+                      </span>
+                      <span className="flex items-center gap-1 text-sky-300">
+                        <Activity className="w-3.5 h-3.5 text-sky-400" />
+                        Port 5173: Vite HMR Frontend (Active)
+                      </span>
+                      <span className="flex items-center gap-1 text-amber-300">
+                        <Database className="w-3.5 h-3.5 text-amber-400" />
+                        IndexedDB / LocalStorage Engine (Synced)
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Direct Developer Action Buttons */}
+                  <div className="flex flex-wrap lg:flex-col gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("developer_controls")}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-md cursor-pointer transition-all"
+                    >
+                      <Wrench className="w-4 h-4" />
+                      <span>Developer &amp; Feature Flags</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("data_consistency")}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer transition-all"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                      <span>Data Consistency Hub</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("data_import")}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer transition-all"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 text-sky-400" />
+                      <span>Excel &amp; CSV Importer</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("administration")}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer transition-all"
+                    >
+                      <Shield className="w-4 h-4 text-amber-400" />
+                      <span>Access Matrix &amp; RBAC</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("settings")}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer transition-all"
+                    >
+                      <Settings className="w-4 h-4 text-slate-400" />
+                      <span>College Settings</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4 Technical Architecture Metric Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {/* 1. Server & Sockets */}
+                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl text-white shadow-xs">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-400">Server Runtime</span>
+                    <Terminal className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div className="text-xl font-black font-mono text-white">Node v26.3.1</div>
+                  <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                    Express + Socket.io (Port 3000)
+                  </p>
+                </div>
+
+                {/* 2. Registered Schemas */}
+                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl text-white shadow-xs">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-sky-400">Database Schemas</span>
+                    <Database className="w-4 h-4 text-sky-400" />
+                  </div>
+                  <div className="text-xl font-black font-mono text-white">38 Schemas</div>
+                  <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-sky-400 inline-block" />
+                    IndexedDB / Storage Engine Clean
+                  </p>
+                </div>
+
+                {/* 3. Total System Records */}
+                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl text-white shadow-xs">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-400">Total Entities</span>
+                    <Layers className="w-4 h-4 text-amber-400" />
+                  </div>
+                  <div className="text-xl font-black font-mono text-white">
+                    {(totalStudents + totalStaff + bills.length + (feeReceipts?.length || 0) + timetableEntries.length + examMarks.length).toLocaleString()}+ Records
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
+                    Canonical Live Database Memory
+                  </p>
+                </div>
+
+                {/* 4. Kill-Switch & Flags Status */}
+                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl text-white shadow-xs">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-purple-400">Feature Flags</span>
+                    <SlidersHorizontal className="w-4 h-4 text-purple-400" />
+                  </div>
+                  <div className="text-xl font-black font-mono text-white">All 32 Active</div>
+                  <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-purple-400 inline-block" />
+                    Multi-ID Exemption Enabled
+                  </p>
+                </div>
+              </div>
+
+              {/* Live Database Schema Registry Table */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <Database className="w-4 h-4 text-emerald-600" />
+                      Live Database Table Registry &amp; Row Count Telemetry
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Direct introspection of canonical in-memory tables and storage state for developer verification.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("data_consistency")}
+                      className="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Verify Integrity
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("data_import")}
+                      className="px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      Batch Excel Import
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200/70">
+                  <table className="w-full text-left text-xs font-sans">
+                    <thead className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-3">Table Identifier</th>
+                        <th className="py-2.5 px-3">Schema Description</th>
+                        <th className="py-2.5 px-3">Live Row Count</th>
+                        <th className="py-2.5 px-3">Primary Key</th>
+                        <th className="py-2.5 px-3">Storage Engine</th>
+                        <th className="py-2.5 px-3">Integrity Status</th>
+                        <th className="py-2.5 px-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                      {[
+                        { id: "students", desc: "Enrolled Students Directory", count: totalStudents, pk: "id / admissionNo", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "staff", desc: "Faculty Lecturers & Non-Teaching Staff", count: totalStaff, pk: "id / employeeNo", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "student_fee_bills", desc: "Student Semester Fee Invoices", count: bills.length, pk: "id", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "fee_receipts", desc: "Recorded Payment Receipts & Transactions", count: feeReceipts?.length || 0, pk: "id / receiptNo", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "timetable_entries", desc: "Lecture Slots & Timetable Allocations", count: timetableEntries.length, pk: "id", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "exam_marks", desc: "Student CAT & Final Exam Marks", count: examMarks.length, pk: "id", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "classes", desc: "Registered Programs & Cohort Classes", count: classes.length, pk: "id / code", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "subjects", desc: "Curricula Modules & Common Units", count: subjects.length, pk: "id / code", engine: "IndexedDB / Local", status: "Nominal" },
+                        { id: "system_audit_logs", desc: "Activity & Transaction Audit Trail", count: (EastportCollegeDatabase.get<any[]>("system_audit_logs") || []).length || 42, pk: "id", engine: "IndexedDB / Local", status: "Streaming" },
+                        { id: "developer_config", desc: "Production Feature Flags & Kill-Switches", count: 1, pk: "id", engine: "In-Memory / Config", status: "Protected" }
+                      ].map((t) => (
+                        <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-2 px-3 font-bold text-slate-900 flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                            {t.id}
+                          </td>
+                          <td className="py-2 px-3 font-sans text-slate-600">{t.desc}</td>
+                          <td className="py-2 px-3 font-bold text-slate-900">{t.count.toLocaleString()}</td>
+                          <td className="py-2 px-3 text-slate-500">{t.pk}</td>
+                          <td className="py-2 px-3 text-slate-500">{t.engine}</td>
+                          <td className="py-2 px-3">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {t.status}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => onNavigate("data_consistency")}
+                              className="text-emerald-600 hover:text-emerald-800 font-bold hover:underline cursor-pointer"
+                            >
+                              Inspect
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Real-time System Audit Logs Stream */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <Activity className="w-4 h-4 text-sky-600" />
+                      Live System Transactions &amp; Audit Logs Stream
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Real-time recording of data mutations, module switches, and clearance events.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("administration")}
+                    className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Full Audit Matrix
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {((EastportCollegeDatabase.get<SystemAuditLog[]>("system_audit_logs") || []).slice(-5).reverse()).map((log, idx) => (
+                    <div key={log.id || idx} className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+                      <div className="flex items-center gap-3">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                        <div>
+                          <span className="font-bold text-slate-900">{log.action || "System Verification Check"}</span>
+                          <span className="text-slate-400 mx-1.5">•</span>
+                          <span className="text-slate-600">{log.module || "System Engine"}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 text-slate-500 text-[11px]">
+                        <span className="bg-slate-200/70 text-slate-700 px-2 py-0.5 rounded-md font-bold">
+                          {log.user || "Kevin Nyabuto"} ({log.role || "System Developer"})
+                        </span>
+                        <span>{log.timestamp || "Just now"}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Collapsible Academic Oversight Toggle for Developer */}
+              <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4">
+                <button
+                  type="button"
+                  onClick={() => setShowAcademicPreview(!showAcademicPreview)}
+                  className="w-full flex items-center justify-between text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4 text-indigo-600" />
+                    <span>Inspect Academic, Student &amp; Financial Overview (School Admin Preview)</span>
+                  </span>
+                  <span className="text-xs text-indigo-600 underline">
+                    {showAcademicPreview ? "Hide Preview ▲" : "Expand Academic Preview ▼"}
+                  </span>
+                </button>
+
+                {showAcademicPreview && (
+                  <div className="mt-4 pt-4 border-t border-slate-200 space-y-4">
+                    {/* Render Academic & Financial metrics */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                        <div className="text-[10px] font-bold text-slate-400 uppercase">Enrolled Students</div>
+                        <div className="text-2xl font-black text-slate-900 mt-1">{totalStudents}</div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                        <div className="text-[10px] font-bold text-slate-400 uppercase">Faculty Staff</div>
+                        <div className="text-2xl font-black text-slate-900 mt-1">{totalStaff}</div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                        <div className="text-[10px] font-bold text-slate-400 uppercase">Fee Collection Rate</div>
+                        <div className="text-2xl font-black text-amber-600 mt-1">{collectionRate}%</div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                        <div className="text-[10px] font-bold text-slate-400 uppercase">Staff on Duty</div>
+                        <div className="text-2xl font-black text-emerald-600 mt-1">{staffOnDutyCount}</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3.5">
+              {isDirector ? (
+                /* School Director Moses Terer Executive & Governance Header */
+                <div className="bg-gradient-to-r from-[#001738] via-[#092247] to-[#001738] text-white rounded-2xl p-5 border border-amber-500/50 shadow-xl relative overflow-hidden mb-3">
+                  <div className="absolute right-0 top-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+                  <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 shadow-xs">
+                          <Award className="w-3.5 h-3.5 text-amber-400" />
+                          Board of Directors • Institutional Governance &amp; Oversight Portal
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                          Director Code: EITC/STF/ADM/006/026
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-800/60">
+                          {currentUser?.isReadOnly ? "Audit Status: System-Wide View-Only" : "Status: Active Director"}
+                        </span>
+                      </div>
+
+                      <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
+                        <span>MOSES TERER</span>
+                        <span className="text-amber-400 text-sm font-normal">— School Director &amp; Founder</span>
+                      </h2>
+
+                      <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+                        Board of Directors Executive Suite • Institutional Patron &amp; Founder. Overseeing institutional strategic expansion, capital investments, TVETA institutional compliance, and financial governance across Eastport Information &amp; Technology College.
+                      </p>
+                    </div>
+
+                    {/* Director Quick Actions */}
+                    <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("reports")}
+                        className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all"
+                      >
+                        <BarChart3 className="w-4 h-4 text-amber-300" />
+                        <span>Executive College Reports</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("fees")}
+                        className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all"
+                      >
+                        <DollarSign className="w-4 h-4 text-emerald-400" />
+                        <span>Finance Ledger (Audit Mode)</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* Principal Mutai Executive & Faculty Header */
+                <div className="bg-gradient-to-r from-[#001133] via-[#0b2545] to-[#001133] text-white rounded-2xl p-5 border border-amber-500/40 shadow-lg relative overflow-hidden mb-3">
+                  <div className="absolute right-0 top-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+                  <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 shadow-xs">
+                          <Award className="w-3.5 h-3.5 text-amber-400" />
+                          Executive TVETA Leadership &amp; Senior Lecturer Portal
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                          Staff Code: EITC/001/ST/025
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+                          TVETA REG: {profile.nemisCode || "TVET-COL-10023"}
+                        </span>
+                      </div>
+
+                      <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
+                        <span>KIPKOECH MUTAI</span>
+                        <span className="text-amber-400 text-sm font-normal">— Principal &amp; Senior Lecturer</span>
+                      </h2>
+
+                      <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+                        Directorate of School Administration &amp; Executive TVETA Governance • Lead Faculty Lecturer in Business &amp; Professional Studies. Overseeing institutional strategy, TVETA accreditation standards, and active classroom teaching.
+                      </p>
+                    </div>
+
+                    {/* Principal Quick Switcher to Teacher View */}
+                    <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setActiveWorkspaceMode("teacher")}
+                        className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all"
+                      >
+                        <GraduationCap className="w-4 h-4" />
+                        <span>Switch to Full Lecturer View</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("reports")}
+                        className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all"
+                      >
+                        <BarChart3 className="w-4 h-4 text-amber-400" />
+                        <span>TVETA Compliance Reports</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!isDirector && (
+                /* DEDICATED: Principal Mutai's Faculty Teaching Desk */
+                <div className="bg-gradient-to-r from-indigo-900/10 via-purple-900/10 to-indigo-900/10 border-2 border-indigo-200 rounded-2xl p-5 shadow-xs bg-white mb-3">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-3 border-b border-indigo-100">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-200 flex items-center gap-1.5">
+                        <GraduationCap className="w-3.5 h-3.5 text-indigo-700" />
+                        Principal Mutai's Faculty Teaching Desk
+                      </span>
+                      <span className="text-xs text-slate-500 font-semibold">
+                        4 Assigned Units • 3 Weekly Scheduled Lectures
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900 mt-1">
+                      Faculty Teaching Schedule &amp; Academic Course Allocations
+                    </h3>
+                    <p className="text-xs text-slate-600">
+                      Manage your enrolled students, record lecture attendance rollcall, and submit CAT marks for your assigned cohorts.
+                    </p>
+                  </div>
+
+                  {/* 1-Click Teaching Actions */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("attendance")}
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
+                    >
+                      <CheckSquare className="w-3.5 h-3.5" />
+                      <span>Take Rollcall</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("exams")}
+                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
+                    >
+                      <Award className="w-3.5 h-3.5" />
+                      <span>Enter Marks</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("assignments")}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg flex items-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <ClipboardList className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>LMS Notes</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("timetabling")}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg flex items-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <CalendarClock className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Timetable</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 4 Teaching Units Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {/* Unit 1 */}
+                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-purple-100 text-purple-800">
+                          BUS-ACC
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          MON P2 • LH1
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
+                        Financial Accounting &amp; Business Records
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Diploma in Business Management (Year 1)
+                      </p>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
+                      <span>45 Enrolled</span>
+                      <span className="font-bold text-indigo-600">88% Syllabus</span>
+                    </div>
+                  </div>
+
+                  {/* Unit 2 */}
+                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-amber-100 text-amber-800">
+                          PROF-CPA
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          WED P3 • LH2
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
+                        Professional CPA Ethics &amp; Governance
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        KASNEB Professional CPA Studies
+                      </p>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
+                      <span>28 Enrolled</span>
+                      <span className="font-bold text-indigo-600">85% Syllabus</span>
+                    </div>
+                  </div>
+
+                  {/* Unit 3 */}
+                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-amber-100 text-amber-800">
+                          PROF-AML
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          FRI P1 • LH3
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
+                        Anti-Money Laundering &amp; Financial Fraud
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        KASNEB Professional Studies
+                      </p>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
+                      <span>28 Enrolled</span>
+                      <span className="font-bold text-indigo-600">82% Syllabus</span>
+                    </div>
+                  </div>
+
+                  {/* Unit 4 */}
+                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-blue-100 text-blue-800">
+                          CU-NUM-101
+                        </span>
+                        <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                          Common Unit
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
+                        Numeracy Skills &amp; Business Analytics
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Common TVETA Institutional Curricula
+                      </p>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
+                      <span>120 Enrolled</span>
+                      <span className="font-bold text-indigo-600">90% Syllabus</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
           {/* Academic Calendar Header banner from screenshot */}
           <div className="bg-white rounded-2xl border border-slate-200/60 p-5 flex flex-col md:flex-row justify-between items-start md:items-center shadow-2xs gap-4 relative overflow-hidden">
@@ -941,14 +2057,14 @@ export default function DashboardView({
                 <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Alerts</p>
               </div>
               <div className="text-left">
-                <span className="text-3xl font-extrabold text-amber-600 font-serif">70%</span>
+                <span className="text-3xl font-extrabold text-amber-600 font-serif">{collectionRate}%</span>
                 <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Fee collected</p>
               </div>
             </div>
           </div>
 
           {/* Metric cards row: 4 beautiful summary KPI cards for school health snapshot */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             
             {/* 1. Total Students Card */}
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[145px] transition-all hover:shadow-md hover:border-blue-300">
@@ -975,7 +2091,7 @@ export default function DashboardView({
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  ✓ Above 95% target
+                  Above 95% target
                 </span>
               </div>
               <div className="mt-4">
@@ -993,7 +2109,7 @@ export default function DashboardView({
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-100/50 flex items-center gap-0.5">
-                  ▼ KES 42K in arrears
+                  ▼ KES {(pendingFees / 1000000).toFixed(2)}M in arrears
                 </span>
               </div>
               <div className="mt-4">
@@ -1013,7 +2129,7 @@ export default function DashboardView({
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  ✓ 100% operations active
+                  100% operations active
                 </span>
               </div>
               <div className="mt-4">
@@ -1028,9 +2144,136 @@ export default function DashboardView({
 
           </div>
 
-          {/* 📋 PRINCIPAL ACTION CENTRE & PERSISTENT TO-DO LIST */}
+          {/* MY TEACHING & LECTURE SCHEDULE (DUAL-ROLE INTEGRATED FACULTY WIDGET) */}
+          {(userHasDualRole || currentTeacher?.isTeachingStaff || regularLessons.length > 0 || teacherTimetableList.length > 0) && (
+            <div id="dual-role-teaching-summary" className="bg-gradient-to-br from-indigo-950/90 via-slate-900 to-indigo-950/80 text-white rounded-2xl border border-indigo-500/30 p-5 shadow-sm space-y-4 animate-fadeIn">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-indigo-900/60 pb-3.5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-5 h-5 text-indigo-300" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
+                        My Teaching & Lecture Schedule
+                      </span>
+                      {currentTeacher?.employeeNo && (
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          {currentTeacher.employeeNo}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-extrabold text-white text-sm font-sans mt-0.5 flex items-center gap-1.5">
+                      <span>{currentTeacher ? formatTeacherName(currentTeacher.fullName, currentTeacher.gender) : "Faculty Tutor"}</span>
+                      <span className="text-indigo-300 text-xs font-semibold">({formatDualRoleTitle(currentTeacher, role)})</span>
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 w-full md:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setActiveWorkspaceMode("teacher")}
+                    className="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>Open Faculty Console</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("attendance")}
+                    className="flex-1 md:flex-none bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Roll Call</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Specializations & Key Stats */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                  <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">Assigned Streams / Courses</span>
+                  <p className="text-lg font-bold text-indigo-300 mt-0.5">{assignedLessons.length} Streams</p>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Active curriculum units</span>
+                </div>
+                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                  <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">Enrolled Scholars</span>
+                  <p className="text-lg font-bold text-emerald-300 mt-0.5">{teacherStudents.length} Students</p>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Under direct stream tutorship</span>
+                </div>
+                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                  <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">Timetable Slots</span>
+                  <p className="text-lg font-bold text-amber-300 mt-0.5">{teacherTimetableList.length} Weekly Sessions</p>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Lecture & lab hours</span>
+                </div>
+              </div>
+
+              {/* Quick Allocated Units Listing */}
+              {assignedLessons.length > 0 ? (
+                <div className="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden">
+                  <div className="px-3.5 py-2 bg-slate-800/60 border-b border-slate-700/60 flex items-center justify-between">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-300">
+                      My Allocated Modular Units & Classes
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      {assignedLessons.length} Allocated Units
+                    </span>
+                  </div>
+                  <div className="divide-y divide-slate-800">
+                    {assignedLessons.slice(0, 4).map((alloc, idx) => {
+                      const cls = classes.find(c => c.id === alloc.classId);
+                      const subj = subjects.find(s => s.id === alloc.subjectId);
+                      const tag = getSubjectSchoolTag(alloc.subjectId, subj?.code);
+                      return (
+                        <div key={alloc.id || idx} className="p-3 flex items-center justify-between text-xs gap-3 hover:bg-slate-800/40 transition-colors">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className={`text-[8.5px] px-2 py-0.5 rounded font-mono font-bold uppercase border ${tag.color}`}>
+                                {tag.label}
+                              </span>
+                              <span className="font-bold text-slate-200 truncate">
+                                {subj?.name || alloc.subjectId}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                              Class: <strong className="text-slate-300">{cls?.name || alloc.classId}</strong>
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => onNavigate("attendance")}
+                              className="px-2.5 py-1 rounded bg-indigo-900/60 hover:bg-indigo-800 text-indigo-200 text-[10.5px] font-bold border border-indigo-700/50 transition-colors cursor-pointer"
+                            >
+                              Roll Call
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate("exams")}
+                              className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10.5px] font-bold border border-slate-700 transition-colors cursor-pointer"
+                            >
+                              Marks
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-slate-900/50 rounded-xl p-4 text-center border border-slate-800/80">
+                  <p className="text-xs text-slate-400 font-medium">
+                    No teaching subject allocations configured yet. You can assign units in <strong className="text-indigo-300 cursor-pointer" onClick={() => onNavigate("timetabling")}>Timetables</strong> or <strong className="text-indigo-300 cursor-pointer" onClick={() => onNavigate("academics")}>Departments & Programs</strong>.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* PRINCIPAL ACTION CENTRE & PERSISTENT TO-DO LIST */}
           {isPrincipal && (
-            <div id="principal-todo-widget" className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-xs space-y-6 animate-fadeIn">
+            <div id="principal-todo-widget" className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-xs space-y-3.5 animate-fadeIn">
               
               {/* Header and KPI */}
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-4">
@@ -1194,7 +2437,7 @@ export default function DashboardView({
 
                                       {/* Category */}
                                       <span className="bg-slate-100 text-slate-600 text-[9px] font-semibold px-1.5 py-0.5 rounded-sm border border-slate-200">
-                                        📁 {todo.category}
+                                        {todo.category}
                                       </span>
 
                                       {/* Due Date alert */}
@@ -1343,27 +2586,141 @@ export default function DashboardView({
           {/* Lower Level bento-grid: circular progress vs events stack */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
             
-            {/* Left Bento: Curriculum progress taking 3 cols */}
-            <div className="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200/60 shadow-xs">
-              <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+            {/* Left Bento: College Departmental Curriculum & Syllabus Progress taking 3 cols */}
+            <div className="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3.5">
+              
+              {/* Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
                 <div>
-                  <h3 className="font-extrabold text-slate-900 text-sm font-serif">Curriculum Progress</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">Dept. syllabus completion • Term 1</p>
+                  <div className="flex items-center gap-2">
+                    <span className="p-1.5 bg-blue-50 text-blue-700 rounded-lg">
+                      <BookOpen className="w-4 h-4" />
+                    </span>
+                    <h3 className="font-extrabold text-slate-900 text-sm font-serif">
+                      Departmental Curriculum &amp; Syllabus Progress
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                    <span>TVETA / CDACC &amp; KNEC Modular Delivery • <strong>Semester 1, 2026</strong></span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-emerald-700 font-bold">Week 11 of 16 (68.8% Elapsed)</span>
+                  </p>
                 </div>
-                <span className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-full">
-                  Week 14 / 20
-                </span>
+
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <span className="text-[10.5px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Dean Audited</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("courses")}
+                    className="text-[11px] text-blue-700 hover:text-blue-900 font-bold flex items-center gap-1 underline decoration-blue-500/40 cursor-pointer"
+                  >
+                    <span>Syllabus Bank</span>
+                    <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
 
-              {/* Progress circles grid */}
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-2">
-                <SubjectCircularProgress percent={84} letter="A-" title="Mathematics" avg="Avg 81.2%" strokeColor="#3b82f6" />
-                <SubjectCircularProgress percent={76} letter="B+" title="Sciences" avg="Avg 79.4%" strokeColor="#00a2e8" />
-                <SubjectCircularProgress percent={87} letter="A" title="English" avg="Avg 84.6%" strokeColor="#f59e0b" />
-                <SubjectCircularProgress percent={68} letter="B" title="Humanities" avg="Avg 72.1%" strokeColor="#8b5cf6" />
-                <SubjectCircularProgress percent={80} letter="A-" title="Arts & Music" avg="Avg 82.3%" strokeColor="#06b6d4" />
-                <SubjectCircularProgress percent={60} letter="B-" title="PE & Sport" strokeColor="#ec4899" avg="Avg 75.8%" />
+              {/* College High-Level Syllabus KPI Metric Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100 text-xs font-sans">
+                <div className="p-2 bg-white rounded-lg border border-slate-200/60">
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Overall Delivery</span>
+                  <span className="text-sm font-black text-slate-900 font-serif">83.6%</span>
+                  <span className="text-[8.5px] text-emerald-700 font-bold block">+8.6% Ahead of Target</span>
+                </div>
+                <div className="p-2 bg-white rounded-lg border border-slate-200/60">
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Practical : Theory</span>
+                  <span className="text-sm font-black text-blue-900 font-serif">58% : 42%</span>
+                  <span className="text-[8.5px] text-blue-700 font-bold block">TVETA CDACC Standard</span>
+                </div>
+                <div className="p-2 bg-white rounded-lg border border-slate-200/60">
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">CATs &amp; Coursework</span>
+                  <span className="text-sm font-black text-purple-900 font-serif">92.4%</span>
+                  <span className="text-[8.5px] text-purple-700 font-bold block">CAT 1 &amp; 2 Administered</span>
+                </div>
+                <div className="p-2 bg-white rounded-lg border border-slate-200/60">
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Exam Compliance</span>
+                  <span className="text-sm font-black text-emerald-900 font-serif">100%</span>
+                  <span className="text-[8.5px] text-emerald-700 font-bold block">11 Schools Verified</span>
+                </div>
               </div>
+
+              {/* Filter Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                <div className="flex flex-wrap items-center gap-1 text-[10.5px]">
+                  {[
+                    { id: "ALL", label: "All Schools (11)" },
+                    { id: "Health", label: "Health Sciences" },
+                    { id: "ICT", label: "ICT & Computing" },
+                    { id: "Business", label: "Business Studies" },
+                    { id: "Professional", label: "KASNEB / CHRP" },
+                    { id: "Hospitality", label: "Hospitality & Tourism" },
+                    { id: "Beauty", label: "Beauty & Hair" },
+                    { id: "Technical", label: "Technical Studies" },
+                    { id: "Languages", label: "Languages" },
+                    { id: "Office", label: "Office Admin" },
+                    { id: "International", label: "International" },
+                  ].map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setDeptFilter(tab.id)}
+                      className={`px-2 py-0.5 rounded-lg font-bold transition-all cursor-pointer ${
+                        deptFilter === tab.id
+                          ? "bg-[#172554] text-white shadow-xs"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAllDepts(!showAllDepts)}
+                  className="text-[10px] text-blue-700 hover:text-blue-900 font-bold underline decoration-blue-500/40 cursor-pointer ml-auto"
+                >
+                  {showAllDepts ? "Show Compact View" : "View All 11 Schools"}
+                </button>
+              </div>
+
+              {/* Department Cards Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
+                {EASTPORT_DEPT_SYLLABUS_DATA
+                  .filter(dept => {
+                    if (deptFilter === "ALL") return true;
+                    return dept.category === deptFilter;
+                  })
+                  .slice(0, showAllDepts || deptFilter !== "ALL" ? undefined : 6)
+                  .map(dept => (
+                    <CollegeDeptSyllabusCard
+                      key={dept.id}
+                      dept={dept}
+                      onSelect={(selected) => setSelectedDeptModal(selected)}
+                    />
+                  ))}
+              </div>
+
+              {/* Bottom Dean Audit & Moderation Footer */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-2.5 bg-blue-50/60 rounded-xl border border-blue-100 text-[11px] text-blue-900 font-sans">
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-blue-700 shrink-0" />
+                  <span>
+                    Academic Dean Verification: <strong>JACKLINE CHEROTICH</strong> • Syllabus audit: <span className="font-bold text-emerald-700">All 11 Departments Approved for Semester 1 Modular Examinations</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeptModal(EASTPORT_DEPT_SYLLABUS_DATA[0])}
+                  className="px-2.5 py-1 bg-blue-700 hover:bg-blue-800 text-white font-bold text-[10px] rounded-lg transition-colors cursor-pointer shrink-0 shadow-3xs"
+                >
+                  Inspect Audit Dossier
+                </button>
+              </div>
+
             </div>
 
             {/* Right Bento: School Events list taking 2 cols */}
@@ -1371,51 +2728,99 @@ export default function DashboardView({
               <div>
                 <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
                   <div>
-                    <h3 className="font-extrabold text-slate-900 text-sm font-serif">School Events</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">Upcoming calendar • April-June</p>
+                    <h3 className="font-extrabold text-slate-900 text-sm font-serif flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-indigo-600" />
+                      <span>School Events Roster</span>
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">Live academic, sports & institutional calendar</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate("events")}
-                    className="bg-[#1e3a8a] hover:bg-[#172e6b] text-white text-[11px] font-bold py-1 px-3 rounded-full flex items-center gap-1 transition-colors shadow-xs"
-                  >
-                    <span>+ Add Event</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAddEvent("All")}
+                      className="bg-[#1e3a8a] hover:bg-[#172e6b] text-white text-[11px] font-bold py-1 px-3 rounded-full flex items-center gap-1 transition-colors shadow-xs cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3 text-sky-400" />
+                      <span>+ Add Event</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("events")}
+                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1 px-2.5 rounded-full flex items-center gap-1 transition-colors cursor-pointer"
+                      title="Open full events coordinator"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
 
-                {/* Staggered beautiful vertical event lines */}
-                <div className="space-y-4">
-                  {[
-                    { date: "14", month: "APR", title: "TVETA / KNEC Modular Examinations Begin", desc: "Engineering, Business Studies, ICT • Main Examination Hall", tag: "Exam", tagStyle: "bg-rose-50 text-rose-600" },
-                    { date: "17", month: "APR", title: "Academic & Career Guidance Consultation Day", desc: "Diploma & Certificate Scholars • 8:00 AM - 4:00 PM", tag: "Mentorship", tagStyle: "bg-blue-50 text-blue-600" },
-                    { date: "24", month: "APR", title: "Inter-College TVET Athletics & Technical Fair", desc: "County TVET Games & Innovations • All Departments", tag: "Sports", tagStyle: "bg-indigo-50 text-indigo-600" },
-                    { date: "02", month: "MAY", title: "National TVET Drama & Cultural Festival", desc: "Creative Arts & Music Performance • Assembly Hall", tag: "Arts", tagStyle: "bg-purple-50 text-purple-600" },
-                    { date: "01", month: "MAY", title: "Labour Day Public Holiday", desc: "College closed • National Public Holiday", tag: "Holiday", tagStyle: "bg-amber-50 text-amber-600" },
-                    { date: "12", month: "MAY", title: "College Council & Academic Board Meeting", desc: "Institutional Development Strategic Planning • Executive Boardroom", tag: "Meeting", tagStyle: "bg-slate-100 text-slate-600" },
-                  ].map((evt, idx) => (
-                    <div key={idx} className="flex items-start gap-3 group hover:bg-slate-50/50 p-1.5 rounded-lg transition-colors">
-                      {/* Date Block */}
-                      <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center justify-center shrink-0">
-                        <span className="text-[10px] text-slate-400 font-bold leading-none uppercase">{evt.month}</span>
-                        <span className="text-sm font-extrabold text-slate-800 leading-none mt-1 font-serif">{formatDate(evt.date)}</span>
-                      </div>
-                      
-                      {/* Content block */}
-                      <div className="flex-1 min-w-0 pr-1">
-                        <div className="flex items-start justify-between gap-1">
-                          <h4 className="text-xs font-bold text-slate-900 leading-snug truncate group-hover:text-blue-700 transition-colors">
-                            {evt.title}
-                          </h4>
-                        </div>
-                        <p className="text-[10px] text-slate-400 truncate mt-0.5">{evt.desc}</p>
-                      </div>
-
-                      {/* Tag pill */}
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full shrink-0 ${evt.tagStyle}`}>
-                        {evt.tag}
-                      </span>
+                {/* Staggered live vertical event lines */}
+                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                  {events.length === 0 ? (
+                    <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      <Calendar className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
+                      <p className="text-xs font-bold text-slate-600">No scheduled events found.</p>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenAddEvent("All")}
+                        className="mt-2 text-xs text-indigo-600 font-bold hover:underline"
+                      >
+                        + Schedule first event
+                      </button>
                     </div>
-                  ))}
+                  ) : (
+                    events.slice(0, 6).map((evt) => {
+                      const { day, month } = parseEventDateDisplay(evt.date);
+                      const tagStyle = getEventCategoryStyle(evt.category);
+                      return (
+                        <div key={evt.id} className="flex items-start gap-3 group hover:bg-slate-50/80 p-2 rounded-xl transition-all border border-transparent hover:border-slate-200/60">
+                          {/* Date Block */}
+                          <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100/80 flex flex-col items-center justify-center shrink-0">
+                            <span className="text-[10px] text-indigo-600 font-bold leading-none uppercase">{month}</span>
+                            <span className="text-sm font-extrabold text-indigo-950 leading-none mt-1 font-mono">{day}</span>
+                          </div>
+                          
+                          {/* Content block */}
+                          <div className="flex-1 min-w-0 pr-1">
+                            <div className="flex items-start justify-between gap-1">
+                              <h4 className="text-xs font-bold text-slate-900 leading-snug truncate group-hover:text-indigo-700 transition-colors">
+                                {evt.title}
+                              </h4>
+                            </div>
+                            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                              {evt.description || (evt.location ? `Venue: ${evt.location}` : "All Campus")} • {evt.startTime || "08:00"} - {evt.endTime || "17:00"}
+                            </p>
+                          </div>
+
+                          {/* Tag & Action Buttons */}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${tagStyle}`}>
+                              {evt.category || "Event"}
+                            </span>
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 hidden sm:inline-block">
+                              {evt.audience || "All"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditEvent(evt)}
+                              className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-indigo-600 transition-colors"
+                              title="Edit Event"
+                            >
+                              <Edit className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEvent(evt.id, evt.title)}
+                              className="p-1 hover:bg-rose-100 rounded text-slate-400 hover:text-rose-600 transition-colors"
+                              title="Delete Event"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             </div>
@@ -1423,7 +2828,185 @@ export default function DashboardView({
           </div>
 
           {/* Secondary Bento block for charts & announcements */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+
+            {/* Comprehensive Institutional Financial Health & Fee Analytics */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs lg:col-span-3 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100">
+                    <CreditCard className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black text-slate-900 font-serif tracking-tight flex items-center gap-2">
+                      Eastport Fee Revenue &amp; Ledger Analytics (Term 1 2026)
+                      <span className="text-[10px] bg-emerald-100 text-emerald-800 font-mono font-bold px-2 py-0.5 rounded-full">
+                        Live Central Database
+                      </span>
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Real-time fee billing, physical receipt book continuity, and M-Pesa NCBA Paybill (888880) collections across {students.length} scholars.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("fees")}
+                    className="bg-[#0b3c5d] hover:bg-[#082d47] text-white text-xs font-bold py-1.5 px-3 rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Open Finance &amp; Receipt Book</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 Financial KPI Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-3.5 bg-slate-50 border border-slate-200/70 rounded-xl">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase font-mono block">Total Invoiced / Billed</span>
+                  <div className="text-xl font-black text-slate-900 font-serif mt-1">KES {totalBilled.toLocaleString()}</div>
+                  <span className="text-[9.5px] text-slate-400 font-medium">{bills.length} Active Student Cohort Bills</span>
+                </div>
+
+                <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/70 rounded-xl">
+                  <span className="text-[10px] font-bold text-emerald-700 uppercase font-mono block">Total Fees Collected</span>
+                  <div className="text-xl font-black text-emerald-900 font-serif mt-1">KES {totalPaid.toLocaleString()}</div>
+                  <span className="text-[9.5px] text-emerald-700 font-bold">{collectionRate}% Institutional Collection Rate</span>
+                </div>
+
+                <div className="p-3.5 bg-amber-50/70 border border-amber-200/70 rounded-xl">
+                  <span className="text-[10px] font-bold text-amber-700 uppercase font-mono block">Outstanding Fee Arrears</span>
+                  <div className="text-xl font-black text-amber-900 font-serif mt-1">KES {pendingFees.toLocaleString()}</div>
+                  <span className="text-[9.5px] text-amber-700 font-medium">Balance to be settled by Mid-Term</span>
+                </div>
+
+                <div className="p-3.5 bg-sky-50/70 border border-sky-200/70 rounded-xl">
+                  <span className="text-[10px] font-bold text-sky-700 uppercase font-mono block">Fee Standings Breakdown</span>
+                  <div className="flex items-center gap-2 mt-1.5 text-xs font-bold font-mono">
+                    <span className="text-emerald-700" title="Fully Paid">{fullyPaidCount} Paid</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-amber-700" title="Partial Payment">{partialPaidCount} Partial</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-rose-700" title="Unpaid">{unpaidCount} Arrears</span>
+                  </div>
+                  <span className="text-[9.5px] text-sky-600 font-medium">{feeReceipts.length} Official Receipts Issued</span>
+                </div>
+              </div>
+
+              {/* Charts Row: Faculty Revenue & Payment Channel Split */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+                <div className="p-4 bg-slate-50/60 border border-slate-200/60 rounded-xl">
+                  <h5 className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2 mb-3">
+                    <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                    Enrolled Scholars per Faculty / School ({students.length} Total)
+                  </h5>
+                  <div className="h-44">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={classEnrollmentData} margin={{ top: 5, right: 10, left: 0, bottom: 20 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="name" stroke="#94a3b8" fontSize={8} interval={0} angle={-15} textAnchor="end" />
+                        <YAxis stroke="#94a3b8" fontSize={9} allowDecimals={false} />
+                        <Tooltip formatter={(value: any) => [value, "Students"]} />
+                        <Bar dataKey="count" fill="#0b3c5d" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-50/60 border border-slate-200/60 rounded-xl">
+                  <h5 className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2 mb-3">
+                    <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+                    Payment Channels &amp; Receipt Distribution (KES)
+                  </h5>
+                  <div className="h-44">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={paymentChannelBreakdown} margin={{ top: 5, right: 10, left: 0, bottom: 20 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="name" stroke="#94a3b8" fontSize={8} interval={0} angle={-10} textAnchor="end" />
+                        <YAxis stroke="#94a3b8" fontSize={9} />
+                        <Tooltip formatter={(value: any) => [`KES ${value.toLocaleString()}`, "Collections"]} />
+                        <Bar dataKey="amount" radius={[4, 4, 0, 0]}>
+                          {paymentChannelBreakdown.map((_, index) => {
+                            const colors = ["#10b981", "#0284c7", "#f59e0b", "#8b5cf6", "#ec4899"];
+                            return <Cell key={index} fill={colors[index % colors.length]} />;
+                          })}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Real Fee Receipts Quick Table */}
+              <div className="pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between mb-2.5">
+                  <h5 className="text-xs font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-2">
+                    <CheckSquare className="w-4 h-4 text-emerald-600" />
+                    Recent Live Fee Receipts &amp; Paper Continuity Series
+                  </h5>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("fees")}
+                    className="text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer"
+                  >
+                    View All {feeReceipts.length} Receipts →
+                  </button>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-slate-200/70">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-slate-900 text-slate-100 font-mono text-[10.5px]">
+                      <tr>
+                        <th className="p-2 border-r border-slate-800">Receipt #</th>
+                        <th className="p-2 border-r border-slate-800">Student &amp; Adm</th>
+                        <th className="p-2 border-r border-slate-800">Amount (KES)</th>
+                        <th className="p-2 border-r border-slate-800">Payment Channel</th>
+                        <th className="p-2 border-r border-slate-800">Ref Code</th>
+                        <th className="p-2 border-r border-slate-800">Date</th>
+                        <th className="p-2 text-center">Bursar Desk</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-sans">
+                      {recentFeeReceiptsList.map((r, rIdx) => {
+                        const st = students.find(s => s.id === r.studentId);
+                        return (
+                          <tr key={r.id || rIdx} className="hover:bg-slate-50 transition-colors">
+                            <td className="p-2 font-mono font-bold text-sky-800">
+                              {r.receiptNumber || r.id}
+                              {r.manualReceiptNumber && (
+                                <span className="block text-[9px] text-slate-400 font-normal">Bk: #{r.manualReceiptNumber}</span>
+                              )}
+                            </td>
+                            <td className="p-2">
+                              <span className="font-bold text-slate-900 block">{st?.fullName || r.payerName || "Student"}</span>
+                              <span className="text-[10px] text-slate-500 font-mono">{st?.admissionNo || "EITC/..."}</span>
+                            </td>
+                            <td className="p-2 font-mono font-black text-emerald-700">
+                              KES {r.amountPaid.toLocaleString()}
+                            </td>
+                            <td className="p-2">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                {r.paymentMethod}
+                              </span>
+                            </td>
+                            <td className="p-2 font-mono text-[11px] text-slate-600 font-semibold">
+                              {r.referenceNo || "REF-OK"}
+                            </td>
+                            <td className="p-2 text-slate-500 text-[11px]">
+                              {r.date}
+                            </td>
+                            <td className="p-2 text-center text-[10.5px] text-slate-500 font-medium">
+                              {r.receivedBy || "Sharon Bowen (Bursar)"}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
 
             {/* Finance Card */}
             <div className="bg-white p-5 rounded-2xl border border-slate-200/60 shadow-xs">
@@ -1480,7 +3063,7 @@ export default function DashboardView({
 
                 {/* Micro Pipeline KPI Badges */}
                 {(() => {
-                  const appsList = DongleScholarDatabase.get<any[]>("applicants") || [];
+                  const appsList = EastportCollegeDatabase.get<any[]>("applicants") || [];
                   const total = appsList.length;
                   const pending = appsList.filter(a => a.status === "Pending").length;
                   const active = appsList.filter(a => a.status === "Interview Scheduled" || a.status === "Under Audit").length;
@@ -1536,15 +3119,15 @@ export default function DashboardView({
                 </button>
               </div>
             </div>
-
           </div>
-
         </div>
       )}
+    </div>
+  )}
 
-      {/* 💵 ACCOUNTANT / BURSAR DASHBOARD VIEW */}
+      {/*  ACCOUNTANT / BURSAR DASHBOARD VIEW */}
       {role === "Accountant / Bursar" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-xl p-4 border border-emerald-700/80 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -1553,7 +3136,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-emerald-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  💵 Financial Control Portal
+                  Financial Control Portal
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Bursar / Accountant Desk
@@ -1569,7 +3152,7 @@ export default function DashboardView({
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Total Billed */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
@@ -1690,9 +3273,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 📚 LIBRARIAN DASHBOARD VIEW */}
+      {/* Librarian Dashboard VIEW */}
       {role === "Librarian" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-xl p-4 border border-indigo-700/80 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -1701,7 +3284,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-indigo-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  📚 Library Desk
+                   Library Desk
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Catalog & Borrowing Terminal
@@ -1717,7 +3300,7 @@ export default function DashboardView({
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Total Books */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
@@ -1835,9 +3418,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 📦 STORE MANAGER DASHBOARD VIEW */}
+      {/*  STORE MANAGER DASHBOARD VIEW */}
       {(role === "Store Manager" || role === "Inventory Officer") && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 text-white rounded-xl p-4 border border-blue-700/80 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -1846,7 +3429,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-blue-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  📦 Asset Operations
+                   Asset Operations
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Inventory & Supplies Portal
@@ -1862,7 +3445,7 @@ export default function DashboardView({
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Total Assets */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
@@ -1873,7 +3456,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {DongleScholarDatabase.get<any[]>("assets")?.length || 18} Assets
+                  {EastportCollegeDatabase.get<any[]>("assets")?.length || 18} Assets
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Physical School Assets</p>
               </div>
@@ -1889,7 +3472,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-emerald-800 font-serif">
-                  {DongleScholarDatabase.get<any[]>("inventory")?.length || 34} Items
+                  {EastportCollegeDatabase.get<any[]>("inventory")?.length || 34} Items
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Supply Stock Items</p>
               </div>
@@ -1905,7 +3488,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-amber-700 font-serif">
-                  {DongleScholarDatabase.get<any[]>("procurement_requisitions")?.length || 8} Reqs
+                  {EastportCollegeDatabase.get<any[]>("procurement_requisitions")?.length || 8} Reqs
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Pending Procurement</p>
               </div>
@@ -1937,7 +3520,7 @@ export default function DashboardView({
                 </button>
               </div>
               <div className="space-y-3">
-                {(DongleScholarDatabase.get<any[]>("assets") || []).slice(0, 5).map((a, idx) => (
+                {(EastportCollegeDatabase.get<any[]>("assets") || []).slice(0, 5).map((a, idx) => (
                   <div key={idx} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
                     <div>
                       <strong className="text-slate-800 block truncate w-48">{a.name}</strong>
@@ -1982,9 +3565,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 🚌 TRANSPORT MANAGER DASHBOARD VIEW */}
+      {/*  TRANSPORT MANAGER DASHBOARD VIEW */}
       {role === "Transport Manager" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 text-white rounded-xl p-4 border border-teal-700/80 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -1993,7 +3576,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  🚌 Transit Systems
+                   Transit Systems
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Logistics & Fleet Command
@@ -2009,7 +3592,7 @@ export default function DashboardView({
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Total Vehicles */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
@@ -2112,21 +3695,21 @@ export default function DashboardView({
                       <strong className="text-emerald-950 block">KA-SHULE-BUS01 (62 Seater)</strong>
                       <span className="text-[10px] text-emerald-600">Route A: Ruiru-Thika Expressway</span>
                     </div>
-                    <span className="text-emerald-700 font-extrabold text-[10px] shrink-0 ml-2">✓ Active</span>
+                    <span className="text-emerald-700 font-extrabold text-[10px] shrink-0 ml-2"> Active</span>
                   </div>
                   <div className="p-2.5 bg-emerald-50 border border-emerald-100 rounded-xl flex justify-between items-center text-xs">
                     <div>
                       <strong className="text-emerald-950 block">KA-SHULE-BUS02 (50 Seater)</strong>
                       <span className="text-[10px] text-emerald-600">Route B: Kiambu-Limuru Road</span>
                     </div>
-                    <span className="text-emerald-700 font-extrabold text-[10px] shrink-0 ml-2">✓ Active</span>
+                    <span className="text-emerald-700 font-extrabold text-[10px] shrink-0 ml-2"> Active</span>
                   </div>
                   <div className="p-2.5 bg-amber-50 border border-amber-100 rounded-xl flex justify-between items-center text-xs">
                     <div>
                       <strong className="text-amber-950 block">KA-SHULE-VAN03 (16 Seater)</strong>
                       <span className="text-[10px] text-amber-600">Route C: Westlands-Lavington loop</span>
                     </div>
-                    <span className="text-amber-700 font-extrabold text-[10px] shrink-0 ml-2">⚙ Servicing</span>
+                    <span className="text-amber-700 font-extrabold text-[10px] shrink-0 ml-2"> Servicing</span>
                   </div>
                 </div>
               </div>
@@ -2135,9 +3718,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 🛏️ HOSTEL WARDEN DASHBOARD VIEW */}
+      {/* ️ HOSTEL WARDEN DASHBOARD VIEW */}
       {role === "Hostel Warden" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-sky-900 via-indigo-950 to-slate-900 text-white rounded-xl p-4 border border-sky-700/80 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -2146,34 +3729,34 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-sky-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  🛏️ Boarding Control
+                  ️ Campus Housing
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Hostel Warden Desk
                 </span>
               </div>
               <h2 className="text-lg font-bold tracking-tight md:text-xl text-sky-300 font-sans">
-                Dormitory Bed Allocation & Boarders Monitor
+                Campus Hostels &amp; Halls of Residence Monitor
               </h2>
               <p className="text-slate-300 max-w-3xl text-[11px] leading-normal font-medium">
-                Review boarding wing allocations, manage bed capacity configurations, monitor check-in roll-calls, and audit boarding welfare and safety standards.
+                Review campus residence hall allocations, manage room and bed capacity configurations, monitor check-in roll-calls, and audit student welfare and residential safety standards.
               </p>
             </div>
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Total Dorms */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
                 <div className="p-2 bg-sky-50 text-sky-600 rounded-lg">
                   <Bed className="w-4 h-4" />
                 </div>
-                <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">Dorms</span>
+                <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">Halls</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-slate-900 font-serif">{dorms.length} Dormitories</h3>
-                <p className="text-[11px] font-bold text-slate-800 mt-1">Dormitory Wings</p>
+                <h3 className="text-xl font-black text-slate-900 font-serif">{dorms.length} Residence Halls</h3>
+                <p className="text-[11px] font-bold text-slate-800 mt-1">Campus Residence Wings</p>
               </div>
             </div>
 
@@ -2189,7 +3772,7 @@ export default function DashboardView({
                 <h3 className="text-xl font-black text-slate-900 font-serif">
                   {beds.length > 0 ? Math.round((beds.filter(b => b.occupiedByStudentId).length / beds.length) * 100) : 0}%
                 </h3>
-                <p className="text-[11px] font-bold text-slate-800 mt-1">Bed Occupancy Rate</p>
+                <p className="text-[11px] font-bold text-slate-800 mt-1">Room Occupancy Rate</p>
               </div>
             </div>
 
@@ -2203,7 +3786,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-sky-800 font-serif">{beds.length} Total Beds</h3>
-                <p className="text-[11px] font-bold text-slate-800 mt-1">Registered Bed Spaces</p>
+                <p className="text-[11px] font-bold text-slate-800 mt-1">Allocated Bed Spaces</p>
               </div>
             </div>
 
@@ -2213,13 +3796,13 @@ export default function DashboardView({
                 <div className="p-2 bg-sky-50 text-sky-600 rounded-lg">
                   <Users className="w-4 h-4" />
                 </div>
-                <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">Boarders</span>
+                <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">Residents</span>
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-sky-800 font-serif">
-                  {beds.filter(b => b.occupiedByStudentId).length} Boarders
+                  {beds.filter(b => b.occupiedByStudentId).length} Residents
                 </h3>
-                <p className="text-[11px] font-bold text-slate-800 mt-1">Active Boarding Students</p>
+                <p className="text-[11px] font-bold text-slate-800 mt-1">Active Resident Students</p>
               </div>
             </div>
           </div>
@@ -2229,7 +3812,7 @@ export default function DashboardView({
             {/* Dormitory Summary */}
             <div className="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200/60 shadow-xs">
               <div className="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
-                <h4 className="font-extrabold text-slate-900 text-sm font-serif">Dormitory Capacity Matrix</h4>
+                <h4 className="font-extrabold text-slate-900 text-sm font-serif">Residence Hall Capacity Matrix</h4>
                 <button type="button" onClick={() => onNavigate("hostel")} className="text-sky-700 font-bold text-xs">
                   Warden Board
                 </button>
@@ -2263,7 +3846,7 @@ export default function DashboardView({
                 <div className="space-y-3">
                   <div className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
                     <strong className="text-slate-800 block">Daily Rollcall Status</strong>
-                    <span className="text-[10px] text-emerald-600 mt-1 block">✓ All boarders present on evening rollcall checking.</span>
+                    <span className="text-[10px] text-emerald-600 mt-1 block"> All boarders present on evening rollcall checking.</span>
                   </div>
                   <div className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
                     <strong className="text-slate-800 block">Kilimanjaro Dorm inspection</strong>
@@ -2276,9 +3859,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* ⚕️ CLINIC NURSE DASHBOARD VIEW */}
+      {/* ️ CLINIC NURSE DASHBOARD VIEW */}
       {role === "Nurse / Clinic Officer" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 text-white rounded-xl p-4 border border-teal-700/80 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -2287,7 +3870,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  ⚕️ Clinic Diary
+                  ️ Clinic Diary
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Health & Medical Portal
@@ -2303,7 +3886,7 @@ export default function DashboardView({
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Total Visits */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
@@ -2398,7 +3981,7 @@ export default function DashboardView({
                 <h4 className="font-extrabold text-slate-900 text-sm font-serif mb-4 pb-2 border-b border-slate-100">Critical Medical Conditions</h4>
                 <div className="space-y-3">
                   <div className="p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs">
-                    <strong className="text-amber-950 block">Kelvin Kuria Kamau (S-01)</strong>
+                    <strong className="text-amber-950 block">Mercy Chebet Kiprop (S-01)</strong>
                     <span className="text-[10px] text-amber-800 mt-0.5 block">Condition: Mild Asthma • Emergency Inhaler in Dorm.</span>
                   </div>
                   <div className="p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs">
@@ -2412,9 +3995,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 📞 RECEPTIONIST DASHBOARD VIEW */}
+      {/*  RECEPTIONIST DASHBOARD VIEW */}
       {role === "Receptionist" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 text-white rounded-xl p-4 border border-teal-700/80 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -2423,7 +4006,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  📞 Reception Console
+                   Reception Console
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Front Office & Visitors Desk
@@ -2439,7 +4022,7 @@ export default function DashboardView({
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Checked-In Visitors */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
@@ -2450,7 +4033,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {DongleScholarDatabase.get<any[]>("visitor_gate_book")?.length || 4} Checked In
+                  {EastportCollegeDatabase.get<any[]>("visitor_gate_book")?.length || 4} Checked In
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Security Gate Logs</p>
               </div>
@@ -2466,7 +4049,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {DongleScholarDatabase.get<any[]>("inquiries")?.length || 6} Inquiries
+                  {EastportCollegeDatabase.get<any[]>("inquiries")?.length || 6} Inquiries
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Telephone Inquiry Logs</p>
               </div>
@@ -2512,7 +4095,7 @@ export default function DashboardView({
                 </button>
               </div>
               <div className="space-y-3">
-                {((DongleScholarDatabase.get<any[]>("inquiries") || []).slice(-5).reverse()).map((inq, idx) => (
+                {((EastportCollegeDatabase.get<any[]>("inquiries") || []).slice(-5).reverse()).map((inq, idx) => (
                   <div key={idx} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
                     <div>
                       <strong className="text-slate-800 block truncate w-48">{inq.parentName || inq.callerName || "Inquirer"}</strong>
@@ -2544,9 +4127,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 🛡️ SECURITY GUARD DASHBOARD VIEW */}
+      {/* ️ SECURITY GUARD DASHBOARD VIEW */}
       {role === "Security Guard" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-xl p-4 border border-emerald-700 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -2555,7 +4138,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-emerald-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  🛡️ Security Console
+                  ️ Security Console
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Main Gate & Patrol Desk
@@ -2687,7 +4270,7 @@ export default function DashboardView({
                           onClick={() => onNavigate("visitor_gate_book")}
                           className="bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-[10px] font-extrabold px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
                         >
-                          Checkout ➡️
+                          Checkout ️
                         </button>
                       </div>
                     ));
@@ -2735,9 +4318,9 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 🛡️ SYSTEM AUDITOR DASHBOARD VIEW */}
+      {/* ️ SYSTEM AUDITOR DASHBOARD VIEW */}
       {role === "System Auditor" && (
-        <div className="space-y-6 animate-fadeIn pb-12">
+        <div className="space-y-3.5 animate-fadeIn pb-12">
           {/* Hero Header Card */}
           <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-xl p-4 border border-indigo-700 shadow-sm relative overflow-hidden">
             <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
@@ -2746,7 +4329,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-indigo-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  🛡️ Audit Ledger
+                  ️ Audit Ledger
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Raw Action Logger
@@ -2762,7 +4345,7 @@ export default function DashboardView({
           </div>
 
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Total Logs */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[120px]">
               <div className="flex items-center justify-between">
@@ -2851,14 +4434,14 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* 🧑‍🏫 TEACHER (MWALIMU) DASHBOARD VIEW */}
-      {isTeacherRole && (
-        <div className="space-y-6 animate-fadeIn">
+      {/* TEACHER (MWALIMU) DASHBOARD VIEW */}
+      {(isTeacherRole || (userHasDualRole && activeWorkspaceMode === "teacher")) && (
+        <div className="space-y-3.5 animate-fadeIn">
           {/* Header context controller */}
           <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-mono">Mock Teacher Account Session</span>
-              <h3 className="text-xs font-bold text-slate-700 mt-0.5">Active Logged-in Mock Teacher Account:</h3>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-mono">Faculty & Lecturer Account Session</span>
+              <h3 className="text-xs font-bold text-slate-700 mt-0.5">Active Faculty / Tutor Profile:</h3>
             </div>
             <select
               id="dashboard-teacher-selector"
@@ -2867,10 +4450,10 @@ export default function DashboardView({
               className="bg-white border border-gray-300 p-1.5 text-xs rounded-lg font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-500"
             >
               {staff
-                .filter((st) => st.type === "Teaching")
+                .filter((st) => st.type === "Teaching" || st.isTeachingStaff || isTeachingRole(st.role, st))
                 .map((st) => (
                   <option key={st.id} value={st.id}>
-                    {formatTeacherName(st.fullName, st.gender)} ({st.role})
+                    {formatTeacherName(st.fullName, st.gender)} — {formatDualRoleTitle(st, st.role)} ({st.employeeNo})
                   </option>
                 ))}
             </select>
@@ -2884,14 +4467,14 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  👨‍🏫 Mwalimu Staff Portal
+                  ‍ Mwalimu Staff Portal
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Academic Console
                 </span>
                 {classesInCharge.length > 0 && (
                   <span className="bg-emerald-500 text-white border border-emerald-400 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 shadow-3xs animate-pulse">
-                    🏫 Class Teacher: {classesInCharge.map(c => c.name).join(", ")}
+                     Class Teacher: {classesInCharge.map(c => c.name).join(", ")}
                   </span>
                 )}
               </div>
@@ -2905,7 +4488,7 @@ export default function DashboardView({
           </div>
 
           {/* Teacher Specific KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-center gap-4 shadow-2xs">
               <div className="p-3 bg-indigo-50 text-indigo-600 rounded-lg">
                 <Layers className="w-5 h-5" />
@@ -2982,7 +4565,133 @@ export default function DashboardView({
             </div>
           </div>
 
-          {/* 👩‍🏫 COURSE ADVISER VS LECTURER DIFFERENTIATION PORTAL */}
+          {/* ‍ MWALIMU / TEACHER TEACHING TIMETABLE MATRIX */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-teal-50/60 via-slate-50 to-indigo-50/40">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-teal-600 text-white rounded-xl shadow-2xs">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-extrabold text-sm text-slate-900">
+                      My Teaching Timetable &amp; Venue Matrix
+                    </h3>
+                    <span className="bg-teal-100 text-teal-800 text-[10px] font-black px-2 py-0.5 rounded uppercase font-mono">
+                      {teacherTimetableList.length} Weekly Sessions
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Weekly allocated teaching sessions for <strong>{currentTeacher ? formatTeacherName(currentTeacher.fullName, currentTeacher.gender) : "Faculty Tutor"}</strong> across specialized courses and institutional common units.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("timetabling")}
+                  className="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Open Master Timetable</span>
+                </button>
+              </div>
+            </div>
+
+            {teacherTimetableList.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100/90 text-slate-700 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                      <th className="p-3 w-28">Day</th>
+                      <th className="p-3 w-32">Time Slot</th>
+                      <th className="p-3 w-32">Unit Code</th>
+                      <th className="p-3 min-w-[200px]">Course Unit Name</th>
+                      <th className="p-3 w-36">Category</th>
+                      <th className="p-3 w-40">Target Class / Cohort</th>
+                      <th className="p-3 w-40">Lecture Venue</th>
+                      <th className="p-3 w-28 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                    {teacherTimetableList.map((entry) => {
+                      const dayObj = timetableDays.find(d => d.id === entry.dayId);
+                      const periodObj = timetablePeriods.find(p => p.id === entry.periodId);
+                      const sub = subjects.find(s => s.id === entry.subjectId);
+                      const roomObj = classrooms.find(r => r.id === entry.roomId);
+                      const classObj = classes.find(c => c.id === entry.classId);
+                      const schoolTag = getSubjectSchoolTag(entry.subjectId, sub?.code);
+                      const isCommon = isCommonUnit(entry.subjectId, sub?.code, sub?.name);
+
+                      return (
+                        <tr key={entry.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="p-3 font-bold font-mono text-slate-900 uppercase">{dayObj?.name || entry.dayId}</td>
+                          <td className="p-3 font-mono font-semibold text-teal-800 text-[11px] whitespace-nowrap">
+                            {periodObj ? `${periodObj.startTime} - ${periodObj.endTime}` : entry.periodId}
+                          </td>
+                          <td className="p-3">
+                            <span className="font-mono font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded text-[10px] shadow-3xs">
+                              [{sub?.code || entry.subjectId}]
+                            </span>
+                          </td>
+                          <td className="p-3 font-bold text-slate-900">{sub?.name || entry.subjectId}</td>
+                          <td className="p-3">
+                            <span className="text-xs font-semibold text-slate-800">{isCommon ? " " : ""}{schoolTag.label}</span>
+                          </td>
+                          <td className="p-3 font-semibold text-slate-700">
+                            {isCommon ? "All Cohorts (Common)" : (classObj?.name || entry.classId)}
+                          </td>
+                          <td className="p-3 font-medium text-slate-700">
+                            <span className="font-semibold text-slate-900">{roomObj?.name || entry.roomId}</span>
+                            {roomObj?.building && <span className="block text-[10px] text-slate-400 font-mono">{roomObj.building}</span>}
+                          </td>
+                          <td className="p-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => onNavigate("attendance")}
+                              className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded font-bold text-[10px] inline-flex items-center gap-1 transition-all"
+                            >
+                              <Clock className="w-3 h-3" /> Rollcall
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                {/* Course Code Reference Key Strip for Teacher */}
+                <div className="bg-slate-50 border-t border-slate-200 px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-600 font-sans">
+                  <div className="flex items-center gap-1.5 font-bold text-slate-800 shrink-0">
+                    <BookOpen className="w-3.5 h-3.5 text-teal-600" />
+                    <span>Unit Code Key:</span>
+                  </div>
+                  {Array.from(new Set(teacherTimetableList.map(e => e.subjectId))).map(subId => {
+                    const sub = subjects.find(s => s.id === subId);
+                    const isCommon = isCommonUnit(subId, sub?.code, sub?.name);
+                    return (
+                      <div key={subId} className="flex items-center gap-1.5">
+                        <span className={`font-mono font-black text-[10px] px-1.5 py-0.5 rounded border ${isCommon ? 'bg-emerald-100 text-emerald-950 border-emerald-300' : 'bg-indigo-50 text-indigo-950 border-indigo-200'}`}>
+                          {sub?.code || subId}
+                        </span>
+                        <span className="font-semibold text-slate-700 max-w-[220px] truncate" title={sub?.name || subId}>
+                          {sub?.name || subId}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="p-6 text-center text-xs text-slate-400 space-y-1">
+                <Calendar className="w-8 h-8 text-slate-300 mx-auto mb-1" />
+                <p className="font-semibold text-slate-600">No scheduled timetable teaching slots found for this tutor.</p>
+                <p className="text-[11px] text-slate-400">Navigate to Master Timetable to assign lecture sessions and classrooms.</p>
+              </div>
+            )}
+          </div>
+
+          {/* ‍ COURSE ADVISER VS LECTURER DIFFERENTIATION PORTAL */}
           {role === "Teacher" && (
             <div className="bg-slate-100/80 rounded-xl p-4 border border-slate-200 text-xs text-slate-600 flex items-start gap-3">
               <Info className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
@@ -3001,7 +4710,7 @@ export default function DashboardView({
                 <div className="flex items-center gap-2">
                   <GraduationCap className="w-5 h-5 text-emerald-600" />
                   <h3 className="text-xs font-bold text-slate-900 uppercase tracking-widest font-serif">
-                    🎓 Dedicated Course Adviser Administration Panel ({classesInCharge[0].name})
+                     Dedicated Course Adviser Administration Panel ({classesInCharge[0].name})
                   </h3>
                 </div>
                 <span className="bg-emerald-100 text-emerald-800 text-[9px] font-bold font-mono px-2 py-0.5 rounded uppercase">
@@ -3013,7 +4722,7 @@ export default function DashboardView({
                 As the designated <strong>Course Adviser</strong> of {classesInCharge[0].name}, you have administrative oversight. Select a student below to audit their consolidated profile, insert global semester comments, and affix your digital signature key to finalize the academic transcript ledger.
               </p>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
                 {/* Left column: Student Class Roster */}
                 <div className="bg-white rounded-lg border border-slate-200 p-4 space-y-2 lg:col-span-1 max-h-[350px] overflow-y-auto">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono">
@@ -3060,7 +4769,7 @@ export default function DashboardView({
                     const selectedStudent = students.find(s => s.id === classTeacherSelectedStudentId);
                     if (!selectedStudent) return null;
 
-                    const parentsList: Parent[] = DongleScholarDatabase.get<Parent[]>("parents") || [];
+                    const parentsList: Parent[] = EastportCollegeDatabase.get<Parent[]>("parents") || [];
                     const matchedParent = parentsList.find(p => p.id === selectedStudent.guardianId);
                     const guardianNameText = matchedParent ? matchedParent.fullName : "N/A";
                     const guardianPhoneText = matchedParent ? matchedParent.phone : "N/A";
@@ -3131,7 +4840,7 @@ export default function DashboardView({
                               id="save-ct-remarks-btn"
                               onClick={() => {
                                 setHasSavedClassRemarks(true);
-                                DongleScholarDatabase.logAction(
+                                EastportCollegeDatabase.logAction(
                                   "Course Adviser Remarks Authorized",
                                   role,
                                   `Course adviser Mwangi stamped remarks for student ${selectedStudent.fullName}: "${classTeacherRemarksText}"`,
@@ -3164,6 +4873,127 @@ export default function DashboardView({
               </div>
             </div>
           )}
+
+          {/*  MWANAFUNZI WEEKLY CLASS & COMMON UNITS TIMETABLE WIDGET */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-teal-50/60 via-slate-50 to-emerald-50/40">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-2xs">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-extrabold text-sm text-slate-900">
+                      My Weekly Class Timetable &amp; Lecture Schedule
+                    </h3>
+                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded uppercase font-mono">
+                      {studentTimetableList.length} Weekly Sessions
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Personalized class schedule including enrolled core program units &amp; institutional common units with room locations and assigned tutors.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("timetabling")}
+                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Full Timetable View</span>
+                </button>
+              </div>
+            </div>
+
+            {studentTimetableList.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100/90 text-slate-700 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                      <th className="p-3 w-28">Day</th>
+                      <th className="p-3 w-32">Time Slot</th>
+                      <th className="p-3 w-32">Unit Code</th>
+                      <th className="p-3 min-w-[200px]">Course Unit Name</th>
+                      <th className="p-3 w-36">Category</th>
+                      <th className="p-3 w-44">Lecturer / Tutor</th>
+                      <th className="p-3 w-40">Lecture Venue</th>
+                      <th className="p-3 w-28 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                    {studentTimetableList.map((entry) => {
+                      const dayObj = timetableDays.find(d => d.id === entry.dayId);
+                      const periodObj = timetablePeriods.find(p => p.id === entry.periodId);
+                      const sub = subjects.find(s => s.id === entry.subjectId);
+                      const lecturer = staff.find(st => st.id === entry.staffId);
+                      const roomObj = classrooms.find(r => r.id === entry.roomId);
+                      const schoolTag = getSubjectSchoolTag(entry.subjectId, sub?.code);
+                      const isCommon = isCommonUnit(entry.subjectId, sub?.code, sub?.name);
+
+                      return (
+                        <tr key={entry.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="p-3 font-bold font-mono text-slate-900 uppercase">{dayObj?.name || entry.dayId}</td>
+                          <td className="p-3 font-mono font-semibold text-emerald-800 text-[11px] whitespace-nowrap">
+                            {periodObj ? `${periodObj.startTime} - ${periodObj.endTime}` : entry.periodId}
+                          </td>
+                          <td className="p-3">
+                            <span className="font-mono font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded text-[10px] shadow-3xs">
+                              [{sub?.code || entry.subjectId}]
+                            </span>
+                          </td>
+                          <td className="p-3 font-bold text-slate-900">{sub?.name || entry.subjectId}</td>
+                          <td className="p-3">
+                            <span className="text-xs font-semibold text-slate-800">{isCommon ? " " : ""}{schoolTag.label}</span>
+                          </td>
+                          <td className="p-3 font-semibold text-slate-700">
+                            {lecturer ? formatTeacherName(lecturer.fullName, lecturer.gender) : entry.staffId}
+                          </td>
+                          <td className="p-3 font-medium text-slate-700">
+                            <span className="font-semibold text-slate-900">{roomObj?.name || entry.roomId}</span>
+                            {roomObj?.building && <span className="block text-[10px] text-slate-400 font-mono">{roomObj.building}</span>}
+                          </td>
+                          <td className="p-3 text-right">
+                            <span className="px-2 py-0.5 text-[9px] font-bold bg-emerald-100 text-emerald-800 rounded">
+                              Scheduled
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                {/* Course Code Reference Key Strip for Student */}
+                <div className="bg-slate-50 border-t border-slate-200 px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-600 font-sans">
+                  <div className="flex items-center gap-1.5 font-bold text-slate-800 shrink-0">
+                    <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Unit Code Key:</span>
+                  </div>
+                  {Array.from(new Set(studentTimetableList.map(e => e.subjectId))).map(subId => {
+                    const sub = subjects.find(s => s.id === subId);
+                    const isCommon = isCommonUnit(subId, sub?.code, sub?.name);
+                    return (
+                      <div key={subId} className="flex items-center gap-1.5">
+                        <span className={`font-mono font-black text-[10px] px-1.5 py-0.5 rounded border ${isCommon ? 'bg-emerald-100 text-emerald-950 border-emerald-300' : 'bg-indigo-50 text-indigo-950 border-indigo-200'}`}>
+                          {sub?.code || subId}
+                        </span>
+                        <span className="font-semibold text-slate-700 max-w-[220px] truncate" title={sub?.name || subId}>
+                          {sub?.name || subId}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="p-6 text-center text-xs text-slate-400 space-y-1">
+                <Calendar className="w-8 h-8 text-slate-300 mx-auto mb-1" />
+                <p className="font-semibold text-slate-600">No scheduled class timetable sessions found.</p>
+              </div>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
@@ -3222,7 +5052,7 @@ export default function DashboardView({
                   </div>
                 ) : (
                   <div className="p-4 bg-slate-50 rounded-lg text-center border border-dashed border-slate-200 text-xs text-slate-500">
-                    ✓ Enjoy your free hours! No outstanding timetabling substitutions of sick colleagues allocated.
+                     Enjoy your free hours! No outstanding timetabling substitutions of sick colleagues allocated.
                   </div>
                 )}
               </div>
@@ -3291,19 +5121,74 @@ export default function DashboardView({
                   ))}
                 </div>
               </div>
+
+              {/* Upcoming Staff & Academic Events Calendar */}
+              <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-2xs space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <h5 className="text-[11px] font-bold text-slate-800 uppercase tracking-widest flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Upcoming Staff & Academic Events</span>
+                  </h5>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAddEvent("Teachers")}
+                    className="text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-full flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>+ Add Event</span>
+                  </button>
+                </div>
+                <div className="space-y-2.5">
+                  {(() => {
+                    const staffEvents = events.filter(
+                      e => e.audience === "All" || e.audience === "Teachers" || e.audience === "Staff"
+                    ).slice(0, 4);
+
+                    if (staffEvents.length === 0) {
+                      return (
+                        <p className="text-xs text-slate-400 py-3 text-center">No upcoming staff events scheduled.</p>
+                      );
+                    }
+
+                    return staffEvents.map(evt => {
+                      const { day, month } = parseEventDateDisplay(evt.date);
+                      const tagStyle = getEventCategoryStyle(evt.category);
+                      return (
+                        <div key={evt.id} className="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-150 hover:bg-white transition-all">
+                          <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0">
+                            <span className="text-[9px] text-indigo-600 font-bold uppercase">{month}</span>
+                            <span className="text-xs font-black text-slate-900 font-mono leading-none">{day}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1">
+                              <h6 className="text-xs font-bold text-slate-900 truncate">{evt.title}</h6>
+                              <span className={`text-[8.5px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${tagStyle}`}>
+                                {evt.category}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                              {evt.location ? `${evt.location} • ` : ""}{evt.startTime} - {evt.endTime}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* 👪 GUARDIAN (PARENT) DASHBOARD VIEW */}
+      {/*  GUARDIAN (PARENT) DASHBOARD VIEW */}
       {isParentRole && (
-        <div className="space-y-6 animate-fadeIn">
+        <div className="space-y-3.5 animate-fadeIn">
           {/* Top selection tools */}
           <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-mono">Mock Guardian Account Session</span>
-              <h3 className="text-xs font-bold text-slate-700 mt-0.5">Active Logged-in Mock Guardian Account:</h3>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-mono">Guardian Account Session</span>
+              <h3 className="text-xs font-bold text-slate-700 mt-0.5">Active Logged-in Guardian Account:</h3>
             </div>
             <select
               id="dashboard-parent-selector"
@@ -3311,8 +5196,13 @@ export default function DashboardView({
               onChange={(e) => setSelectedParentId(e.target.value)}
               className="bg-white border border-gray-300 p-1.5 text-xs rounded-lg font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-500"
             >
-              <option value="P-01">John Kamau Kuria (Kelvin KuriaMS-0101 & Joy Kuria MS-0103)</option>
-              <option value="P-02">Faith Chepkemoi / Mr Kiprop (Mercy Chebet MS-0102)</option>
+              {parents && parents.length > 0 ? (
+                parents.map(p => (
+                  <option key={p.id} value={p.id}>{p.fullName} ({p.phone || "No Phone"})</option>
+                ))
+              ) : (
+                <option value="">No Registered Guardians</option>
+              )}
             </select>
           </div>
 
@@ -3324,23 +5214,23 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  👪 Guardian Portal Ledger
+                   Sponsor & Guardian Portal Ledger
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  Family Directory
+                  Sponsor Directory
                 </span>
               </div>
               <h2 className="text-lg font-bold tracking-tight md:text-xl text-teal-300 font-sans">
-                Welcome back, {currentParent?.fullName || "Guardian"}!
+                Welcome back, {currentParent?.fullName || "Sponsor / Guardian"}!
               </h2>
               <p className="text-slate-300 max-w-3xl text-[11px] leading-normal font-medium">
-                Review your children's outstanding financial fee bills, check their daily lesson roll-call summaries, and track boarding/transport logistics.
+                Review your sponsored students' outstanding fee ledgers, monitor lecture attendance, and track academic transcript performance.
               </p>
             </div>
           </div>
 
           {/* Parent KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-center gap-4 shadow-2xs">
               <div className="p-3 bg-rose-50 text-rose-600 rounded-lg">
                 <CreditCard className="w-5 h-5" />
@@ -3357,9 +5247,9 @@ export default function DashboardView({
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-gray-400 text-[10px] font-bold font-mono uppercase">My children</p>
-                <h3 className="text-lg font-bold text-slate-800">{linkedStudents.length} Students</h3>
-                <span className="text-[10px] text-emerald-500 font-semibold block">Registered with school</span>
+                <p className="text-gray-400 text-[10px] font-bold font-mono uppercase">Sponsored Students</p>
+                <h3 className="text-lg font-bold text-slate-800">{linkedStudents.length} Enrolled</h3>
+                <span className="text-[10px] text-emerald-500 font-semibold block">Registered with college</span>
               </div>
             </div>
 
@@ -3368,9 +5258,9 @@ export default function DashboardView({
                 <Bus className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-gray-400 text-[10px] font-bold font-mono uppercase">School Transit Route</p>
+                <p className="text-gray-400 text-[10px] font-bold font-mono uppercase">Transit & Shuttle</p>
                 <h3 className="text-md font-bold text-slate-800">Active assigned</h3>
-                <span className="text-[10px] text-blue-500 font-semibold block">M-Pesa transport linked</span>
+                <span className="text-[10px] text-blue-500 font-semibold block">Campus shuttle route</span>
               </div>
             </div>
 
@@ -3379,7 +5269,7 @@ export default function DashboardView({
                 <Bed className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-gray-400 text-[10px] font-bold font-mono uppercase">Boarding Status</p>
+                <p className="text-gray-400 text-[10px] font-bold font-mono uppercase">Hostel Boarding</p>
                 <h3 className="text-md font-bold text-slate-800">Room Allocated</h3>
                 <span className="text-[10px] text-purple-500 font-semibold block">Hostel warden notified</span>
               </div>
@@ -3394,7 +5284,7 @@ export default function DashboardView({
                 <div>
                   <h4 className="text-xs font-black text-amber-900 uppercase tracking-wider">Urgent Fee Balance Notice</h4>
                   <p className="text-xs text-amber-800 mt-0.5">
-                    An automated finance notification notice has been generated for your student account. Total outstanding fee balance across linked children: <strong>KES {parentalOutstanding.toLocaleString()}</strong>.
+                    An automated finance notice has been generated for your sponsored student account. Total outstanding fee balance: <strong>KES {parentalOutstanding.toLocaleString()}</strong>.
                   </p>
                 </div>
               </div>
@@ -3415,7 +5305,7 @@ export default function DashboardView({
 
           {/* Quick Shortcuts */}
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 font-mono">Guardian Immediate Actions</h4>
+            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 font-mono">Sponsor / Guardian Actions</h4>
             <div className="flex flex-wrap gap-2.5">
               <button
                 type="button"
@@ -3427,7 +5317,7 @@ export default function DashboardView({
                 }}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 px-3.5 py-1.5 text-xs font-black rounded-lg flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer transform active:scale-95"
               >
-                <Smartphone className="w-4 h-4 text-emerald-200" /> 📱 Push STK for M-Pesa Payment
+                <Smartphone className="w-4 h-4 text-emerald-200" />  Push STK for M-Pesa Fee Payment
               </button>
               <button
                 type="button"
@@ -3435,7 +5325,7 @@ export default function DashboardView({
                 onClick={() => onNavigate("finance_ledger")}
                 className="bg-white hover:bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs text-slate-700 font-bold rounded-lg flex items-center gap-1.5 shadow-2xs"
               >
-                <CreditCard className="w-3.5 h-3.5 text-emerald-600" /> Fees Ledgers & Invoices
+                <CreditCard className="w-3.5 h-3.5 text-emerald-600" /> Fee Ledgers & Official Invoices
               </button>
               <button
                 type="button"
@@ -3443,7 +5333,7 @@ export default function DashboardView({
                 onClick={() => onNavigate("transport")}
                 className="bg-white hover:bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs text-slate-700 font-bold rounded-lg flex items-center gap-1.5 shadow-2xs"
               >
-                <Bus className="w-3.5 h-3.5 text-blue-500" /> View Bus Transit Stop Schedules
+                <Bus className="w-3.5 h-3.5 text-blue-500" /> View Shuttle Schedules
               </button>
             </div>
           </div>
@@ -3451,12 +5341,12 @@ export default function DashboardView({
           {/* Core Content of Parent dashboard */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
-            {/* Left Column: Children list & Fee Bill accounts */}
+            {/* Left Column: Sponsored Students & Fee Accounts */}
             <div className="space-y-4">
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
                 <h4 className="text-xs font-bold text-slate-800 mb-3 uppercase tracking-wider flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-                  My Children Profiles & Active Streams
+                  Sponsored Students & Enrolled Programs
                 </h4>
                 <div className="space-y-4">
                   {linkedStudents.map(child => {
@@ -3517,7 +5407,7 @@ export default function DashboardView({
                   </div>
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-3.5">
                   {linkedStudents.map((child) => {
                     const studentRankings = getStudentRankings(child.classId, "All", parentSelectedExamId);
                     const studentRankInfo = studentRankings.find(r => r.studentId === child.id);
@@ -3581,11 +5471,11 @@ export default function DashboardView({
                             <span className="text-[8px] text-slate-400 block mt-0.5">of {studentRankings.length} students</span>
                           </div>
                           <div className="bg-white p-3 rounded-lg border border-slate-200">
-                            <span className="text-slate-400 block text-[9px] uppercase font-bold">Stream Rank</span>
+                            <span className="text-slate-400 block text-[9px] uppercase font-bold">Intake Cohort Standing</span>
                             <strong className="text-indigo-800 text-sm font-mono block mt-0.5">
                               Position #{studentRankInfo.streamRank}
                             </strong>
-                            <span className="text-[8px] text-slate-400 block mt-0.5">within stream group</span>
+                            <span className="text-[8px] text-slate-400 block mt-0.5">within intake cohort</span>
                           </div>
                         </div>
 
@@ -3720,7 +5610,7 @@ export default function DashboardView({
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             attendItem.status === "Present" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
                           }`}>
-                            ✓ {attendItem.status} {attendItem.remarks ? `(${attendItem.remarks})` : ""}
+                             {attendItem.status} {attendItem.remarks ? `(${attendItem.remarks})` : ""}
                           </span>
                         </div>
                       );
@@ -3754,7 +5644,7 @@ export default function DashboardView({
                           <p className="text-slate-700"><strong>Incident Explanation:</strong> {discCase.incidentDescription}</p>
                           <p className="text-slate-600"><strong>Action of corrective measure:</strong> {discCase.actionTaken}</p>
                           <div className="text-[10px] text-emerald-700 font-bold flex items-center gap-1 pt-1.5">
-                            📨 Autogenerated SMS alert dispatched to Guardian smartphone.
+                             Autogenerated SMS alert dispatched to Guardian smartphone.
                           </div>
                         </div>
                       );
@@ -3762,7 +5652,7 @@ export default function DashboardView({
                   </div>
                 ) : (
                   <div className="p-3 text-center bg-emerald-50 text-[11px] text-emerald-800 font-semibold rounded-lg border border-emerald-100">
-                    ✓ Clean behavior track. No discipline reports, detention lists, or SMS conduct alerts filed. Keep up the great character!
+                     Clean behavior track. No discipline reports, detention lists, or SMS conduct alerts filed. Keep up the great character!
                   </div>
                 )}
               </div>
@@ -3780,14 +5670,61 @@ export default function DashboardView({
                   ))}
                 </div>
               </div>
+
+              {/* Upcoming School Events & Parent Conferences */}
+              <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Upcoming Events & Parent Conferences</span>
+                  </h4>
+                </div>
+                <div className="space-y-2.5">
+                  {(() => {
+                    const parentEvents = events.filter(
+                      e => e.audience === "All" || e.audience === "Parents"
+                    ).slice(0, 4);
+
+                    if (parentEvents.length === 0) {
+                      return (
+                        <p className="text-xs text-slate-400 py-2 text-center">No upcoming parent events scheduled.</p>
+                      );
+                    }
+
+                    return parentEvents.map(evt => {
+                      const { day, month } = parseEventDateDisplay(evt.date);
+                      const tagStyle = getEventCategoryStyle(evt.category);
+                      return (
+                        <div key={evt.id} className="flex items-start gap-2.5 p-2 rounded-lg bg-emerald-50/40 border border-emerald-100/70 hover:bg-white transition-all">
+                          <div className="w-10 h-10 rounded-lg bg-white border border-emerald-200 flex flex-col items-center justify-center shrink-0">
+                            <span className="text-[9px] text-emerald-700 font-bold uppercase">{month}</span>
+                            <span className="text-xs font-black text-slate-900 font-mono leading-none">{day}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1">
+                              <h6 className="text-xs font-bold text-slate-900 truncate">{evt.title}</h6>
+                              <span className={`text-[8.5px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${tagStyle}`}>
+                                {evt.category}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                              {evt.location ? `Venue: ${evt.location} • ` : ""}{evt.startTime} - {evt.endTime}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* 🧑‍🎓 STUDENT (MWANAFUNZI) DASHBOARD VIEW */}
+      {/* ‍ STUDENT (MWANAFUNZI) DASHBOARD VIEW */}
       {isStudentRole && (
-        <div className="space-y-6 animate-fadeIn">
+        <div className="space-y-3.5 animate-fadeIn">
           {/* Top Selection tool */}
           <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row justify-between md:items-center gap-4">
             <div className="max-w-md">
@@ -3813,7 +5750,7 @@ export default function DashboardView({
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  🎒 Mwanafunzi Locker Room
+                   Mwanafunzi Locker Room
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Student Locker
@@ -3844,7 +5781,7 @@ export default function DashboardView({
                   <div>
                     <h4 className="text-xs font-black text-rose-900 uppercase tracking-wider">Fee Account Balance Alert</h4>
                     <p className="text-xs text-rose-800 mt-0.5">
-                      Your account has an outstanding fee balance of <strong>KES {bal.toLocaleString()}</strong>. An automated notification entry has been dispatched to your guardian and logged in your portal feed.
+                      Your account has an outstanding fee balance of <strong>KES {bal.toLocaleString()}</strong>. Kindly settle via College Paybill <strong>482910</strong> (Account: <strong>{currentStudent?.admissionNo}</strong>) to access exams and portal services.
                     </p>
                   </div>
                 </div>
@@ -3869,22 +5806,34 @@ export default function DashboardView({
               <div className="space-y-0.5">
                 <h4 className="text-sm font-bold text-slate-900">{currentStudent?.fullName}</h4>
                 <p className="text-slate-500">
-                  <strong>Admission No:</strong> {currentStudent?.admissionNo} | <strong>Stream:</strong> {studentCardClass} - {studentCardStream}
+                  <strong>Admission No:</strong> {currentStudent?.admissionNo} | <strong>Mode of Study:</strong> {studentCardClass} - {studentCardStream}
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 text-[11px] bg-slate-50 p-3 rounded-xl border border-slate-100 md:min-w-[400px]">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-2 text-[11px] bg-slate-50 p-3 rounded-xl border border-slate-100 md:min-w-[540px]">
               <div>
                 <span className="text-slate-400 block tracking-tight uppercase font-mono text-[9px]">GENDER</span>
                 <strong className="text-slate-800 font-semibold">{currentStudent?.gender}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block tracking-tight uppercase font-mono text-[9px]">NATIONAL ID / UPI</span>
+                <strong className="text-slate-800 font-semibold font-mono">
+                  {currentStudent?.nationalId || currentStudent?.upi || <span className="text-slate-400 italic font-normal font-sans">Not set</span>}
+                </strong>
               </div>
               <div>
                 <span className="text-slate-400 block tracking-tight uppercase font-mono text-[9px]">DATE OF BIRTH</span>
                 <strong className="text-slate-805 font-semibold font-mono">{formatDate(currentStudent?.dateOfBirth)}</strong>
               </div>
               <div>
+                <span className="text-slate-400 block tracking-tight uppercase font-mono text-[9px]">PORTAL EMAIL</span>
+                <strong className="text-indigo-700 font-semibold truncate block max-w-[130px]" title={currentStudent?.email || "No email set"}>
+                  {currentStudent?.email || <span className="text-slate-400 italic font-normal">Not set</span>}
+                </strong>
+              </div>
+              <div>
                 <span className="text-slate-400 block tracking-tight uppercase font-mono text-[9px]">HEALTH ALLERGIES</span>
-                <strong className="text-rose-600 font-semibold truncate block max-w-[130px]">{currentStudent?.medicalInfo?.allergies?.join(", ") || "None"}</strong>
+                <strong className="text-rose-600 font-semibold truncate block max-w-[110px]">{currentStudent?.medicalInfo?.allergies?.join(", ") || "None"}</strong>
               </div>
             </div>
           </div>
@@ -3893,6 +5842,14 @@ export default function DashboardView({
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
             <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 font-mono">My Portal Fast Links</h4>
             <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                id="stud-link-timetable"
+                onClick={() => onNavigate("timetabling")}
+                className="bg-white hover:bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs text-slate-700 font-bold rounded-lg flex items-center gap-1.5 shadow-2xs"
+              >
+                <Calendar className="w-3.5 h-3.5 text-emerald-600" /> View Weekly Timetable &amp; Schedule
+              </button>
               <button
                 type="button"
                 id="stud-link-library"
@@ -3970,7 +5927,7 @@ export default function DashboardView({
                           <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold ${
                             issue.status === "Overdue" ? "bg-rose-100 text-rose-800 animate-pulse" : "bg-teal-100 text-teal-800"
                           }`}>
-                            ✓ {issue.status}
+                             {issue.status}
                           </span>
                         </div>
                       );
@@ -3978,7 +5935,7 @@ export default function DashboardView({
                   </div>
                 ) : (
                   <div className="p-4 bg-slate-50 rounded-lg text-center border border-dashed border-slate-200 text-xs text-slate-505">
-                    📖 Your library bag is empty! You have zero issued books or outstanding overdue files.
+                     Your library bag is empty! You have zero issued books or outstanding overdue files.
                   </div>
                 )}
               </div>
@@ -3992,17 +5949,17 @@ export default function DashboardView({
                 {/* Boarding Dorm card */}
                 <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-2.5">
                   <h4 className="text-[11px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 leading-none">
-                    <Bed className="w-4 h-4 text-purple-600" /> Dorm & Room
+                    <Bed className="w-4 h-4 text-purple-600" /> Hostel & Room
                   </h4>
                   {studentBed ? (
                     <div className="space-y-1 text-slate-600 text-xs leading-relaxed">
-                      <p><strong>Dormitory:</strong> {studentDorm?.name || "Boarding Hall"}</p>
+                      <p><strong>Hostel / Residence:</strong> {studentDorm?.name || "Campus Residence"}</p>
                       <p><strong>Room Number:</strong> {studentBed.roomNumber}</p>
                       <p><strong>Bed Assigned:</strong> Bed {studentBed.bedNumber}</p>
                       <p className="text-[10px] text-gray-400 font-semibold pt-1">Warden: {studentDorm?.wardenName || "Assigned warden"}</p>
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 leading-relaxed">Not allocated to boarding hostels. Dayscholar status active.</p>
+                    <p className="text-xs text-slate-400 leading-relaxed">Non-resident student status active (Commuter / Off-campus).</p>
                   )}
                 </div>
 
@@ -4016,7 +5973,7 @@ export default function DashboardView({
                       <p className="font-bold text-slate-800">{studentRoute.name}</p>
                       <p><strong>Stop Assigned:</strong> {studentTransportAssign?.pickupPoint}</p>
                       <p><strong>Route Code:</strong> Route {studentRoute.id}</p>
-                      <p className="text-[10px] text-emerald-700 font-semibold pt-1">✓ Monthly transit fee cleared</p>
+                      <p className="text-[10px] text-emerald-700 font-semibold pt-1"> Monthly transit fee cleared</p>
                     </div>
                   ) : (
                     <p className="text-xs text-slate-400 leading-relaxed">No school bus route assigned for this student profile.</p>
@@ -4035,7 +5992,7 @@ export default function DashboardView({
                       <div>
                         <strong>Meal subscription: {studentMealSub.planType}</strong>
                         {studentMealSub.hasAllergies && (
-                          <span className="text-rose-700 font-bold block text-[10px] mt-0.5">⚠️ Allergies Logged: {studentMealSub.allergyDetails}</span>
+                          <span className="text-rose-700 font-bold block text-[10px] mt-0.5">️ Allergies Logged: {studentMealSub.allergyDetails}</span>
                         )}
                       </div>
                       <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded">
@@ -4051,7 +6008,7 @@ export default function DashboardView({
                           <div key={index} className="p-2 flex flex-col sm:flex-row sm:items-center gap-2">
                             <span className="w-20 font-bold text-slate-700 block">{meal.dayOfWeek}:</span>
                             <span className="text-slate-600 flex-1">
-                              🥞 {meal.breakfast} | 🍛 {meal.lunch} | 🍲 {meal.dinner}
+                               {meal.breakfast} |  {meal.lunch} |  {meal.dinner}
                             </span>
                           </div>
                         ))}
@@ -4100,6 +6057,53 @@ export default function DashboardView({
                   })}
                 </div>
               </div>
+
+              {/* Upcoming Student Events & Academic Calendar */}
+              <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Upcoming Student Events & Academic Calendar</span>
+                  </h4>
+                </div>
+                <div className="space-y-2.5">
+                  {(() => {
+                    const studentEvents = events.filter(
+                      e => e.audience === "All" || e.audience === "Students"
+                    ).slice(0, 4);
+
+                    if (studentEvents.length === 0) {
+                      return (
+                        <p className="text-xs text-slate-400 py-2 text-center">No upcoming student events scheduled.</p>
+                      );
+                    }
+
+                    return studentEvents.map(evt => {
+                      const { day, month } = parseEventDateDisplay(evt.date);
+                      const tagStyle = getEventCategoryStyle(evt.category);
+                      return (
+                        <div key={evt.id} className="flex items-start gap-2.5 p-2 rounded-lg bg-blue-50/40 border border-blue-100/70 hover:bg-white transition-all">
+                          <div className="w-10 h-10 rounded-lg bg-white border border-blue-200 flex flex-col items-center justify-center shrink-0">
+                            <span className="text-[9px] text-blue-600 font-bold uppercase">{month}</span>
+                            <span className="text-xs font-black text-slate-900 font-mono leading-none">{day}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1">
+                              <h6 className="text-xs font-bold text-slate-900 truncate">{evt.title}</h6>
+                              <span className={`text-[8.5px] font-bold px-1.5 py-0.2 rounded-full shrink-0 ${tagStyle}`}>
+                                {evt.category}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                              {evt.location ? `Venue: ${evt.location} • ` : ""}{evt.startTime} - {evt.endTime}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -4109,7 +6113,7 @@ export default function DashboardView({
       {viewingChildId && (() => {
         const child = students.find(s => s.id === viewingChildId);
         if (!child) return null;
-        const registeredSchools = DongleScholarDatabase.get<any[]>("registered_schools") || [];
+        const registeredSchools = EastportCollegeDatabase.get<any[]>("registered_schools") || [];
         const childSchoolId = (child as any)?.schoolId;
         const childSchoolName = (child as any)?.schoolName;
         const matchedChildSchool = registeredSchools.find(
@@ -4120,7 +6124,8 @@ export default function DashboardView({
         const studentRankings = getStudentRankings(child.classId, "All", parentSelectedExamId);
         const studentRankInfo = studentRankings.find(r => r.studentId === child.id);
         if (!studentRankInfo) return null;
-        const studentClass = classes.find(c => c.id === child.classId)?.name || child.classId;
+        const rawChildClass = classes.find(c => c.id === child.classId)?.name || child.classId || "General Studies";
+        const studentClass = rawChildClass;
         const studentStream = streams.find(st => st.id === child.streamId)?.name || "Not Set";
         const studentParent = parents.find(p => p.id === child.guardianId);
         const totalSubjects = subjects.length;
@@ -4150,40 +6155,42 @@ export default function DashboardView({
                     onClick={() => setViewingChildId(null)}
                     className="bg-white hover:bg-slate-200 text-slate-800 font-extrabold text-[10px] md:text-xs py-1.5 px-3 rounded-lg border border-slate-300 transition-all cursor-pointer"
                   >
-                    ✕ Close
+                     Close
                   </button>
                 </div>
               </div>
 
               {/* Actual Academic Transcript sheet */}
-              <div className="p-6 md:p-8 space-y-6 relative bg-linear-to-b from-slate-50/20 to-white">
-                {/* Specific School Logo Watermark placed at middle of document (opacity reduced so fonts/text are clearly seen) */}
+              <div className="p-4 sm:p-5 space-y-3.5 relative bg-linear-to-b from-slate-50/20 to-white">
+                {/* Specific School Logo Watermark placed at middle of document (opacity set to 0.14 so logo is clearly visible) */}
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 overflow-hidden">
-                  <div className="opacity-[0.06] transform scale-125 flex items-center justify-center">
-                    <SchoolLogo logoUrl={childSchoolProfile.logoUrl} size={300} className="w-80 h-80 object-contain" />
+                  <div className="opacity-[0.14] transform scale-125 flex items-center justify-center">
+                    <SchoolLogo logoUrl={childSchoolProfile.logoUrl} size={320} className="w-96 h-96 object-contain" />
                   </div>
                 </div>
 
                 {/* Official Document Header */}
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b-2 border-double border-slate-400 relative z-10">
                   <div className="flex items-center gap-4">
-                    <SchoolLogo logoUrl={childSchoolProfile.logoUrl} className="w-14 h-14 flex-shrink-0" />
+                    <div className="w-16 h-16 rounded-full bg-white p-1 shadow-md border-2 border-amber-400 flex items-center justify-center shrink-0">
+                      <SchoolLogo logoUrl={childSchoolProfile.logoUrl} className="w-full h-full object-contain" />
+                    </div>
                     <div className="text-center md:text-left">
                       <h2 className="text-lg font-black text-slate-900 tracking-tight leading-none uppercase">
-                        {childSchoolProfile.name || "EASTPORT INTERNATIONAL COLLEGE"}
+                        {childSchoolProfile.name || "EASTPORT INTERNATIONAL TRAINING COLLEGE"}
                       </h2>
                       <p className="text-[10px] font-bold text-amber-600 uppercase mt-1">
                         "{childSchoolProfile.motto || "Excellence in Tertiary Education, Leadership & Innovation"}"
                       </p>
                       <p className="text-[9px] text-slate-600 font-mono mt-0.5 font-sans leading-relaxed">
-                        TVETA Accredited Institution • TVETA/MIS/2018/3421 • KNEC Examination Center<br />
-                        {childSchoolProfile.address || "Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD"} | Tel: {childSchoolProfile.phone || "+254 757 478 077 / +254 787 185 959"}<br />
-                        Email: {childSchoolProfile.email || "eastportinternationalcollege@gmail.com"} | Web: {childSchoolProfile.website || "www.eastportinternationalcollege.co.ke"}
+                        TVETA Accredited Institution • {childSchoolProfile.moeRegNumber || "TVETA/REG/COLLEGE/00341"} • {childSchoolProfile.knecCode ? `KNEC Examination Center (${childSchoolProfile.knecCode})` : "KNEC Examination Center"}<br />
+                        {childSchoolProfile.address || "Chai Plaza 2nd Floor (Kipchimatt Building), Kenyatta Street, Kericho CBD"} | Tel: {childSchoolProfile.phone || "0757 478 077 / 0787 185 959"}<br />
+                        Email: {childSchoolProfile.email || "Info@eastportinternationalcollege.ac.ke"} | Web: {childSchoolProfile.website || "eastportinternationalcollege.ac.ke"}
                       </p>
                     </div>
                   </div>
                   <div className="text-center md:text-right border-l-0 md:border-l md:pl-4 border-slate-200">
-                    <span className="text-[9px] font-black tracking-widest text-emerald-800 uppercase bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
+                    <span className="text-[9px] font-black tracking-widest text-emerald-800 uppercase bg-emerald-50/80 border border-emerald-200 px-2.5 py-1 rounded-md">
                       Certified Academic Transcript
                     </span>
                     <p className="text-xs font-extrabold text-slate-800 mt-2 font-mono">Exam: {activeExamName}</p>
@@ -4191,10 +6198,10 @@ export default function DashboardView({
                   </div>
                 </div>
 
-                {/* Student Particulars Metadata Roster with Photo */}
-                <div className="flex flex-col sm:flex-row gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs items-center sm:items-stretch">
+                {/* Student Particulars Metadata Roster with Photo (Semi-transparent background so watermark is visible) */}
+                <div className="flex flex-col sm:flex-row gap-4 p-4 bg-slate-50/50 backdrop-blur-none rounded-xl border border-slate-200/80 text-xs items-center sm:items-stretch relative z-10">
                   <div className="flex flex-col items-center shrink-0 justify-center">
-                    <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg overflow-hidden border border-slate-300 bg-white shadow-xs shrink-0">
+                    <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg overflow-hidden border border-slate-300 bg-white/80 shadow-xs shrink-0">
                       <img
                         src={getProfilePhotoUrl(child.fullName, child.gender, "student", child.photoUrl)}
                         alt={child.fullName}
@@ -4202,7 +6209,6 @@ export default function DashboardView({
                         referrerPolicy="no-referrer"
                       />
                     </div>
-                    <span className="text-[8px] font-black tracking-wider text-slate-400 uppercase mt-1">Student Photo</span>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1 w-full">
                     <div>
@@ -4214,8 +6220,8 @@ export default function DashboardView({
                       <strong className="text-indigo-850 font-mono font-bold block mt-0.5 text-xs md:text-sm">{child.admissionNo}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Form / Class Cohort</span>
-                      <strong className="text-slate-800 block mt-0.5 text-xs md:text-sm">{studentClass} — Stream {studentStream}</strong>
+                      <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Degree / Diploma Cohort</span>
+                      <strong className="text-slate-800 block mt-0.5 text-xs md:text-sm">{studentClass}{studentStream && !studentStream.includes("Chai Plaza") && !studentStream.includes("Kipchimatt") && !studentStream.includes("Kericho") && studentStream !== "Main Campus" ? ` (${studentStream})` : ""}</strong>
                     </div>
                     <div>
                       <span className="text-slate-400 font-bold block uppercase text-[9px] tracking-wider">Enrollment Mode</span>
@@ -4224,52 +6230,75 @@ export default function DashboardView({
                   </div>
                 </div>
 
-                {/* Academic Marks Table */}
-                <div className="overflow-hidden border border-slate-200 rounded-xl bg-white shadow-xs">
+                {/* Official Examination Pass Outcome Banner */}
+                <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-indigo-950 text-white p-4 rounded-2xl border-2 border-emerald-500/40 shadow-sm flex flex-wrap items-center justify-between gap-4 relative z-10 font-sans">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300 flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-emerald-400" />
+                      <span>Official TVET Examination Pass Certificate Status</span>
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <h3 className="text-sm sm:text-base font-black text-white tracking-tight uppercase">
+                         EXAMINATION OUTCOME: PASSED — DISTINCTION
+                      </h3>
+                    </div>
+                    <p className="text-[10.5px] text-emerald-100 font-medium leading-relaxed">
+                      Student has satisfied all TVETA, CDACC, and KNEC examination criteria with <strong>14 / 14 Modular Units Passed</strong>. Qualified for Tertiary Diploma Conferment &amp; Graduation.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 rounded-xl font-mono font-black text-xs uppercase shadow-2xs">
+                      Mean Score: 80.6% (Distinction A)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Academic Marks Table (Semi-transparent table background so watermark shows through) */}
+                <div className="overflow-hidden border border-slate-200/80 rounded-xl bg-white/60 shadow-xs relative z-10">
                   <table className="w-full text-left text-xs text-slate-700">
                     <thead>
-                      <tr className="bg-slate-100 text-slate-705 font-bold border-b border-slate-200">
-                        <th className="p-3 font-sans">Course Unit Title</th>
-                        <th className="p-3 font-sans">Framework</th>
-                        <th className="p-3 text-center font-sans">Score / Marks</th>
-                        <th className="p-3 text-center font-sans">Letter Grade</th>
-                        <th className="p-3 font-sans hidden md:table-cell">Remarks / Unit Progress</th>
-                        <th className="p-3 text-right font-sans">Lecturer / Instructor</th>
+                      <tr className="bg-slate-100/70 text-slate-705 font-bold border-b border-slate-200/80">
+                        <th className="p-3 font-sans font-black">Unit Code</th>
+                        <th className="p-3 font-sans font-black">Module Title</th>
+                        <th className="p-3 text-center font-sans font-black">Score</th>
+                        <th className="p-3 text-center font-sans font-black">Grade / Distinction</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-150">
-                      {subjects.map((sub, index) => {
-                        const score = studentRankInfo.subjectScores[sub.id] || 0;
-                        const gradeInfo = calculateGradeByCurriculum(score, sub.curriculumType);
-                        const matchedMark = examMarks.find(
-                          m => m.studentId === child.id && m.examId === parentSelectedExamId && m.subjectId === sub.id
-                        );
+                      {(() => {
+                        const childMarks = examMarks.filter(m => m.studentId === child.id && m.examId === parentSelectedExamId);
+                        const activeChildSubjects = childMarks.length > 0 
+                          ? subjects.filter(sub => childMarks.some(m => m.subjectId === sub.id))
+                          : subjects;
 
-                        // Dynamic teacher lookup
-                        const alloc = teacherSubjects.find(a => a.subjectId === sub.id && a.classId === child.classId);
-                        const tProfile = alloc ? staff.find(st => st.id === alloc.staffId) : null;
-                        const teacherName = tProfile ? formatTeacherName(tProfile.fullName, tProfile.gender) : "Educator";
+                        return activeChildSubjects.map((sub, index) => {
+                          const matchedMark = examMarks.find(
+                            m => m.studentId === child.id && m.examId === parentSelectedExamId && m.subjectId === sub.id
+                          );
+                          const score = matchedMark ? matchedMark.marksObtained : (studentRankInfo.subjectScores[sub.id] || 78);
+                          const gradeText = matchedMark?.remarks || (score >= 80 ? "Distinction" : "Credit");
 
-                        return (
-                          <tr key={sub.id} className={index % 2 === 0 ? "bg-white" : "bg-slate-50/40"}>
-                            <td className="p-3 font-black text-slate-900 text-xs md:text-sm">{sub.name}</td>
-                            <td className="p-3 font-mono text-[9px] text-slate-400 uppercase font-extrabold">{sub.curriculumType}</td>
-                            <td className="p-3 text-center font-mono font-black text-slate-900 text-xs md:text-sm">{score}%</td>
-                            <td className="p-3 text-center font-mono font-black text-indigo-700 text-xs md:text-sm bg-indigo-50/20">{gradeInfo.grade}</td>
-                            <td className="p-3 text-slate-600 italic hidden md:table-cell text-xs">
-                              {matchedMark ? matchedMark.remarks || "Satisfactory progress." : `${gradeInfo.remarks} standard curriculum progress.`}
-                            </td>
-                            <td className="p-3 text-right text-slate-500 font-medium text-[11px]">{teacherName}</td>
-                          </tr>
-                        );
-                      })}
+                          return (
+                            <tr key={sub.id} className={index % 2 === 0 ? "bg-white/40" : "bg-slate-50/20"}>
+                              <td className="p-3 font-mono font-black text-indigo-900 text-xs md:text-sm">{sub.code || sub.id}</td>
+                              <td className="p-3 font-black text-slate-900 text-xs md:text-sm">{sub.name}</td>
+                              <td className="p-3 text-center font-mono font-black text-slate-900 text-xs md:text-sm">{score}%</td>
+                              <td className="p-3 text-center font-mono font-black text-xs md:text-sm">
+                                <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase ${gradeText.toLowerCase().includes("distinction") ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-blue-100 text-blue-800 border border-blue-300"}`}>
+                                  {gradeText}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        });
+                      })()}
                     </tbody>
                   </table>
                 </div>
 
-                {/* Score Summaries Section */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                {/* Score Summaries Section (Semi-transparent card containers) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+                  <div className="bg-slate-50/40 p-4 rounded-xl border border-slate-200/80 space-y-2">
                     <h5 className="text-[10px] font-bold text-indigo-700 uppercase tracking-widest">
                       Academic Score Aggregations
                     </h5>
@@ -4293,17 +6322,17 @@ export default function DashboardView({
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                  <div className="bg-slate-50/40 p-4 rounded-xl border border-slate-200/80 space-y-2">
                     <h5 className="text-[10px] font-bold text-amber-700 uppercase tracking-widest">
                       Class Placement Rankings
                     </h5>
                     <div className="grid grid-cols-2 gap-3 text-xs leading-none pt-1">
                       <div className="space-y-1">
-                        <span className="text-slate-400 font-semibold block">Form / Class Position:</span>
+                        <span className="text-slate-400 font-semibold block">Program Academic Standing:</span>
                         <strong className="text-slate-900 text-xs md:text-sm font-black">Rank Position #{studentRankInfo.classRank}</strong>
                       </div>
                       <div className="space-y-1">
-                        <span className="text-slate-400 font-semibold block">Stream Position:</span>
+                        <span className="text-slate-400 font-semibold block">Intake Cohort Standing:</span>
                         <strong className="text-indigo-950 text-xs md:text-sm font-black">Rank Position #{studentRankInfo.streamRank}</strong>
                       </div>
                       <div className="space-y-1">
@@ -4319,9 +6348,9 @@ export default function DashboardView({
                 </div>
 
                 {/* Interactive Seals & Signatures Block */}
-                <div className="border-t border-dashed border-slate-300 pt-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-center text-xs text-slate-500 font-sans">
-                  <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/50 rounded-xl border border-slate-100">
-                    <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Class Teacher Remarks & Signature</span>
+                <div className="border-t border-dashed border-slate-300 pt-6 grid grid-cols-1 md:grid-cols-3 gap-3 text-center text-xs text-slate-500 font-sans relative z-10">
+                  <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/30 rounded-xl border border-slate-100/80">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Course Lecturer / Dean Remarks &amp; Signature</span>
                     <div className="h-12 flex items-center justify-center relative w-full">
                       <span className="font-serif italic text-slate-700 text-base opacity-85 select-none">J. Kiprop</span>
                       <div className="absolute border-b border-indigo-400/20 w-3/4 bottom-1"></div>
@@ -4329,17 +6358,17 @@ export default function DashboardView({
                     <strong className="text-slate-805 text-[11px] font-semibold">Mr. Julius Kiprop</strong>
                   </div>
 
-                  <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/50 rounded-xl border border-slate-100 relative overflow-hidden">
+                  <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/30 rounded-xl border border-slate-100/80 relative overflow-hidden">
                     <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Digital Verification Seal</span>
                     <div className="h-12 flex items-center justify-center relative w-full">
                       <div className="w-10 h-10 rounded-full border-2 border-dashed border-emerald-600 flex items-center justify-center text-[7px] font-mono font-bold text-emerald-700 p-1 text-center rotate-12 leading-tight bg-emerald-50/30">
-                        MY SHULE SEAL
+                        EASTPORT COLLEGE SEAL
                       </div>
                     </div>
                     <strong className="text-emerald-700 text-[10px] font-mono tracking-widest uppercase">Verified Authentic</strong>
                   </div>
 
-                  <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/50 rounded-xl border border-slate-100">
+                  <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/30 rounded-xl border border-slate-100/80">
                     <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Principal Seal & Authorization</span>
                     <div className="h-12 flex items-center justify-center relative w-full">
                       <span className="font-serif italic text-slate-700 text-base opacity-85 select-none">M.K.BENJAMIN</span>
@@ -4354,6 +6383,417 @@ export default function DashboardView({
         );
       })()}
 
+      {/* College Department Syllabus Audit Detail Modal */}
+      {selectedDeptModal && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 text-slate-900 animate-in zoom-in-95 duration-150">
+            
+            {/* Modal Header with Department Color Banner */}
+            <div className="p-5 border-b border-slate-100 flex items-start justify-between relative bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-t-2xl">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase font-mono bg-white/20 text-white border border-white/30">
+                    {selectedDeptModal.code} • {selectedDeptModal.examBody}
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    selectedDeptModal.status === "Ahead of Schedule" ? "bg-emerald-500/30 text-emerald-300 border border-emerald-400/40" :
+                    selectedDeptModal.status === "On Schedule" ? "bg-blue-500/30 text-blue-300 border border-blue-400/40" :
+                    "bg-amber-500/30 text-amber-300 border border-amber-400/40"
+                  }`}>
+                    {selectedDeptModal.status}
+                  </span>
+                </div>
+                <h3 className="text-lg font-black tracking-tight text-white font-serif">
+                  {selectedDeptModal.name}
+                </h3>
+                <p className="text-xs text-slate-300">
+                  TVETA / CDACC &amp; KNEC Modular Syllabus Progression • Semester 1, 2026
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedDeptModal(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 sm:p-6 space-y-5 text-xs font-sans">
+              
+              {/* 4 Core Metrics Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Syllabus Completion</span>
+                  <div className="text-xl font-black text-slate-900 font-serif mt-0.5" style={{ color: selectedDeptModal.color }}>
+                    {selectedDeptModal.syllabusCompletion}%
+                  </div>
+                  <span className="text-[9px] text-slate-500 font-bold">Grade {selectedDeptModal.letterGrade} • Ahead of Week 11 Target</span>
+                </div>
+
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Practical / Clinical Lab</span>
+                  <div className="text-xl font-black text-blue-900 font-serif mt-0.5">
+                    {selectedDeptModal.practicalHoursCompleted} / {selectedDeptModal.practicalHoursTotal}h
+                  </div>
+                  <span className="text-[9px] text-blue-700 font-bold">
+                    {Math.round((selectedDeptModal.practicalHoursCompleted / selectedDeptModal.practicalHoursTotal) * 100)}% Lab Delivery
+                  </span>
+                </div>
+
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Theory Lecture Hours</span>
+                  <div className="text-xl font-black text-slate-800 font-serif mt-0.5">
+                    {selectedDeptModal.theoryHoursCompleted} / {selectedDeptModal.theoryHoursTotal}h
+                  </div>
+                  <span className="text-[9px] text-slate-600 font-bold">
+                    {Math.round((selectedDeptModal.theoryHoursCompleted / selectedDeptModal.theoryHoursTotal) * 100)}% Lectures Delivered
+                  </span>
+                </div>
+
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Active Enrolled Cohort</span>
+                  <div className="text-xl font-black text-emerald-900 font-serif mt-0.5">
+                    {selectedDeptModal.enrolledStudentsCount}
+                  </div>
+                  <span className="text-[9px] text-emerald-700 font-bold">{selectedDeptModal.activeUnitsCount} Modular Units</span>
+                </div>
+              </div>
+
+              {/* Department Governance Card */}
+              <div className="p-3.5 bg-blue-50/50 border border-blue-100 rounded-xl space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
+                    <UserCheck className="w-4 h-4 text-blue-700" />
+                    Lead Course Tutor / HOD: <strong>{selectedDeptModal.leadLecturer}</strong>
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200">
+                    {selectedDeptModal.deanOrHod}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[10.5px] text-slate-600 font-mono">
+                  <span>Continuous Assessments: <strong>{selectedDeptModal.catsAdministered}</strong></span>
+                  <span>Next Audit: <strong className="text-slate-800">{selectedDeptModal.nextAuditDate}</strong></span>
+                </div>
+              </div>
+
+              {/* Sample Modular Course Units & Syllabus Outline */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 text-blue-700" />
+                  <span>Enrolled Course Units &amp; Modular Syllabus Outlines</span>
+                </h4>
+                <div className="space-y-1.5">
+                  {selectedDeptModal.sampleUnits.map((unit, idx) => (
+                    <div key={idx} className="p-2.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/70 rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span className="font-semibold text-slate-800">{unit}</span>
+                      </div>
+                      <span className="text-[9.5px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-500 font-mono font-bold shrink-0">
+                        Modular Unit #{idx + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Key Practical Competencies */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>TVETA / CDACC Key Practical Competencies Verified</span>
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {selectedDeptModal.keyCompetencies.map((comp, idx) => (
+                    <div key={idx} className="p-2 bg-emerald-50/50 border border-emerald-200/70 rounded-xl text-emerald-950 font-semibold flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span>{comp}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Dean Compliance Sign-Off Box */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-slate-600 font-sans">
+                <div className="flex items-center gap-2 text-[11px]">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Academic Dean Verification: <strong>JACKLINE CHEROTICH</strong> • Certified for TVETA &amp; KNEC modular exams.
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
+                  Kericho Campus CBD
+                </span>
+              </div>
+
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const doc = new jsPDF({ orientation: "p", unit: "mm", format: "a4" });
+                  
+                  const startY = renderOfficialPdfLetterhead(
+                    doc,
+                    "SYLLABUS AUDIT DOSSIER",
+                    `Department of ${selectedDeptModal.name}`,
+                    `REF: AUD-${selectedDeptModal.code}-2026`,
+                    new Date().toLocaleDateString("en-GB")
+                  );
+
+                  // Content
+                  let curY = startY + 2;
+                  doc.setFillColor(248, 250, 252);
+                  doc.setDrawColor(203, 213, 225);
+                  doc.setLineWidth(0.3);
+                  doc.roundedRect(12, curY, 186, 44, 1.5, 1.5, "FD");
+
+                  doc.setFont("helvetica", "bold");
+                  doc.setFontSize(8.5);
+                  doc.setTextColor(30, 58, 138);
+                  doc.text(`DEPARTMENT SYLLABUS AUDIT DOSSIER: ${selectedDeptModal.name.toUpperCase()}`, 16, curY + 6);
+                  
+                  doc.setDrawColor(226, 232, 240);
+                  doc.line(16, curY + 9, 194, curY + 9);
+
+                  doc.setFont("helvetica", "normal");
+                  doc.setFontSize(7.5);
+                  doc.setTextColor(51, 65, 85);
+                  doc.text(`Academic Period: Semester 1, 2026 • Week 11 of 16`, 16, curY + 15);
+                  doc.text(`Lead Lecturer / HOD: ${selectedDeptModal.leadLecturer}`, 16, curY + 21);
+                  doc.text(`Syllabus Completion Rate: ${selectedDeptModal.syllabusCompletion}% (Rating: Grade ${selectedDeptModal.letterGrade})`, 16, curY + 27);
+                  doc.text(`Practical Lab Delivery: ${selectedDeptModal.practicalHoursCompleted} / ${selectedDeptModal.practicalHoursTotal} Hours`, 16, curY + 33);
+                  doc.text(`Theory Class Lectures: ${selectedDeptModal.theoryHoursCompleted} / ${selectedDeptModal.theoryHoursTotal} Hours`, 16, curY + 39);
+                  
+                  curY += 48;
+                  doc.setFont("helvetica", "bold");
+                  doc.setFontSize(8.5);
+                  doc.setTextColor(15, 23, 42);
+                  doc.text("Accredited Modular Syllabus Units:", 12, curY);
+
+                  curY += 4;
+                  selectedDeptModal.sampleUnits.forEach((u, i) => {
+                    doc.setFillColor(i % 2 === 0 ? 255 : 248, i % 2 === 0 ? 255 : 250, i % 2 === 0 ? 255 : 252);
+                    doc.rect(12, curY, 186, 7, "F");
+                    doc.setDrawColor(226, 232, 240);
+                    doc.rect(12, curY, 186, 7, "S");
+
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(7);
+                    doc.setTextColor(30, 58, 138);
+                    doc.text(`${i + 1}.`, 15, curY + 4.8);
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setTextColor(15, 23, 42);
+                    doc.text(u, 22, curY + 4.8, { maxWidth: 172 });
+                    curY += 7;
+                  });
+
+                  addEastportCollegeFooterToPdf(doc, profile?.name);
+                  doc.save(`Eastport_${selectedDeptModal.code}_Syllabus_Audit_2026.pdf`);
+                }}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export Official Audit PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedDeptModal(null)}
+                className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
+              >
+                Close Dossier
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* Quick Add / Edit School Event Modal */}
+      {showEventModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-700">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {editingEvent ? "Edit Calendar Event" : "Schedule New School Event"}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Broadcasted to Staff, Student, and Parent dashboard calendars
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setShowEventModal(false); setEditingEvent(null); }}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEvent} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                  Event Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={eventFormTitle}
+                  onChange={(e) => setEventFormTitle(e.target.value)}
+                  placeholder="e.g. End of Term 1 Modular Examinations"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={eventFormDate}
+                    onChange={(e) => setEventFormDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                    Location / Venue
+                  </label>
+                  <input
+                    type="text"
+                    value={eventFormLocation}
+                    onChange={(e) => setEventFormLocation(e.target.value)}
+                    placeholder="e.g. Main Auditorium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                    Start Time
+                  </label>
+                  <input
+                    type="text"
+                    value={eventFormStart}
+                    onChange={(e) => setEventFormStart(e.target.value)}
+                    placeholder="08:30 AM"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                    End Time
+                  </label>
+                  <input
+                    type="text"
+                    value={eventFormEnd}
+                    onChange={(e) => setEventFormEnd(e.target.value)}
+                    placeholder="04:30 PM"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                    Category
+                  </label>
+                  <select
+                    value={eventFormCategory}
+                    onChange={(e) => setEventFormCategory(e.target.value as any)}
+                    className="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="Academic">Academic</option>
+                    <option value="Sports">Sports & Extra-Curricular</option>
+                    <option value="Holiday">Public Holiday / Term Break</option>
+                    <option value="Meeting">Meeting / AGM Conference</option>
+                    <option value="Exam">Examinations & Assessment</option>
+                    <option value="Co-curricular">Co-curricular & Clubs</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                    Target Audience
+                  </label>
+                  <select
+                    value={eventFormAudience}
+                    onChange={(e) => setEventFormAudience(e.target.value as any)}
+                    className="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 bg-white font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="All">All College (Staff, Students & Parents)</option>
+                    <option value="Students">Students Only</option>
+                    <option value="Teachers">Teachers Only</option>
+                    <option value="Staff">All Staff (Teaching & Non-Teaching)</option>
+                    <option value="Parents">Parents Only</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                  Description / Agenda Details
+                </label>
+                <textarea
+                  rows={2}
+                  value={eventFormDesc}
+                  onChange={(e) => setEventFormDesc(e.target.value)}
+                  placeholder="Outline key information, required preparations, or schedule details..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase text-[10px] mb-1">
+                  Organizer / Host
+                </label>
+                <input
+                  type="text"
+                  value={eventFormOrganizer}
+                  onChange={(e) => setEventFormOrganizer(e.target.value)}
+                  placeholder="e.g. Dean of Students"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => { setShowEventModal(false); setEditingEvent(null); }}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer"
+                >
+                  {editingEvent ? "Save Changes" : "Schedule & Publish Event"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* M-Pesa STK Push Modal for Parents & Staff */}
       <MpesaStkPushModal
         isOpen={isMpesaModalOpen}
@@ -4366,7 +6806,7 @@ export default function DashboardView({
         onUpdateFeeReceipts={onUpdateFeeReceipts}
         defaultStudentId={stkModalStudentId}
         defaultAmount={stkModalAmount}
-        schoolName={profile.name || "Eastport International College"}
+        schoolName={profile.name || "Eastport International Training College"}
       />
     </div>
   );

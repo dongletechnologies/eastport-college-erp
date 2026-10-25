@@ -1,0 +1,2922 @@
+[
+  {
+    "id": "FB-308",
+    "studentId": "S-308",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 1000,
+    "balance": 1000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-308",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-309",
+    "studentId": "S-309",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 500,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-309",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-310",
+    "studentId": "S-310",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-310",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-311",
+    "studentId": "S-311",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-311",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-312",
+    "studentId": "S-312",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-312",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-313",
+    "studentId": "S-313",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-313",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-314",
+    "studentId": "S-314",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 1500,
+    "balance": 500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-314",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-315",
+    "studentId": "S-315",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-315",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-316",
+    "studentId": "S-316",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-316",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-317",
+    "studentId": "S-317",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 1000,
+    "balance": 1000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-317",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-318",
+    "studentId": "S-318",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-318",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-319",
+    "studentId": "S-319",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 1000,
+    "balance": 1000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-319",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-320",
+    "studentId": "S-320",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-320",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-321",
+    "studentId": "S-321",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-321",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-322",
+    "studentId": "S-322",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-322",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-323",
+    "studentId": "S-323",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-323",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-324",
+    "studentId": "S-324",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-324",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-325",
+    "studentId": "S-325",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-325",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-326",
+    "studentId": "S-326",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 500,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-326",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-327",
+    "studentId": "S-327",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-327",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-328",
+    "studentId": "S-328",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-328",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-329",
+    "studentId": "S-329",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-329",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-330",
+    "studentId": "S-330",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-330",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-331",
+    "studentId": "S-331",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-331",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-332",
+    "studentId": "S-332",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-332",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-333",
+    "studentId": "S-333",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-333",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-334",
+    "studentId": "S-334",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-334",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-335",
+    "studentId": "S-335",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-335",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-336",
+    "studentId": "S-336",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-336",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-337",
+    "studentId": "S-337",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-337",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-338",
+    "studentId": "S-338",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-338",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-339",
+    "studentId": "S-339",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-339",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-340",
+    "studentId": "S-340",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-340",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-341",
+    "studentId": "S-341",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-341",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-342",
+    "studentId": "S-342",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-342",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-343",
+    "studentId": "S-343",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-343",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-344",
+    "studentId": "S-344",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-344",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-345",
+    "studentId": "S-345",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2000,
+    "balance": 500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-345",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-346",
+    "studentId": "S-346",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-346",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-347",
+    "studentId": "S-347",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2000,
+    "balance": 500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-347",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-348",
+    "studentId": "S-348",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 0,
+    "balance": 2500,
+    "discount": 0,
+    "status": "UNPAID",
+    "items": [
+      {
+        "id": "item-sc-S-348",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-349",
+    "studentId": "S-349",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-349",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-350",
+    "studentId": "S-350",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-350",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-351",
+    "studentId": "S-351",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-351",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-352",
+    "studentId": "S-352",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2000,
+    "paidAmount": 1100,
+    "balance": 900,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-352",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-353",
+    "studentId": "S-353",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-353",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-354",
+    "studentId": "S-354",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1500,
+    "balance": 1000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-354",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-355",
+    "studentId": "S-355",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1500,
+    "balance": 1000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-355",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-356",
+    "studentId": "S-356",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-356",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-357",
+    "studentId": "S-357",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-357",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-358",
+    "studentId": "S-358",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-358",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-359",
+    "studentId": "S-359",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2200,
+    "balance": 300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-359",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-360",
+    "studentId": "S-360",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-360",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-361",
+    "studentId": "S-361",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-361",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2500,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-362",
+    "studentId": "S-362",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-362",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-363",
+    "studentId": "S-363",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-363",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-364",
+    "studentId": "S-364",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-364",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-365",
+    "studentId": "S-365",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1500,
+    "balance": 1300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-365",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-366",
+    "studentId": "S-366",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-366",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-367",
+    "studentId": "S-367",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-367",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-368",
+    "studentId": "S-368",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-368",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-369",
+    "studentId": "S-369",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-369",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-370",
+    "studentId": "S-370",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-370",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-371",
+    "studentId": "S-371",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-371",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-372",
+    "studentId": "S-372",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1400,
+    "balance": 1400,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-372",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-373",
+    "studentId": "S-373",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1400,
+    "balance": 1400,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-373",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-374",
+    "studentId": "S-374",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-374",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-375",
+    "studentId": "S-375",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 1800,
+    "paidAmount": 1800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-375",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 1800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-376",
+    "studentId": "S-376",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 1800,
+    "paidAmount": 1800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-376",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 1800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-377",
+    "studentId": "S-377",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 1600,
+    "paidAmount": 1600,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-377",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 1600,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-378",
+    "studentId": "S-378",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-378",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-379",
+    "studentId": "S-379",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-379",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-380",
+    "studentId": "S-380",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-380",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-381",
+    "studentId": "S-381",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2500,
+    "balance": 300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-381",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-382",
+    "studentId": "S-382",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2000,
+    "balance": 800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-382",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-383",
+    "studentId": "S-383",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2000,
+    "balance": 800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-383",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-384",
+    "studentId": "S-384",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 500,
+    "balance": 2300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-384",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-385",
+    "studentId": "S-385",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 500,
+    "balance": 2300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-385",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-386",
+    "studentId": "S-386",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1400,
+    "balance": 1400,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-386",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-387",
+    "studentId": "S-387",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2000,
+    "paidAmount": 2000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-387",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-388",
+    "studentId": "S-388",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-388",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-389",
+    "studentId": "S-389",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-389",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-390",
+    "studentId": "S-390",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2000,
+    "balance": 800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-390",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-391",
+    "studentId": "S-391",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-391",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-392",
+    "studentId": "S-392",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1500,
+    "balance": 1300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-392",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-393",
+    "studentId": "S-393",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-393",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-394",
+    "studentId": "S-394",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 800,
+    "balance": 2000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-394",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-395",
+    "studentId": "S-395",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-395",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-396",
+    "studentId": "S-396",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-396",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-397",
+    "studentId": "S-397",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2500,
+    "balance": 300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-397",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-398",
+    "studentId": "S-398",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1400,
+    "balance": 1400,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-398",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-399",
+    "studentId": "S-399",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-399",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-400",
+    "studentId": "S-400",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-400",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-401",
+    "studentId": "S-401",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-401",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-402",
+    "studentId": "S-402",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-402",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-403",
+    "studentId": "S-403",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-403",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-404",
+    "studentId": "S-404",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-404",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-405",
+    "studentId": "S-405",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-405",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-406",
+    "studentId": "S-406",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1300,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-406",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-407",
+    "studentId": "S-407",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2500,
+    "balance": 300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-407",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-408",
+    "studentId": "S-408",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-408",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-409",
+    "studentId": "S-409",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-409",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-410",
+    "studentId": "S-410",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-410",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-411",
+    "studentId": "S-411",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-411",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-412",
+    "studentId": "S-412",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-412",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-413",
+    "studentId": "S-413",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-413",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-414",
+    "studentId": "S-414",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-414",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-415",
+    "studentId": "S-415",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-415",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-416",
+    "studentId": "S-416",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1400,
+    "balance": 1400,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-416",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-417",
+    "studentId": "S-417",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2000,
+    "balance": 800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-417",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-418",
+    "studentId": "S-418",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 3000,
+    "paidAmount": 3000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-418",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 3000,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-419",
+    "studentId": "S-419",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-419",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-420",
+    "studentId": "S-420",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-420",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-421",
+    "studentId": "S-421",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2000,
+    "balance": 800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-421",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-422",
+    "studentId": "S-422",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-422",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-423",
+    "studentId": "S-423",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2000,
+    "balance": 800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-423",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-424",
+    "studentId": "S-424",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2500,
+    "balance": 300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-424",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-425",
+    "studentId": "S-425",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1000,
+    "balance": 1800,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-425",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-426",
+    "studentId": "S-426",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-426",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-427",
+    "studentId": "S-427",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-427",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-428",
+    "studentId": "S-428",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 1800,
+    "balance": 1000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-428",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-429",
+    "studentId": "S-429",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 599,
+    "balance": 2201,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-429",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-430",
+    "studentId": "S-430",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-430",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-431",
+    "studentId": "S-431",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 300,
+    "balance": 2500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-431",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-432",
+    "studentId": "S-432",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-432",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-433",
+    "studentId": "S-433",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2500,
+    "balance": 300,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-433",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-434",
+    "studentId": "S-434",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-434",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-435",
+    "studentId": "S-435",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-435",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-436",
+    "studentId": "S-436",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-436",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-437",
+    "studentId": "S-437",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-437",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-438",
+    "studentId": "S-438",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 2800,
+    "paidAmount": 2800,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-438",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 2800,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-439",
+    "studentId": "S-439",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 308499,
+    "paidAmount": 308499,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-439",
+        "feeCategory": "Tuition",
+        "name": "Computer Packages (Special Offer)",
+        "amount": 308499,
+        "votehead": "PRAC"
+      }
+    ]
+  },
+  {
+    "id": "FB-440",
+    "studentId": "S-440",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1000,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-440",
+        "feeCategory": "Tuition",
+        "name": "C.N.A",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-441",
+    "studentId": "S-441",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1000,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-441",
+        "feeCategory": "Tuition",
+        "name": "JOURNALISM",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-442",
+    "studentId": "S-442",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1500,
+    "balance": 1000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-442",
+        "feeCategory": "Tuition",
+        "name": "H.R.M",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-443",
+    "studentId": "S-443",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1000,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-443",
+        "feeCategory": "Tuition",
+        "name": "C.N.A",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-444",
+    "studentId": "S-444",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1000,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-444",
+        "feeCategory": "Tuition",
+        "name": "TOURISM",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-445",
+    "studentId": "S-445",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1000,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-445",
+        "feeCategory": "Tuition",
+        "name": "TOURISM",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-446",
+    "studentId": "S-446",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 2500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-446",
+        "feeCategory": "Tuition",
+        "name": "ICT",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-447",
+    "studentId": "S-447",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1000,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-447",
+        "feeCategory": "Tuition",
+        "name": "C.N.A",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-448",
+    "studentId": "S-448",
+    "termId": "Y2025-T1",
+    "academicYearId": "2025",
+    "totalBilled": 2500,
+    "paidAmount": 1000,
+    "balance": 1500,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-448",
+        "feeCategory": "Tuition",
+        "name": "CAN",
+        "amount": 2500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-449",
+    "studentId": "S-449",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 33500,
+    "paidAmount": 33500,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-449",
+        "feeCategory": "Tuition",
+        "name": "Short Courses (Languages / IELTS / Baking)",
+        "amount": 33500,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-450",
+    "studentId": "S-450",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 10000,
+    "paidAmount": 5000,
+    "balance": 5000,
+    "discount": 0,
+    "status": "PARTIAL",
+    "items": [
+      {
+        "id": "item-sc-S-450",
+        "feeCategory": "Tuition",
+        "name": "Short Courses (Languages / IELTS / Baking)",
+        "amount": 10000,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-451",
+    "studentId": "S-451",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 11000,
+    "paidAmount": 11000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-451",
+        "feeCategory": "Tuition",
+        "name": "Short Courses (Languages / IELTS / Baking)",
+        "amount": 11000,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-452",
+    "studentId": "S-452",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 11000,
+    "paidAmount": 11000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-452",
+        "feeCategory": "Tuition",
+        "name": "Short Courses (Languages / IELTS / Baking)",
+        "amount": 11000,
+        "votehead": "TUI"
+      }
+    ]
+  },
+  {
+    "id": "FB-453",
+    "studentId": "S-453",
+    "termId": "Y2026-T1",
+    "academicYearId": "2026",
+    "totalBilled": 11000,
+    "paidAmount": 11000,
+    "balance": 0,
+    "discount": 0,
+    "status": "PAID",
+    "items": [
+      {
+        "id": "item-sc-S-453",
+        "feeCategory": "Tuition",
+        "name": "Short Courses (Languages / IELTS / Baking)",
+        "amount": 11000,
+        "votehead": "TUI"
+      }
+    ]
+  }
+]

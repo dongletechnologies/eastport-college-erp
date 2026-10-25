@@ -1,0 +1,21 @@
+[Unit]
+Description=Eastport International College Management Portal (Node.js ERP)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/eastport-erp
+ExecStart=/usr/bin/node /var/www/eastport-erp/dist/server.cjs
+Restart=always
+RestartSec=5
+StandardOutput=syslog
+StandardError=syslog
+SyslogIdentifier=eastport-erp
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOST=0.0.0.0
+
+[Install]
+WantedBy=multi-user.target

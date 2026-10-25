@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Database, CheckCircle2, AlertTriangle, ExternalLink, Copy, Check, RefreshCw, X, ShieldCheck, Key, Globe, Layers, UploadCloud, Cpu, Server, Zap, Radio } from "lucide-react";
 import { getStoredCredentials, saveStoredCredentials, isSupabaseConfigured, testSupabaseConnection, syncMockDataToSupabase, SUPABASE_SQL_SCHEMA } from "../lib/supabase";
 import { getApiModeConfig, saveApiModeConfig, testVpsApiEndpoint, evaluateSystemExecutionMode, ApiModeConfig, ExecutionMode } from "../lib/apiMode";
-import { DTSchoolManagementDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
 
 interface SupabaseConnectModalProps {
   isOpen: boolean;
@@ -82,9 +82,9 @@ export default function SupabaseConnectModal({ isOpen, onClose, onModeChange }: 
     setIsSyncing(true);
     setSyncResult(null);
 
-    DTSchoolManagementDatabase.logAction("Database Sync", "Admin User", "Triggered dataset save & sync to Live VPS / Supabase Production", "System");
+    EastportCollegeDatabase.logAction("Database Sync", "Admin User", "Triggered dataset save & sync to Live VPS / Supabase Production", "System");
 
-    const result = await syncMockDataToSupabase((key: string) => DTSchoolManagementDatabase.get(key));
+    const result = await syncMockDataToSupabase((key: string) => EastportCollegeDatabase.get(key));
     setSyncResult(result);
     setIsSyncing(false);
   };
@@ -115,7 +115,7 @@ export default function SupabaseConnectModal({ isOpen, onClose, onModeChange }: 
                     ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30" 
                     : "bg-amber-500/20 text-amber-300 border border-amber-400/30"
                 }`}>
-                  {evalResult?.activeMode === 'live_vps' ? "🟢 Live Production VPS Connected" : "🧪 Simulator Mode Active"}
+                  {evalResult?.activeMode === 'live_vps' ? "Live Production VPS Connected" : "Simulator Mode Active"}
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-0.5">Automatic transition between Local Simulator Engine and Live VPS Production API</p>
@@ -191,7 +191,7 @@ export default function SupabaseConnectModal({ isOpen, onClose, onModeChange }: 
                   </div>
                   {evalResult && evalResult.latencyMs > 0 && (
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                      ⚡ Latency: {evalResult.latencyMs}ms
+                      Latency: {evalResult.latencyMs}ms
                     </span>
                   )}
                 </div>
@@ -327,8 +327,8 @@ export default function SupabaseConnectModal({ isOpen, onClose, onModeChange }: 
                     }}
                     className="w-full p-2 border border-slate-300 rounded-lg bg-white font-medium text-slate-800 cursor-pointer"
                   >
-                    <option value="production">🟢 Live Daraja Production API (Safaricom Paybill / Till)</option>
-                    <option value="sandbox">🧪 Safaricom Daraja Sandbox Test</option>
+                    <option value="production">Live Daraja Production API (Safaricom Paybill / Till)</option>
+                    <option value="sandbox">Safaricom Daraja Sandbox Test</option>
                   </select>
                 </div>
 
@@ -344,8 +344,8 @@ export default function SupabaseConnectModal({ isOpen, onClose, onModeChange }: 
                     }}
                     className="w-full p-2 border border-slate-300 rounded-lg bg-white font-medium text-slate-800 cursor-pointer"
                   >
-                    <option value="live_at">📡 Live Eastport College API (Direct SMS Outbound)</option>
-                    <option value="simulator">🧪 Simulated SMS Gateway (Local Logs)</option>
+                    <option value="live_at">Live Eastport College API (Direct SMS Outbound)</option>
+                    <option value="simulator">Simulated SMS Gateway (Local Logs)</option>
                   </select>
                 </div>
               </div>

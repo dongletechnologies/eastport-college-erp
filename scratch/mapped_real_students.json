@@ -1,0 +1,3072 @@
+[
+  {
+    "id": 1,
+    "name": "PHILLIS CHEPKOECH",
+    "admNo": "EITC/CG/001/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 2,
+    "name": "BRENDA CHEPNGETICH",
+    "admNo": "EITC/CG/002/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 3,
+    "name": "CHARLES CHUMBA",
+    "admNo": "EITC/EF/003/25",
+    "intake": "JANUARY",
+    "course": "BUSINESS ENGLISH",
+    "courseId": "LANG-ENG-BUS",
+    "courseName": "Business English & Professional Communication",
+    "school": "6. SCHOOL OF LANGUAGES"
+  },
+  {
+    "id": 4,
+    "name": "PATRICK ROTICH",
+    "admNo": "EITC/CSM/004/025",
+    "intake": "JANUARY",
+    "course": "SALES AND MARKETING",
+    "courseId": "BUS-C-SM",
+    "courseName": "Certificate in Sales and Marketing",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 5,
+    "name": "SALAMBA MARK WILLIAMSON",
+    "admNo": "EITC/DBM/005/025",
+    "intake": "JANUARY",
+    "course": "BUSINESS MANAGEMENT",
+    "courseId": "BUS-D-BM",
+    "courseName": "Diploma in Business Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 6,
+    "name": "EDISON KIPTOO",
+    "admNo": "EITC/CPA/006/25",
+    "intake": "JANUARY",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 7,
+    "name": "LIDWIN CHEPKOECH",
+    "admNo": "EITC/DND/007/025",
+    "intake": "JANUARY",
+    "course": "NUTRITION AND DIATETICS",
+    "courseId": "HLTH-D-ND",
+    "courseName": "Diploma in Nutrition and Dietetics",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 8,
+    "name": "WYCLIFFE KIPYEGON",
+    "admNo": "EITC/CG/008/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 9,
+    "name": "FAITH CHEPKOECH",
+    "admNo": "EITC/CG/009/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 10,
+    "name": "BRILLIANT PRAISE",
+    "admNo": "EITC/AJM/010/025",
+    "intake": "JANUARY",
+    "course": "JOURNALISM AND MASS COMMUNICATION",
+    "courseId": "JRN-A-JMC",
+    "courseName": "Artisan in Journalism and Mass Communication",
+    "school": "5. SCHOOL OF JOURNALISM AND MASS MEDIA"
+  },
+  {
+    "id": 11,
+    "name": "DORCAS NYAIGENDIA",
+    "admNo": "EITC/CG/011/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 12,
+    "name": "FAITH CHEPKIRUI ROTICH",
+    "admNo": "EITC/ME/012/025",
+    "intake": "FEBRUARY",
+    "course": "MONITORING AND EVALUATION",
+    "courseId": "BUS-S-ME",
+    "courseName": "Monitoring and Evaluation (M&E)",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 13,
+    "name": "ANASTACIA CHELANGAT",
+    "admNo": "EITC/CG/013/2025",
+    "intake": "FEBRUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 14,
+    "name": "CHEPKOECH SHARON",
+    "admNo": "EITC/CG/014/2025",
+    "intake": "FEBRUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 15,
+    "name": "WILTER CHEPKOECH",
+    "admNo": "EITC/SG/015/2025",
+    "intake": "FEBRUARY",
+    "course": "SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 16,
+    "name": "ANGELA CHEPCHIRCHIR",
+    "admNo": "EITC/CG/016/025",
+    "intake": "FEBRUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 17,
+    "name": "PRISCILLAR CHUMBIN CHEPNGOKO",
+    "admNo": "EITC/DICT/017/025",
+    "intake": "FEBRUARY",
+    "course": "ICT",
+    "courseId": "ICT-D-ICT",
+    "courseName": "Diploma in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 18,
+    "name": "FELIX KIPRUTO",
+    "admNo": "EITC/CG/018/025",
+    "intake": "FEBRUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 19,
+    "name": "HILLARY KIPTOO KOSGEI",
+    "admNo": "EITC/CG/019/025",
+    "intake": "FEBRUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 20,
+    "name": "ANDREW KIPKOECH",
+    "admNo": "EITC/CPA/020/25",
+    "intake": "FEBRUARY",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 21,
+    "name": "HELLEN CHELANGAT",
+    "admNo": "EITC/CG/021/025",
+    "intake": "MARCH",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 22,
+    "name": "GLADYS NATASHA",
+    "admNo": "EITC/SG/022/025",
+    "intake": "MARCH",
+    "course": "SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 23,
+    "name": "SHARON CHELANGAT",
+    "admNo": "EITC/CG/023/025",
+    "intake": "MARCH",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 24,
+    "name": "SHYNIS CHERUTO",
+    "admNo": "EITC/CG/024/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 25,
+    "name": "VICODY CHEPNGETICH",
+    "admNo": "EITC/CG/025/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 26,
+    "name": "SHARON CHEPKEMOI",
+    "admNo": "EITC/CG/026/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 27,
+    "name": "PRISCAH CHEMUTAI",
+    "admNo": "EITC/CG/027/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 28,
+    "name": "DUNCAN KOSKEI",
+    "admNo": "EITC/CG/028/025",
+    "intake": "JANUARY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 29,
+    "name": "ALLAN KIPKOECH",
+    "admNo": "EITC/AICT/029/025",
+    "intake": "MARCH",
+    "course": "ICT",
+    "courseId": "ICT-A-ICT",
+    "courseName": "Artisan in Information Communication Technology",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY (ICT)"
+  },
+  {
+    "id": 30,
+    "name": "ABIGAEL CHEPKOECH",
+    "admNo": "EITC/CBM/030/025",
+    "intake": "MARCH",
+    "course": "BUSINESS MANAGEMENT",
+    "courseId": "BUS-C-BM",
+    "courseName": "Certificate in Business Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 31,
+    "name": "MAUREEN CHEPKIRUI",
+    "admNo": "EITC/CG/031/025",
+    "intake": "MARCH",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 32,
+    "name": "BRIAN KIPRUTO NGENO",
+    "admNo": "EITC/CG/032/25",
+    "intake": "APRIL",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 33,
+    "name": "MERCY CHEPKEMOI",
+    "admNo": "EITC/CG/033/025",
+    "intake": "APRIL",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 34,
+    "name": "DAMARIS DALI AKHONYA",
+    "admNo": "EITC/CHRM/034/025",
+    "intake": "APRIL",
+    "course": "HUMAN RESOURCE MANAGEMENT",
+    "courseId": "BUS-C-HRM",
+    "courseName": "Certificate in Human Resource Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 35,
+    "name": "EVANS KIBET",
+    "admNo": "EITC/CBM/035/025",
+    "intake": "APRIL",
+    "course": "BUSINESS MANAGEMENT",
+    "courseId": "BUS-C-BM",
+    "courseName": "Certificate in Business Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 36,
+    "name": "VICKY CHEROTICH BORE",
+    "admNo": "EITC/CBM/036/025",
+    "intake": "APRIL",
+    "course": "BUSINESS MANAGEMENT",
+    "courseId": "BUS-C-BM",
+    "courseName": "Certificate in Business Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 37,
+    "name": "ELIAS KIPKORIR",
+    "admNo": "EITC/CG/037/025",
+    "intake": "APRIL",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 38,
+    "name": "JOSEAH KOECH",
+    "admNo": "EITC/DIS/038/025",
+    "intake": "MARCH",
+    "course": "INFORMATION SCIENCE",
+    "courseId": "ICT-D-IS",
+    "courseName": "Diploma in Information Science (IS)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 39,
+    "name": "SHEILA CHEPKIRUI",
+    "admNo": "EITC/CG/039/025",
+    "intake": "APRIL",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 40,
+    "name": "CYNTHIA SHALOM",
+    "admNo": "EITC/CG/040/025",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 41,
+    "name": "KIPROTICH SIMION NGENO",
+    "admNo": "EITC/CG/041/025",
+    "intake": "APRIL",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 42,
+    "name": "JOYLINE CHELANGAT",
+    "admNo": "EITC/CG/042/025",
+    "intake": "APRIL",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 43,
+    "name": "IVYN CHEPNGETICH",
+    "admNo": "EITC/AHSS/043/025",
+    "intake": "MAY",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-A-HSS",
+    "courseName": "Artisan in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 44,
+    "name": "TABITHA CHEPKEMOI",
+    "admNo": "EITC/CHR/044/025",
+    "intake": "MAY",
+    "course": "HEALTH RECORDS",
+    "courseId": "HLTH-S-HRM",
+    "courseName": "Health Records Management",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 45,
+    "name": "EMMANUEL KIPKIRUI",
+    "admNo": "EITC/SWD/045/025",
+    "intake": "MAY",
+    "course": "SOFTWARE AND WEB DEVELOPMENT",
+    "courseId": "ICT-S-SWD",
+    "courseName": "Software & Web Development (Full Stack / Apps)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 46,
+    "name": "BRENDA CHEPKOECH",
+    "admNo": "EITC/ACAM/046/025",
+    "intake": "MAY",
+    "course": "CATERING AND ACCOMMODATION",
+    "courseId": "HOSP-A-CAT",
+    "courseName": "Artisan in Catering and Accommodation",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 47,
+    "name": "ABIGAEL CHEPKORIR",
+    "admNo": "EITC/CPTT/047/025",
+    "intake": "MAY",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 48,
+    "name": "SALOME CHEPKEMOI",
+    "admNo": "EITC/CG/048/025",
+    "intake": "MAY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 49,
+    "name": "RODNEY KIPRONO",
+    "admNo": "EITC/CPTT/049/025",
+    "intake": "MAY",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 50,
+    "name": "IVY CHEPKEMOI",
+    "admNo": "EITC/SG/050/025",
+    "intake": "MAY",
+    "course": "SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 51,
+    "name": "NOELA CHELANGAT",
+    "admNo": "EITC/BT/051/025",
+    "intake": "MAY",
+    "course": "BAKING TECHNOLOGY",
+    "courseId": "HOSP-S-BAKE",
+    "courseName": "Commercial Baking",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 52,
+    "name": "FAITH CHEROTICH",
+    "admNo": "EITC/CG/052/025",
+    "intake": "MAY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 53,
+    "name": "IVINE CHEPKORIR",
+    "admNo": "EITC/CG/053/025",
+    "intake": "MAY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 54,
+    "name": "MOSES LERIONKA KORINKO",
+    "admNo": "EITC/ATG/054/025",
+    "intake": "MAY",
+    "course": "TOUR GUIDING AND TOURISM MANAGEMENT",
+    "courseId": "HOSP-A-TOUR",
+    "courseName": "Artisan in Tourism and Tour Guiding",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 55,
+    "name": "NICHOLAS KIPNGETICH KOECH",
+    "admNo": "EITC/DTG/055/025",
+    "intake": "MAY",
+    "course": "TOUR GUIDING AND TOURISM MANAGEMENT",
+    "courseId": "HOSP-D-TOUR",
+    "courseName": "Diploma in Tourism Management",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 56,
+    "name": "AMOS CHERUIYOT KEMBOI",
+    "admNo": "EITC/CJM/056/025",
+    "intake": "MAY",
+    "course": "JOURNALISM AND MASS COMMUNICATION",
+    "courseId": "JRN-C-JRN",
+    "courseName": "Certificate in Journalism",
+    "school": "5. SCHOOL OF JOURNALISM AND MASS MEDIA"
+  },
+  {
+    "id": 57,
+    "name": "FAITH CHEMUTAI",
+    "admNo": "EITC/SG/057/025",
+    "intake": "MAY",
+    "course": "SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 58,
+    "name": "CHEPKORIR SHARON",
+    "admNo": "EITC/CG/058/025",
+    "intake": "MAY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 59,
+    "name": "NELSON KEMBOI",
+    "admNo": "EITC/CPA/059/025",
+    "intake": "MAY",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 60,
+    "name": "JACKSON LEMASHERIA",
+    "admNo": "EITC/CG/060/025",
+    "intake": "MAY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 61,
+    "name": "VIOLA CHELANGAT",
+    "admNo": "EITC/DHRM/061/025",
+    "intake": "MAY",
+    "course": "HUMAN RESOURCE MANAGEMENT",
+    "courseId": "BUS-D-HRM",
+    "courseName": "Diploma in Human Resource Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 62,
+    "name": "DUNCAN TONGOYO",
+    "admNo": "EITC/CG/062/025",
+    "intake": "MAY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 63,
+    "name": "SHANTEL CHELANGAT",
+    "admNo": "EITC/CG/063/025",
+    "intake": "JULY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 64,
+    "name": "ECLINE CHELANGAT",
+    "admNo": "EITC/CG/064/025",
+    "intake": "JUNE",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 65,
+    "name": "BRIAN NYAKUNDI ONDIEK",
+    "admNo": "EITC/DHSS/065/025",
+    "intake": "SEPT",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-D-HSS",
+    "courseName": "Diploma in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 66,
+    "name": "VELMA CHEPNGENO",
+    "admNo": "EITC/CG/066/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 67,
+    "name": "ANDREW ADAGALA",
+    "admNo": "EITC/CPA/067/025",
+    "intake": "JUNE",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 68,
+    "name": "CAREN CHESANG",
+    "admNo": "EITC/CPA/068/025",
+    "intake": "JUNE",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 69,
+    "name": "ANN MUTHONI",
+    "admNo": "EITC/DPTT/069/025",
+    "intake": "SEPT",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 70,
+    "name": "CHELANGAT NELLY",
+    "admNo": "EITC/CG/070/025",
+    "intake": "JUNE",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 71,
+    "name": "FAITH CHEPKORIR",
+    "admNo": "EITC/CPTT/071/025",
+    "intake": "JULY",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 72,
+    "name": "MARTIN KIPNGENO",
+    "admNo": "EITC/CPSP/072/025",
+    "intake": "JUNE",
+    "course": "CERTIFIED PROCUREMENT AND SUPPLY",
+    "courseId": "PROF-OTH-PSCM",
+    "courseName": "Certified Procurement & Supply Professional (CPSP-K)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 73,
+    "name": "EMMY CHEPKOECH",
+    "admNo": "EITC/CG/073/025",
+    "intake": "JULY",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 74,
+    "name": "VICKY CHEPKEMOI",
+    "admNo": "EITC/CG/074/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 75,
+    "name": "JOY CHEPNGETICH",
+    "admNo": "EITC/DND/075/025",
+    "intake": "SEPT",
+    "course": "NUTRITION AND DIATETICS",
+    "courseId": "HLTH-D-ND",
+    "courseName": "Diploma in Nutrition and Dietetics",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 76,
+    "name": "JOSEPH CHERUIYOT",
+    "admNo": "EITC/CG/076/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 77,
+    "name": "KENNEDY SHAKEI",
+    "admNo": "EITC/CTG/077/025",
+    "intake": "SEPT",
+    "course": "TOUR GUIDING AND TOURISM MANAGEMENT",
+    "courseId": "HOSP-C-TOUR",
+    "courseName": "Certificate in Tourism",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 78,
+    "name": "BEVARLINE CHEBET",
+    "admNo": "EITC/CCHD/078/025",
+    "intake": "SEPT",
+    "course": "COMMUNITY HEALTH DEVELOPMENT",
+    "courseId": "HLTH-C-CHD",
+    "courseName": "Certificate in Community Health Development",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 79,
+    "name": "CYNTHIA CHEROTICH MITEI",
+    "admNo": "EITC/CG/079/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 80,
+    "name": "DAISY CHEBET",
+    "admNo": "EITC/DND/080/025",
+    "intake": "SEPT",
+    "course": "NUTRITION AND DIATETICS",
+    "courseId": "HLTH-D-ND",
+    "courseName": "Diploma in Nutrition and Dietetics",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 81,
+    "name": "COSMAS KIBET",
+    "admNo": "EITC/CEI/081/025",
+    "intake": "SEPT",
+    "course": "ELECTRICAL INSTALLATION",
+    "courseId": "TECH-C-ELEC",
+    "courseName": "Certificate in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 82,
+    "name": "MERCY CHELANGAT",
+    "admNo": "EITC/CPTT/082/025",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 83,
+    "name": "JUNE CHERONO",
+    "admNo": "EITC/CG/083/025",
+    "intake": "OCT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 84,
+    "name": "NIXON KIPRONO ROTICH",
+    "admNo": "EITC/CPTT/084/025",
+    "intake": "SEPT",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 85,
+    "name": "JUNE WAMBOI KOIGE",
+    "admNo": "EITC/SG/085/025",
+    "intake": "SEPT",
+    "course": "SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 86,
+    "name": "EDWIN MARIDANY",
+    "admNo": "EITC/CSE/086/025",
+    "intake": "JUNE",
+    "course": "CISSE",
+    "courseId": "PROF-KAS-CISSE",
+    "courseName": "Certified Information Systems Solutions Expert (CISSE)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 87,
+    "name": "EMMANUEL KIPKIRUI",
+    "admNo": "EITC/AEI/087/025",
+    "intake": "SEPT",
+    "course": "ELECTRICAL INSTALLATION",
+    "courseId": "TECH-A-ELEC",
+    "courseName": "Artisan in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 88,
+    "name": "VICTOR KIPROP",
+    "admNo": "EITC/IELTS/088/025",
+    "intake": "AUGUST",
+    "course": "IELTS",
+    "courseId": "LANG-ENG-IELTS",
+    "courseName": "IELTS Academic & General Training",
+    "school": "6. SCHOOL OF LANGUAGES"
+  },
+  {
+    "id": 89,
+    "name": "SHARON CHEPKORIR LANGAT",
+    "admNo": "EITC/CPTT/089/025",
+    "intake": "SEPT",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 90,
+    "name": "MAXIMILLA ANDEO OKANDA",
+    "admNo": "EITC/BT/090/025",
+    "intake": "SEPT",
+    "course": "BAKING TECHNOLOGY",
+    "courseId": "HOSP-S-BAKE",
+    "courseName": "Commercial Baking",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 91,
+    "name": "VLLARINE CHEPKOSGEI",
+    "admNo": "EITC/DICT/091/025",
+    "intake": "SEPT",
+    "course": "ICT",
+    "courseId": "ICT-D-ICT",
+    "courseName": "Diploma in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 92,
+    "name": "JUDY AYUMA",
+    "admNo": "EITC/CPA/092/025",
+    "intake": "SEPT",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 93,
+    "name": "MESHACK KIPROTICH BYEGON",
+    "admNo": "EITC/AICT/093/025",
+    "intake": "SEPT",
+    "course": "ICT",
+    "courseId": "ICT-A-ICT",
+    "courseName": "Artisan in Information Communication Technology",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY (ICT)"
+  },
+  {
+    "id": 94,
+    "name": "CLAUDIA CHERONO",
+    "admNo": "EITC/CHSS/094/025",
+    "intake": "SEPT",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 95,
+    "name": "CHELANGAT CYNTHIA",
+    "admNo": "EITC/CG/095/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 96,
+    "name": "BENSON KIPRONO LANGAT",
+    "admNo": "EITC/CJM/096/025",
+    "intake": "SEPT",
+    "course": "JOURNALISM AND MASS COMMUNICATION",
+    "courseId": "JRN-C-JRN",
+    "courseName": "Certificate in Journalism",
+    "school": "5. SCHOOL OF JOURNALISM AND MASS MEDIA"
+  },
+  {
+    "id": 97,
+    "name": "FAITH CHEPKOECH TABOINO",
+    "admNo": "EITC/DICT/097/025",
+    "intake": "SEPT",
+    "course": "ICT",
+    "courseId": "ICT-D-ICT",
+    "courseName": "Diploma in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 98,
+    "name": "VICTOR KIPKOECH KIRUI",
+    "admNo": "EITC/DPTT/098/025",
+    "intake": "SEPT",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 99,
+    "name": "EVANS KIBET",
+    "admNo": "EITC/CEI/099/025",
+    "intake": "SEPT",
+    "course": "ELECTRICAL INSTALLATION",
+    "courseId": "TECH-C-ELEC",
+    "courseName": "Certificate in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 100,
+    "name": "VICKY CHEBET",
+    "admNo": "EITC/CG/100/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 101,
+    "name": "FAITH CHERONO",
+    "admNo": "EITC/CHSS/101/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 102,
+    "name": "DENNIS KIPRONO",
+    "admNo": "EITC/CG/102/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 103,
+    "name": "EZRA KIPLIMO",
+    "admNo": "EITC/CHSS/103/025",
+    "intake": "SEPT",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 104,
+    "name": "BRAYSON KIPNGENO MUTAI",
+    "admNo": "EITC/DBM/104/025",
+    "intake": "SEPT",
+    "course": "BUSINESS MANAGEMENT",
+    "courseId": "BUS-D-BM",
+    "courseName": "Diploma in Business Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 105,
+    "name": "ROBERT KIMUTAI",
+    "admNo": "EITC/CPTT/105/025",
+    "intake": "SEPT",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 106,
+    "name": "DORCAS CHEPKIRUI",
+    "admNo": "EITC/CG/106/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 107,
+    "name": "CHEPKWONY KIPRONOH ISAAC",
+    "admNo": "EITC/DICT/107/025",
+    "intake": "SEPT",
+    "course": "ICT",
+    "courseId": "ICT-D-ICT",
+    "courseName": "Diploma in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 108,
+    "name": "KIPKEMOI CALEB KOECH",
+    "admNo": "EITC/ACP/108/025",
+    "intake": "SEPT",
+    "course": "ACCOUNTING PACKAGES",
+    "courseId": "ICT-PKG",
+    "courseName": "Accounting Packages (Quickbooks, Sage, Pastel)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 109,
+    "name": "BRIAN KIPROP",
+    "admNo": "EITC/CPA/109/025",
+    "intake": "SEPT",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 110,
+    "name": "LEPERES CELESTINE PAANOI",
+    "admNo": "EITC/CG/110/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 111,
+    "name": "YOLLAN CHEPKEMOI",
+    "admNo": "EITC/CG/111/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 112,
+    "name": "ROSEMARY MUENI",
+    "admNo": "EITC/CPA/112/025",
+    "intake": "SEPT",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 113,
+    "name": "LINET CHERONO",
+    "admNo": "EITC/DPTT/113/025",
+    "intake": "SEPT",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 114,
+    "name": "JOHN C. SAWE",
+    "admNo": "EITC/CG/114/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 115,
+    "name": "AGNES OSORO",
+    "admNo": "EITC/CG/115/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 116,
+    "name": "JEPKOECH JOAN",
+    "admNo": "EITC/SG/116/2025",
+    "intake": "SEPT",
+    "course": "SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 117,
+    "name": "LINET CHEBET SANG",
+    "admNo": "EITC/CG/117/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 118,
+    "name": "JUDITH CHEMUTAI",
+    "admNo": "EITC/CG/118/025",
+    "intake": "SEPT",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 119,
+    "name": "DOAN KIRUI",
+    "admNo": "EITC/CPA/119/025",
+    "intake": "SEPT",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 120,
+    "name": "GLADYS CHEPNGENO",
+    "admNo": "EITC/CHSS/120/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 121,
+    "name": "MERCY CHELANGAT",
+    "admNo": "EITC/CHSS/121/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 122,
+    "name": "JOAN CHEROTICH",
+    "admNo": "EITC/CHSS/122/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 123,
+    "name": "JOSPHAT KIBET NGETICH",
+    "admNo": "EITC/AEI/123/026",
+    "intake": "NOVEMBER 2025",
+    "course": "ARTISAN IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-A-ELEC",
+    "courseName": "Artisan in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 124,
+    "name": "ANNET CHEPKOECH",
+    "admNo": "EITC/CHSS/124/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 125,
+    "name": "DOROTHY CHEPKEMOI",
+    "admNo": "EITC/CHSS/125/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 126,
+    "name": "OWINO EVERLINE",
+    "admNo": "EITC/CHSS/126/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 127,
+    "name": "MIRIAM CHERONO",
+    "admNo": "EITC/DSCM/127/026",
+    "intake": "JANUARY 2026",
+    "course": "DIPLOMA IN SUPPLY CHAIN MANAGEMENT",
+    "courseId": "BUS-D-SCM",
+    "courseName": "Diploma in Supply Chain Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 128,
+    "name": "FAITH CHEPKEMOI",
+    "admNo": "EITC/CHSS/128/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 129,
+    "name": "CHEROTICH DAISY",
+    "admNo": "EITC/CHSS/129/025",
+    "intake": "NOVEMBER 2025",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 130,
+    "name": "EVANS KIPNGETICH MUTAI",
+    "admNo": "EITC/CG/130/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 131,
+    "name": "MERCY CHELANGAT",
+    "admNo": "EITC/CG/131/025",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 132,
+    "name": "ABIGAEL CHEROTICH",
+    "admNo": "EITC/CG/132/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 133,
+    "name": "MERCY CHEPNGENO",
+    "admNo": "EITC/DND/133/026",
+    "intake": "MAY 2026",
+    "course": "DIPLOMA IN NUTRITION AND DIETETICS",
+    "courseId": "HLTH-D-ND",
+    "courseName": "Diploma in Nutrition and Dietetics",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 134,
+    "name": "SHARON CHEPKIRUI",
+    "admNo": "EITC/DND/134/026",
+    "intake": "MAY 2026",
+    "course": "DIPLOMA IN NUTRITION AND DIETETICS",
+    "courseId": "HLTH-D-ND",
+    "courseName": "Diploma in Nutrition and Dietetics",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 135,
+    "name": "CHELANGAT LINETH",
+    "admNo": "EITC/CG/135/025",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 136,
+    "name": "CHELANGAT NAOMY",
+    "admNo": "EITC/CG/136/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 137,
+    "name": "DENNIS KIPTOO",
+    "admNo": "EITC/PB/137/026",
+    "intake": "JANUARY 2026",
+    "course": "PHLEBOTOMY",
+    "courseId": "HLTH-S-PHLEB",
+    "courseName": "Phlebotomy & Specimen Collection",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 138,
+    "name": "FLOSSY CHEPKIRUI",
+    "admNo": "EITC/CG/138/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 139,
+    "name": "KORIR NICHOLAS",
+    "admNo": "EITC/CG/139/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 140,
+    "name": "IVON CHELANGAT",
+    "admNo": "EITC/CPTT/140/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 141,
+    "name": "BETTY CHEBWOGEN",
+    "admNo": "EITC/CG/141/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 142,
+    "name": "CHEBET WINNY",
+    "admNo": "EITC/DPTT/142/026",
+    "intake": "JANUARY 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 143,
+    "name": "BRIAN KIBET",
+    "admNo": "EITC/SWD/143/026",
+    "intake": "JANUARY 2026",
+    "course": "SOFTWARE AND WEB DEVELOPMENT",
+    "courseId": "ICT-S-SWD",
+    "courseName": "Software & Web Development (Full Stack / Apps)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 144,
+    "name": "EMMANUELA JEPKOECH",
+    "admNo": "EITC/CG/144/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 145,
+    "name": "JANET CHEPKOECH",
+    "admNo": "EITC/CHSS/145/026",
+    "intake": "JANUARY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 146,
+    "name": "FAITH CHERONO",
+    "admNo": "EITC/CG/146/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 147,
+    "name": "MERYLINE CHEBET",
+    "admNo": "EITC/ASM/147/026",
+    "intake": "JANUARY 2026",
+    "course": "ARTISAN IN SALES AND MARKETING",
+    "courseId": "BUS-A-SM",
+    "courseName": "Artisan in Sales and Marketing",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 148,
+    "name": "KIPLANGAT MARK RAYMOND",
+    "admNo": "EITC/IELTS/148/026",
+    "intake": "JANUARY 2026",
+    "course": "IELTS",
+    "courseId": "LANG-ENG-IELTS",
+    "courseName": "IELTS Academic & General Training",
+    "school": "6. SCHOOL OF LANGUAGES"
+  },
+  {
+    "id": 149,
+    "name": "HILLARY KIPCHIRCHIR CHERUIYOT",
+    "admNo": "EITC/CPTT/149/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 150,
+    "name": "DENNIS KIBET",
+    "admNo": "EITC/CPTT/150/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 151,
+    "name": "CHERONO SHEILA",
+    "admNo": "EITC/CG/151/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 152,
+    "name": "MERCY CHELANGAT",
+    "admNo": "EITC/CG/152/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 153,
+    "name": "LORINE ATIENO AMINA",
+    "admNo": "EITC/CG/153/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 154,
+    "name": "IVYONNE CHEPTOO",
+    "admNo": "EITC/CAMS/154/026",
+    "intake": "JANUARY 2026",
+    "course": "CPA-CAMS",
+    "courseId": "PROF-KAS-CAMS",
+    "courseName": "Certificate in Accounting and Management Skills (CAMS)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 155,
+    "name": "MERCY CHEPKOECH",
+    "admNo": "EITC/CG/155/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 156,
+    "name": "MERCY YEGO",
+    "admNo": "EITC/CG/156/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 157,
+    "name": "CAROLINE CHERONO",
+    "admNo": "EITC/CICT/157/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN ICT",
+    "courseId": "ICT-C-ICT",
+    "courseName": "Certificate in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 158,
+    "name": "FLOSSY CHEPTOO",
+    "admNo": "EITC/CG/158/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 159,
+    "name": "JOYCE WAIRIMU",
+    "admNo": "EITC/CG/159/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 160,
+    "name": "BENARD KIPKORIR",
+    "admNo": "EITC/CG/160/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 161,
+    "name": "CHEPKOECH JOYCE",
+    "admNo": "EITC/HDSG/161/026",
+    "intake": "JANUARY 2026",
+    "course": "HIGHER DIPLOMA IN SECRETARIAL STUDIES",
+    "courseId": "BUS-HD-SEC",
+    "courseName": "Higher Diploma in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 162,
+    "name": "NOBERT MUTAI",
+    "admNo": "EITC/CICT/162/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN ICT",
+    "courseId": "ICT-C-ICT",
+    "courseName": "Certificate in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 163,
+    "name": "DAIZY CHEPKOECH",
+    "admNo": "EITC/DSWCD/163/026",
+    "intake": "JANUARY 2026",
+    "course": "DIPLOMA IN SOCIAL WORK AND COMMUNITY DEVELOPMENT",
+    "courseId": "HLTH-D-SWCD",
+    "courseName": "Diploma in Social Work and Community Development",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 164,
+    "name": "CHEPNGENO ABIGAEL",
+    "admNo": "EITC/CPTT/164/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 165,
+    "name": "NJOKI MONICAH",
+    "admNo": "EITC/CJM/165/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN JOURNALISM AND MASS COMMUNICATION",
+    "courseId": "JRN-C-JRN",
+    "courseName": "Certificate in Journalism",
+    "school": "5. SCHOOL OF JOURNALISM AND MASS MEDIA"
+  },
+  {
+    "id": 166,
+    "name": "EDWIN KIPTOO KIRUI",
+    "admNo": "EITC/CPP/166/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 167,
+    "name": "DIANA CHEPNGETICH",
+    "admNo": "EITC/CPTT/167/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 168,
+    "name": "JUDITH CHEPKEMOI",
+    "admNo": "EITC/HDBA/168/026",
+    "intake": "JANUARY 2026",
+    "course": "HIGHER DIPLOMA IN BUSINESS ADMINISTRATION",
+    "courseId": "BUS-HD-BA",
+    "courseName": "Higher Diploma in Business Administration",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 169,
+    "name": "CHELANGAT SHARON",
+    "admNo": "EITC/CPA/169/026",
+    "intake": "JANUARY 2026",
+    "course": "ATD",
+    "courseId": "PROF-KAS-ATD",
+    "courseName": "Accounting Technicians Diploma (ATD)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 170,
+    "name": "SHARON CHEPKIRUI ROTICH",
+    "admNo": "EITC/DHSS/170/026",
+    "intake": "JANUARY 2026",
+    "course": "DIPLOMA IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-D-HSS",
+    "courseName": "Diploma in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 171,
+    "name": "JUDITH CHEPKOECH",
+    "admNo": "EITC/CCHD/171/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN COMMUNITY HEALTH",
+    "courseId": "HLTH-C-CHD",
+    "courseName": "Certificate in Community Health Development",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 172,
+    "name": "DIANA CHERONO SANG",
+    "admNo": "EITC/CG/172/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 173,
+    "name": "MIRIAM CHERONO",
+    "admNo": "EITC/CG/173/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 174,
+    "name": "NASHON MWALUMBI",
+    "admNo": "EITC/CPA/174/026",
+    "intake": "JANUARY 2026",
+    "course": "CPA FOUNDATION",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 175,
+    "name": "CHEPKOECH MIRIAM MUGE",
+    "admNo": "EITC/CG/175/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 176,
+    "name": "NAOMI CHEROTICH",
+    "admNo": "EITC/CPTT/176/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 177,
+    "name": "SHARON CHEPYEGON",
+    "admNo": "EITC/CG/177/026",
+    "intake": "FEBRUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 178,
+    "name": "COLLINS KIPKIRUI",
+    "admNo": "EITC/IELTS/178/026",
+    "intake": "JANUARY 2026",
+    "course": "IELTS",
+    "courseId": "LANG-ENG-IELTS",
+    "courseName": "IELTS Academic & General Training",
+    "school": "6. SCHOOL OF LANGUAGES"
+  },
+  {
+    "id": 179,
+    "name": "KOECH K. NATHAN",
+    "admNo": "EITC/DBC/179/026",
+    "intake": "JANUARY 2026",
+    "course": "DIPLOMA IN BUILDING AND CONSTRUCTION",
+    "courseId": "TECH-D-BC",
+    "courseName": "Diploma in Building & Construction Technology",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 180,
+    "name": "THOMAS KIPRONO",
+    "admNo": "EITC/CJM/180/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFICATE IN JOURNALISM AND MASS COMMUNICATION",
+    "courseId": "JRN-C-JRN",
+    "courseName": "Certificate in Journalism",
+    "school": "5. SCHOOL OF JOURNALISM AND MASS MEDIA"
+  },
+  {
+    "id": 181,
+    "name": "SHEILA CHEPTOO",
+    "admNo": "EITC/IELTS/181/026",
+    "intake": "JANUARY 2026",
+    "course": "IELTS",
+    "courseId": "LANG-ENG-IELTS",
+    "courseName": "IELTS Academic & General Training",
+    "school": "6. SCHOOL OF LANGUAGES"
+  },
+  {
+    "id": 182,
+    "name": "JOAN CHEPKOECH",
+    "admNo": "EITC/CG/182/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 183,
+    "name": "IVYINE CHEPKOECH",
+    "admNo": "EITC/CG/183/026",
+    "intake": "JANUARY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 184,
+    "name": "SHARON CHEPNGETICH",
+    "admNo": "EITC/CG/184/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 185,
+    "name": "EDWARD GISHUKI MUCHIRI",
+    "admNo": "EITC/DICT/185/026",
+    "intake": "JANUARY 2026",
+    "course": "DIPLOMA IN ICT",
+    "courseId": "ICT-D-ICT",
+    "courseName": "Diploma in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 186,
+    "name": "NAOMI CHEPKEMOI",
+    "admNo": "EITC/CG/186/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 187,
+    "name": "LENNY KIPROP CHERUIYOT",
+    "admNo": "EITC/DSCM/187/026",
+    "intake": "MARCH 2026",
+    "course": "DIPLOMA IN SUPPLY CHAIN MANAGEMENT",
+    "courseId": "BUS-D-SCM",
+    "courseName": "Diploma in Supply Chain Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 188,
+    "name": "VALENTINE CHELANGAT",
+    "admNo": "EITC/CG/188/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 189,
+    "name": "CALEB ESHIHULA",
+    "admNo": "EITC/CG/189/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 190,
+    "name": "MERCY CHEROTICH LANGAT",
+    "admNo": "EITC/CG/190/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 191,
+    "name": "IVYNE CHEPKORIR",
+    "admNo": "EITC/CHSS/191/026",
+    "intake": "MARCH 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 192,
+    "name": "MERCY CHELANGAT ROTICH",
+    "admNo": "EITC/CPTT/192/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 193,
+    "name": "ECCRA HOINNE",
+    "admNo": "EITC/DM/193/026",
+    "intake": "MARCH 2026",
+    "course": "DIGITAL MARKETING",
+    "courseId": "ICT-S-DM",
+    "courseName": "Digital Marketing & Social Media Strategy",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 194,
+    "name": "SUDI KIPCHIRCHIR NGETICH",
+    "admNo": "EITC/CG/194/026",
+    "intake": "MARCH 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 195,
+    "name": "VICTOR KIPROTICH KOECH",
+    "admNo": "EITC/CG/195/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 196,
+    "name": "MERCY CHEPKEMOI",
+    "admNo": "EITC/CG/196/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 197,
+    "name": "VICTOR KIRWA",
+    "admNo": "EITC/CPTT/197/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 198,
+    "name": "KENNET KIPKIRUI",
+    "admNo": "EITC/CG/198/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 199,
+    "name": "FAITH CHERONO",
+    "admNo": "EITC/CG/199/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 200,
+    "name": "PETROLINE CHEBWOGEN",
+    "admNo": "EITC/CHSS/200/026",
+    "intake": "MAY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 201,
+    "name": "SHEILLAH CHEPKORIR",
+    "admNo": "EITC/CG/201/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 202,
+    "name": "APIGAEL CHEPKOECH",
+    "admNo": "EITC/CEI/202/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFICATE IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-C-ELEC",
+    "courseName": "Certificate in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 203,
+    "name": "MARYLINE CHELIMO",
+    "admNo": "EITC/CHSS/203/026",
+    "intake": "MAY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 204,
+    "name": "DOMINIC KIPRUTO KIPKIRUI",
+    "admNo": "EITC/CHSS/204/026",
+    "intake": "MAY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 205,
+    "name": "SHARON CHEMUTAI",
+    "admNo": "EITC/CG/205/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 206,
+    "name": "DIANA JEPKEMBOI",
+    "admNo": "EITC/CG/206/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 207,
+    "name": "JUNE CHEBET",
+    "admNo": "EITC/ACAM/207/026",
+    "intake": "MAY 2026",
+    "course": "ARTISAN IN CATERING AND ACCOMMODATION",
+    "courseId": "HOSP-A-CAT",
+    "courseName": "Artisan in Catering and Accommodation",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 208,
+    "name": "DOMINIC KIPTOO",
+    "admNo": "EITC/DDMA/208/026",
+    "intake": "MAY 2026",
+    "course": "DIPLOMA IN DATA MANAGEMENT",
+    "courseId": "PROF-KAS-DDMA",
+    "courseName": "Diploma in Data Management and Analytics (DDMA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 209,
+    "name": "WINNY CHEPKORIR",
+    "admNo": "EITC/CG/209/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 210,
+    "name": "FAITH CHEPTOO",
+    "admNo": "EITC/PB/210/026",
+    "intake": "MAY 2026",
+    "course": "PHLEBOTOMY",
+    "courseId": "HLTH-S-PHLEB",
+    "courseName": "Phlebotomy & Specimen Collection",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 211,
+    "name": "JOAN CHEROTICH",
+    "admNo": "EITC/CG/211/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 212,
+    "name": "JAPHET OYOO CHANN",
+    "admNo": "EITC/CG/212/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 213,
+    "name": "FAITH CHEPKIRUI",
+    "admNo": "EITC/CG/213/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 214,
+    "name": "CYNTHIA CHEPKIRUI",
+    "admNo": "EITC/CG/214/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 215,
+    "name": "BONIFACE KIMUTAI",
+    "admNo": "EITC/CEI/215/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFICATE IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-C-ELEC",
+    "courseName": "Certificate in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 216,
+    "name": "DIANA CHERONO",
+    "admNo": "EITC/CHSS/216/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 217,
+    "name": "MERCY CHELANGAT",
+    "admNo": "EITC/CG/217/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 218,
+    "name": "SLYVESTER CHEPKWONY",
+    "admNo": "EITC/IS/218/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFICATE IN INFORMATION SCIENCE",
+    "courseId": "ICT-C-IS",
+    "courseName": "Certificate in Information Science (IS)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 219,
+    "name": "NANCY CHEPKOECH CHERUIYOT",
+    "admNo": "EITC/DHRM/219/026",
+    "intake": "MAY 2026",
+    "course": "DIPLOMA IN HUMAN RESOURCE MANAGEMENT",
+    "courseId": "BUS-D-HRM",
+    "courseName": "Diploma in Human Resource Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 220,
+    "name": "CHEPKORIR STACY WANGOI",
+    "admNo": "EITC/CG/220/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 221,
+    "name": "SHEILA CHERONO",
+    "admNo": "EITC/CCHD/221/026",
+    "intake": "MAY 2026",
+    "course": "COMMUNITY HEALTH DEVELOPMENT",
+    "courseId": "HLTH-C-CHD",
+    "courseName": "Certificate in Community Health Development",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 222,
+    "name": "MIRRIAM CHEPKORIR",
+    "admNo": "EITC/CG/222/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 223,
+    "name": "MERCY CHEBET",
+    "admNo": "EITC/DM/223/026",
+    "intake": "MAY 2026",
+    "course": "DIGITAL MARKETING",
+    "courseId": "ICT-S-DM",
+    "courseName": "Digital Marketing & Social Media Strategy",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 224,
+    "name": "DAIZY CHELANGAT",
+    "admNo": "EITC/CPTT/224/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 225,
+    "name": "GIDEON CHERUIYOT",
+    "admNo": "EITC/DPPT/225/026",
+    "intake": "MAY 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 226,
+    "name": "PRINCES CHERONO",
+    "admNo": "EITC/CG/226/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 227,
+    "name": "MERCY CHEPNGENO BII",
+    "admNo": "EITC/CG/227/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 228,
+    "name": "SHADRACK KIPLANGAT",
+    "admNo": "EITC/CG/228/026",
+    "intake": "MAY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 229,
+    "name": "DENNIS KIPROTICH",
+    "admNo": "EITC/CPA/229/026",
+    "intake": "MAY 2026",
+    "course": "CPA FOUNDATION",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 230,
+    "name": "BRANICE CHEROTICH",
+    "admNo": "EITC/CG/230/026",
+    "intake": "JULY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 231,
+    "name": "MAUREEN CHEPKEMOI",
+    "admNo": "EITC/CG/231/026",
+    "intake": "JULY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 232,
+    "name": "SHEILA CHEBET",
+    "admNo": "EITC/SG/232/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "SECRETARIAL STUDIES SINGLE AND GROUP",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 233,
+    "name": "TERRY LYNN",
+    "admNo": "EITC/CHSS/233/026",
+    "intake": "MAY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 234,
+    "name": "DIANA CHEPKEMOI",
+    "admNo": "EITC/CHSS/234/026",
+    "intake": "MAY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 235,
+    "name": "FAITH CHEBBT BIEGON",
+    "admNo": "EITC/CG/235/026",
+    "intake": "JULY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 236,
+    "name": "MIRIAM CHERONO",
+    "admNo": "EITC/CHSS/236/026",
+    "intake": "JULY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 237,
+    "name": "MERCY CHELANGAT ROTICH",
+    "admNo": "EITC/DPTT/237/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 238,
+    "name": "ONESMUS KIPKOECH",
+    "admNo": "EITC/CG/238/026",
+    "intake": "JULY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 239,
+    "name": "DORCAS CHEPNGENO",
+    "admNo": "EITC/CHSS/239/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 240,
+    "name": "KIPRONO HARRY",
+    "admNo": "EITC/CHSS/240/026",
+    "intake": "MAY 2026",
+    "course": "HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 241,
+    "name": "CHEROP FAITH",
+    "admNo": "EITC/CG/241/026",
+    "intake": "JULY 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 242,
+    "name": "BRENDA CHEROTICH SANG",
+    "admNo": "EITC/DPTT/242/026",
+    "intake": "JULY 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 243,
+    "name": "MERCY CHEROTICH BOWEN",
+    "admNo": "EITC/DSG/243/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN SECRETARIAL STUDIES",
+    "courseId": "BUS-D-SEC",
+    "courseName": "Diploma in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 244,
+    "name": "SHYNIS CHEPKORIR",
+    "admNo": "EITC/CG/244/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 245,
+    "name": "FAITH CHEPKEMOI",
+    "admNo": "EITC/CHSS/245/026",
+    "intake": "JULY 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 246,
+    "name": "SHARON CHELANGAT",
+    "admNo": "EITC/CG/246/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 247,
+    "name": "SUSINEX NKORIKA",
+    "admNo": "EITC/DTM/247/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN TOURISM MANAGEMENT",
+    "courseId": "HOSP-D-TOUR",
+    "courseName": "Diploma in Tourism Management",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 248,
+    "name": "SANDRA CGEROTICH",
+    "admNo": "EITC/CHSS/248/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 249,
+    "name": "MIRIAM CHEMUTAI",
+    "admNo": "EITC/CHSS/249/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 250,
+    "name": "CHERONO SALAEK",
+    "admNo": "EITC/GD/250/026",
+    "intake": "AUGUST 2026",
+    "course": "GRAPHIC DESIGN",
+    "courseId": "ICT-S-GD",
+    "courseName": "Graphic Design (Photoshop, Illustrator, Corel)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 251,
+    "name": "VANESA KAVETSA",
+    "admNo": "EITC/DM/251/026",
+    "intake": "AUGUST 2026",
+    "course": "DIGITAL MARKETING",
+    "courseId": "ICT-S-DM",
+    "courseName": "Digital Marketing & Social Media Strategy",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 252,
+    "name": "NOAH CHERUIYOT",
+    "admNo": "EITC/DEI/252/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN ELECTRICAL ENGINEERING",
+    "courseId": "TECH-D-ELEC",
+    "courseName": "Diploma in Electrical Installation (Power Option)",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 253,
+    "name": "ALEX KALELI",
+    "admNo": "EITC/AEI/253/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "ARTISAN IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-A-ELEC",
+    "courseName": "Artisan in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 254,
+    "name": "CHEBET SHARLEEN",
+    "admNo": "EITC/CG/254/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 255,
+    "name": "ALVINE KIPKOECH CHERUIYOT",
+    "admNo": "EITC/CEI/255/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-C-ELEC",
+    "courseName": "Certificate in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 256,
+    "name": "JOEL BIRIR",
+    "admNo": "EITC/IELTS/256/026",
+    "intake": "AUGUST 2026",
+    "course": "IELTS",
+    "courseId": "LANG-ENG-IELTS",
+    "courseName": "IELTS Academic & General Training",
+    "school": "6. SCHOOL OF LANGUAGES"
+  },
+  {
+    "id": 257,
+    "name": "SHAKILLAH CHELELGO",
+    "admNo": "EITC/SG/257/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 258,
+    "name": "COLLINS KIPKOECH",
+    "admNo": "EITC/CG/258/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 259,
+    "name": "VICTOR KIPKIRUI LANGAT",
+    "admNo": "EITC/AIE/259/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "ARTISAN IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-A-ELEC",
+    "courseName": "Artisan in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 260,
+    "name": "GLORIA CHEBET BII",
+    "admNo": "EITC/ATM/260/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "ARTISAN IN TOURISM MANAGEMENT",
+    "courseId": "HOSP-A-TOUR",
+    "courseName": "Artisan in Tourism and Tour Guiding",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 261,
+    "name": "ANGELA CHELANGAT",
+    "admNo": "EITC/DCA/261/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN CATERING AND ACCOMMODATION",
+    "courseId": "HOSP-D-CAT",
+    "courseName": "Diploma in Catering and Accommodation",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 262,
+    "name": "ARIETH CHEBET",
+    "admNo": "EITC/HBT/262/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "HAIRDRESSING AND BEAUTY THERAPY",
+    "courseId": "BEAU-C-COSM",
+    "courseName": "Cosmetology",
+    "school": "9. SCHOOL OF BEAUTY, HAIRDRESSING AND PERSONAL CARE"
+  },
+  {
+    "id": 263,
+    "name": "MERCY CHEROTICH",
+    "admNo": "EITC/CPPT/263/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-C-PTT",
+    "courseName": "Certificate in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 264,
+    "name": "BRIAN CHERUIYOT TOO",
+    "admNo": "EITC/CICT/264/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "INFORMATION COMMUNICATION TECHNOLOGY",
+    "courseId": "ICT-C-ICT",
+    "courseName": "Certificate in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 265,
+    "name": "KEVIN KIPNGETICH",
+    "admNo": "EITC/CG/265/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 266,
+    "name": "BRIAN KIPRUTO",
+    "admNo": "EITC/CEI/266/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-C-ELEC",
+    "courseName": "Certificate in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 267,
+    "name": "BRIAN CHERYOT",
+    "admNo": "EITC/CG/267/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 268,
+    "name": "JOHN SHIKOLI",
+    "admNo": "EITC/DHRM/268/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN HUMAN RESOURCE MANAGEMENT",
+    "courseId": "BUS-D-HRM",
+    "courseName": "Diploma in Human Resource Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 269,
+    "name": "MAKAU MUNYAO",
+    "admNo": "EITC/DICT/269/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN INFORMATION COMMUNICATION TECHNOLOGY",
+    "courseId": "ICT-D-ICT",
+    "courseName": "Diploma in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 270,
+    "name": "FAITH CHEPNGETICH",
+    "admNo": "EITC/CHSS/270/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 271,
+    "name": "MERCY CHEPKOECH SERONEI",
+    "admNo": "EITC/HBT/271/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "HAIRDRESSING AND BEAUTY THERAPY",
+    "courseId": "BEAU-C-COSM",
+    "courseName": "Cosmetology",
+    "school": "9. SCHOOL OF BEAUTY, HAIRDRESSING AND PERSONAL CARE"
+  },
+  {
+    "id": 272,
+    "name": "MERCY CHEBET",
+    "admNo": "EITC/CG/272/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 273,
+    "name": "BEATRICE BOCHABERI",
+    "admNo": "EITC/CG/273/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 274,
+    "name": "EMMANUEL KIPLANGAT",
+    "admNo": "EITC/DICT/274/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN INFORMATION TECHNOLOGY",
+    "courseId": "ICT-D-ICT",
+    "courseName": "Diploma in Information Communication Technology (ICT)",
+    "school": "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY"
+  },
+  {
+    "id": 275,
+    "name": "ABIGAEL CHELANGAT",
+    "admNo": "EITC/CG/275/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 276,
+    "name": "CAREN CHEPKORIR",
+    "admNo": "EITC/CSS/276/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN SECRETARIAL STUDIES",
+    "courseId": "BUS-C-SEC",
+    "courseName": "Certificate in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 277,
+    "name": "SHEILA CHEPCHUMBA",
+    "admNo": "EITC/CHSS/277/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 278,
+    "name": "MERCY NGENO",
+    "admNo": "EITC/DPPT/278/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 279,
+    "name": "LOICE WAMBOI",
+    "admNo": "EITC/CG/279/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 280,
+    "name": "LAWRENCE KIGEN",
+    "admNo": "EITC/DCA/280/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN FOOD AND BEVERAGE",
+    "courseId": "HOSP-D-FB",
+    "courseName": "Diploma in Food and Beverage Management",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 281,
+    "name": "MERCY ROTICH",
+    "admNo": "EITC/PPT/281/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 282,
+    "name": "SHARON CHERONO",
+    "admNo": "EITC/CG/282/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 283,
+    "name": "SALOME TOWETT",
+    "admNo": "EITC/AJM/283/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "ARTISAN IN JOURNALISM AND MASS COMMUNICATION",
+    "courseId": "JRN-A-JMC",
+    "courseName": "Artisan in Journalism and Mass Communication",
+    "school": "5. SCHOOL OF JOURNALISM AND MASS MEDIA"
+  },
+  {
+    "id": 284,
+    "name": "SYMBROSE CHELANGAT TONUI",
+    "admNo": "EITC/CHSS/284/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 285,
+    "name": "DIANA CHERONO",
+    "admNo": "EITC/CHSS/285/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 286,
+    "name": "SHARON CHELANGAT",
+    "admNo": "EITC/CG/286/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 287,
+    "name": "MARY CHEROTICH",
+    "admNo": "EITC/DDMA/287/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN DATA MANAGEMENT AND ANALYTICS",
+    "courseId": "PROF-KAS-DDMA",
+    "courseName": "Diploma in Data Management and Analytics (DDMA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 288,
+    "name": "CHRISPINE NYAKWEPA",
+    "admNo": "EITC/CPA/288/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 289,
+    "name": "JOY CHEPNGENO",
+    "admNo": "EITC/CHSS/289/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN HEALTH SUPPORT SERVICES",
+    "courseId": "HLTH-C-HSS",
+    "courseName": "Certificate in Health Services Support",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 290,
+    "name": "MOLLY AUMA",
+    "admNo": "EITC/CG/290/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 291,
+    "name": "AVRIL CHERONO SANG",
+    "admNo": "EITC/HBT/291/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "HAIR DRESSING AND BEAUTY THERAPY",
+    "courseId": "BEAU-C-COSM",
+    "courseName": "Cosmetology",
+    "school": "9. SCHOOL OF BEAUTY, HAIRDRESSING AND PERSONAL CARE"
+  },
+  {
+    "id": 292,
+    "name": "VICODY CHEBET",
+    "admNo": "EITC/CPA/292/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CPA",
+    "courseId": "PROF-KAS-CPA",
+    "courseName": "Certified Public Accountants (CPA)",
+    "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)"
+  },
+  {
+    "id": 293,
+    "name": "JOYCE CHEMUTAI",
+    "admNo": "EITC/CG/293/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 294,
+    "name": "MICHAEL OMONDI OBONYO",
+    "admNo": "EITC/CBM/294/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN BUSINESS MANAGEMENT",
+    "courseId": "BUS-C-BM",
+    "courseName": "Certificate in Business Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 295,
+    "name": "JOAN CHEROTICH MARITIM",
+    "admNo": "EITC/DSS/295/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN SECRETARIAL STUDIES",
+    "courseId": "BUS-D-SEC",
+    "courseName": "Diploma in Secretarial Studies",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 296,
+    "name": "MERCY CHEPNGETICH",
+    "admNo": "EITC/CG/296/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 297,
+    "name": "ENOCK BETT",
+    "admNo": "EITC/CEI/297/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN ELECTRICAL INSTALLATION",
+    "courseId": "TECH-C-ELEC",
+    "courseName": "Certificate in Electrical Installation",
+    "school": "7. SCHOOL OF TECHNICAL STUDIES"
+  },
+  {
+    "id": 298,
+    "name": "SHARON CHEROTICH",
+    "admNo": "EITC/CG/298/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 299,
+    "name": "GLORIA CHEROTICH",
+    "admNo": "EITC/DPTT/299/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 300,
+    "name": "FANCY ACHIENG",
+    "admNo": "EITC/DCA/300/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN CATERING AND ACCOMMODATION",
+    "courseId": "HOSP-D-CAT",
+    "courseName": "Diploma in Catering and Accommodation",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 301,
+    "name": "CINDY AWOUR ODHIAMBO",
+    "admNo": "EITC/CCA/301/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN CATERING AND ACCOMMODATION",
+    "courseId": "HOSP-C-CA",
+    "courseName": "Certificate in Catering and Accommodation",
+    "school": "8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT"
+  },
+  {
+    "id": 302,
+    "name": "ANITA CHEPKORIR",
+    "admNo": "EITC/CG/302/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 303,
+    "name": "NANCY CHEPKOECH CHERUIYOT",
+    "admNo": "EITC/DHRM/303/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN HUMAN RESOURCE MANAGEMENT",
+    "courseId": "BUS-D-HRM",
+    "courseName": "Diploma in Human Resource Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 304,
+    "name": "BRENDA JEPCHIRCHIR",
+    "admNo": "EITC/CSCM/304/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN SUPPLY CHAIN MANAGEMENT",
+    "courseId": "BUS-C-SCM",
+    "courseName": "Certificate in Supply Chain Management",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  },
+  {
+    "id": 305,
+    "name": "GODWIN MUTAI",
+    "admNo": "EITC/DPPT/305/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "DIPLOMA IN PERIOPERATIVE THEATRE TECHNOLOGY",
+    "courseId": "HLTH-D-PTT",
+    "courseName": "Diploma in Perioperative Theatre Technology",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 306,
+    "name": "JOYMAX CHEPKOECH",
+    "admNo": "EITC/CG/306/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFIED NURSE ASSISTANT",
+    "courseId": "HLTH-C-CNA",
+    "courseName": "Caregiving / Certified Nurse Assistant (CNA)",
+    "school": "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES"
+  },
+  {
+    "id": 307,
+    "name": "FAITH CHEPKOECH",
+    "admNo": "EITC/CCC/307/026",
+    "intake": "SEPTEMBER 2026",
+    "course": "CERTIFICATE IN CUSTOMER CARE SERVICES",
+    "courseId": "BUS-S-CC",
+    "courseName": "Customer Care Excellence",
+    "school": "3. SCHOOL OF BUSINESS STUDIES"
+  }
+]

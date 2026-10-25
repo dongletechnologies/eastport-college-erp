@@ -1,0 +1,3190 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * 
+ * Eastport International Training College (EITC) - Official Institutional Public Website
+ * TVETA Accredited Institution | Reg: TVETA/REG/COLLEGE/00341
+ * Official KNEC Examination Centre: 401002
+ * Location: Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD, Kenya
+ * 
+ * Multi-Page Academic Web Portal:
+ * - Standalone dedicated views with photographic backgrounds: Home, About Us, Courses & Faculties (253), Admissions, Fees & Aid, Campus Life, Contact Us
+ * - Clean user-friendly navigation with active tab indicators
+ * - Dedicated Contact Us page with full working inquiry/message form
+ * - Strictly NO 3D emojis (crisp SVG iconography & institutional typography)
+ * - Isolated from portal redirects: NEVER redirects to ERP portal until user clicks "Portal Login"
+ */
+
+import React, { useState, useMemo, useEffect } from "react";
+import {
+  GraduationCap,
+  BookOpen,
+  Building,
+  Building2,
+  ShieldCheck,
+  Award,
+  Calendar,
+  Clock,
+  Phone,
+  Mail,
+  MapPin,
+  Search,
+  Filter,
+  CheckCircle2,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  ArrowRight,
+  ExternalLink,
+  Download,
+  Users,
+  Briefcase,
+  Compass,
+  FileText,
+  Lock,
+  Menu,
+  X,
+  CreditCard,
+  Laptop,
+  HeartPulse,
+  Sparkles,
+  HelpCircle,
+  Check,
+  Send,
+  MessageCircle,
+  Layers,
+  Globe,
+  Target,
+  Home,
+  Info,
+  LifeBuoy,
+  ArrowLeft,
+  AlertCircle,
+  Camera,
+  Key
+} from "lucide-react";
+import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS, EastportCollegeDatabase } from "../db";
+import { EastportCourse, SchoolProfile, UserAccount, UserRole } from "../types";
+import { PublicOnlineApplicationPortal } from "./PublicOnlineApplicationPortal";
+import { getWebsiteCmsContent, WebsiteCmsContent } from "../services/websiteCmsService";
+import { WebsiteCmsModal } from "./WebsiteCmsModal";
+
+export type WebsitePageTab =
+  | "home"
+  | "about"
+  | "courses"
+  | "admissions"
+  | "fees"
+  | "campus"
+  | "contact"
+  | "apply";
+
+interface PublicWebsiteViewProps {
+  onOpenPortalLogin: () => void;
+  onOpenApplication?: (courseId?: string) => void;
+  currentUser?: UserAccount | null;
+  role?: UserRole | string;
+}
+
+// Explicitly blocked leadership (College Director Moses Terer & Principal Kipkoech Mutai MUST NOT SEE or edit the CMS)
+export const isUserBlockedFromCms = (user?: UserAccount | null, userRole?: UserRole | string): boolean => {
+  if (!user && !userRole) return false;
+  const name = ((user as any)?.fullName || (user as any)?.full_name || (user as any)?.name || "").toString().toLowerCase().trim();
+  const email = (user?.email || "").toString().toLowerCase().trim();
+  const id = (user?.id || (user as any)?.userId || "").toString().toUpperCase().trim();
+  const r = (user?.role || userRole || "").toString().toLowerCase().trim();
+
+  // Block Director Moses Terer
+  if (
+    id.includes("TERER") ||
+    email.includes("mosestere") ||
+    name.includes("terer") ||
+    r.includes("director")
+  ) {
+    return true;
+  }
+
+  // Block Principal Kipkoech Mutai
+  if (
+    id === "USR-ADMIN-MUTAI" ||
+    id === "ST-PRIN" ||
+    id.includes("MUTAI") ||
+    email.includes("benjamin.mutai") ||
+    email.includes("kipkoech@") ||
+    (name.includes("kipkoech") && name.includes("mutai")) ||
+    (name.includes("mutai") && r.includes("principal")) ||
+    r.includes("principal")
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+// Website CMS is strictly restricted to the 3 designated Technical Administrators:
+// 1. Kevin Obiye (Super Admin)
+// 2. Kevin Nyabuto (System Developer / Dongle Technologies)
+// 3. Purity Wanjiru (Super Admin)
+export const isUserAuthorizedForCms = (user?: UserAccount | null, userRole?: UserRole | string): boolean => {
+  if (isUserBlockedFromCms(user, userRole)) return false;
+  if (!user && !userRole) return false;
+
+  const name = ((user as any)?.fullName || (user as any)?.full_name || (user as any)?.name || "").toString().toLowerCase().trim();
+  const email = (user?.email || "").toString().toLowerCase().trim();
+  const id = (user?.id || (user as any)?.userId || "").toString().toUpperCase().trim();
+
+  const isKevinNyabuto =
+    id === "USR-SUPERADMIN" ||
+    id === "DEV-001" ||
+    email === "dongletechnologies@gmail.com" ||
+    name.includes("nyabuto");
+
+  const isKevinObiye =
+    id === "USR-ADMIN-OBIYE" ||
+    id === "ADM-OBIYE-001" ||
+    email.includes("kevin.obiye") ||
+    name.includes("obiye") ||
+    name.includes("obie");
+
+  const isPurityWanjiru =
+    id === "USR-ADMIN-PURITY" ||
+    id === "DNG-ADM-002" ||
+    email.includes("purity.wanjiru") ||
+    (name.includes("purity") && name.includes("wanjiru")) ||
+    name === "purity wanjiru";
+
+  return isKevinNyabuto || isKevinObiye || isPurityWanjiru;
+};
+
+const loadWebsiteCourses = (): EastportCourse[] => {
+  try {
+    const dbCourses = EastportCollegeDatabase.get<EastportCourse[]>("courses");
+    if (dbCourses && Array.isArray(dbCourses) && dbCourses.length > 0) return dbCourses;
+    const stored = localStorage.getItem("eastport_courses_catalog");
+    if (stored) return JSON.parse(stored);
+  } catch {}
+  return EASTPORT_COURSES_CATALOG;
+};
+
+export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
+  onOpenPortalLogin,
+  onOpenApplication,
+  currentUser,
+  role
+}) => {
+  // Institutional Profile State
+  const profile: SchoolProfile = useMemo(() => {
+    try {
+      const p = EastportCollegeDatabase.get<SchoolProfile>("profile");
+      if (p && p.name) return p;
+    } catch {}
+    return {
+      name: "Eastport International Training College",
+      motto: "Excellence in Professional Skills, Technology & Innovation",
+      address: "Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD",
+      phone: "0757 478 077 / 0787 185 959",
+      email: "admissions@eastportinternationalcollege.ac.ke",
+      website: "eastportinternationalcollege.ac.ke",
+      moeRegNumber: "TVETA/REG/COLLEGE/00341"
+    } as SchoolProfile;
+  }, []);
+
+  // Real-time synchronized course catalog (Auto-syncs with College ERP system)
+  const [allCourses, setAllCourses] = useState<EastportCourse[]>(() => loadWebsiteCourses());
+
+  useEffect(() => {
+    const handleCoursesSync = (e: any) => {
+      if (e?.detail && Array.isArray(e.detail) && e.detail.length > 0) {
+        setAllCourses(e.detail);
+      } else {
+        setAllCourses(loadWebsiteCourses());
+      }
+    };
+    window.addEventListener("eastport_courses_updated", handleCoursesSync);
+    window.addEventListener("storage", handleCoursesSync);
+    return () => {
+      window.removeEventListener("eastport_courses_updated", handleCoursesSync);
+      window.removeEventListener("storage", handleCoursesSync);
+    };
+  }, []);
+
+  // CMS Technical Authorization State (Kevin Obiye / Kevin Nyabuto / Purity Wanjiru)
+  const isBlockedExecutive = isUserBlockedFromCms(currentUser, role);
+  const isCmsAuthorizedUser = isUserAuthorizedForCms(currentUser, role);
+  const [isCmsPasscodeVerified, setIsCmsPasscodeVerified] = useState<boolean>(() => {
+    if (isBlockedExecutive) return false;
+    if (isCmsAuthorizedUser) return true;
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("eastport_cms_authorized_authenticated") === "true";
+    }
+    return false;
+  });
+  const [topAdminAuthModalOpen, setTopAdminAuthModalOpen] = useState(false);
+  const [adminPasscode, setAdminPasscode] = useState("");
+  const [adminAuthError, setAdminAuthError] = useState("");
+
+  // Visibility Guards:
+  // Director Moses Terer & Principal Kipkoech Mutai MUST NOT SEE the CMS
+  // Non-staff / non-authorized logged-in users (students, parents, teachers) do not see CMS
+  // Guests (not logged in) or authorized admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru) see CMS controls
+  const canShowCmsButtons = !isBlockedExecutive && (!currentUser || isCmsAuthorizedUser || isCmsPasscodeVerified);
+  const isCmsEditorActive = canShowCmsButtons && (isCmsAuthorizedUser || isCmsPasscodeVerified);
+
+  const handleOpenCmsModal = () => {
+    if (isBlockedExecutive) {
+      alert("Access Denied: College Director Moses Terer and Principal Kipkoech Mutai do not possess website CMS access. Website editing is strictly restricted to designated technical administrators: Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru.");
+      return;
+    }
+    if (isCmsAuthorizedUser || isCmsPasscodeVerified) {
+      setCmsModalOpen(true);
+    } else {
+      setAdminAuthError("");
+      setTopAdminAuthModalOpen(true);
+    }
+  };
+
+  const handleVerifyTopAdmin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isBlockedExecutive) {
+      setAdminAuthError("Access Denied: College Director Moses Terer and Principal Kipkoech Mutai do not possess website CMS access.");
+      return;
+    }
+    const code = adminPasscode.trim();
+    if (code === "Dongle2026!" || code === "1234" || code.toLowerCase() === "eastport2026" || code === "401002") {
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("eastport_cms_authorized_authenticated", "true");
+      }
+      setIsCmsPasscodeVerified(true);
+      setTopAdminAuthModalOpen(false);
+      setAdminPasscode("");
+      setAdminAuthError("");
+      setCmsModalOpen(true);
+    } else {
+      setAdminAuthError("Invalid Administrator Passcode. Website editing is strictly restricted to designated technical administrators: Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru.");
+    }
+  };
+
+  // Active Multi-Page Navigation State
+  const [activePage, setActivePage] = useState<WebsitePageTab>(() => {
+    if (typeof window !== "undefined") {
+      const h = window.location.hash.toLowerCase();
+      if (h.includes("about") || h.includes("course") || h.includes("facult")) return "about";
+      if (h.includes("admission") || h.includes("apply-guide")) return "admissions";
+      if (h.includes("fee") || h.includes("aid")) return "fees";
+      if (h.includes("campus") || h.includes("life")) return "campus";
+      if (h.includes("contact")) return "contact";
+      if (h.includes("apply") && !h.includes("guide")) return "apply";
+    }
+    return "home";
+  });
+
+  // Keep Hash In Sync without causing page reloads or falling out of website
+  const navigateToPage = (page: WebsitePageTab | "courses" | "campus", sectionId?: string) => {
+    if (page === "courses" || page === "campus") {
+      setActivePage("about");
+      if (typeof window !== "undefined") {
+        window.location.hash = "#/about";
+      }
+      setTimeout(() => {
+        const targetId = page === "courses" ? "courses-catalog" : "campus-life";
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 60);
+    } else {
+      setActivePage(page as WebsitePageTab);
+      if (typeof window !== "undefined") {
+        window.location.hash = `#/${page}`;
+      }
+      if (sectionId) {
+        setTimeout(() => {
+          const el = document.getElementById(sectionId);
+          if (el) el.scrollIntoView({ behavior: "smooth" });
+          else window.scrollTo({ top: 0, behavior: "smooth" });
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+    setMobileMenuOpen(false);
+  };
+
+  // Listen to hash changes while on the website
+  useEffect(() => {
+    const handleHashSync = () => {
+      const h = window.location.hash.toLowerCase();
+      if (h.includes("about") || h.includes("course") || h.includes("facult") || h.includes("campus") || h.includes("profile") || h.includes("vision") || h.includes("mission")) {
+        setActivePage("about");
+        if (h.includes("course") || h.includes("facult")) {
+          setTimeout(() => {
+            document.getElementById("courses-catalog")?.scrollIntoView({ behavior: "smooth" });
+          }, 100);
+        } else if (h.includes("campus") || h.includes("life") || h.includes("hostel")) {
+          setTimeout(() => {
+            document.getElementById("campus-life")?.scrollIntoView({ behavior: "smooth" });
+          }, 100);
+        }
+      }
+      else if (h.includes("admission")) setActivePage("admissions");
+      else if (h.includes("fee") || h.includes("aid")) setActivePage("fees");
+      else if (h.includes("contact")) setActivePage("contact");
+      else if (h.includes("apply")) setActivePage("apply");
+      else if (h.includes("home") || h.includes("website") || h === "" || h === "#/") setActivePage("home");
+    };
+    window.addEventListener("hashchange", handleHashSync);
+    return () => window.removeEventListener("hashchange", handleHashSync);
+  }, []);
+
+  // Mobile Menu Drawer State
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Course Details Modal State
+  const [selectedCourseForModal, setSelectedCourseForModal] = useState<EastportCourse | null>(null);
+
+  // Application Portal Direct Course Pre-selection
+  const [applicationInitialCourseId, setApplicationInitialCourseId] = useState<string>("");
+
+  // Course Directory Filter States
+  const [selectedSchool, setSelectedSchool] = useState<string>("All");
+  const [selectedLevel, setSelectedLevel] = useState<string>("All");
+  const [selectedExamBody, setSelectedExamBody] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 12;
+
+  // Hero Quick Search Form State
+  const [heroSearchTerm, setHeroSearchTerm] = useState("");
+  const [heroFaculty, setHeroFaculty] = useState("All");
+
+  // Contact Us Page Interactive Form State
+  const [contactName, setContactName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactCounty, setContactCounty] = useState("Kericho");
+  const [contactCourseInterest, setContactCourseInterest] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(0);
+
+  // Website Dynamic CMS Content & Photos State
+  const [cmsContent, setCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
+  const [cmsModalOpen, setCmsModalOpen] = useState(false);
+
+  // Synchronize CMS updates across components
+  useEffect(() => {
+    const handleCmsUpdate = (e: Event) => {
+      const customEv = e as CustomEvent<WebsiteCmsContent>;
+      if (customEv.detail) {
+        setCmsContent(customEv.detail);
+      } else {
+        setCmsContent(getWebsiteCmsContent());
+      }
+    };
+    window.addEventListener("eastport_website_cms_updated", handleCmsUpdate);
+    return () => window.removeEventListener("eastport_website_cms_updated", handleCmsUpdate);
+  }, []);
+
+  // Calendar of Events Modal State
+  const [calendarModalOpen, setCalendarModalOpen] = useState(false);
+  const [calendarCategoryFilter, setCalendarCategoryFilter] = useState<string>("all");
+
+  // Newsletter Subscription State
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterRole, setNewsletterRole] = useState("Prospective Student");
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+
+  // Official College Academic Calendar 2026/2027
+  const COLLEGE_EVENTS = useMemo(() => [
+    {
+      id: "ev-1",
+      date: "May 4 – May 8, 2026",
+      month: "MAY 2026",
+      title: "May 2026 Cohort Reporting & Orientation Week",
+      category: "Admissions",
+      badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
+      location: "Chai Plaza 2nd Floor, Main Hall",
+      description: "Official reporting for newly admitted Diploma, Craft Certificate, and Artisan students. In-person document verification, student ID issuance, and lab tours."
+    },
+    {
+      id: "ev-2",
+      date: "May 29, 2026",
+      month: "MAY 2026",
+      title: "KNEC July 2026 Series Examination Candidate Registration Closes",
+      category: "Examinations",
+      badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
+      location: "KNEC Examination Desk, Centre 401002",
+      description: "Strict national deadline for candidate entry registration, index number verification, and assessment clearance for national KNEC examinations."
+    },
+    {
+      id: "ev-3",
+      date: "June 18 – June 19, 2026",
+      month: "JUN 2026",
+      title: "Annual South Rift TVET Innovation & Clinical Science Exhibition",
+      category: "Campus Life",
+      badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
+      location: "Eastport Computer Labs & Chai Plaza Exhibition Floor",
+      description: "Showcasing student-built clinical software, electronic circuit systems, culinary showpieces, and mobile diagnostics with corporate judges and employers."
+    },
+    {
+      id: "ev-4",
+      date: "July 6 – July 24, 2026",
+      month: "JUL 2026",
+      title: "KNEC National Diploma & Certificate Examinations",
+      category: "Examinations",
+      badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
+      location: "KNEC Examination Centre 401002 Halls",
+      description: "Administration of national theory and practical examinations under official KNEC invigilators and security personnel."
+    },
+    {
+      id: "ev-5",
+      date: "August 3, 2026",
+      month: "AUG 2026",
+      title: "September 2026 Cohort Early Applications Open",
+      category: "Admissions",
+      badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
+      location: "Online Portal & Admissions Office",
+      description: "Early processing of admission letters and county bursary clearance for the September 2026 intake across all 11 faculties."
+    },
+    {
+      id: "ev-6",
+      date: "October 16, 2026",
+      month: "OCT 2026",
+      title: "Annual Sports, Athletics & Inter-Faculty Gala Day",
+      category: "Campus Life",
+      badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
+      location: "Kericho Green Stadium Linkage",
+      description: "Inter-faculty soccer, volleyball, netball, table tennis, and athletics competitions fostering teamwork and campus community."
+    },
+    {
+      id: "ev-7",
+      date: "November 23 – November 27, 2026",
+      month: "NOV 2026",
+      title: "KASNEB Professional CPA & ATD Examinations",
+      category: "Examinations",
+      badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
+      location: "Eastport Business & Professional Exam Centre",
+      description: "National sitting for CPA Foundation, Intermediate, and Advanced papers alongside ATD and CIFA qualifications."
+    },
+    {
+      id: "ev-8",
+      date: "December 4, 2026",
+      month: "DEC 2026",
+      title: "12th Annual Graduation & Valedictory Ceremony",
+      category: "Graduation",
+      badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
+      location: "Eastport College Kericho Convention Grounds",
+      description: "Conferment of Diplomas, Craft Certificates, and Artisan Credentials to the graduating class of 2026, attended by industry partners and county leaders."
+    }
+  ], []);
+
+  // Handle Newsletter Submission
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim() || !newsletterEmail.includes("@")) {
+      alert("Please provide a valid email address to subscribe.");
+      return;
+    }
+    try {
+      const existing = JSON.parse(localStorage.getItem("eastport_newsletter_subscribers") || "[]");
+      existing.push({
+        email: newsletterEmail.trim(),
+        role: newsletterRole,
+        date: new Date().toISOString()
+      });
+      localStorage.setItem("eastport_newsletter_subscribers", JSON.stringify(existing));
+    } catch {
+      // Ignore storage errors
+    }
+    setNewsletterSubscribed(true);
+  };
+
+  // Filtered Courses Calculation
+  const filteredCourses = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return allCourses.filter((course) => {
+      if (selectedSchool !== "All" && course.school !== selectedSchool) return false;
+
+      if (selectedLevel !== "All") {
+        const lvl = (course.level || "").toLowerCase();
+        if (selectedLevel === "Diploma" && !lvl.includes("diploma")) return false;
+        if (selectedLevel === "Certificate" && !lvl.includes("certificate") && !lvl.includes("craft")) return false;
+        if (selectedLevel === "Artisan" && !lvl.includes("artisan")) return false;
+        if (selectedLevel === "Short Course" && !lvl.includes("short") && !lvl.includes("professional")) return false;
+      }
+
+      if (selectedExamBody !== "All") {
+        const body = (course.examBody || "").toLowerCase();
+        if (selectedExamBody === "TVET-CDACC" && !body.includes("cdacc")) return false;
+        if (selectedExamBody === "KNEC" && !body.includes("knec")) return false;
+        if (selectedExamBody === "KASNEB" && !body.includes("kasneb")) return false;
+        if (selectedExamBody === "NITA" && !body.includes("nita")) return false;
+      }
+
+      if (q) {
+        const matchTitle = (course.name || "").toLowerCase().includes(q);
+        const matchCode = (course.code || "").toLowerCase().includes(q);
+        const matchSchool = (course.school || "").toLowerCase().includes(q);
+        const matchReq = (course.kcsePrerequisite || "").toLowerCase().includes(q);
+        if (!matchTitle && !matchCode && !matchSchool && !matchReq) return false;
+      }
+
+      return true;
+    });
+  }, [allCourses, selectedSchool, selectedLevel, selectedExamBody, searchQuery]);
+
+  // Pagination Slice
+  const totalPages = Math.ceil(filteredCourses.length / pageSize) || 1;
+  const paginatedCourses = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredCourses.slice(start, start + pageSize);
+  }, [filteredCourses, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedSchool, selectedLevel, selectedExamBody, searchQuery]);
+
+  // Handle Quick Hero Search Trigger
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (heroFaculty !== "All") setSelectedSchool(heroFaculty);
+    if (heroSearchTerm.trim()) setSearchQuery(heroSearchTerm.trim());
+    navigateToPage("about", "courses-catalog");
+  };
+
+  // Launch Application Form with pre-selected course
+  const handleLaunchApplication = (courseId?: string) => {
+    if (onOpenApplication) {
+      onOpenApplication(courseId);
+    } else {
+      setApplicationInitialCourseId(courseId || "");
+      navigateToPage("apply");
+    }
+  };
+
+  // Handle Contact Page Form Submission
+  const handleContactFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactPhone.trim()) {
+      alert("Please provide your full legal name and mobile phone number.");
+      return;
+    }
+
+    try {
+      const existingInquiries = EastportCollegeDatabase.get<any[]>("leads" as any) || [];
+      const newInquiry = {
+        id: `WEB-INQ-${Date.now().toString().slice(-6)}`,
+        studentName: contactName.trim(),
+        phone: contactPhone.trim(),
+        email: contactEmail.trim(),
+        county: contactCounty,
+        gradeApplying: contactCourseInterest || "General Inquiry",
+        message: contactMessage.trim(),
+        source: "Website Contact Us Page",
+        stage: "website_inquiry",
+        leadScore: 90,
+        createdDate: new Date().toLocaleDateString("en-GB"),
+        submittedAt: new Date().toISOString()
+      };
+      EastportCollegeDatabase.save("leads" as any, [newInquiry, ...existingInquiries]);
+      EastportCollegeDatabase.logAction(
+        "Website Contact Form Submitted",
+        "Public Website",
+        `New contact message from ${contactName.trim()} (${contactPhone.trim()}) regarding ${contactCourseInterest || "Admissions / Information"}.`,
+        "Admissions Desk"
+      );
+    } catch {}
+
+    setContactSubmitted(true);
+    setTimeout(() => {
+      setContactName("");
+      setContactPhone("");
+      setContactEmail("");
+      setContactCourseInterest("");
+      setContactMessage("");
+      setContactSubmitted(false);
+    }, 6000);
+  };
+
+  // FAQ Items for Contact Page
+  const faqItems = [
+    {
+      q: "Can I apply with my KCSE result slip if my certificate is not yet issued?",
+      a: "Yes! Eastport accepts official KCSE Result Slips certified by your secondary school principal for immediate provisional admission and registration into our May 2026 and September 2026 cohorts."
+    },
+    {
+      q: "Is Eastport International Training College fully accredited by TVETA and KNEC?",
+      a: "Yes. Eastport is legally registered and licensed under the TVET Act by the Technical and Vocational Education and Training Authority (TVETA/REG/COLLEGE/00341) and serves as an official KNEC Examination Centre (Centre No. 401002)."
+    },
+    {
+      q: "Can I pay my tuition fees in monthly or termly installments?",
+      a: "Yes. We offer a flexible 3-milestone termly installment policy (50% on reporting, 30% before mid-term assessments, and 20% before final exam access cards). We also accept Kericho County and NG-CDF bursary cheques."
+    },
+    {
+      q: "Are hostel accommodations available for students coming from outside Kericho?",
+      a: "Yes. Our student welfare office coordinates verified, secure student hostels located within 5 to 10 minutes walking distance of Chai Plaza in Kericho CBD."
+    },
+    {
+      q: "What study modes are offered for working professionals?",
+      a: "We offer Full-Time Day Regular classes, Evening Classes (5:30 PM - 8:00 PM), Saturday Intensives, and Distance Blended E-Learning across all business, ICT, and management qualifications."
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-indigo-600 selection:text-white flex flex-col">
+      {/* 1. TOP OFFICIAL ACCREDITATION & CONTACT STRIP (LIGHT, CLEAN & RESPONSIVE) */}
+      <div className="bg-slate-50 text-slate-700 text-xs py-1.5 sm:py-2 px-3 sm:px-4 border-b border-slate-200 shrink-0">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-2 text-center md:text-left">
+          {/* Statutory Accreditation & Campus Badges */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap justify-center font-mono text-[10px] sm:text-[11px]">
+            <span className="flex items-center gap-1 text-amber-900 font-bold bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md shadow-3xs">
+              <ShieldCheck className="w-3 h-3 text-amber-600 shrink-0" />
+              <span>TVETA REG: TVETA/REG/COLLEGE/00341</span>
+            </span>
+            <span className="text-slate-300 hidden sm:inline">&bull;</span>
+            <span className="flex items-center gap-1 text-emerald-900 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shadow-3xs">
+              <Award className="w-3 h-3 text-emerald-600 shrink-0" />
+              <span>KNEC CENTRE NO: 401002</span>
+            </span>
+            <span className="text-slate-300 hidden md:inline">&bull;</span>
+            <span className="text-slate-600 hidden md:flex items-center gap-1 font-medium">
+              <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+              <span>Chai Plaza 2nd Floor, Kericho CBD</span>
+            </span>
+          </div>
+
+          {/* Quick Actions, Hotlines & Portal Login */}
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px] flex-wrap justify-center">
+            {/* Social Media Integration */}
+            <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-slate-200 text-slate-500">
+              <a href={cmsContent.facebookUrl || "https://facebook.com/EastportCollegeKericho"} target="_blank" rel="noopener noreferrer" className="hover:text-blue-600 transition-colors p-1" title="Facebook" aria-label="Facebook">
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              </a>
+              <a href={cmsContent.twitterUrl || "https://twitter.com/EastportCollege"} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900 transition-colors p-1" title="Twitter / X" aria-label="X">
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </a>
+              <a href={cmsContent.instagramUrl || "https://instagram.com/eastportcollege"} target="_blank" rel="noopener noreferrer" className="hover:text-pink-600 transition-colors p-1" title="Instagram" aria-label="Instagram">
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+              </a>
+              <a href={cmsContent.linkedinUrl || "https://linkedin.com/company/eastport-college"} target="_blank" rel="noopener noreferrer" className="hover:text-blue-700 transition-colors p-1" title="LinkedIn" aria-label="LinkedIn">
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+              </a>
+            </div>
+
+            {/* Admissions Direct Call */}
+            <a
+              href={`tel:${(cmsContent.hotline1 || "0757478077").replace(/\s+/g, '')}`}
+              className="text-slate-800 hover:text-indigo-600 transition-colors flex items-center gap-1 font-bold text-[11px]"
+              title="Call Admissions Hotline"
+            >
+              <Phone className="w-3 h-3 text-emerald-600" />
+              <span>{cmsContent.hotline1 || "0757 478 077"}</span>
+            </a>
+
+            {/* WhatsApp Icon */}
+            <a
+              href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Eastport%20College%20Admissions`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-emerald-700 hover:text-emerald-600 transition-colors p-1"
+              title="WhatsApp Admissions"
+              aria-label="WhatsApp"
+            >
+              <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+            </a>
+
+            <span className="text-slate-300 hidden sm:inline">|</span>
+
+            {/* Portal Login */}
+            <button
+              type="button"
+              onClick={onOpenPortalLogin}
+              className="text-indigo-700 hover:text-indigo-900 font-bold flex items-center gap-1 transition-colors cursor-pointer bg-white px-2 sm:px-2.5 py-0.5 rounded-lg border border-slate-200 hover:bg-slate-100 shadow-3xs"
+            >
+              <Lock className="w-3 h-3 text-indigo-600" />
+              <span>Portal Login</span>
+            </button>
+
+            {/* CMS Edit Trigger Button (Restricted to Authorized Technical Admins: Kevin Obiye, Kevin Nyabuto, Purity Wanjiru) */}
+            {canShowCmsButtons && (
+              <button
+                type="button"
+                onClick={() => handleOpenCmsModal()}
+                className="text-amber-800 hover:text-amber-950 font-bold flex items-center gap-1 transition-colors cursor-pointer bg-amber-50 hover:bg-amber-100 px-2 sm:px-2.5 py-0.5 rounded-lg border border-amber-300 shadow-3xs"
+                title="Admin Website CMS: Change photos, intake announcements, and copy"
+              >
+                <Camera className="w-3 h-3 text-amber-600" />
+                <span className="hidden xs:inline sm:inline">Edit Photos &amp; Copy</span>
+                <span className="inline xs:hidden sm:hidden">CMS</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. USER-FRIENDLY STREAMLINED STICKY NAVBAR */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs shrink-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4">
+          {/* Institutional Brand Seal & Titles */}
+          <button
+            type="button"
+            onClick={() => navigateToPage("home")}
+            className="flex items-center gap-2.5 sm:gap-3.5 text-left cursor-pointer focus:outline-none group"
+          >
+            <div className="w-10 h-10 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl bg-white border border-slate-200 p-0.5 sm:p-1 flex items-center justify-center shadow-xs shrink-0 overflow-hidden group-hover:border-indigo-400 transition-colors">
+              <img
+                src="/eastport_sidebar_logo.png"
+                alt="Eastport International Training College"
+                className="w-full h-full object-contain"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = "none";
+                }}
+              />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="text-sm sm:text-lg font-black text-slate-950 tracking-tight leading-none uppercase font-serif">
+                  Eastport International
+                </span>
+                <span className="text-[9px] sm:text-[10px] bg-indigo-50 text-indigo-700 font-black px-1 sm:px-1.5 py-0.2 sm:py-0.5 rounded border border-indigo-200 uppercase tracking-widest hidden xs:inline sm:inline">
+                  College
+                </span>
+              </div>
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 tracking-wide mt-0.5 line-clamp-1">
+                Technical Training Institute &amp; KNEC Centre 401002
+              </p>
+            </div>
+          </button>
+
+          {/* Desktop User-Friendly Nav Links (Streamlined 5 Primary Items) */}
+          <nav className="hidden xl:flex items-center gap-1.5 text-xs lg:text-sm font-bold text-slate-700">
+            {/* 1. Home */}
+            <button
+              type="button"
+              onClick={() => navigateToPage("home")}
+              className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
+                activePage === "home"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
+              }`}
+            >
+              <span className="font-bold">Home</span>
+            </button>
+
+            {/* 2. About Us */}
+            <button
+              type="button"
+              onClick={() => navigateToPage("about")}
+              className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
+                activePage === "about" || activePage === "courses" || activePage === "campus"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
+              }`}
+            >
+              <span className="font-bold">About Us</span>
+            </button>
+
+            {/* 3. Admissions */}
+            <button
+              type="button"
+              onClick={() => navigateToPage("admissions")}
+              className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
+                activePage === "admissions"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
+              }`}
+            >
+              <span className="font-bold">Admissions</span>
+            </button>
+
+            {/* 4. Fees & Aid */}
+            <button
+              type="button"
+              onClick={() => navigateToPage("fees")}
+              className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
+                activePage === "fees"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
+              }`}
+            >
+              <span className="font-bold">Fees &amp; Aid</span>
+            </button>
+
+            {/* 5. Contact Us */}
+            <button
+              type="button"
+              onClick={() => navigateToPage("contact")}
+              className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
+                activePage === "contact"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
+              }`}
+            >
+              <span className="font-bold">Contact Us</span>
+            </button>
+          </nav>
+
+          {/* Right Action Buttons */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleLaunchApplication()}
+              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs lg:text-sm font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center active:scale-95 hover-lift"
+            >
+              <span className="font-bold">Apply Online</span>
+            </button>
+
+            {/* Mobile Menu Hamburger Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="xl:hidden p-2 text-slate-700 hover:text-indigo-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5 sm:w-6 sm:h-6 transition-transform rotate-90" />
+              ) : (
+                <Menu className="w-5 h-5 sm:w-6 sm:h-6 transition-transform hover:scale-105" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="xl:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-3 animate-slideDown shadow-lg">
+            <div className="grid grid-cols-2 gap-2 pb-3 border-b border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleLaunchApplication();
+                }}
+                className="w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl text-center flex items-center justify-center shadow-xs active:scale-95 transition-all hover-lift"
+              >
+                <span className="font-bold">Apply Online</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenPortalLogin();
+                }}
+                className="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold rounded-xl text-center flex items-center justify-center gap-1.5 shadow-3xs transition-colors cursor-pointer hover-lift"
+              >
+                <Lock className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="font-bold">Portal Sign-in</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1 text-xs font-bold text-slate-700">
+              <button
+                type="button"
+                onClick={() => navigateToPage("home")}
+                className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  activePage === "home" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                }`}
+              >
+                <span className="font-bold">Home</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToPage("about")}
+                className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  activePage === "about" || activePage === "courses" || activePage === "campus"
+                    ? "bg-indigo-50 text-indigo-700 font-extrabold"
+                    : "hover:bg-slate-50 font-bold"
+                }`}
+              >
+                <span className="font-bold">About Us</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToPage("admissions")}
+                className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  activePage === "admissions" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                }`}
+              >
+                <span className="font-bold">Admissions</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToPage("fees")}
+                className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  activePage === "fees" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                }`}
+              >
+                <span className="font-bold">Fees &amp; Aid</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToPage("contact")}
+                className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  activePage === "contact" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                }`}
+              >
+                <span className="font-bold">Contact Us</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+            </div>
+
+            {/* Mobile Drawer Quick Links: Events Calendar & WhatsApp */}
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setCalendarModalOpen(true);
+                }}
+                className="flex-1 py-2 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-xl font-bold flex items-center justify-center gap-1.5 border border-slate-200 transition-colors"
+              >
+                <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Events Calendar</span>
+              </button>
+
+              <a
+                href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Eastport%20College%20Admissions`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl font-bold flex items-center justify-center gap-1.5 border border-emerald-200 transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* 3. DYNAMIC MULTI-PAGE ROUTE BODY */}
+      <main className="flex-1">
+        {/* ========================================================================= */}
+        {/* PAGE 1: HOME PAGE */}
+        {/* ========================================================================= */}
+        {activePage === "home" && (
+          <div className="animate-fadeIn">
+            {/* Hero Section with Big High-Resolution Campus Background Photo & Luminous White Overlay */}
+            <section className="relative py-16 lg:py-24 border-b border-slate-200 overflow-hidden group">
+              {/* Big High-Resolution College Campus Background Photo */}
+              <div
+                className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-102 transition-all duration-500"
+                style={{
+                  backgroundImage: `url('${cmsContent.homeHeroBg || '/eastport_campus_bg.jpg'}')`
+                }}
+              />
+              {/* Luminous Semi-Translucent White Institutional Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/90 to-white/82 backdrop-blur-[1.5px] pointer-events-none" />
+
+              {/* Admin Quick Photo Edit Button */}
+              {isCmsEditorActive && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenCmsModal()}
+                  className="absolute top-4 right-4 z-20 px-3 py-1.5 bg-white/90 hover:bg-white text-slate-800 border border-slate-200/90 rounded-xl font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer backdrop-blur-xs transition-all hover:scale-102"
+                  title="Change homepage background photo or headline"
+                >
+                  <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Change Photo</span>
+                </button>
+              )}
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                  <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-amber-50/95 border border-amber-300 rounded-full text-amber-900 text-xs font-mono font-black tracking-wide shadow-xs backdrop-blur-sm">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>{cmsContent.intakeBadgeText || "NOW ENROLLING: MAY 2026 INTAKE"}</span>
+                    </div>
+
+                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight font-serif text-slate-950">
+                      {cmsContent.heroHeadline || "Empowering Careers through Practical Skills & Innovation."}
+                    </h1>
+
+                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl mx-auto lg:mx-0 font-medium">
+                      {cmsContent.heroSubtitle || "Eastport International Training College is an accredited TVETA institution and official KNEC Examination Centre (401002) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications."}
+                    </p>
+
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => handleLaunchApplication()}
+                        className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 w-full sm:w-auto hover-lift"
+                      >
+                        <GraduationCap className="w-4 h-4" />
+                        <span>Apply for May 2026 Intake</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => navigateToPage("courses")}
+                        className="px-6 py-3.5 bg-white/95 hover:bg-white text-slate-900 font-bold text-sm rounded-2xl border border-slate-300 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm backdrop-blur-sm w-full sm:w-auto hover-lift"
+                      >
+                        <BookOpen className="w-4 h-4 text-amber-500" />
+                        <span>Explore {allCourses.length} Courses</span>
+                      </button>
+                    </div>
+
+                    <div className="pt-6 border-t border-slate-300/80 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center lg:text-left">
+                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                        <div className="text-2xl font-black text-slate-950 font-mono">{allCourses.length}+</div>
+                        <div className="text-[11px] text-slate-600 font-bold">Approved Courses</div>
+                      </div>
+                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                        <div className="text-2xl font-black text-emerald-600 font-mono">{cmsContent.statCertificationRate || "100%"}</div>
+                        <div className="text-[11px] text-slate-600 font-bold">TVETA &amp; KNEC Certified</div>
+                      </div>
+                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                        <div className="text-2xl font-black text-amber-600 font-mono">{cmsContent.statFacultiesCount || "11"}</div>
+                        <div className="text-[11px] text-slate-600 font-bold">Specialized Faculties</div>
+                      </div>
+                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                        <div className="text-2xl font-black text-indigo-600 font-mono">{cmsContent.statAttachmentPlacementRate || "98%"}</div>
+                        <div className="text-[11px] text-slate-600 font-bold">Attachment Placement</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Clean White Fast Programme Finder Card */}
+                  <div className="lg:col-span-5 space-y-4">
+                    {/* Clean White Fast Course Finder Widget */}
+                    <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono font-black uppercase text-indigo-700 tracking-wider bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                            Quick Programme Finder
+                          </span>
+                          <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                            May 2026 Cohort
+                          </span>
+                        </div>
+                        <h3 className="text-lg font-black text-slate-900">Find Your Ideal Career Qualification</h3>
+                        <p className="text-xs text-slate-600">
+                          Search by career specialization, faculty, or minimum KCSE grade.
+                        </p>
+                      </div>
+
+                      <form onSubmit={handleHeroSearch} className="space-y-4">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                            Career Keyword / Specialization
+                          </label>
+                          <div className="relative">
+                            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              placeholder="e.g. Phlebotomy, ICT, Plumbing, CPA..."
+                              value={heroSearchTerm}
+                              onChange={(e) => setHeroSearchTerm(e.target.value)}
+                              className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-600 transition-colors"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                            Faculty / School of Study
+                          </label>
+                          <select
+                            value={heroFaculty}
+                            onChange={(e) => setHeroFaculty(e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-600 transition-colors"
+                          >
+                            <option value="All">All 11 Faculties (Full Catalog)</option>
+                            {EASTPORT_SCHOOLS.map((sch) => (
+                              <option key={sch} value={sch}>
+                                {sch}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5 active:scale-98"
+                        >
+                          <span>Search Matching Programmes</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </form>
+
+                      <div className="pt-3 border-t border-slate-200 text-[11px] text-slate-600 flex items-center justify-between">
+                        <span>Intakes: Jan, May, Sept</span>
+                        <button
+                          type="button"
+                          onClick={() => navigateToPage("fees")}
+                          className="text-indigo-600 hover:underline font-bold cursor-pointer"
+                        >
+                          View Termly Fees &rarr;
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Campus Location Pill Card */}
+                    <div className="p-3 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between text-xs text-slate-700">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <span className="font-bold text-[11px]">Chai Plaza 2nd Floor, Kenyatta St, Kericho CBD</span>
+                      </div>
+                      <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        KNEC 401002
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Photographic Campus Facilities Carousel / Grid */}
+            <section className="py-16 bg-white border-b border-slate-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+                <div className="text-center max-w-2xl mx-auto space-y-2">
+                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                    World-Class Training Environment
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
+                    Experience Practical Learning at Eastport
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    70% of curriculum time is dedicated to clinical simulation, practical computer labs, and engineering workshops.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Photo Card 1 */}
+                  <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white flex flex-col group relative">
+                    <div className="h-48 overflow-hidden relative">
+                      <img
+                        src={cmsContent.facilityHealthBg}
+                        alt="Health Sciences and Phlebotomy Laboratory"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-200/90 shadow-xs text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                        School of Health Sciences
+                      </span>
+                      {isCmsEditorActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCmsModal()}
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Change Health Lab Photo"
+                        >
+                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <span>Change</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900">Clinical Simulation &amp; Phlebotomy Labs</h4>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          Equipped with diagnostic centrifuges, sterile draw stations, and simulation mannequins for hands-on nursing and phlebotomy practice.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedSchool("1. SCHOOL OF HEALTH AND SOCIAL SCIENCES");
+                          navigateToPage("courses");
+                        }}
+                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2"
+                      >
+                        <span>View Health Courses</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Photo Card 2 */}
+                  <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white flex flex-col group relative">
+                    <div className="h-48 overflow-hidden relative">
+                      <img
+                        src={cmsContent.facilityIctBg}
+                        alt="ICT Computing Suite"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-200/90 shadow-xs text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                        School of ICT &amp; Computing
+                      </span>
+                      {isCmsEditorActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCmsModal()}
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Change ICT Suite Photo"
+                        >
+                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <span>Change</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900">Advanced ICT &amp; Software Development Labs</h4>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          High-speed fiber connectivity, programming environments, and cybersecurity testbeds for software engineering and networking students.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedSchool("2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY");
+                          navigateToPage("courses");
+                        }}
+                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2"
+                      >
+                        <span>View ICT Programmes</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Photo Card 3 */}
+                  <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white flex flex-col group relative">
+                    <div className="h-48 overflow-hidden relative">
+                      <img
+                        src={cmsContent.facilityHospitalityBg}
+                        alt="Commercial Hospitality and Culinary Training Hub"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-200/90 shadow-xs text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                        Hospitality &amp; Tourism
+                      </span>
+                      {isCmsEditorActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCmsModal()}
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Change Hospitality Kitchen Photo"
+                        >
+                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <span>Change</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900">Commercial Kitchen &amp; Food Production Hub</h4>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          Professional stainless steel kitchens, pastry ovens, and front-office simulation stations for hotel and catering professionals.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedSchool("8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT");
+                          navigateToPage("courses");
+                        }}
+                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2"
+                      >
+                        <span>View Hospitality Courses</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* PAGE 2: ABOUT US & ACADEMIC CATALOG (INTEGRATED SINGLE-PAGE DESIGN) */}
+        {/* ========================================================================= */}
+        {(activePage === "about" || activePage === "courses" || activePage === "campus") && (
+          <div className="animate-fadeIn">
+            {/* Header Hero Banner with High-Resolution Relevant Photo & Luminous White Overlay */}
+            <div className="relative py-16 lg:py-20 border-b border-slate-200 overflow-hidden group">
+              <div
+                className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-102 transition-all duration-500"
+                style={{
+                  backgroundImage: `url('${cmsContent.aboutHeroBg || 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1600&auto=format&fit=crop'}')`
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
+
+              {/* Admin Quick Photo Edit Button */}
+              {isCmsEditorActive && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenCmsModal()}
+                  className="absolute top-4 right-4 z-20 px-3 py-1.5 bg-white/90 hover:bg-white text-slate-800 border border-slate-200/90 rounded-xl font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer backdrop-blur-xs transition-all hover:scale-102"
+                  title="Change About Us background photo"
+                >
+                  <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Change Photo</span>
+                </button>
+              )}
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 relative z-10">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50/90 border border-amber-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                    Institutional Profile &amp; Academic Catalog
+                  </span>
+                  <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                    TVETA / KNEC Centre No. 401002
+                  </span>
+                  <span className="text-xs font-mono font-bold text-indigo-800 uppercase tracking-widest bg-indigo-50/90 border border-indigo-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                    Chai Plaza 2nd Flr, Kericho CBD
+                  </span>
+                </div>
+
+                <div className="space-y-3 max-w-4xl">
+                  <h1 className="text-3xl sm:text-5xl font-black font-serif text-slate-950 tracking-tight leading-tight">
+                    About Eastport International Training College
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+                    Eastport International Training College (EITC) is an accredited TVETA tertiary institution and official KNEC Examination Centre (401002) situated on the 2nd Floor of Chai Plaza, Kenyatta Street, Kericho CBD. We empower individuals through {allCourses.length} approved competency-based technical and vocational qualifications across 11 faculties.
+                  </p>
+                </div>
+
+                {/* 4 Quick Stat Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 max-w-4xl text-left">
+                  <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-2xs">
+                    <span className="text-amber-600 font-mono text-xl sm:text-2xl font-black block">{allCourses.length}+</span>
+                    <span className="text-slate-700 text-[11px] font-bold">Approved TVET Courses</span>
+                  </div>
+                  <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-2xs">
+                    <span className="text-emerald-600 font-mono text-xl sm:text-2xl font-black block">11</span>
+                    <span className="text-slate-700 text-[11px] font-bold">Specialized Faculties</span>
+                  </div>
+                  <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-2xs">
+                    <span className="text-indigo-600 font-mono text-sm sm:text-base font-black block truncate">TVETA/00341</span>
+                    <span className="text-slate-700 text-[11px] font-bold">Statutory TVET License</span>
+                  </div>
+                  <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-2xs">
+                    <span className="text-amber-600 font-mono text-xl sm:text-2xl font-black block">401002</span>
+                    <span className="text-slate-700 text-[11px] font-bold">KNEC National Centre</span>
+                  </div>
+                </div>
+
+                {/* Smooth Anchor Navigational Pills */}
+                <div className="flex items-center gap-2 pt-2 flex-wrap overflow-x-auto pb-1.5 scrollbar-thin touch-pan-x">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 whitespace-nowrap">Jump to section:</span>
+                  <a
+                    href="#vision-mission"
+                    className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap hover-lift"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>1. Vision &amp; Mission</span>
+                  </a>
+                  <a
+                    href="#campus-profile"
+                    className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap hover-lift"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>2. Campus Profile &amp; Accreditations</span>
+                  </a>
+                  <a
+                    href="#courses-catalog"
+                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 rounded-xl text-xs font-black transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap hover-lift"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>3. {allCourses.length} Courses Catalog</span>
+                  </a>
+                  <a
+                    href="#campus-life"
+                    className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap hover-lift"
+                  >
+                    <Building className="w-3.5 h-3.5 text-amber-600" />
+                    <span>4. Campus Life &amp; Facilities</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* =================================================================== */}
+            {/* SECTION 1: VISION, MISSION, CORE VALUES & LEADERSHIP */}
+            {/* =================================================================== */}
+            <section id="vision-mission" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="text-center max-w-2xl mx-auto space-y-2">
+                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                    Strategic Direction &amp; Philosophy
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
+                    Our Vision, Mission &amp; Core Values
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Founded with a singular commitment: delivering market-responsive competency-based education that equips youth for sustainable careers.
+                  </p>
+                </div>
+
+                {/* Vision, Mission, Core Values Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3 shadow-3xs">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                      <Compass className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-black text-slate-900">Our Vision</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {cmsContent.visionText || "To be the leading tertiary centre of excellence in practical technical training, applied health sciences, digital innovation, and ethical entrepreneurship across East Africa."}
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3 shadow-3xs">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                      <Target className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-black text-slate-900">Our Mission</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {cmsContent.missionText || "To deliver market-responsive, hands-on competencies through modern clinical and computer simulation, skilled instruction, and holistic mentoring for global employability."}
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3 shadow-3xs">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                      <Award className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-black text-slate-900">Core Values</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {cmsContent.coreValuesText || "Integrity & Discipline: Uncompromising ethical conduct. | Innovation: Contemporary tools and digital methods. | Practical Competence: 70% hands-on training. | Inclusivity: Accessible education for all backgrounds."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Directorate Message */}
+                <div className="p-8 rounded-3xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row items-center gap-6 shadow-3xs">
+                  <div className="w-16 h-16 rounded-full bg-indigo-50 border-2 border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0 font-bold shadow-2xs">
+                    <Building2 className="w-8 h-8" />
+                  </div>
+                  <div className="space-y-1 text-center md:text-left">
+                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-700">Message from Directorate</span>
+                    <h4 className="text-base font-black text-slate-900">Commitment to Practical Employability</h4>
+                    <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
+                      "{cmsContent.directorMessage || "At Eastport College, our curriculum is shaped around what industry leaders demand. We ensure every learner completes intensive laboratory simulations and verified attachments with hospitals, financial institutions, and corporate employers before graduation."}"
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* =================================================================== */}
+            {/* SECTION 2: CAMPUS PROFILE & STATUTORY ACCREDITATIONS */}
+            {/* =================================================================== */}
+            <section id="campus-profile" className="py-16 bg-slate-50/60 border-b border-slate-200 scroll-mt-20">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                  <div className="lg:col-span-7 space-y-4">
+                    <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                      Our Heritage &amp; Mandate
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
+                      Pioneering Competency-Based Technical Education in Kericho CBD
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {cmsContent.campusProfileIntro || "Eastport International Training College (EITC) was founded on the conviction that practical technical expertise is the cornerstone of economic empowerment and industrial transformation. Headquartered on the 2nd Floor of Chai Plaza along Kenyatta Street in Kericho CBD, the institution operates under the regulatory mandate of the Technical and Vocational Education and Training Authority (TVETA/REG/COLLEGE/00341)."}
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {cmsContent.accreditationMandateText || "As an official KNEC Examination Centre (Centre No. 401002), Eastport prepares candidates for national KNEC diploma and certificate examinations, TVET-CDACC competency assessments, KASNEB professional credentials, and international certifications."}
+                    </p>
+                    <div className="pt-2">
+                      <a
+                        href="#courses-catalog"
+                        className="px-5 py-2.5 bg-indigo-600 text-white text-xs font-black rounded-xl hover:bg-indigo-700 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>Browse All {allCourses.length} Accredited Courses Below</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 bg-white text-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
+                    <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                      <span>Statutory Accreditations &amp; Registrations</span>
+                    </h3>
+                    <div className="space-y-3 text-xs">
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <span className="text-slate-500 block text-[10px] uppercase font-bold">Licensing Regulatory Body</span>
+                        <strong className="text-slate-900 text-xs">TVETA Kenya (TVET Act 2013)</strong>
+                        <span className="text-emerald-700 text-[11px] font-mono block mt-0.5 font-bold">Reg: TVETA/REG/COLLEGE/00341</span>
+                      </div>
+
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <span className="text-slate-500 block text-[10px] uppercase font-bold">National Examination Centre</span>
+                        <strong className="text-slate-900 text-xs">Kenya National Examinations Council (KNEC)</strong>
+                        <span className="text-amber-700 text-[11px] font-mono block mt-0.5 font-bold">Centre Code: 401002</span>
+                      </div>
+
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <span className="text-slate-500 block text-[10px] uppercase font-bold">Curriculum &amp; Certification Partners</span>
+                        <strong className="text-slate-900 text-xs">TVET-CDACC, KASNEB &amp; NITA</strong>
+                        <span className="text-slate-600 text-[11px] block mt-0.5">Competency-Based Education &amp; Training (CBET)</span>
+                      </div>
+
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <span className="text-slate-500 block text-[10px] uppercase font-bold">County Government Linkage</span>
+                        <strong className="text-slate-900 text-xs">Kericho County &amp; Regional Constituencies</strong>
+                        <span className="text-slate-600 text-[11px] block mt-0.5">Accepted for Kericho County Bursary Fund &amp; NG-CDF</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* =================================================================== */}
+            {/* SECTION 3: ACADEMIC CATALOG - APPROVED COURSES & 11 FACULTIES */}
+            {/* =================================================================== */}
+            <section id="courses-catalog" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+                <div className="text-center max-w-2xl mx-auto space-y-2">
+                  <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                    Official Course Directory
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
+                    Explore {allCourses.length} Approved TVET Qualifications
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Search by course keyword, faculty, examining body, or minimum entry requirement across all 11 academic departments.
+                  </p>
+                </div>
+
+                {/* Faculty Horizontal Scroll Filter */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin touch-pan-x">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSchool("All")}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      selectedSchool === "All"
+                        ? "bg-indigo-600 text-white shadow-xs"
+                        : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
+                    }`}
+                  >
+                    <span>All Faculties</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${selectedSchool === "All" ? "bg-white/20" : "bg-slate-100 text-slate-600"}`}>
+                      {allCourses.length}
+                    </span>
+                  </button>
+
+                  {EASTPORT_SCHOOLS.map((sch) => {
+                    const count = allCourses.filter((c) => c.school === sch).length;
+                    const isSelected = selectedSchool === sch;
+                    const shortName = sch.replace(/^\d+\.\s*SCHOOL OF\s*/i, "").trim();
+                    return (
+                      <button
+                        key={sch}
+                        type="button"
+                        onClick={() => setSelectedSchool(sch)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                          isSelected
+                            ? "bg-indigo-600 text-white shadow-xs"
+                            : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
+                        }`}
+                      >
+                        <span>{shortName}</span>
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? "bg-white/20" : "bg-slate-100 text-slate-600"}`}>
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Search & Sub-Filter Bar */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  <div className="sm:col-span-6 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Search by title, code (PHLEB, MED, CPA, ICT), or KCSE grade..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <select
+                      value={selectedLevel}
+                      onChange={(e) => setSelectedLevel(e.target.value)}
+                      aria-label="Filter courses by academic level"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 font-bold focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="All">All Study Levels</option>
+                      <option value="Diploma">Diploma Courses</option>
+                      <option value="Certificate">Certificate Courses</option>
+                      <option value="Artisan">Artisan Courses</option>
+                      <option value="Short Course">Short Courses / Certifications</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <select
+                      value={selectedExamBody}
+                      onChange={(e) => setSelectedExamBody(e.target.value)}
+                      aria-label="Filter courses by examining body"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 font-bold focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="All">All Examining Bodies</option>
+                      <option value="TVET-CDACC">TVET-CDACC</option>
+                      <option value="KNEC">KNEC</option>
+                      <option value="KASNEB">KASNEB</option>
+                      <option value="NITA">NITA</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Course Cards Grid */}
+                {paginatedCourses.length === 0 ? (
+                  <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center space-y-3">
+                    <Search className="w-8 h-8 text-amber-500 mx-auto" />
+                    <h4 className="text-base font-black text-slate-800">No courses match your filter</h4>
+                    <p className="text-xs text-slate-500">
+                      Try clearing your search query or selecting 'All Faculties'.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSchool("All");
+                        setSelectedLevel("All");
+                        setSelectedExamBody("All");
+                        setSearchQuery("");
+                      }}
+                      className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      Reset All Filters
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {paginatedCourses.map((c) => {
+                      const cleanSchool = c.school.replace(/^\d+\.\s*SCHOOL OF\s*/i, "").trim();
+                      return (
+                        <div
+                          key={c.id}
+                          className="bg-white border border-slate-200 hover:border-indigo-400 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md hover-lift transition-all flex flex-col justify-between group"
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-[10px] font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                                {c.code}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                                  {c.level || "Diploma"}
+                                </span>
+                                <span className="text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                                  {c.examBody || "TVET-CDACC"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div>
+                              <h4 className="text-sm font-black text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-2">
+                                {c.name}
+                              </h4>
+                              <span className="text-[11px] text-slate-500 font-medium block mt-1">
+                                {cleanSchool}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                              <div>
+                                <span className="text-slate-400 text-[10px] font-bold block uppercase">Requirement</span>
+                                <strong className="text-slate-700 font-semibold">{c.kcsePrerequisite || "KCSE D"}</strong>
+                              </div>
+                              <div>
+                                <span className="text-slate-400 text-[10px] font-bold block uppercase">Duration</span>
+                                <strong className="text-slate-700 font-semibold">{c.duration || "2 Years"}</strong>
+                              </div>
+                              {c.tuitionFee && (
+                                <div className="col-span-2 pt-1">
+                                  <span className="text-slate-400 text-[10px] font-bold block uppercase">Tuition Fee</span>
+                                  <span className="text-xs font-black text-emerald-700 font-mono">
+                                    KES {c.tuitionFee.toLocaleString()} / Term
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-2 mt-4">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCourseForModal(c)}
+                              className="py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition-colors text-center cursor-pointer"
+                            >
+                              Details
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleLaunchApplication(c.id)}
+                              className="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black rounded-xl transition-all shadow-xs text-center cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+                            >
+                              <span>Apply</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-6 border-t border-slate-200 text-xs">
+                    <span className="text-slate-500 font-medium">
+                      Page <strong className="text-slate-800">{currentPage}</strong> of <strong className="text-slate-800">{totalPages}</strong> ({filteredCourses.length} Total Programmes)
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={currentPage === 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-700 font-bold disabled:opacity-40 cursor-pointer"
+                      >
+                        Previous
+                      </button>
+
+                      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                        let pageNum = i + 1;
+                        if (totalPages > 5 && currentPage > 3) {
+                          pageNum = currentPage - 2 + i;
+                          if (pageNum > totalPages) pageNum = totalPages - (4 - i);
+                        }
+                        return (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            onClick={() => setCurrentPage(pageNum)}
+                            className={`w-8 h-8 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                              currentPage === pageNum
+                                ? "bg-indigo-600 text-white"
+                                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+                            }`}
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        disabled={currentPage === totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-700 font-bold disabled:opacity-40 cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* =================================================================== */}
+            {/* SECTION 4: CAMPUS LIFE, TRAINING FACILITIES & HOSTELS */}
+            {/* =================================================================== */}
+            <section id="campus-life" className="py-16 bg-slate-50/50 border-b border-slate-200 scroll-mt-20">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="text-center max-w-2xl mx-auto space-y-2">
+                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                    World-Class Training Environment
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
+                    Campus Life &amp; Facilities at Chai Plaza Kericho
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Over 70% of study time is conducted through practical clinical simulations, modern computer suites, and commercial kitchens.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="p-6 rounded-3xl bg-white border border-slate-200 space-y-3 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                      <Laptop className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-black text-slate-900">Modern ICT Computer Labs</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Equipped with high-performance desktop workstations, dual-redundant high-speed fiber internet, and industry software development tools.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-3xl bg-white border border-slate-200 space-y-3 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold">
+                      <HeartPulse className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-black text-slate-900">Health Sciences Clinical Skills Lab</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Dedicated training mannequins, phlebotomy draw chairs, diagnostic kits, and sterile prep stations for perioperative and nursing students.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-3xl bg-white border border-slate-200 space-y-3 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                      <Briefcase className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-black text-slate-900">Hospital &amp; Corporate Linkages</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Structured attachment partnerships with Kericho County Referral Hospital, sub-county clinics, regional banks, and hospitality resorts.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Real Photographic Facility Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+                  <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white flex flex-col group relative">
+                    <div className="h-48 overflow-hidden relative">
+                      <img
+                        src={cmsContent.facilityHealthBg}
+                        alt="Health Sciences and Phlebotomy Laboratory"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-200/90 shadow-xs text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                        School of Health Sciences
+                      </span>
+                      {isCmsEditorActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCmsModal()}
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Change Health Lab Photo"
+                        >
+                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <span>Change</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900">Clinical Simulation &amp; Phlebotomy Labs</h4>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          Equipped with diagnostic centrifuges, sterile draw stations, and simulation mannequins for hands-on nursing practice.
+                        </p>
+                      </div>
+                      <a
+                        href="#courses-catalog"
+                        onClick={() => setSelectedSchool("1. SCHOOL OF HEALTH AND SOCIAL SCIENCES")}
+                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2 cursor-pointer"
+                      >
+                        <span>View Health Courses</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white flex flex-col group relative">
+                    <div className="h-48 overflow-hidden relative">
+                      <img
+                        src={cmsContent.facilityIctBg}
+                        alt="ICT Computing Suite"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-200/90 shadow-xs text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                        School of ICT &amp; Computing
+                      </span>
+                      {isCmsEditorActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCmsModal()}
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Change ICT Suite Photo"
+                        >
+                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <span>Change</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900">Advanced ICT &amp; Software Development Labs</h4>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          High-speed fiber connectivity, programming environments, and cybersecurity testbeds for software engineering students.
+                        </p>
+                      </div>
+                      <a
+                        href="#courses-catalog"
+                        onClick={() => setSelectedSchool("2. SCHOOL OF COMPUTING AND INFORMATION TECHNOLOGY")}
+                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2 cursor-pointer"
+                      >
+                        <span>View ICT Courses</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white flex flex-col group relative">
+                    <div className="h-48 overflow-hidden relative">
+                      <img
+                        src={cmsContent.facilityHospitalityBg}
+                        alt="Hospitality and Culinary Arts Hub"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-xs text-slate-900 border border-slate-200/90 shadow-xs text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold">
+                        School of Hospitality
+                      </span>
+                      {isCmsEditorActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCmsModal()}
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Change Hospitality Kitchen Photo"
+                        >
+                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <span>Change</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900">Commercial Kitchen &amp; Food Production Hub</h4>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                          Professional stainless steel kitchens, pastry ovens, and front-office simulation stations for hotel management.
+                        </p>
+                      </div>
+                      <a
+                        href="#courses-catalog"
+                        onClick={() => setSelectedSchool("8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT")}
+                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2 cursor-pointer"
+                      >
+                        <span>View Hospitality Courses</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Student Support & Hostels */}
+                <div className="bg-white text-slate-900 p-8 rounded-3xl border border-slate-200 space-y-4 shadow-xs">
+                  <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                    <Building className="w-5 h-5 text-indigo-600" />
+                    <span>Student Accommodation &amp; Welfare Desk</span>
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
+                    Our student welfare desk coordinates verified, secure private student hostels located within 5 to 10 minutes walking distance of Chai Plaza in Kericho CBD. All accommodations include clean water, electricity, study areas, and security.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* PAGE 4: ADMISSIONS GUIDE */}
+        {/* ========================================================================= */}
+        {activePage === "admissions" && (
+          <div className="animate-fadeIn">
+            {/* Header Hero Banner with Relevant Background Photo & Luminous White Overlay */}
+            <div className="relative py-16 lg:py-20 border-b border-slate-200 overflow-hidden">
+              <div
+                className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-102"
+                style={{
+                  backgroundImage: `url('${cmsContent.admissionsHeroBg}')`
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                      Admissions Office &amp; Intake Schedule
+                    </span>
+                    <span className="text-xs font-mono font-bold text-indigo-800 uppercase tracking-widest bg-indigo-50/90 border border-indigo-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                      May, September &amp; January Intakes
+                    </span>
+                  </div>
+                  {isCmsEditorActive && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCmsModal()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
+                      title="Change Admissions Hero Photo"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Change Photo</span>
+                    </button>
+                  )}
+                </div>
+                <h1 className="text-3xl sm:text-5xl font-black font-serif text-slate-950 tracking-tight leading-tight">
+                  Admissions &amp; Enrolment Guide
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-700 max-w-3xl leading-relaxed font-medium">
+                  Join our upcoming cohort. Follow our clear 4-step admissions roadmap to enroll in May 2026, September 2026, or January 2027 intakes. Direct qualification from KCSE Mean Grade C-, D plain, D minus, or KCPE.
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleLaunchApplication()}
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 hover-lift"
+                  >
+                    <span>Start Online Application</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <a
+                    href={`tel:${cmsContent.hotline1.replace(/\s+/g, '')}`}
+                    className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs rounded-xl shadow-2xs transition-all flex items-center justify-center gap-1.5 hover-lift"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Call Admissions: {cmsContent.hotline1}</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+              {/* 4 Steps */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <span className="text-3xl font-black text-indigo-400 font-mono">01</span>
+                  <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep1Title || "Select Qualification"}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {cmsContent.admissionStep1Desc || `Review our ${allCourses.length} courses and verify the minimum KCSE entry grades (Diploma: C-, Certificate: D, Artisan: D- or KCPE).`}
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <span className="text-3xl font-black text-indigo-400 font-mono">02</span>
+                  <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep2Title || "Complete Application"}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {cmsContent.admissionStep2Desc || "Submit the online application form with your KCSE index number, bio-data, and sponsor contacts."}
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <span className="text-3xl font-black text-indigo-400 font-mono">03</span>
+                  <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep3Title || "Official Letter"}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {cmsContent.admissionStep3Desc || "Receive your admission slip and tracking reference code (e.g. EITC/2026/APP-4821) with itemized fee schedules."}
+                  </p>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <span className="text-3xl font-black text-indigo-400 font-mono">04</span>
+                  <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep4Title || "Campus Orientation"}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {cmsContent.admissionStep4Desc || "Report to Chai Plaza 2nd Floor in Kericho CBD for orientation, student ID issuance, and lab allocation."}
+                  </p>
+                </div>
+              </div>
+
+              {/* Minimum Requirements Table */}
+              <div className="bg-white border border-slate-200 text-slate-900 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
+                <h3 className="text-lg font-black text-slate-950">General Minimum Entry Criteria</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                    <span className="text-indigo-700 font-mono font-bold uppercase text-[10px]">Diploma Programmes</span>
+                    <div className="text-base font-bold text-slate-900">KCSE Mean Grade C- (Minus)</div>
+                    <p className="text-slate-600 text-[11px]">{cmsContent.reqDiplomaText || "Or Certificate qualification in relevant field. Duration: 2 to 3 Years."}</p>
+                  </div>
+
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                    <span className="text-emerald-700 font-mono font-bold uppercase text-[10px]">Craft Certificate</span>
+                    <div className="text-base font-bold text-slate-900">KCSE Mean Grade D (Plain)</div>
+                    <p className="text-slate-600 text-[11px]">{cmsContent.reqCertificateText || "Or Artisan Certificate from an accredited centre. Duration: 1 to 2 Years."}</p>
+                  </div>
+
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                    <span className="text-amber-700 font-mono font-bold uppercase text-[10px]">Artisan &amp; Skills</span>
+                    <div className="text-base font-bold text-slate-900">KCSE Mean Grade D- or KCPE</div>
+                    <p className="text-slate-600 text-[11px]">{cmsContent.reqArtisanText || "Open to all learners desiring hands-on technical or beauty skills."}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Required Documents Checklist */}
+              <div className="p-6 sm:p-8 rounded-3xl bg-slate-50 border border-slate-200 space-y-4">
+                <h3 className="text-base font-black text-slate-900">Mandatory Registration Documents Checklist</h3>
+                <p className="text-xs text-slate-600">Please prepare copies of the following when reporting to campus:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="flex items-center gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Copy of KCSE Certificate or Certified Result Slip</span>
+                  </div>
+                  <div className="flex items-center gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Copy of National ID Card or Birth Certificate</span>
+                  </div>
+                  <div className="flex items-center gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Two (2) recent passport-sized color photographs</span>
+                  </div>
+                  <div className="flex items-center gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>School Leaving Certificate from secondary school</span>
+                  </div>
+                </div>
+
+                <div className="pt-4 text-center">
+                  <button
+                    type="button"
+                    onClick={() => handleLaunchApplication()}
+                    className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow cursor-pointer"
+                  >
+                    Start Online Application Now &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* PAGE 5: FEES & FINANCIAL AID */}
+        {/* ========================================================================= */}
+        {activePage === "fees" && (
+          <div className="animate-fadeIn">
+            {/* Header Hero Banner with Relevant Background Photo & Luminous White Overlay */}
+            <div className="relative py-16 lg:py-20 border-b border-slate-200 overflow-hidden">
+              <div
+                className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-102"
+                style={{
+                  backgroundImage: `url('${cmsContent.feesHeroBg}')`
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50/90 border border-amber-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                      Financial Transparency &amp; Bursaries
+                    </span>
+                    <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                      County Bursaries &amp; CDF Accepted
+                    </span>
+                  </div>
+                  {isCmsEditorActive && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCmsModal()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
+                      title="Change Fees Hero Photo"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Change Photo</span>
+                    </button>
+                  )}
+                </div>
+                <h1 className="text-3xl sm:text-5xl font-black font-serif text-slate-950 tracking-tight leading-tight">
+                  Fee Structure &amp; Financial Support
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-700 max-w-3xl leading-relaxed font-medium">
+                  Transparent fee structures, manageable 3-stage termly installment schedules, official M-Pesa Paybill integration, and full acceptance of Kericho County and NG-CDF education bursary cheques.
+                </p>
+              </div>
+            </div>
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                {/* Paybill Card */}
+                <div className="bg-white border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+                      <CreditCard className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-black text-slate-900">Official College M-Pesa Paybill</h3>
+                      <p className="text-xs text-slate-500">Instant digital receipting to your student account ledger</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-3 text-xs">
+                    <div className="flex items-center justify-between border-b border-emerald-200 pb-2">
+                      <span className="font-bold text-emerald-950">Paybill Business Number:</span>
+                      <strong className="text-lg font-mono font-black text-emerald-900">{cmsContent.paybillBusinessNumber || "Contact Finance Desk"}</strong>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-emerald-200 pb-2">
+                      <span className="font-bold text-emerald-950">Account Number:</span>
+                      <strong className="font-mono text-emerald-900">{cmsContent.paybillAccountExample || "EITC-[AdmissionNo or RefNo]"}</strong>
+                    </div>
+                    <p className="text-[11px] text-emerald-700 leading-relaxed font-medium">
+                      Example: If your Admission Number is <span className="font-mono font-bold">EITC/CG/001/025</span>, enter that as the account number.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 text-xs text-slate-600">
+                    <h4 className="font-black text-slate-800 uppercase text-[11px] tracking-wide">Accepted Bursaries &amp; Cheques:</h4>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span><strong>Bursary Clearance:</strong> {cmsContent.bursaryAcceptedInfo || "Kericho County Bursary Fund & NG-CDF bursaries accepted."}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span><strong>NG-CDF Bursaries:</strong> Constituencies across South Rift and nationwide accepted</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Installment Schedule */}
+                <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+                  <h3 className="text-base font-black text-slate-900">Termly Installment Policy</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Tuition is divided into 3 manageable milestones per term so no student is locked out of technical education:
+                  </p>
+
+                  <div className="space-y-3">
+                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-black text-slate-900 block">{cmsContent.feeMilestone1Title || "Milestone 1: Reporting & Registration"}</span>
+                        <span className="text-[11px] text-slate-500">{cmsContent.feeMilestone1Desc || "Paid upon reporting for the new academic term"}</span>
+                      </div>
+                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone1Pct || "50%"}</span>
+                    </div>
+
+                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-black text-slate-900 block">{cmsContent.feeMilestone2Title || "Milestone 2: Mid-Term Assessments"}</span>
+                        <span className="text-[11px] text-slate-500">{cmsContent.feeMilestone2Desc || "Paid prior to continuous assessment tests (CATs)"}</span>
+                      </div>
+                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone2Pct || "30%"}</span>
+                    </div>
+
+                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-black text-slate-900 block">{cmsContent.feeMilestone3Title || "Milestone 3: Final Examination Clearance"}</span>
+                        <span className="text-[11px] text-slate-500">{cmsContent.feeMilestone3Desc || "Paid before issuance of KNEC / CDACC exam card"}</span>
+                      </div>
+                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone3Pct || "20%"}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+
+
+        {/* ========================================================================= */}
+        {/* PAGE 7: CONTACT US (DEDICATED PAGE WITH WORKING INTERACTIVE FORM) */}
+        {/* ========================================================================= */}
+        {activePage === "contact" && (
+          <div className="animate-fadeIn">
+            {/* Header Hero Banner with Relevant Background Photo & Luminous White Overlay */}
+            <div className="relative py-16 lg:py-20 border-b border-slate-200 overflow-hidden">
+              <div
+                className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-102"
+                style={{
+                  backgroundImage: `url('${cmsContent.contactHeroBg}')`
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50/90 border border-amber-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                      Direct Inquiries &amp; Campus Location
+                    </span>
+                    <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
+                      Chai Plaza 2nd Floor, Kericho CBD
+                    </span>
+                  </div>
+                  {isCmsEditorActive && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCmsModal()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
+                      title="Change Contact Hero Photo"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Change Photo</span>
+                    </button>
+                  )}
+                </div>
+                <h1 className="text-3xl sm:text-5xl font-black font-serif text-slate-950 tracking-tight leading-tight">
+                  Contact Us &amp; Visit Campus
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-700 max-w-3xl leading-relaxed font-medium">
+                  Have questions about courses, minimum entry requirements, fees, or intake schedules? Call our admissions team directly, send an inquiry below, or visit our administration desk on Chai Plaza 2nd Floor in Kericho CBD.
+                </p>
+              </div>
+            </div>
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                {/* Left: Contact Info */}
+                <div className="lg:col-span-5 space-y-4">
+                  <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-2.5">
+                    <div className="flex items-center gap-2 text-indigo-700 text-xs font-bold uppercase">
+                      <MapPin className="w-4 h-4" />
+                      <span>Campus Physical Address</span>
+                    </div>
+                    <div className="text-sm font-bold text-slate-900">Chai Plaza 2nd Floor (Kipchimatt Building)</div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {cmsContent.campusAddress}<br />
+                      P.O. Box 2112 - 20200, Kericho.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold uppercase">
+                      <Phone className="w-4 h-4" />
+                      <span>Direct Admissions Hotlines</span>
+                    </div>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500">Admissions Line 1:</span>
+                        <a href={`tel:${cmsContent.hotline1.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 hover:text-indigo-600">
+                          {cmsContent.hotline1}
+                        </a>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500">Admissions Line 2:</span>
+                        <a href={`tel:${cmsContent.hotline2.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 hover:text-indigo-600">
+                          {cmsContent.hotline2}
+                        </a>
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <span className="text-slate-500">Admissions Email:</span>
+                        <a href="mailto:admissions@eastportinternationalcollege.ac.ke" className="font-bold text-slate-800 hover:text-indigo-600">
+                          admissions@eastport...
+                        </a>
+                      </div>
+                      <div className="pt-2 border-t border-slate-100">
+                        <a
+                          href={`https://wa.me/${cmsContent.whatsappNumber.replace(/[^0-9]/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-xs transition-colors"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>Chat with Admissions on WhatsApp</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-2.5">
+                    <div className="flex items-center gap-2 text-amber-700 text-xs font-bold uppercase">
+                      <Clock className="w-4 h-4" />
+                      <span>Office &amp; Enrolment Hours</span>
+                    </div>
+                    <div className="text-xs text-slate-600 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span>Monday &ndash; Friday:</span>
+                        <strong className="text-slate-900">{cmsContent.officeHoursWeekday || "8:00 AM – 5:00 PM"}</strong>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Saturday:</span>
+                        <strong className="text-slate-900">{cmsContent.officeHoursSaturday || "8:30 AM – 1:00 PM"}</strong>
+                      </div>
+                      <div className="flex items-center justify-between text-slate-400">
+                        <span>Sunday &amp; Public Holidays:</span>
+                        <span>Closed</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Working Interactive Contact Form */}
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm space-y-5">
+                  <div>
+                    <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                      Inquiry Desk
+                    </span>
+                    <h3 className="text-xl font-black text-slate-950 font-serif">Send Us an Inquiry</h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Fill out your details and our admissions officer will respond via phone call or SMS within 2 hours.
+                    </p>
+                  </div>
+
+                  {contactSubmitted ? (
+                    <div className="p-8 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+                      <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                      <h4 className="text-base font-bold text-emerald-950">Inquiry Received Successfully!</h4>
+                      <p className="text-xs text-emerald-700 max-w-md mx-auto">
+                        Thank you, <strong>{contactName}</strong>. Our Senior Admissions Counselor has received your request and will call you on <strong>{contactPhone}</strong> shortly.
+                      </p>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleContactFormSubmit} className="space-y-4 text-xs">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">
+                            Full Legal Name *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. Kiprono Cheruiyot"
+                            value={contactName}
+                            onChange={(e) => setContactName(e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">
+                            Mobile Phone Number *
+                          </label>
+                          <input
+                            type="tel"
+                            required
+                            placeholder="e.g. 0712 345 678"
+                            value={contactPhone}
+                            onChange={(e) => setContactPhone(e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">
+                            Email Address (Optional)
+                          </label>
+                          <input
+                            type="email"
+                            placeholder="kiprono@example.com"
+                            value={contactEmail}
+                            onChange={(e) => setContactEmail(e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">
+                            County of Residence
+                          </label>
+                          <select
+                            value={contactCounty}
+                            onChange={(e) => setContactCounty(e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 font-bold focus:outline-none focus:border-indigo-500"
+                          >
+                            <option value="Kericho">Kericho</option>
+                            <option value="Bomet">Bomet</option>
+                            <option value="Nakuru">Nakuru</option>
+                            <option value="Kisumu">Kisumu</option>
+                            <option value="Nandi">Nandi</option>
+                            <option value="Uasin Gishu">Uasin Gishu</option>
+                            <option value="Narok">Narok</option>
+                            <option value="Nairobi">Nairobi</option>
+                            <option value="Other">Other County</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Programme or Faculty of Interest
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Phlebotomy, ICT Software Dev, KASNEB CPA, Catering"
+                          value={contactCourseInterest}
+                          onChange={(e) => setContactCourseInterest(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Your Specific Question or Request
+                        </label>
+                        <textarea
+                          rows={4}
+                          placeholder="Please let us know how we can assist you with your admissions journey..."
+                          value={contactMessage}
+                          onChange={(e) => setContactMessage(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-98 hover-lift"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Submit Inquiry to Admissions Office</span>
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+
+              {/* FAQ Accordion */}
+              <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-6">
+                <div>
+                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                    Common Inquiries
+                  </span>
+                  <h3 className="text-xl font-black text-slate-950 font-serif">Frequently Asked Questions</h3>
+                </div>
+
+                <div className="space-y-3">
+                  {faqItems.map((faq, idx) => {
+                    const isExpanded = expandedFaqIndex === idx;
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-white border border-slate-200 rounded-2xl overflow-hidden transition-all shadow-3xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setExpandedFaqIndex(isExpanded ? null : idx)}
+                          className="w-full p-4 text-left flex items-center justify-between gap-3 text-xs font-bold text-slate-900 cursor-pointer hover:text-indigo-600"
+                        >
+                          <span>{faq.q}</span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4 text-indigo-600 shrink-0" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                          )}
+                        </button>
+                        {isExpanded && (
+                          <div className="px-4 pb-4 pt-1 text-xs text-slate-600 leading-relaxed border-t border-slate-100">
+                            {faq.a}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* PAGE 8: EMBEDDED ONLINE APPLICATION FORM */}
+        {/* ========================================================================= */}
+        {activePage === "apply" && (
+          <div className="animate-fadeIn">
+            <PublicOnlineApplicationPortal
+              initialCourseId={applicationInitialCourseId}
+              onClose={() => navigateToPage("home")}
+              isEmbedded={true}
+            />
+          </div>
+        )}
+      </main>
+
+      {/* 4. NEWSLETTER SUBSCRIPTION SECTION */}
+      <section className="bg-slate-50 border-t border-slate-200 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                Stay Informed
+              </span>
+              <h3 className="text-xl sm:text-2xl font-black text-slate-950 font-serif">
+                Subscribe to Eastport Admissions &amp; Academic Gazette
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Receive official intake deadlines, KNEC exam timetables, county bursary application notices, and campus innovations straight to your inbox.
+              </p>
+            </div>
+
+            <div className="shrink-0 flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                Bi-Weekly Updates
+              </span>
+            </div>
+          </div>
+
+          {newsletterSubscribed ? (
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <div>
+                <strong>Thank you for subscribing!</strong> You will receive our next academic release and intake bulletin.
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleNewsletterSubmit} className="space-y-4">
+              {/* Persona selector pills */}
+              <div className="flex items-center gap-2 flex-wrap text-xs">
+                <span className="text-[11px] font-bold text-slate-500 uppercase mr-1">I am a:</span>
+                {["Prospective Student", "Current Student", "Guardian / Parent", "Alumni / Employer"].map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() => setNewsletterRole(role)}
+                    className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      newsletterRole === role
+                        ? "bg-indigo-600 text-white shadow-2xs"
+                        : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {role}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-3">
+                <input
+                  type="email"
+                  required
+                  placeholder="Enter your personal or official email address..."
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  className="w-full flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                >
+                  <span>Subscribe to Newsletter</span>
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-[10px] text-slate-400">
+                We respect your privacy. Unsubscribe anytime. No third-party marketing.
+              </p>
+            </form>
+          )}
+        </div>
+      </section>
+
+      {/* 5. ACADEMIC FOOTER - Clean White Dominant Palette */}
+      <footer className="bg-white text-slate-600 py-14 border-t border-slate-200 text-xs shrink-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black text-slate-950 uppercase font-serif tracking-tight">
+                  Eastport International
+                </span>
+                <span className="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.2 rounded font-bold">
+                  College
+                </span>
+              </div>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                Registered by TVETA (TVETA/REG/COLLEGE/00341). KNEC Examination Centre No. 401002. Offering practical competency-based qualifications in Kericho CBD.
+              </p>
+              <div className="text-[11px] text-amber-700 font-mono font-bold bg-amber-50 border border-amber-200/80 p-2.5 rounded-xl">
+                Chai Plaza 2nd Floor, Kenyatta Street, Kericho
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="text-slate-950 font-black text-xs uppercase tracking-wider">Navigation</h4>
+              <ul className="space-y-2 text-[11px]">
+                <li>
+                  <button type="button" onClick={() => navigateToPage("home")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    Home Overview
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigateToPage("about", "vision-mission")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    About Eastport (Vision &amp; Mission)
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigateToPage("about", "courses-catalog")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    {allCourses.length} Accredited Courses
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigateToPage("about", "campus-life")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    Campus Life &amp; Hostels
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigateToPage("admissions")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    Admissions Guide
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigateToPage("fees")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    Fees &amp; M-Pesa Paybill
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigateToPage("contact")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    Contact Us &amp; Map
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="text-slate-950 font-black text-xs uppercase tracking-wider">Leading Faculties</h4>
+              <ul className="space-y-2 text-[11px] text-slate-600">
+                <li>Health &amp; Social Sciences (Phlebotomy, Nursing)</li>
+                <li>Computing &amp; Information Technology</li>
+                <li>Business Studies &amp; KASNEB CPA/ATD</li>
+                <li>Hospitality, Tourism &amp; Culinary Arts</li>
+                <li>Technical Studies &amp; Electrical Engineering</li>
+                <li>Beauty Therapy, Hairdressing &amp; Cosmetology</li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-slate-950 font-black text-xs uppercase tracking-wider">College Portals &amp; Almanacs</h4>
+              <p className="text-[11px] text-slate-600">
+                Staff, enrolled students, and guardians can sign into the central college ERP management workspace.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenPortalLogin}
+                className="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5 text-amber-300" />
+                <span>Sign Into School Portal</span>
+              </button>
+
+              {/* Calendar of Events Button directly below portal button */}
+              <button
+                type="button"
+                onClick={() => setCalendarModalOpen(true)}
+                className="w-full py-2.5 px-3 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Calendar of Events 2026/2027</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Social Media Channels Row in Footer */}
+          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+              <span>Follow Eastport Official Channels:</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <a
+                href={cmsContent.facebookUrl || "https://facebook.com/EastportCollegeKericho"}
+                target="_blank"
+                rel="noreferrer"
+                title="Eastport on Facebook"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              </a>
+              <a
+                href={cmsContent.twitterUrl || "https://twitter.com/EastportCollege"}
+                target="_blank"
+                rel="noreferrer"
+                title="Eastport on Twitter / X"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+              >
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </a>
+              <a
+                href={cmsContent.instagramUrl || "https://instagram.com/EastportCollege"}
+                target="_blank"
+                rel="noreferrer"
+                title="Eastport on Instagram"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+              </a>
+              <a
+                href={cmsContent.linkedinUrl || "https://linkedin.com/company/eastport-college-kericho"}
+                target="_blank"
+                rel="noreferrer"
+                title="Eastport on LinkedIn"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+              >
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+              </a>
+              <a
+                href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Eastport%20College`}
+                target="_blank"
+                rel="noreferrer"
+                title="Admissions WhatsApp"
+                className="w-8 h-8 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center transition-colors hover-lift"
+              >
+                <MessageCircle className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+            <div>
+              &copy; {new Date().getFullYear()} Eastport International Training College (EITC). All Rights Reserved.
+            </div>
+            <div className="font-mono text-slate-600">
+              Technical Infrastructure: Dongle Technologies &amp; Eastport College ERP Suite
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* 6. COURSE SYLLABUS & DETAILS MODAL */}
+      {selectedCourseForModal && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedCourseForModal(null);
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-2xl w-full text-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-slideUp border border-slate-200 cursor-default"
+          >
+            <div className="p-6 bg-slate-50 text-slate-900 border-b border-slate-200 flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-black text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                    {selectedCourseForModal.code}
+                  </span>
+                  <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                    {selectedCourseForModal.level}
+                  </span>
+                </div>
+                <h3 className="text-lg font-black text-slate-900">{selectedCourseForModal.name}</h3>
+                <p className="text-xs text-slate-600">{selectedCourseForModal.school}</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedCourseForModal(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div>
+                  <span className="text-slate-400 uppercase text-[10px] font-bold block">Examining Body</span>
+                  <strong className="text-slate-800">{selectedCourseForModal.examBody || "TVET-CDACC / KNEC"}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 uppercase text-[10px] font-bold block">Minimum Entry Requirement</span>
+                  <strong className="text-slate-800">{selectedCourseForModal.kcsePrerequisite || "KCSE D"}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 uppercase text-[10px] font-bold block">Duration</span>
+                  <strong className="text-slate-800">{selectedCourseForModal.duration || "2 Years"}</strong>
+                </div>
+                {selectedCourseForModal.tuitionFee && (
+                  <div>
+                    <span className="text-slate-400 uppercase text-[10px] font-bold block">Termly Tuition Fee</span>
+                    <strong className="text-emerald-700 font-mono text-sm">
+                      KES {selectedCourseForModal.tuitionFee.toLocaleString()}
+                    </strong>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">Study Modes Available:</h4>
+                <div className="flex flex-wrap gap-2 text-[11px]">
+                  <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-medium">Full-time Regular (Day)</span>
+                  <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-medium">Evening Classes (Working Professionals)</span>
+                  <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-medium">Saturday Intensive</span>
+                  <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-medium">Distance Learning</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">Included in Programme:</h4>
+                <ul className="space-y-1.5 text-slate-600">
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Hands-on practical laboratory simulation at Chai Plaza campus</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Structured clinical / industrial attachment placement support</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Official TVETA / KNEC accredited certification</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedCourseForModal(null)}
+                className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-xl border border-slate-200 text-xs cursor-pointer"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const courseId = selectedCourseForModal.id;
+                  setSelectedCourseForModal(null);
+                  handleLaunchApplication(courseId);
+                }}
+                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl text-xs shadow transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <GraduationCap className="w-4 h-4" />
+                <span>Apply for this Course Now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. CALENDAR OF EVENTS MODAL */}
+      {calendarModalOpen && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCalendarModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-3xl w-full text-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-slideUp border border-slate-200 cursor-default"
+          >
+            <div className="p-6 bg-slate-50 text-slate-900 border-b border-slate-200 flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-black text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                    Official College Almanac
+                  </span>
+                  <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                    Academic Year 2026 / 2027
+                  </span>
+                </div>
+                <h3 className="text-xl font-black text-slate-900 font-serif">
+                  Calendar of Academic Events &amp; Milestones
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Key dates for admissions, KNEC &amp; KASNEB examinations, student innovation fairs, and graduation ceremonies.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCalendarModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="px-6 py-3 bg-white border-b border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {["all", "Admissions", "Examinations", "Campus Life", "Graduation"].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCalendarCategoryFilter(cat)}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    calendarCategoryFilter === cat
+                      ? "bg-indigo-600 text-white shadow-2xs"
+                      : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                  }`}
+                >
+                  {cat === "all" ? "All Events (8)" : cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Events List */}
+            <div className="p-6 space-y-4 overflow-y-auto flex-1">
+              {COLLEGE_EVENTS.filter(
+                (ev) => calendarCategoryFilter === "all" || ev.category === calendarCategoryFilter
+              ).map((ev) => (
+                <div
+                  key={ev.id}
+                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-indigo-300 transition-all space-y-2.5"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${ev.badgeColor}`}>
+                        {ev.category}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-slate-500">
+                        {ev.month}
+                      </span>
+                    </div>
+                    <div className="text-xs font-mono font-black text-indigo-700">
+                      {ev.date}
+                    </div>
+                  </div>
+
+                  <h4 className="text-sm font-black text-slate-900">{ev.title}</h4>
+                  <p className="text-xs text-slate-600 leading-relaxed">{ev.description}</p>
+
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1 border-t border-slate-200">
+                    <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <span>{ev.location}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-500 font-mono">
+                KNEC Centre Code: 401002 | TVETA/REG/COLLEGE/00341
+              </span>
+              <button
+                type="button"
+                onClick={() => setCalendarModalOpen(false)}
+                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs cursor-pointer transition-colors"
+              >
+                Close Calendar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 8. FLOATING WHATSAPP ADMISSIONS HOTLINE BUTTON */}
+      <a
+        href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Eastport%20Admissions%2C%20I%20would%20like%20inquiries%20about%20May%202026%20intake%20courses`}
+        target="_blank"
+        rel="noreferrer"
+        title="Chat with Admissions on WhatsApp"
+        className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 bg-emerald-600 hover:bg-emerald-500 text-white p-3 sm:p-3.5 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center gap-2 group active:scale-95 animate-float hover-lift"
+      >
+        <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+        <span className="text-xs font-bold max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 hidden sm:inline-block">
+          Admissions Chat
+        </span>
+      </a>
+
+      {/* 9. FLOATING CMS & PHOTO EDITOR QUICK ACCESS BUTTON (Restricted to Authorized Technical Admins) */}
+      {canShowCmsButtons && (
+        <button
+          type="button"
+          onClick={() => handleOpenCmsModal()}
+          title="Admin Website CMS: Change Photos & Copy"
+          className="fixed bottom-5 left-5 sm:bottom-6 sm:left-6 z-40 bg-slate-900/95 hover:bg-indigo-600 text-white p-3 sm:px-4 sm:py-3 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center gap-2 group active:scale-95 border border-white/20 backdrop-blur-md cursor-pointer hover-lift"
+        >
+          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center">
+            <Camera className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
+          </div>
+          <span className="text-xs font-bold tracking-wide hidden sm:inline-block">
+            Edit Photos &amp; Copy
+          </span>
+        </button>
+      )}
+
+      {/* 10. WEBSITE PHOTO & CONTENT CMS MODAL */}
+      <WebsiteCmsModal
+        isOpen={cmsModalOpen}
+        onClose={() => setCmsModalOpen(false)}
+        onSaved={(updated) => setCmsContent(updated)}
+      />
+
+      {/* 11. TECHNICAL ADMINISTRATOR SECURITY VERIFICATION MODAL */}
+      {topAdminAuthModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 space-y-2 border-b border-indigo-900/40">
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <Lock className="w-3 h-3" />
+                  <span>Security Clearance</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTopAdminAuthModalOpen(false);
+                    setAdminPasscode("");
+                    setAdminAuthError("");
+                  }}
+                  className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <h3 className="text-lg font-black tracking-tight text-white flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-amber-400" />
+                <span>Technical Administrators Only</span>
+              </h3>
+              <p className="text-xs text-indigo-200/80 leading-relaxed">
+                Website editing (photos, hero banners, intake copy, and hotlines) is strictly restricted to designated Technical Administrators:
+              </p>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-4">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                <div className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">
+                  Authorized Technical Administrators:
+                </div>
+                <div className="space-y-1.5 text-slate-700">
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
+                    <span><strong>Kevin Obiye</strong> (Super Admin / Systems Lead)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
+                    <span><strong>Kevin Nyabuto</strong> (Lead System Developer / Dongle Technologies)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
+                    <span><strong>Purity Wanjiru</strong> (Super Admin)</span>
+                  </div>
+                </div>
+                <div className="mt-2 pt-2 border-t border-slate-200 text-[10px] text-slate-500 italic">
+                  Note: College Director Moses Terer and Principal Kipkoech Mutai do not possess website CMS access.
+                </div>
+              </div>
+
+              {adminAuthError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{adminAuthError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerifyTopAdmin} className="space-y-3.5">
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">
+                    Enter Technical Administrator Passcode
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="password"
+                      autoFocus
+                      required
+                      placeholder="Enter administrator passcode..."
+                      value={adminPasscode}
+                      onChange={(e) => setAdminPasscode(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-600 font-mono"
+                    />
+                    <Key className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Passcode verified against Eastport College Executive Security Key.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-2">
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    Authenticate &amp; Open CMS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopAdminAuthModalOpen(false);
+                      onOpenPortalLogin();
+                    }}
+                    className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Portal Login
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

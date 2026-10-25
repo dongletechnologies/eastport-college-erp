@@ -1,4 +1,13 @@
-# Dongle Analytics - High-Fidelity School Management System
+# Eastport International Training College Management ERP
+**Domain**: `eastportinternationalcollege.ac.ke`
+
+> 📖 **Developer Guide & Codebase Map**: See [CODEBASE_MAP.md](CODEBASE_MAP.md) for full architectural documentation, file locations, and line bookmarks.  
+> 🚀 **Complete System Deployment Guide**: See [COMPLETE_SYSTEM_DEPLOYMENT_GUIDE.md](COMPLETE_SYSTEM_DEPLOYMENT_GUIDE.md) for foolproof, step-by-step instructions from local Git push to VPS hosting, PostgreSQL setup, and zero-downtime updates.  
+> 🛡️ **Zero-Regression Standard**: See [ZERO_REGRESSION_STANDARD.md](ZERO_REGRESSION_STANDARD.md) for the mandatory working-functionality preservation contract.
+
+---
+
+# Eastport International College (EPIC) - Tertiary Management System
 
 A comprehensive, responsive, and robust School Management System designed with **Vite**, **React 19**, and **Tailwind CSS**. It covers all **22 critical school modules**, with a fully built drag-and-drop **Timetabling Engine** (featuring real-time multi-constraint conflict and double-booking collision detection).
 
@@ -68,11 +77,11 @@ A comprehensive, responsive, and robust School Management System designed with *
 The app is fully configured for zero-setup Cloud Run container routing:
 1. Dockerize the asset:
    ```bash
-   gcloud builds submit --tag gcr.io/your-project/dongle-analytics
+   gcloud builds submit --tag gcr.io/your-project/eastport-college
    ```
 2. Deploy to Cloud Run on Port 3000:
    ```bash
-   gcloud run deploy dongle-analytics --image gcr.io/your-project/dongle-analytics --port 3000 --allow-unauthenticated
+   gcloud run deploy eastport-college --image gcr.io/your-project/eastport-college --port 3000 --allow-unauthenticated
    ```
 
 ### Option 2: Static Jamstack Hosting (Vercel / Netlify)

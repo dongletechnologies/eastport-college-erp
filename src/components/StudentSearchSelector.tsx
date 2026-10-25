@@ -15,7 +15,7 @@ export default function StudentSearchSelector({
   selectedStudentId,
   onSelect,
   label = "Select Student",
-  placeholder = "Search by Name or Adm No (e.g., John or MS-0101)...",
+  placeholder = "Search by Name or Adm No (e.g., Mercy or EITC/CBM/0241/026)...",
 }: StudentSearchSelectorProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Student[]>([]);

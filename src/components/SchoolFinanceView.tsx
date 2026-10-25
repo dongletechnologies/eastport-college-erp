@@ -58,7 +58,7 @@ import {
   Clock,
   FileCheck,
   Scale,
-  History,
+  History as HistoryIcon,
   Trash2,
   HelpCircle,
   Sliders,
@@ -69,7 +69,12 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Layers,
-  Copy
+  Copy,
+  GraduationCap,
+  ToggleLeft,
+  ToggleRight,
+  Info,
+  Lock
 } from "lucide-react";
 import { formatDate } from "../lib/dateUtils";
 import {
@@ -117,11 +122,25 @@ import {
   PocketMoneyTransaction,
   OtherIncome,
   SchoolProfile,
-  SchoolAsset
+  SchoolAsset,
+  EastportCourse,
+  StandardFeeItem,
+  FeeStructure
 } from "../types";
-import { DongleScholarDatabase } from "../db";
-import { SchoolLogo, getSchoolBrandOptions, getSchoolLogoSvgRaw, drawSchoolLogoInPdf, addDongleFooterToPdf } from "../lib/logoPresets";
+import { EastportCollegeDatabase, EASTPORT_COURSES_CATALOG, INITIAL_STANDARD_FEES, INITIAL_FEE_STRUCTURES, EASTPORT_SCHOOLS } from "../db";
+import { SchoolLogo, getSchoolBrandOptions, getSchoolLogoSvgRaw, drawSchoolLogoInPdf, addEastportCollegeFooterToPdf, drawStandardPdfHeader } from "../lib/logoPresets";
+import { generateOfficialReceiptPDF, generateOfficial80mmReceiptPDF, printOfficialReceipt, printOfficial80mmReceipt, getFallbackVoteheadsBreakdown } from "../lib/generateReceiptPDF";
+import { printDirectPdf } from "../lib/pdfPrintUtils";
 import MpesaStkPushModal from "./MpesaStkPushModal";
+import { CourseUnitsModal } from "./CourseUnitsModal";
+import FeeStructureConfigSuite from "./FeeStructureConfigSuite";
+import { canEditFinance, canEditFeeVoteheads } from "../lib/accessControl";
+import {
+  getNextReceiptNumber,
+  getNextInvoiceNumber,
+  generateReceiptNumber,
+  generateInvoiceNumber
+} from "../utils/idFormatter";
 
 const INITIAL_OTHER_INCOMES: OtherIncome[] = [
   {
@@ -178,7 +197,7 @@ const INITIAL_OTHER_INCOMES: OtherIncome[] = [
     receivedBy: "Principal Mwangi",
     accountCreditedTo: "Development & Infrastructure Account",
     receiptNumber: "NFI-RCPT-004",
-    payerName: "Dr. Kelvin Omondi (Alumni Chairman)"
+    payerName: "Dr. KIPKOECH MUTAI (Alumni Patron)"
   },
   {
     id: "NFI-2026-005",
@@ -218,6 +237,8 @@ interface SchoolFinanceViewProps {
   streams: ClassStream[];
   feeBills: StudentFeeBill[];
   feeReceipts: FeeReceipt[];
+  feeStructures?: FeeStructure[];
+  onUpdateFeeStructures?: (structures: FeeStructure[]) => void;
   otherIncomes?: OtherIncome[];
   expenses?: SchoolExpense[];
   assets?: SchoolAsset[];
@@ -226,12 +247,15 @@ interface SchoolFinanceViewProps {
   onUpdateAnnouncements?: (announcements: Announcement[]) => void;
   onUpdateFeeBills: (bills: StudentFeeBill[]) => void;
   onUpdateFeeReceipts: (receipts: FeeReceipt[]) => void;
+  onUpdateStudents?: (students: Student[]) => void;
   onUpdateOtherIncomes?: (incomes: OtherIncome[]) => void;
   onUpdateExpenses?: (expenses: SchoolExpense[]) => void;
   onUpdateAssets?: (assets: SchoolAsset[]) => void;
   onUpdateDms: (dms: DirectMessage[]) => void;
   role: string;
   profile?: SchoolProfile;
+  currentUser?: any;
+  isReadOnly?: boolean;
 }
 
 export default function SchoolFinanceView({
@@ -242,6 +266,8 @@ export default function SchoolFinanceView({
   streams,
   feeBills,
   feeReceipts,
+  feeStructures: feeStructuresProp,
+  onUpdateFeeStructures: onUpdateFeeStructuresProp,
   otherIncomes: initialOtherIncomesProp,
   expenses: initialExpensesProp,
   assets: initialAssetsProp,
@@ -250,14 +276,37 @@ export default function SchoolFinanceView({
   onUpdateAnnouncements,
   onUpdateFeeBills,
   onUpdateFeeReceipts,
+  onUpdateStudents,
   onUpdateOtherIncomes,
   onUpdateExpenses,
   onUpdateAssets,
   onUpdateDms,
   role,
-  profile
+  profile,
+  currentUser,
+  isReadOnly
 }: SchoolFinanceViewProps) {
   const brand = getSchoolBrandOptions(profile);
+
+  // Manage Fee Structures State with atomic persistence
+  const [feeStructures, setFeeStructures] = useState<FeeStructure[]>(() => {
+    if (feeStructuresProp && feeStructuresProp.length > 0) return feeStructuresProp;
+    try {
+      const saved = EastportCollegeDatabase.get<FeeStructure[]>("fee_structures");
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch (e) {
+      console.error(e);
+    }
+    return INITIAL_FEE_STRUCTURES;
+  });
+
+  const handleUpdateFeeStructures = (updated: FeeStructure[]) => {
+    setFeeStructures(updated);
+    EastportCollegeDatabase.save("fee_structures", updated);
+    if (onUpdateFeeStructuresProp) {
+      onUpdateFeeStructuresProp(updated);
+    }
+  };
 
   // Resolve active session dynamically from the active school's profile
   const currentTermName = profile?.currentTermId === "Y2026-T1" ? "Term I" : profile?.currentTermId === "Y2026-T2" ? "Term II" : profile?.currentTermId === "Y2026-T3" ? "Term III" : "Term I";
@@ -268,10 +317,13 @@ export default function SchoolFinanceView({
   // ACTIVE SUB-TABS (Dashboard, Payments, Invoicing, Balances & Reminders, Fee Structures, Parent Portal)
   // -----------------------------------------------------------------------------
   const isParentOrStudentRole = role === "Parent / Guardian" || role === "Student";
-  const canManageFinance = role === "Super Admin" || role === "School Admin" || role === "Principal / Director" || role === "Accountant / Bursar";
-  const isSuperAdmin = role === "Super Admin" || role === "👑 Principal Super Admin" || role?.includes("Super Admin");
+  const hasFinanceEditPrivilege = canEditFinance(currentUser, role) && !isReadOnly;
+  const canManageFinance = hasFinanceEditPrivilege;
+  // Enforce fee vote-head alterations restricted to Top 3 Admins, Bursar, Principal & Leadership
+  const canEditVoteheads = canEditFeeVoteheads(currentUser, role) && !isReadOnly;
+  const isSuperAdmin = role === "Super Admin" || role === "Principal Super Admin" || role?.includes("Super Admin");
   const [activeSubTab, setActiveSubTab] = useState<string>(
-    isParentOrStudentRole ? "parent_portal" : "dashboard"
+    isParentOrStudentRole ? "statements" : "course_fees"
   );
 
   // Search and general filter states
@@ -297,504 +349,59 @@ export default function SchoolFinanceView({
     return [r, g, b] as [number, number, number];
   };
 
-  const handleDownloadStatementPdf = (student: Student) => {
-    try {
-      const doc = new jsPDF("p", "mm", "a4");
-      const [pR, pG, pB] = hexToRgb(brand.primaryBrandColor);
-      const [sR, sG, sB] = hexToRgb(brand.secondaryBrandColor);
-
-      const schName = profile?.name || "Shiloh Academics International";
-      const schMotto = profile?.motto || "Enlightening minds, moulding hearts of excellence";
-      const schAddress = profile?.address || "Mombasa Road, P.O. Box 49302-00100, Nairobi, Kenya";
-      const schPhone = profile?.phone || "+254 712 345 678 / +254 733 987 654";
-      const schEmail = profile?.email || "finance@shilohacademics.ac.ke";
-      const schNemis = profile?.nemisCode || "NEMIS/SCH/893112";
-      const schMoe = profile?.moeRegNumber || "MOEST/REG/4502/2023";
-
-      // Page Border
-      doc.setDrawColor(226, 232, 240); // slate-200
-      doc.setLineWidth(0.4);
-      doc.rect(7, 7, 196, 283);
-
-      // Header Band
-      doc.setFillColor(pR, pG, pB);
-      doc.rect(7, 7, 196, 28, "F");
-
-      // Logo
-      drawSchoolLogoInPdf(doc, profile?.logoUrl, 19, 21, 13);
-
-      // School Info
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(13);
-      doc.text(schName, 29, 15);
-
-      doc.setTextColor(254, 243, 199); // amber-100/gold
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(7.5);
-      doc.text(`"${schMotto}"`, 29, 20);
-
-      doc.setTextColor(226, 232, 240); // slate-200
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7);
-      doc.text(`${schAddress}   |   Tel: ${schPhone}   |   Email: ${schEmail}`, 29, 25);
-
-      // Right Header text
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.text("OFFICIAL FEE STATEMENT", 196, 15, { align: "right" });
-
-      doc.setTextColor(203, 213, 225); // slate-300
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(6.5);
-      doc.text(`NEMIS: ${schNemis}   |   REG: ${schMoe}`, 196, 20, { align: "right" });
-      doc.text(`Printed: ${new Date().toLocaleDateString("en-KE")} ${new Date().toLocaleTimeString("en-KE")}`, 196, 25, { align: "right" });
-
-      // Student metadata grid box
-      doc.setFillColor(248, 250, 252); // slate-50
-      doc.rect(10, 40, 190, 24, "F");
-      
-      // Color bar indicator
-      doc.setFillColor(pR, pG, pB);
-      doc.rect(10, 40, 1.2, 24, "F");
-
-      doc.setTextColor(30, 41, 59); // slate-800
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.5);
-      doc.text("STUDENT PROFILE INFO", 15, 45);
-      doc.text("GUARDIAN & STANDING", 110, 45);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.text("Name:", 15, 50);
-      doc.setFont("helvetica", "bold");
-      doc.text(student.fullName, 38, 50);
-
-      doc.setFont("helvetica", "normal");
-      doc.text("Admission No:", 15, 55);
-      doc.setFont("helvetica", "bold");
-      doc.text(student.admissionNo, 38, 55);
-
-      doc.setFont("helvetica", "normal");
-      doc.text("Class Stream:", 15, 60);
-      doc.setFont("helvetica", "bold");
-      const cl = classes.find(c => c.id === student.classId)?.name || student.classId;
-      const str = streams.find(st => st.id === student.streamId)?.name || "";
-      doc.text(`${cl} - ${str}`, 38, 60);
-
-      doc.setFont("helvetica", "normal");
-      doc.text("Parent/Guardian:", 110, 50);
-      doc.setFont("helvetica", "bold");
-      const guardian = parents.find(p => p.id === student.guardianId);
-      doc.text(guardian?.fullName || "N/A", 140, 50);
-
-      doc.setFont("helvetica", "normal");
-      doc.text("Contact Phone:", 110, 55);
-      doc.setFont("helvetica", "bold");
-      doc.text(guardian?.phone || "N/A", 140, 55);
-
-      doc.setFont("helvetica", "normal");
-      doc.text("Ledger Standing:", 110, 60);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(16, 185, 129); // emerald-500
-      doc.text("ACTIVE ACCOUNT", 140, 60);
-
-      // Table Header row
-      doc.setFillColor(pR, pG, pB);
-      doc.rect(10, 69, 190, 8, "F");
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.5);
-      doc.text("Date", 14, 74.5);
-      doc.text("Transaction Description", 38, 74.5);
-      doc.text("Reference No", 108, 74.5);
-      doc.text("Debit (KES)", 142, 74.5, { align: "right" });
-      doc.text("Credit (KES)", 170, 74.5, { align: "right" });
-      doc.text("Running Bal", 195, 74.5, { align: "right" });
-
-      // Gather chronological entries
-      const studentBill = feeBills.find(b => b.studentId === student.id);
-      const totalBillAmount = studentBill?.totalBilled || 0;
-      const paidAmount = studentBill?.paidAmount || 0;
-      const currentBalance = studentBill?.balance || 0;
-
-      interface LedgerEntry {
-        date: string;
-        description: string;
-        ref: string;
-        debit: number;
-        credit: number;
-      }
-
-      const entries: LedgerEntry[] = [];
-      entries.push({
-        date: "08/01/2026",
-        description: "Term I Academic Fee Billing Allocation",
-        ref: "INV-TERM-I",
-        debit: Math.round(totalBillAmount * 0.9),
-        credit: 0
-      });
-
-      const studentReceipts = feeReceipts.filter(r => r.studentId === student.id || (r.billId && r.billId === studentBill?.id));
-      studentReceipts.forEach(r => {
-        entries.push({
-          date: r.date,
-          description: `Fee Payment via ${r.paymentMethod}`,
-          ref: r.referenceNo || r.id,
-          debit: 0,
-          credit: r.amountPaid
-        });
-      });
-
-      entries.push({
-        date: "05/05/2026",
-        description: "Term II Academic Fee Billing Allocation",
-        ref: "INV-TERM-II",
-        debit: Math.round(totalBillAmount * 0.1),
-        credit: 0
-      });
-
-      // Draw table rows
-      let currentY = 77;
-      let runningBal = 0;
-      doc.setFontSize(8);
-
-      entries.forEach((entry, idx) => {
-        if (idx % 2 === 1) {
-          doc.setFillColor(248, 250, 252);
-          doc.rect(10, currentY, 190, 7.5, "F");
-        }
-
-        doc.setDrawColor(241, 245, 249);
-        doc.setLineWidth(0.3);
-        doc.line(10, currentY + 7.5, 200, currentY + 7.5);
-
-        doc.setTextColor(71, 85, 105);
-        doc.setFont("helvetica", "normal");
-
-        doc.text(entry.date, 14, currentY + 5);
-        doc.text(entry.description, 38, currentY + 5);
-        
-        doc.setFont("helvetica", "bold");
-        doc.text(entry.ref, 108, currentY + 5);
-        doc.setFont("helvetica", "normal");
-
-        const debStr = entry.debit > 0 ? entry.debit.toLocaleString() + ".00" : "-";
-        const credStr = entry.credit > 0 ? entry.credit.toLocaleString() + ".00" : "-";
-
-        doc.text(debStr, 142, currentY + 5, { align: "right" });
-        if (entry.credit > 0) {
-          doc.setTextColor(sR, sG, sB);
-          doc.setFont("helvetica", "bold");
-        }
-        doc.text(credStr, 170, currentY + 5, { align: "right" });
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(71, 85, 105);
-
-        runningBal = runningBal + entry.debit - entry.credit;
-        doc.setFont("helvetica", "bold");
-        doc.text(runningBal.toLocaleString() + ".00", 195, currentY + 5, { align: "right" });
-
-        currentY += 7.5;
-      });
-
-      // Summary Box
-      currentY += 6;
-      doc.setFillColor(248, 250, 252);
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.4);
-      doc.rect(130, currentY, 70, 24, "FD");
-
-      doc.setTextColor(71, 85, 105);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.text("Total Billings:", 134, currentY + 6);
-      doc.text(`KES ${totalBillAmount.toLocaleString()}.00`, 196, currentY + 6, { align: "right" });
-
-      doc.text("Total Payments:", 134, currentY + 12);
-      doc.setTextColor(sR, sG, sB);
-      doc.setFont("helvetica", "bold");
-      doc.text(`KES ${paidAmount.toLocaleString()}.00`, 196, currentY + 12, { align: "right" });
-
-      doc.setTextColor(185, 28, 28);
-      doc.setFont("helvetica", "bold");
-      doc.text("Outstanding Bal:", 134, currentY + 18);
-      doc.text(`KES ${currentBalance.toLocaleString()}.00`, 196, currentY + 18, { align: "right" });
-
-      // Stamp & Signature Placeholder Box
-      doc.setDrawColor(148, 163, 184); // slate-400
-      doc.setLineWidth(0.5);
-      doc.setLineDashPattern([1.5, 1.5], 0);
-      doc.rect(14, currentY, 52, 20);
-      doc.setLineDashPattern([], 0);
-
-      doc.setTextColor(148, 163, 184);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6.5);
-      doc.text("Stamp & Signature", 40, currentY + 11, { align: "center" });
-
-      // Bottom fine lines
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.4);
-      doc.line(10, 272, 200, 272);
-
-      doc.setTextColor(148, 163, 184);
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(7);
-      doc.text("This is an official computer-generated fee statement compiled under the School Financial Cash Book ledger system.", 105, 278, { align: "center" });
-      doc.text(`School Code: ${schMoe}   |   System Authorized Certification Signature Required Only on Official Demands.`, 105, 282, { align: "center" });
-
-      addDongleFooterToPdf(doc);
-
-      doc.save(`Fee_Statement_${student.admissionNo}.pdf`);
-      triggerToast(`✓ PDF Statement for ${student.fullName} downloaded successfully!`, "success");
-    } catch (err) {
-      console.error(err);
-      triggerToast("Error compiling PDF Statement. Please try again.", "warning");
-    }
-  };
-
   const handleDownloadReceiptPdf = (receipt: any) => {
     try {
-      // Receipt has an A5 format
-      const doc = new jsPDF("p", "mm", "a5");
-      const [pR, pG, pB] = hexToRgb(brand.primaryBrandColor);
-      const [sR, sG, sB] = hexToRgb(brand.secondaryBrandColor);
+      const receiptStudent = students.find(s => s.id === receipt.studentId || s.admissionNo === receipt.studentId) || ({
+        id: receipt.studentId || "STU-GEN",
+        fullName: receipt.studentName || "General Student",
+        admissionNo: receipt.admissionNo || "ADM-GEN",
+        school: "School of Computing & Information Technology",
+        course: "Information Communication Technology",
+        classId: "C1",
+        streamId: "S1",
+        upi: "UPI-GEN",
+        gender: "Other",
+        dateOfBirth: "2000-01-01",
+        admissionDate: "2024-01-01",
+        status: "Active",
+        parentIds: [],
+        feeBalance: 0,
+      } as unknown as Student);
 
-      const schName = profile?.name || "Shiloh Academics International";
-      const schMotto = profile?.motto || "Enlightening minds, moulding hearts of excellence";
-      const schAddress = profile?.address || "Mombasa Road, P.O. Box 49302-00100, Nairobi, Kenya";
-      const schPhone = profile?.phone || "+254 712 345 678 / +254 733 987 654";
-      const schEmail = profile?.email || "finance@shilohacademics.ac.ke";
-      const schNemis = profile?.nemisCode || "NEMIS/SCH/893112";
-      const schMoe = profile?.moeRegNumber || "MOEST/REG/4502/2023";
-
-      const receiptStudent = students.find(s => s.id === receipt.studentId || s.admissionNo === receipt.studentId);
-      const studentClass = receiptStudent ? classes.find(c => c.id === receiptStudent.classId) : null;
-      const studentStream = receiptStudent ? streams.find(st => st.id === receiptStudent.streamId) : null;
-
-      // Outer border frame
-      doc.setDrawColor(203, 213, 225); // slate-300
-      doc.setLineWidth(0.5);
-      doc.rect(5, 5, 138, 200);
-
-      // Inner thin double frame line
-      doc.setDrawColor(241, 245, 249); // slate-100
-      doc.setLineWidth(0.2);
-      doc.rect(6.2, 6.2, 135.6, 197.6);
-
-      // Subtle Watermark Logo (30% opacity)
-      drawSchoolLogoInPdf(doc, profile?.logoUrl, 74, 105, 60, 0.3);
-
-      // 1. Institutional Letterhead
-      doc.setFillColor(248, 250, 252);
-      doc.rect(5.5, 5.5, 137, 24, "F");
-      
-      // Divider line
-      doc.setDrawColor(pR, pG, pB);
-      doc.setLineWidth(0.6);
-      doc.line(5.5, 29.5, 142.5, 29.5);
-
-      drawSchoolLogoInPdf(doc, profile?.logoUrl, 14, 17, 10);
-
-      doc.setTextColor(15, 23, 42); // slate-900
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10.5);
-      doc.text(schName, 22, 13);
-
-      doc.setTextColor(100, 116, 139); // slate-500
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(6.5);
-      doc.text(`"${schMotto}"`, 22, 17);
-
-      doc.setTextColor(100, 116, 139); // slate-500
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(5.8);
-      doc.text(`${schAddress}   |   Tel: ${schPhone}   |   Email: ${schEmail}`, 22, 21);
-      doc.text(`NEMIS Code: ${schNemis}   |   MoE Reg No: ${schMoe}`, 22, 25);
-
-      // Receipt Identity
-      doc.setTextColor(pR, pG, pB);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9);
-      doc.text("FEES PAYMENT RECEIPT", 138, 14, { align: "right" });
-
-      doc.setTextColor(71, 85, 105);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(6.5);
-      doc.text(`Ref: ${receipt.referenceNo}`, 138, 19, { align: "right" });
-      doc.text(`Date: ${receipt.date}`, 138, 24, { align: "right" });
-
-      // Metadata card background
-      doc.setFillColor(248, 250, 252);
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.3);
-      doc.rect(8, 34, 132, 26, "FD");
-
-      doc.setTextColor(148, 163, 184); // slate-400
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6);
-      doc.text("STUDENT / TRANSACTION DETAILS", 11, 38);
-
-      doc.setTextColor(71, 85, 105);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.text("Student Name:", 11, 43);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(15, 23, 42);
-      doc.text(receiptStudent?.fullName || "General Student", 34, 43);
-
-      doc.setTextColor(71, 85, 105);
-      doc.setFont("helvetica", "normal");
-      doc.text("Admission No:", 11, 48);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(15, 23, 42);
-      doc.text(receiptStudent?.admissionNo || "N/A", 34, 48);
-
-      doc.setTextColor(71, 85, 105);
-      doc.setFont("helvetica", "normal");
-      doc.text("Class Stream:", 11, 53);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(15, 23, 42);
-      doc.text(`${studentClass?.name || "N/A"}${studentStream?.name ? " - " + studentStream.name : ""}`, 34, 53);
-
-      doc.setTextColor(71, 85, 105);
-      doc.setFont("helvetica", "normal");
-      doc.text("Depositor / Payer:", 80, 43);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(pR, pG, pB);
-      doc.text(receipt.payerName || "Parent / Guardian", 106, 43);
-
-      doc.setTextColor(71, 85, 105);
-      doc.setFont("helvetica", "normal");
-      doc.text("Payment Method:", 80, 48);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(15, 23, 42);
-      doc.text(receipt.paymentMethod, 106, 48);
-
-      if (receipt.accountPaidTo) {
-        doc.setTextColor(71, 85, 105);
-        doc.setFont("helvetica", "normal");
-        doc.text("Paid To Account:", 80, 53);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(15, 23, 42);
-        doc.text(receipt.accountPaidTo, 106, 53);
-      }
-
-      // Allocations Table Header
-      doc.setFillColor(pR, pG, pB);
-      doc.rect(8, 65, 132, 6.5, "F");
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7.5);
-      doc.text("Ledger Votehead Account", 12, 69.5);
-      doc.text("Standard Code", 70, 69.5);
-      doc.text("Amount Cleared", 136, 69.5, { align: "right" });
-
-      // Table Allocations
-      let allocY = 71.5;
-      doc.setFontSize(7.5);
-      
       const allocs = receiptAllocations[receipt.id] || {};
-      let allocCount = 0;
-
-      voteheads.forEach((vh, index) => {
+      const voteheadsBreakdown: Array<{ name: string; code?: string; amount: number }> = [];
+      voteheads.forEach(vh => {
         const amount = allocs[vh.id] || 0;
-        if (amount <= 0) return;
-        allocCount++;
-
-        if (allocCount % 2 === 1) {
-          doc.setFillColor(248, 250, 252);
-          doc.rect(8, allocY, 132, 6, "F");
+        if (amount > 0) {
+          voteheadsBreakdown.push({
+            name: vh.name,
+            code: vh.ipsasCode,
+            amount: amount,
+          });
         }
-
-        doc.setDrawColor(241, 245, 249);
-        doc.setLineWidth(0.2);
-        doc.line(8, allocY + 6, 140, allocY + 6);
-
-        doc.setTextColor(71, 85, 105);
-        doc.setFont("helvetica", "normal");
-
-        doc.text(vh.name, 12, allocY + 4.2);
-        doc.text(vh.ipsasCode, 70, allocY + 4.2);
-
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(15, 23, 42);
-        doc.text(`KES ${amount.toLocaleString()}.00`, 136, allocY + 4.2, { align: "right" });
-
-        allocY += 6;
       });
 
-      // Clear Grand Total Block
-      allocY += 3;
-      doc.setFillColor(241, 245, 249);
-      doc.setDrawColor(pR, pG, pB);
-      doc.setLineWidth(0.4);
-      doc.rect(8, allocY, 132, 8.5, "FD");
+      const matchingBill = feeBills.find(b => b.id === receipt.billId || b.studentId === receipt.studentId);
+      const priorBal = matchingBill ? matchingBill.balance + (receipt.amountPaid || 0) : undefined;
+      const newBal = matchingBill ? matchingBill.balance : undefined;
 
-      doc.setTextColor(pR, pG, pB);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.5);
-      doc.text("TOTAL LEDGER CLEARANCE", 12, allocY + 5.5);
-      doc.text(`KES ${receipt.amountPaid.toLocaleString()}.00`, 136, allocY + 5.5, { align: "right" });
+      generateOfficialReceiptPDF({
+        receipt: receipt,
+        student: receiptStudent,
+        profile: profile,
+        feeBills: feeBills,
+        paymentChannel: receipt.paymentMethod || "Lipa na M-Pesa (NCBA Paybill 888880)",
+        payerName: receipt.payerName,
+        accountNo: receiptStudent.admissionNo,
+        priorBalance: priorBal,
+        newBalance: newBal,
+        voteheadsBreakdown: voteheadsBreakdown.length > 0 ? voteheadsBreakdown : undefined,
+        cashierName: receipt.receivedBy || "Accounts Desk / Safaricom Daraja API",
+        isReversed: receipt.isReversed,
+        reverseReason: receipt.reversalReason,
+      });
 
-      // Barcode simulation lines
-      allocY += 13;
-      doc.setFontSize(6);
-      doc.setTextColor(148, 163, 184);
-      doc.text(`*${receipt.referenceNo.toUpperCase()}*`, 74, allocY + 6, { align: "center" });
-
-      // Barcode bars lines
-      doc.setDrawColor(pR, pG, pB);
-      doc.setLineWidth(0.3);
-      let barcodeX = 54;
-      for (let i = 0; i < 24; i++) {
-        const lineW = i % 3 === 0 ? 0.7 : i % 5 === 0 ? 0.2 : 0.45;
-        doc.setLineWidth(lineW);
-        doc.line(barcodeX, allocY - 5, barcodeX, allocY + 1);
-        barcodeX += 1.8;
-      }
-
-      // Stamps and Signatures
-      allocY += 15;
-      
-      // Bottom border line before stamps
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.3);
-      doc.line(8, allocY, 140, allocY);
-
-      allocY += 4;
-      doc.setTextColor(100, 116, 139);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(6.5);
-      doc.text("Authorized Signature", 26, allocY + 12, { align: "center" });
-      doc.line(10, allocY + 8, 42, allocY + 8); // line for signature
-
-      // Stamp & Signature Placeholder Box
-      doc.setDrawColor(148, 163, 184); // slate-400
-      doc.setLineWidth(0.5);
-      doc.setLineDashPattern([1.5, 1.5], 0);
-      doc.rect(94, allocY - 2, 40, 15);
-      doc.setLineDashPattern([], 0);
-
-      doc.setTextColor(148, 163, 184);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6);
-      doc.text("Stamp & Signature", 114, allocY + 7, { align: "center" });
-
-      // Fine Footer note
-      doc.setTextColor(148, 163, 184);
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(5.8);
-      doc.text("This is an official computer-generated fee clearance receipt voucher issued by the school cash book administration system.", 74, 194, { align: "center" });
-
-      addDongleFooterToPdf(doc);
-
-      doc.save(`Fee_Receipt_${receipt.referenceNo}.pdf`);
-      triggerToast(`✓ PDF Receipt ${receipt.referenceNo} downloaded successfully!`, "success");
+      triggerToast(` PDF Receipt ${receipt.referenceNo || receipt.id} downloaded successfully!`, "success");
     } catch (err) {
       console.error(err);
       triggerToast("Error compiling PDF Receipt. Please try again.", "warning");
@@ -842,14 +449,15 @@ export default function SchoolFinanceView({
   const [mpesaPhoneNumber, setMpesaPhoneNumber] = useState<string>("");
   const [chequeDrawerBank, setChequeDrawerBank] = useState<string>("");
   const [cashPayerName, setCashPayerName] = useState<string>("Self / Parent");
-  const [paymentAllocationMode, setPaymentAllocationMode] = useState<"auto" | "manual">("manual");
+  const [paymentAllocationMode, setPaymentAllocationMode] = useState<"auto" | "manual">("auto");
   const [selectedPayVoteheads, setSelectedPayVoteheads] = useState<Record<string, boolean>>({
+    admission_fee: true,
     registration: true,
-    tuition: true,
     student_id: true,
-    library: true,
+    tuition: true,
     exam: true,
     practicals: true,
+    library: true,
     student_projects: true,
     projects: true,
     others: true
@@ -858,11 +466,17 @@ export default function SchoolFinanceView({
   interface Votehead {
     id: string;
     name: string;
-    category: "Tuition" | "Operations" | "Boarding" | "RMI" | "Activity" | "Other";
+    code?: string;
+    category: "Tuition" | "Operations" | "Boarding" | "RMI" | "Activity" | "Other" | "Admission";
     ipsasCode: string;
     moeFund: "Tuition Fund" | "Operations Fund" | "School Infrastructure Fund" | "Boarding/Activity Fund";
     defaultRatio: number;
     amount: number;
+    priority: number;
+    isOneTime: boolean;
+    isActive?: boolean;
+    applicableTo?: string;
+    description?: string;
   }
 
   interface FeeOffer {
@@ -880,14 +494,16 @@ export default function SchoolFinanceView({
   }
 
   const DEFAULT_COLLEGE_VOTEHEADS: Votehead[] = [
-    { id: "tuition", name: "Course Tuition Fee", category: "Tuition", ipsasCode: "IPSAS-09/101", moeFund: "Tuition Fund", defaultRatio: 0.50, amount: 22000 },
-    { id: "registration", name: "Registration & Admission", category: "Operations", ipsasCode: "IPSAS-09/102", moeFund: "Operations Fund", defaultRatio: 0.05, amount: 2000 },
-    { id: "library", name: "Library & Digital E-Resources", category: "Operations", ipsasCode: "IPSAS-09/103", moeFund: "Operations Fund", defaultRatio: 0.06, amount: 2500 },
-    { id: "practicals", name: "Practical Workshop & Computer Lab", category: "Operations", ipsasCode: "IPSAS-09/104", moeFund: "Operations Fund", defaultRatio: 0.10, amount: 4500 },
-    { id: "exam", name: "TVETA / KNEC Examination Fee", category: "Other", ipsasCode: "IPSAS-09/105", moeFund: "Tuition Fund", defaultRatio: 0.12, amount: 5000 },
-    { id: "student_id", name: "Student ID & Guild Union", category: "Activity", ipsasCode: "IPSAS-09/106", moeFund: "Boarding/Activity Fund", defaultRatio: 0.04, amount: 1500 },
-    { id: "attachment", name: "Practicum & Industrial Attachment", category: "Operations", ipsasCode: "IPSAS-09/107", moeFund: "Operations Fund", defaultRatio: 0.08, amount: 3500 },
-    { id: "student_projects", name: "Academic Projects & Research", category: "Activity", ipsasCode: "IPSAS-09/108", moeFund: "Boarding/Activity Fund", defaultRatio: 0.05, amount: 2000 }
+    { id: "admission_fee", name: "Admission Fee", code: "ADM", category: "Admission", ipsasCode: "IPSAS-09/100", moeFund: "Operations Fund", defaultRatio: 0.05, amount: 1500, priority: 1, isOneTime: true, isActive: true, applicableTo: "New Students Only", description: "TVETA student dossier creation & processing" },
+    { id: "registration", name: "Registration Fee", code: "REG", category: "Operations", ipsasCode: "IPSAS-09/101", moeFund: "Operations Fund", defaultRatio: 0.05, amount: 2000, priority: 2, isOneTime: true, isActive: true, applicableTo: "New Students Only", description: "Registration & semester enrollment processing" },
+    { id: "student_id", name: "Student ID", code: "ID", category: "Activity", ipsasCode: "IPSAS-09/102", moeFund: "Boarding/Activity Fund", defaultRatio: 0.04, amount: 1000, priority: 3, isOneTime: true, isActive: true, applicableTo: "New Students Only", description: "Official smart biometric RFID student ID card" },
+    { id: "tuition", name: "Tuition", code: "TUI", category: "Tuition", ipsasCode: "IPSAS-09/103", moeFund: "Tuition Fund", defaultRatio: 0.45, amount: 22000, priority: 4, isOneTime: false, isActive: true, applicableTo: "All Students", description: "Core TVETA modular tuition instruction" },
+    { id: "exam", name: "Exam Fee", code: "EXM", category: "Other", ipsasCode: "IPSAS-09/104", moeFund: "Tuition Fund", defaultRatio: 0.12, amount: 5000, priority: 5, isOneTime: false, isActive: true, applicableTo: "All Students", description: "TVETA / KNEC / CDACC external examination levies" },
+    { id: "practicals", name: "Practicals", code: "PRAC", category: "Operations", ipsasCode: "IPSAS-09/105", moeFund: "Operations Fund", defaultRatio: 0.10, amount: 4500, priority: 6, isOneTime: false, isActive: true, applicableTo: "All Students", description: "Workshop practicals, lab consumables, and training kits" },
+    { id: "library", name: "Library fee", code: "LIB", category: "Operations", ipsasCode: "IPSAS-09/106", moeFund: "Operations Fund", defaultRatio: 0.06, amount: 2000, priority: 7, isOneTime: false, isActive: true, applicableTo: "All Students", description: "Library resource access and digital e-learning portal" },
+    { id: "student_projects", name: "Student Projects", code: "SPROJ", category: "Activity", ipsasCode: "IPSAS-09/107", moeFund: "Boarding/Activity Fund", defaultRatio: 0.05, amount: 2000, priority: 8, isOneTime: false, isActive: true, applicableTo: "All Students", description: "Student academic mini-projects & research activities" },
+    { id: "projects", name: "Projects", code: "PROJ", category: "Activity", ipsasCode: "IPSAS-09/108", moeFund: "Boarding/Activity Fund", defaultRatio: 0.05, amount: 2500, priority: 9, isOneTime: false, isActive: true, applicableTo: "All Students", description: "Final year TVET capstone innovations & industrial projects" },
+    { id: "others", name: "Others", code: "OTH", category: "Other", ipsasCode: "IPSAS-09/109", moeFund: "Operations Fund", defaultRatio: 0.03, amount: 1000, priority: 10, isOneTime: false, isActive: true, applicableTo: "All Students", description: "Miscellaneous levies and supplementary college services" }
   ];
 
   const DEFAULT_FEE_OFFERS: FeeOffer[] = [
@@ -912,7 +528,7 @@ export default function SchoolFinanceView({
       discountType: "fixed",
       discountValue: 5000,
       targetCategory: "Total Fee",
-      eligibleCohorts: ["Diploma in ICT", "Diploma in Business Administration", "Diploma in Automotive"],
+      eligibleCohorts: ["NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)", "Information Communication Technology", "Business Management"],
       expiryDate: "2026-12-31",
       isActive: true,
       appliedCount: 22
@@ -975,47 +591,383 @@ export default function SchoolFinanceView({
     localStorage.setItem("eastport_college_voteheads", JSON.stringify(voteheads));
   }, [voteheads]);
 
-  const [feeOffers, setFeeOffers] = useState<FeeOffer[]>(() => {
-    const saved = localStorage.getItem("eastport_college_fee_offers");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {
-        console.error(e);
-      }
+    
+
+  const isDiscountActive = (c: EastportCourse) => !!c.hasSpecialDiscount;
+  const [feeOffers, setFeeOffers] = useState<any[]>([]);
+  const [selectedInvoicingOfferId, setSelectedInvoicingOfferId] = useState<string>("");
+  const [parentPortalSelectedChild, setParentPortalSelectedChild] = useState<string>("");
+  const [stkPushAmount, setStkPushAmount] = useState<string>("");
+
+  // =========================================================================
+  // COURSES & SPECIAL DISCOUNTS STATE & HANDLERS
+  // =========================================================================
+  const [courses, setCourses] = useState<EastportCourse[]>(() => {
+    try {
+      const saved = EastportCollegeDatabase.get<EastportCourse[]>("courses");
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch (e) {
+      console.error(e);
     }
-    return DEFAULT_FEE_OFFERS;
+    return EASTPORT_COURSES_CATALOG;
   });
 
   useEffect(() => {
-    localStorage.setItem("eastport_college_fee_offers", JSON.stringify(feeOffers));
-  }, [feeOffers]);
+    EastportCollegeDatabase.save("courses", courses);
+  }, [courses]);
+
+  // Sync courses whenever activeSubTab is course_fees
+  useEffect(() => {
+    if (activeSubTab === "course_fees") {
+      const saved = EastportCollegeDatabase.get<EastportCourse[]>("courses");
+      if (Array.isArray(saved) && saved.length > 0) {
+        setCourses(saved);
+      }
+    }
+  }, [activeSubTab]);
+
+  const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
+  const [showCourseCatalogActionsModal, setShowCourseCatalogActionsModal] = useState<boolean>(false);
+  const [selectedCourseForUnits, setSelectedCourseForUnits] = useState<EastportCourse | null>(null);
+  const [showUnitsModal, setShowUnitsModal] = useState<boolean>(false);
+  const [editingCourse, setEditingCourse] = useState<EastportCourse | null>(null);
+  const [courseSearchTerm, setCourseSearchTerm] = useState<string>("");
+  const [courseFilterSchool, setCourseFilterSchool] = useState<string>("All");
+  const [courseFilterDiscount, setCourseFilterDiscount] = useState<string>("All");
+
+  // Course Modal Interactive Form States for Real-Time Balance & Calculation
+  const [courseFormTuitionFee, setCourseFormTuitionFee] = useState<number>(25000);
+  const [courseFormHasDiscount, setCourseFormHasDiscount] = useState<boolean>(false);
+  const [courseFormDiscountType, setCourseFormDiscountType] = useState<"percentage" | "fixed">("percentage");
+  const [courseFormDiscountValue, setCourseFormDiscountValue] = useState<number>(10);
+
+  // Sync interactive state when editingCourse changes or modal opens
+  useEffect(() => {
+    if (editingCourse) {
+      setCourseFormTuitionFee(editingCourse.tuitionFee || 25000);
+      setCourseFormHasDiscount(editingCourse.hasSpecialDiscount ?? false);
+      setCourseFormDiscountType(editingCourse.discountType || "percentage");
+      setCourseFormDiscountValue(editingCourse.discountValue || 10);
+    } else {
+      setCourseFormTuitionFee(25000);
+      setCourseFormHasDiscount(false);
+      setCourseFormDiscountType("percentage");
+      setCourseFormDiscountValue(10);
+    }
+  }, [editingCourse, showCourseModal]);
+
+  const handleSaveCourse = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const code = (fd.get("code") as string)?.trim().toUpperCase() || "";
+    const name = (fd.get("name") as string)?.trim() || "";
+    const school = (fd.get("school") as string) || EASTPORT_SCHOOLS[0];
+    const level = (fd.get("level") as string) || "Certificate / Diploma";
+    const duration = (fd.get("duration") as string) || "1-2 Years";
+    const examBody = (fd.get("examBody") as string) || "KNEC / TVET CDACC";
+    const kcsePrerequisite = (fd.get("kcsePrerequisite") as string) || "KCSE Grade D+ & Above";
+    const tuitionFee = parseFloat(fd.get("tuitionFee") as string) || 0;
+    const hasSpecialDiscount = fd.get("hasSpecialDiscount") === "on";
+    const discountType = (fd.get("discountType") as "percentage" | "fixed") || "percentage";
+    const discountValue = parseFloat(fd.get("discountValue") as string) || 0;
+    const discountTitle = (fd.get("discountTitle") as string) || "";
+    const discountExpiryDate = (fd.get("discountExpiryDate") as string) || "";
+    const isPopularOffer = fd.get("isPopularOffer") === "on";
+
+    if (!name || !code) {
+      triggerToast("Course Code and Course Name are required.", "warning");
+      return;
+    }
+
+    const courseObj: EastportCourse = {
+      id: editingCourse ? editingCourse.id : `CRS-${code.replace(/[^a-zA-Z0-9]/g, "")}`,
+      code,
+      name,
+      school,
+      level,
+      duration,
+      examBody,
+      kcsePrerequisite,
+      tuitionFee,
+      hasSpecialDiscount,
+      discountType,
+      discountValue,
+      discountTitle,
+      discountExpiryDate,
+      isPopularOffer
+    };
+
+    setCourses(prev => {
+      const exists = prev.some(c => c.id === courseObj.id);
+      const updated = exists ? prev.map(c => c.id === courseObj.id ? courseObj : c) : [courseObj, ...prev];
+      EastportCollegeDatabase.save("courses", updated);
+      return updated;
+    });
+
+    triggerToast(` Course '${name}' fee & special discount configuration saved!`, "success");
+    setShowCourseModal(false);
+    setEditingCourse(null);
+  };
+
+  const handleToggleCourseDiscount = (courseId: string) => {
+    setCourses(prev => {
+      const updated = prev.map(c => {
+        if (c.id === courseId) {
+          const nextState = !c.hasSpecialDiscount;
+          return {
+            ...c,
+            hasSpecialDiscount: nextState,
+            discountType: c.discountType || "percentage",
+            discountValue: c.discountValue || (nextState ? 10 : 0),
+            discountTitle: c.discountTitle || "Special Intake Discount"
+          };
+        }
+        return c;
+      });
+      EastportCollegeDatabase.save("courses", updated);
+      return updated;
+    });
+    triggerToast("Course discount status toggled!", "info");
+  };
+
+  const handleDeleteCourse = (courseId: string) => {
+    if (window.confirm("Are you sure you want to remove this course and its fee structure from the catalog?")) {
+      setCourses(prev => {
+        const updated = prev.filter(c => c.id !== courseId);
+        EastportCollegeDatabase.save("courses", updated);
+        return updated;
+      });
+      triggerToast("Course removed from catalog.", "info");
+    }
+  };
+
+  // =========================================================================
+  // STANDARDIZED INSTITUTIONAL FEES (ONE-TIME ID VS RECURRING UNION/ICT)
+  // =========================================================================
+  const [standardFees, setStandardFees] = useState<StandardFeeItem[]>(() => {
+    try {
+      const saved = EastportCollegeDatabase.get<StandardFeeItem[]>("standard_fees");
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch (e) {
+      console.error(e);
+    }
+    return INITIAL_STANDARD_FEES;
+  });
+
+  useEffect(() => {
+    EastportCollegeDatabase.save("standard_fees", standardFees);
+  }, [standardFees]);
+
+  const [showStandardFeeModal, setShowStandardFeeModal] = useState<boolean>(false);
+  const [editingStandardFee, setEditingStandardFee] = useState<StandardFeeItem | null>(null);
+  const [standardFeeCategoryFilter, setStandardFeeCategoryFilter] = useState<string>("All");
+
+  const handleSaveStandardFee = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const code = (fd.get("code") as string)?.trim().toUpperCase() || "";
+    const name = (fd.get("name") as string)?.trim() || "";
+    const category = (fd.get("category") as any) || "Recurring (Per Term/Semester)";
+    const amount = parseFloat(fd.get("amount") as string) || 0;
+    const isMandatory = fd.get("isMandatory") === "on";
+    const applicableTo = (fd.get("applicableTo") as any) || "All Students";
+    const description = (fd.get("description") as string) || "";
+
+    if (!name || !code) {
+      triggerToast("Fee Code and Fee Name are required.", "warning");
+      return;
+    }
+
+    const feeObj: StandardFeeItem = {
+      id: editingStandardFee ? editingStandardFee.id : `std-${code.toLowerCase().replace(/[^a-z0-9]/g, "-")}`,
+      code,
+      name,
+      category,
+      amount,
+      isMandatory,
+      applicableTo,
+      description
+    };
+
+    setStandardFees(prev => {
+      const exists = prev.some(f => f.id === feeObj.id);
+      const updated = exists ? prev.map(f => f.id === feeObj.id ? feeObj : f) : [...prev, feeObj];
+      EastportCollegeDatabase.save("standard_fees", updated);
+      return updated;
+    });
+
+    triggerToast(` Standard fee '${name}' (KES ${amount.toLocaleString()}) saved!`, "success");
+    setShowStandardFeeModal(false);
+    setEditingStandardFee(null);
+  };
+
+  const handleDeleteStandardFee = (feeId: string) => {
+    if (window.confirm("Are you sure you want to remove this standard institutional fee item?")) {
+      setStandardFees(prev => {
+        const updated = prev.filter(f => f.id !== feeId);
+        EastportCollegeDatabase.save("standard_fees", updated);
+        return updated;
+      });
+      triggerToast("Standard fee item deleted.", "info");
+    }
+  };
+
+  const handleDownloadCourseFeesPdf = () => {
+    try {
+      const doc = new jsPDF("p", "mm", "a4");
+
+      drawStandardPdfHeader(doc, {
+        profile,
+        title: "COURSE FEES & DISCOUNTS SCHEDULE",
+        subtitle: "OFFICIAL TERTIARY TUITION SCHEDULE",
+        docRef: `CATALOG: ${courses.length} COURSES`
+      });
+
+      // Subtle Watermark
+      drawSchoolLogoInPdf(doc, profile?.logoUrl, 105, 140, 75, 0.08);
+
+      let currentY = 38;
+
+      // Category / Summary Intro Box
+      doc.setFillColor(248, 250, 252);
+      doc.rect(7.5, currentY, 195, 10, "F");
+      doc.setDrawColor(203, 213, 225);
+      doc.rect(7.5, currentY, 195, 10, "S");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text("OFFICIAL EASTPORT COLLEGE PROGRAMME TUITION & SPECIAL INTAKE DISCOUNTS SCHEDULE", 10.5, currentY + 6.5);
+
+      currentY += 14;
+
+      // Table Headers
+      doc.setFillColor(15, 23, 42);
+      doc.rect(7.5, currentY, 195, 7, "F");
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.text("CODE", 10, currentY + 4.8);
+      doc.text("COURSE TITLE & LEVEL", 30, currentY + 4.8);
+      doc.text("DEPARTMENT / SCHOOL", 105, currentY + 4.8);
+      doc.text("BASE FEE (KES)", 145, currentY + 4.8);
+      doc.text("SPECIAL DISCOUNT", 168, currentY + 4.8);
+      doc.text("NET FEE (KES)", 198, currentY + 4.8, { align: "right" });
+
+      currentY += 7;
+
+      courses.forEach((crs, idx) => {
+        if (currentY > 265) {
+          addEastportCollegeFooterToPdf(doc, profile?.name);
+          doc.addPage();
+          drawStandardPdfHeader(doc, {
+            profile,
+            title: "COURSE FEES & DISCOUNTS SCHEDULE",
+            subtitle: "OFFICIAL TERTIARY TUITION SCHEDULE (CONT.)",
+            docRef: `PAGE 2`
+          });
+          currentY = 38;
+
+          // Header
+          doc.setFillColor(15, 23, 42);
+          doc.rect(7.5, currentY, 195, 7, "F");
+          doc.setTextColor(255, 255, 255);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(7.5);
+          doc.text("CODE", 10, currentY + 4.8);
+          doc.text("COURSE TITLE & LEVEL", 30, currentY + 4.8);
+          doc.text("DEPARTMENT / SCHOOL", 105, currentY + 4.8);
+          doc.text("BASE FEE (KES)", 145, currentY + 4.8);
+          doc.text("SPECIAL DISCOUNT", 168, currentY + 4.8);
+          doc.text("NET FEE (KES)", 198, currentY + 4.8, { align: "right" });
+          currentY += 7;
+        }
+
+        const baseFee = crs.tuitionFee || 22000;
+        let discountAmt = 0;
+        if (crs.hasSpecialDiscount) {
+          if (crs.discountType === "percentage") {
+            discountAmt = Math.round((baseFee * (crs.discountValue || 0)) / 100);
+          } else {
+            discountAmt = crs.discountValue || 0;
+          }
+        }
+        const netFee = Math.max(0, baseFee - discountAmt);
+
+        // Row background alternating
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(7.5, currentY, 195, 6.5, "F");
+        }
+
+        doc.setDrawColor(226, 232, 240);
+        doc.line(7.5, currentY + 6.5, 202.5, currentY + 6.5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.0);
+        doc.setTextColor(30, 41, 59);
+        doc.text(crs.code, 10, currentY + 4.5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(15, 23, 42);
+        doc.text(crs.name.substring(0, 42), 30, currentY + 4.5);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(crs.school.replace(/^\d+\.\s*/, "").substring(0, 28), 105, currentY + 4.5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.0);
+        doc.setTextColor(71, 85, 105);
+        doc.text(baseFee.toLocaleString(), 145, currentY + 4.5);
+
+        if (crs.hasSpecialDiscount && discountAmt > 0) {
+          doc.setTextColor(5, 150, 105);
+          doc.setFont("helvetica", "bold");
+          doc.text(`-KES ${discountAmt.toLocaleString()} (${crs.discountType === "percentage" ? `${crs.discountValue}%` : "Fixed"})`, 168, currentY + 4.5);
+        } else {
+          doc.setTextColor(148, 163, 184);
+          doc.setFont("helvetica", "normal");
+          doc.text("None", 168, currentY + 4.5);
+        }
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFont("helvetica", "bold");
+        doc.text(`KES ${netFee.toLocaleString()}`, 198, currentY + 4.5, { align: "right" });
+
+        currentY += 6.5;
+      });
+
+      addEastportCollegeFooterToPdf(doc, profile?.name);
+      doc.save("Eastport_College_Course_Fees_Schedule.pdf");
+      triggerToast(" Official Course Fee Schedule PDF downloaded!", "success");
+    } catch (e) {
+      console.error(e);
+      triggerToast("Error downloading fee schedule PDF.", "warning");
+    }
+  };
 
   // Fee Offer Modal & Application State
-  const [showNewOfferModal, setShowNewOfferModal] = useState<boolean>(false);
-  const [selectedOfferForGrant, setSelectedOfferForGrant] = useState<FeeOffer | null>(null);
-  const [grantTargetStudentId, setGrantTargetStudentId] = useState<string>("");
-  const [grantTargetCohort, setGrantTargetCohort] = useState<string>("All");
-  const [grantCustomNotes, setGrantCustomNotes] = useState<string>("");
-  const [selectedInvoicingOfferId, setSelectedInvoicingOfferId] = useState<string>("");
-
+  
   const [allocations, setAllocations] = useState<Record<string, string>>({});
 
   const [receiptAllocations, setReceiptAllocations] = useState<Record<string, Record<string, number>>>(() => {
     const initial: Record<string, Record<string, number>> = {};
     feeReceipts.forEach(rec => {
-      initial[rec.id] = {
-        registration: Math.round(rec.amountPaid * 0.05),
-        tuition: Math.round(rec.amountPaid * 0.45),
-        student_id: Math.round(rec.amountPaid * 0.02),
-        library: Math.round(rec.amountPaid * 0.05),
-        exam: Math.round(rec.amountPaid * 0.15),
-        practicals: Math.round(rec.amountPaid * 0.13),
-        student_projects: Math.round(rec.amountPaid * 0.05),
-        projects: Math.round(rec.amountPaid * 0.05),
-        others: Math.round(rec.amountPaid * 0.05)
-      };
+      const breakdown = getFallbackVoteheadsBreakdown(rec.amountPaid, rec.paymentReason, (rec as any).feeItemId, (rec as any).voteheadAccount);
+      const allocMap: Record<string, number> = {};
+      breakdown.forEach(item => {
+        const matchedVh = voteheads.find(v => 
+          v.ipsasCode.toLowerCase() === (item.code || "").toLowerCase() ||
+          v.name.toLowerCase() === item.name.toLowerCase() ||
+          v.id.toLowerCase() === (item.code || "").toLowerCase()
+        );
+        const key = matchedVh ? matchedVh.id : (item.code?.toLowerCase() || "tuition");
+        allocMap[key] = (allocMap[key] || 0) + item.amount;
+      });
+      initial[rec.id] = allocMap;
     });
     return initial;
   });
@@ -1037,7 +989,7 @@ export default function SchoolFinanceView({
     return [
       { id: "EXP-101", category: "Teaching Learning Materials", amount: 450000, date: "2026-06-15", description: "Purchased Diploma Module Course Textbooks & Technical Reference Manuals", approvedBy: "Principal" },
       { id: "EXP-102", category: "Boarding & Feeding", amount: 820000, date: "2026-06-20", description: "Foodstuff purchase (Rice, Beans, Maize) from local depot", approvedBy: "Principal" },
-      { id: "EXP-103", category: "Repairs & Maintenance", amount: 280000, date: "2026-06-25", description: "Dormitory window pane replacements and painting", approvedBy: "Admin" },
+      { id: "EXP-103", category: "Repairs & Maintenance", amount: 280000, date: "2026-06-25", description: "Hostel residence window pane replacements and painting", approvedBy: "Admin" },
       { id: "EXP-104", category: "Admin & Utilities", amount: 150000, date: "2026-07-02", description: "School electricity tokens and water bills", approvedBy: "Bursar" },
       { id: "EXP-105", category: "Transport & Fuel", amount: 190000, date: "2026-07-10", description: "School bus fueling and minor servicing", approvedBy: "Bursar" }
     ];
@@ -1101,7 +1053,7 @@ export default function SchoolFinanceView({
       recipientId: "ADMIN-ALL",
       recipientName: "Finance Audit Desk",
       subject: "RECEIPT REVERSAL ADVISORY",
-      content: `🚨 RECEIPT REVERSAL ADVISORY: Fee Receipt #${receiptToReverse.referenceNo || receiptToReverse.id} (KES ${receiptToReverse.amountPaid.toLocaleString()}) for student ${targetStudentName} HAS BEEN OFFICIALLY REVERSED. Authorized by: ${role}. Reason: "${reversalReason}". Student ledger balance restored.`,
+      content: `RECEIPT REVERSAL ADVISORY: Fee Receipt #${receiptToReverse.referenceNo || receiptToReverse.id} (KES ${receiptToReverse.amountPaid.toLocaleString()}) for student ${targetStudentName} HAS BEEN OFFICIALLY REVERSED. Authorized by: ${role}. Reason: "${reversalReason}". Student ledger balance restored.`,
       date: new Date().toISOString().split("T")[0],
       isRead: false
     };
@@ -1205,11 +1157,11 @@ export default function SchoolFinanceView({
   // FINANCE SETTINGS STATE
   // -----------------------------------------------------------------------------
   const [bankAccountsList, setBankAccountsList] = useState([
-    { id: "BANK-1", name: "Kenya Commercial Bank (KCB)", accNo: "1109283741", branch: "Nairobi Main", purpose: "Tuition & General Operating" },
-    { id: "BANK-2", name: "Equity Bank Kenya", accNo: "018293847291", branch: "Kilimani", purpose: "Boarding & Canteen Revenue" },
-    { id: "BANK-3", name: "Co-operative Bank of Kenya", accNo: "0112938475", branch: "Upperhill", purpose: "Development & Infrastructure Fund" }
+    { id: "BANK-1", name: "NCBA Bank Kenya PLC", accNo: "1002938475", branch: "Kericho CBD / Nairobi", purpose: "Tuition & General Fee Collection (NCBA Paybill 888880)" },
+    { id: "BANK-2", name: "Kenya Commercial Bank (KCB)", accNo: "1109283741", branch: "Nairobi Main", purpose: "Development & Infrastructure Fund" },
+    { id: "BANK-3", name: "Co-operative Bank of Kenya", accNo: "0112938475", branch: "Upperhill", purpose: "Boarding & Canteen Revenue" }
   ]);
-  const [paybillConfig, setPaybillConfig] = useState({ paybillNo: "882910", passkey: "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919", prefix: "ADM" });
+  const [paybillConfig, setPaybillConfig] = useState({ paybillNo: "888880", passkey: "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919", prefix: "ADM" });
   const [examCardClearanceThreshold, setExamCardClearanceThreshold] = useState(75);
   const [autoSmsOnReceipt, setAutoSmsOnReceipt] = useState(true);
 
@@ -1257,83 +1209,322 @@ export default function SchoolFinanceView({
   // -----------------------------------------------------------------------------
   // PDF GENERATORS FOR MISSING CAPABILITIES
   // -----------------------------------------------------------------------------
-  const handleDownloadClearanceCertPdf = (student: Student) => {
+  const handleDownloadStatementPdf = (student: Student, mode: "download" | "print" = "download") => {
     const doc = new jsPDF("p", "mm", "a4");
-    const schName = profile?.name || "EASTPORT INTERNATIONAL COLLEGE";
-    const schMotto = profile?.motto || "Excellence and Integrity";
-    const logoSvg = getSchoolLogoSvgRaw(profile?.logoUrl, brand.primaryBrandColor, 20);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 10;
+    const contentWidth = pageWidth - margin * 2;
 
-    doc.setFillColor(16, 185, 129); // emerald accent
-    doc.rect(0, 0, 210, 8, "F");
+    // Draw standard header
+    drawStandardPdfHeader(doc, {
+      profile,
+      title: "OFFICIAL FEE STATEMENT",
+      subtitle: "CONTINUOUS FINANCIAL CASH BOOK",
+      docRef: `ADM: ${student.admissionNo}`
+    });
 
-    drawSchoolLogoInPdf(doc, profile?.logoUrl, 15, 15, 20);
+    const sClass = classes.find(c => c.id === student.classId)?.name || student.classId || "TVETA Diploma / Certificate";
+    const sParent = parents.find(p => p.id === student.guardianId);
+
+    const targetBill = feeBills.find(b => b.studentId === student.id);
+    const studentBillsList = feeBills.filter(b => b.studentId === student.id);
+    const receiptsForSt = feeReceipts.filter(r => r.studentId === student.id && !r.isReversed);
+
+    type LedgerRow = {
+      date: string;
+      narrative: string;
+      refNo: string;
+      debit: number;
+      credit: number;
+      runningBalance: number;
+    };
+    const rows: LedgerRow[] = [];
+
+    if (studentBillsList.length > 0) {
+      studentBillsList.forEach(b => {
+        const debit = Math.max(0, (b.totalBilled || 0) - (b.discount || 0) - (b.scholarship || 0));
+        const invDate = b.createdDate || (b.termId === "Y2026-T2" ? "2026-05-05" : b.termId === "Y2026-T3" ? "2026-09-01" : "2026-01-10");
+        const termName = b.termId === "Y2026-T1" ? "Semester I" : b.termId === "Y2026-T2" ? "Semester II" : b.termId === "Y2026-T3" ? "Semester III" : (b.termId || "Semester");
+        rows.push({
+          date: invDate,
+          narrative: `${termName} Tuition & Modular Allocation`,
+          refNo: `INV-${b.id || b.termId}`,
+          debit,
+          credit: 0,
+          runningBalance: 0
+        });
+      });
+    } else if (targetBill && targetBill.totalBilled > 0) {
+      rows.push({
+        date: "2026-01-10",
+        narrative: "Semester I Tuition & Modular Allocation",
+        refNo: "INV-Y2026-SEM1",
+        debit: targetBill.totalBilled,
+        credit: 0,
+        runningBalance: 0
+      });
+    }
+
+    receiptsForSt.forEach(r => {
+      rows.push({
+        date: r.date,
+        narrative: `Fee Payment via ${r.paymentMethod}${r.payerName && r.payerName !== "Self / Parent" ? ` (${r.payerName})` : ""}`,
+        refNo: r.referenceNo || r.id,
+        debit: 0,
+        credit: r.amountPaid,
+        runningBalance: 0
+      });
+    });
+
+    // Sort chronologically
+    rows.sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      if (a.debit > 0 && b.credit === 0) return -1;
+      if (a.credit > 0 && b.debit === 0) return 1;
+      return 0;
+    });
+
+    let cum = 0;
+    rows.forEach(r => {
+      cum = cum + r.debit - r.credit;
+      r.runningBalance = cum;
+    });
+
+    const totalInvoiced = rows.reduce((s, r) => s + r.debit, 0);
+    const totalPaidSum = rows.reduce((s, r) => s + r.credit, 0);
+    const finalBalance = Math.max(0, totalInvoiced - totalPaidSum);
+
+    // Render Student Particulars
+    let curY = 38;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(margin, curY, contentWidth, 26, 2, 2, "FD");
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(margin, curY, contentWidth, 26, 2, 2, "S");
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
-    doc.setTextColor(30, 41, 59);
-    doc.text(schName.toUpperCase(), 40, 22);
+    doc.setFontSize(8.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text("STUDENT CANDIDATE PARTICULAR", margin + 4, curY + 5.5);
+    doc.text("SPONSOR / GUARDIAN PARTICULAR", margin + contentWidth / 2 + 4, curY + 5.5);
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(100, 116, 139);
-    doc.text(`Motto: "${schMotto}" | P.O. Box 40100 Nairobi | Tel: +254 700 000 000`, 40, 28);
-    doc.text(`Ministry of Education MoE Registration: MOE/SCH/2026/8891`, 40, 33);
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Student Name:`, margin + 4, curY + 11);
+    doc.text(`Admission Number:`, margin + 4, curY + 16);
+    doc.text(`Class / Program:`, margin + 4, curY + 21);
 
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.5);
-    doc.line(15, 38, 195, 38);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text(student.fullName, margin + 32, curY + 11);
+    doc.text(student.admissionNo || student.id, margin + 32, curY + 16);
+    doc.text(sClass, margin + 32, curY + 21, { maxWidth: 55 });
+
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Parent/Guardian:`, margin + contentWidth / 2 + 4, curY + 11);
+    doc.text(`Mobile Phone:`, margin + contentWidth / 2 + 4, curY + 16);
+    doc.text(`Statement Date:`, margin + contentWidth / 2 + 4, curY + 21);
+
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text(sParent?.fullName || "Primary Guardian", margin + contentWidth / 2 + 32, curY + 11);
+    doc.text(sParent?.phone || student.phone || "+254 757 478 077", margin + contentWidth / 2 + 32, curY + 16);
+    doc.text(new Date().toLocaleDateString("en-KE"), margin + contentWidth / 2 + 32, curY + 21);
+
+    curY += 31;
+
+    // Render Table Header
+    doc.setFillColor(15, 23, 42);
+    doc.rect(margin, curY, contentWidth, 7, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text("DATE", margin + 3, curY + 4.8);
+    doc.text("PARTICULARS / NARRATIVE", margin + 26, curY + 4.8);
+    doc.text("REF NO", margin + 105, curY + 4.8);
+    doc.text("DEBIT (KES)", margin + 138, curY + 4.8, { align: "right" });
+    doc.text("CREDIT (KES)", margin + 165, curY + 4.8, { align: "right" });
+    doc.text("BALANCE (KES)", margin + contentWidth - 3, curY + 4.8, { align: "right" });
+
+    curY += 7;
+
+    // Render Table Rows with multi-page awareness
+    rows.forEach((r, idx) => {
+      if (curY > pageHeight - 50) {
+        addEastportCollegeFooterToPdf(doc, profile?.name);
+        doc.addPage();
+        drawStandardPdfHeader(doc, {
+          profile,
+          title: "OFFICIAL FEE STATEMENT (CONT.)",
+          docRef: `ADM: ${student.admissionNo}`
+        });
+        curY = 38;
+        // Repeat table header
+        doc.setFillColor(15, 23, 42);
+        doc.rect(margin, curY, contentWidth, 7, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text("DATE", margin + 3, curY + 4.8);
+        doc.text("PARTICULARS / NARRATIVE", margin + 26, curY + 4.8);
+        doc.text("REF NO", margin + 105, curY + 4.8);
+        doc.text("DEBIT (KES)", margin + 138, curY + 4.8, { align: "right" });
+        doc.text("CREDIT (KES)", margin + 165, curY + 4.8, { align: "right" });
+        doc.text("BALANCE (KES)", margin + contentWidth - 3, curY + 4.8, { align: "right" });
+        curY += 7;
+      }
+
+      const rowH = 6.5;
+      if (idx % 2 === 1) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(margin, curY, contentWidth, rowH, "F");
+      }
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.2);
+      doc.line(margin, curY + rowH, margin + contentWidth, curY + rowH);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(15, 23, 42);
+      doc.text(r.date, margin + 3, curY + 4.5);
+      doc.text(r.narrative, margin + 26, curY + 4.5, { maxWidth: 75 });
+      doc.text(r.refNo, margin + 105, curY + 4.5);
+      doc.text(r.debit > 0 ? r.debit.toLocaleString() : "-", margin + 138, curY + 4.5, { align: "right" });
+      doc.setTextColor(5, 150, 105);
+      doc.text(r.credit > 0 ? r.credit.toLocaleString() : "-", margin + 165, curY + 4.5, { align: "right" });
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.text(r.runningBalance.toLocaleString(), margin + contentWidth - 3, curY + 4.5, { align: "right" });
+
+      curY += rowH;
+    });
+
+    curY += 4;
+
+    // Summary Box
+    if (curY > pageHeight - 55) {
+      addEastportCollegeFooterToPdf(doc, profile?.name);
+      doc.addPage();
+      curY = 25;
+    }
+
+    const sumBoxW = 90;
+    const sumBoxX = margin + contentWidth - sumBoxW;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(sumBoxX, curY, sumBoxW, 24, 2, 2, "FD");
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(sumBoxX, curY, sumBoxW, 24, 2, 2, "S");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text("TOTAL INVOICED / BILLED:", sumBoxX + 4, curY + 6);
+    doc.text("TOTAL PAID & RECONCILED:", sumBoxX + 4, curY + 12);
+    doc.text("CURRENT NET OUTSTANDING:", sumBoxX + 4, curY + 18);
+
+    doc.setTextColor(15, 23, 42);
+    doc.text(`KES ${totalInvoiced.toLocaleString()}`, sumBoxX + sumBoxW - 4, curY + 6, { align: "right" });
+    doc.setTextColor(5, 150, 105);
+    doc.text(`KES ${totalPaidSum.toLocaleString()}`, sumBoxX + sumBoxW - 4, curY + 12, { align: "right" });
+    doc.setTextColor(finalBalance > 0 ? 185 : 5, finalBalance > 0 ? 28 : 150, finalBalance > 0 ? 28 : 105);
+    doc.text(`KES ${finalBalance.toLocaleString()}`, sumBoxX + sumBoxW - 4, curY + 18, { align: "right" });
+
+    // Official Stamp & Verification Box on Left
+    const stampBoxW = 85;
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(margin, curY, stampBoxW, 24, 2, 2, "FD");
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(margin, curY, stampBoxW, 24, 2, 2, "S");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(15, 23, 42);
+    doc.text("ACCOUNTS OFFICE VERIFICATION & STAMP", margin + 4, curY + 5.5);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Generated by: Financial Ledger System`, margin + 4, curY + 10.5);
+    doc.text(`KRA PIN: ${profile?.kraPin || "P051892341Z"} | Paybill: ${profile?.mpesaPaybill || "888880"}`, margin + 4, curY + 15);
+    doc.text(`Date of Issue: ${new Date().toLocaleDateString("en-KE")}`, margin + 4, curY + 19.5);
+
+    // Unified Institutional Footer & Visible Center Watermark
+    addEastportCollegeFooterToPdf(doc, profile?.name);
+
+    const safeAdm = (student.admissionNo || student.id || "ADM").replace(/[/\\?%*:|"<>]/g, "_");
+    if (mode === "print") {
+      printDirectPdf(doc, `Fee_Statement_${safeAdm}`);
+      triggerToast("Sending official fee statement to printer...", "success");
+    } else {
+      doc.save(`Fee_Statement_${safeAdm}.pdf`);
+      triggerToast("Downloaded official fee statement PDF", "success");
+    }
+  };
+
+  const handleDownloadClearanceCertPdf = (student: Student) => {
+    const doc = new jsPDF("p", "mm", "a4");
+
+    drawStandardPdfHeader(doc, {
+      profile,
+      title: "FEE CLEARANCE CERTIFICATE",
+      subtitle: "OFFICIAL CLEARANCE CERTIFICATE",
+      docRef: `ADM: ${student.admissionNo}`
+    });
 
     doc.setFont("serif", "bold");
-    doc.setFontSize(16);
+    doc.setFontSize(14);
     doc.setTextColor(5, 150, 105);
-    doc.text("OFFICIAL SCHOOL FEE CLEARANCE CERTIFICATE", 105, 50, { align: "center" });
+    doc.text("OFFICIAL SCHOOL FEE CLEARANCE CERTIFICATE", 105, 45, { align: "center" });
 
     doc.setFillColor(248, 250, 252);
-    doc.roundedRect(15, 58, 180, 45, 3, 3, "FD");
+    doc.roundedRect(15, 52, 180, 45, 3, 3, "FD");
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(71, 85, 105);
-    doc.text("STUDENT PROFILE DETAILS", 20, 66);
+    doc.text("STUDENT PROFILE DETAILS", 20, 60);
 
     doc.setFontSize(9);
-    doc.text(`Full Student Name:`, 20, 74);
-    doc.text(`Admission Number:`, 20, 81);
-    doc.text(`Class & Stream:`, 20, 88);
-    doc.text(`Parent / Guardian:`, 20, 95);
+    doc.text(`Full Student Name:`, 20, 68);
+    doc.text(`Admission Number:`, 20, 75);
+    doc.text(`Course & Mode of Study:`, 20, 82);
+    doc.text(`Parent / Guardian:`, 20, 89);
 
     const sClass = classes.find(c => c.id === student.classId)?.name || student.classId;
     const sParent = parents.find(p => p.id === student.guardianId)?.fullName || "Parent Registered";
 
     doc.setFont("helvetica", "normal");
     doc.setTextColor(15, 23, 42);
-    doc.text(`${student.fullName}`, 60, 74);
-    doc.text(`${student.admissionNo}`, 60, 81);
-    doc.text(`${sClass}`, 60, 88);
-    doc.text(`${sParent}`, 60, 95);
+    doc.text(`${student.fullName}`, 60, 68);
+    doc.text(`${student.admissionNo}`, 60, 75);
+    doc.text(`${sClass}`, 60, 82);
+    doc.text(`${sParent}`, 60, 89);
 
     doc.setFont("helvetica", "bold");
-    doc.text(`Issue Date:`, 120, 74);
-    doc.text(`Cleared Term:`, 120, 81);
-    doc.text(`Account Status:`, 120, 88);
+    doc.text(`Issue Date:`, 120, 68);
+    doc.text(`Cleared Term:`, 120, 75);
+    doc.text(`Account Status:`, 120, 82);
 
     doc.setFont("helvetica", "normal");
-    doc.text(`${new Date().toLocaleDateString()}`, 155, 74);
-    doc.text(`${dynamicActiveSession}`, 155, 81);
+    doc.text(`${new Date().toLocaleDateString()}`, 155, 68);
+    doc.text(`${dynamicActiveSession}`, 155, 75);
     doc.setTextColor(5, 150, 105);
     doc.setFont("helvetica", "bold");
-    doc.text(`FULLY CLEARED (KES 0.00)`, 155, 88);
+    doc.text(`FULLY CLEARED (KES 0.00)`, 155, 82);
 
     doc.setFont("serif", "bold");
     doc.setFontSize(11);
     doc.setTextColor(30, 41, 59);
-    doc.text("CLEARANCE DECLARATION", 15, 115);
+    doc.text("CLEARANCE DECLARATION", 15, 110);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(51, 65, 85);
     const bodyText = `This is to officially certify that ${student.fullName} (Admission Number: ${student.admissionNo}) of ${sClass} has completely cleared all outstanding school fees, boarding levies, tuition, activity, and auxiliary financial obligations up to and including ${dynamicActiveSession}.\n\nThe student's ledger account currently holds a zero balance (KES 0.00) and is cleared for academic transcripts, exam index card issuance, graduation, or transfer clearance.`;
-    doc.text(doc.splitTextToSize(bodyText, 180), 15, 123);
+    doc.text(doc.splitTextToSize(bodyText, 180), 15, 118);
 
     // Stamp & Signature Placeholder Box
     doc.setDrawColor(148, 163, 184); // slate-400
@@ -1359,90 +1550,69 @@ export default function SchoolFinanceView({
     doc.line(15, 215, 85, 215);
     doc.text("School Principal / Director", 15, 221);
 
-    doc.setFontSize(8);
-    doc.setFont("helvetica", "italic");
-    doc.setTextColor(148, 163, 184);
-    doc.text("Generated securely via Fees & Finance ERP System. Valid without manual alteration.", 105, 280, { align: "center" });
+    addEastportCollegeFooterToPdf(doc, profile?.name);
 
-    addDongleFooterToPdf(doc);
-
-    doc.save(`Fee_Clearance_Certificate_${student.admissionNo}.pdf`);
+    const safeAdm = (student.admissionNo || "ADM").replace(/[/\\?%*:|"<>]/g, "_");
+    doc.save(`Fee_Clearance_Certificate_${safeAdm}.pdf`);
   };
 
   const handleDownloadReversalPdf = (receipt: FeeReceipt) => {
     const doc = new jsPDF("p", "mm", "a5");
-    const schName = profile?.name || "EASTPORT INTERNATIONAL COLLEGE";
 
-    doc.setFillColor(225, 29, 72); // rose accent
-    doc.rect(0, 0, 148, 6, "F");
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.setTextColor(30, 41, 59);
-    doc.text(schName.toUpperCase(), 10, 15);
-
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text("FINANCE DESK - CREDIT NOTE & RECEIPT VOID VOUCHER", 10, 20);
-
-    doc.setDrawColor(226, 232, 240);
-    doc.line(10, 24, 138, 24);
+    drawStandardPdfHeader(doc, {
+      profile,
+      title: "RECEIPT REVERSAL",
+      subtitle: "CREDIT NOTE VOUCHER",
+      docRef: `CN-REV-${receipt.id}`
+    });
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
+    doc.setFontSize(10.5);
     doc.setTextColor(225, 29, 72);
-    doc.text("OFFICIAL RECEIPT REVERSAL VOUCHER", 10, 32);
+    doc.text("OFFICIAL RECEIPT REVERSAL VOUCHER", 10, 36);
 
     doc.setFontSize(8);
     doc.setTextColor(71, 85, 105);
     const revStudent = students.find(s => s.id === receipt.studentId);
-    doc.text(`Credit Note Ref: CN-REV-${receipt.id}`, 10, 40);
-    doc.text(`Original Receipt #: ${receipt.referenceNo || receipt.id}`, 10, 46);
-    doc.text(`Reversal Date: ${receipt.reversedDate || new Date().toLocaleDateString()}`, 10, 52);
-    doc.text(`Student: ${revStudent?.fullName || "Student"}`, 10, 58);
-    doc.text(`Amount Reversed: KES ${receipt.amountPaid.toLocaleString()}`, 10, 64);
-    doc.text(`Authorized By: ${receipt.reversedBy || role}`, 10, 70);
-    doc.text(`Mandatory Reversal Reason: "${receipt.reverseReason || "Administrative Reversal"}"`, 10, 76);
+    doc.text(`Credit Note Ref: CN-REV-${receipt.id}`, 10, 44);
+    doc.text(`Original Receipt #: ${receipt.referenceNo || receipt.id}`, 10, 50);
+    doc.text(`Reversal Date: ${receipt.reversedDate || new Date().toLocaleDateString()}`, 10, 56);
+    doc.text(`Student: ${revStudent?.fullName || "Student"}`, 10, 62);
+    doc.text(`Amount Reversed: KES ${receipt.amountPaid.toLocaleString()}`, 10, 68);
+    doc.text(`Authorized By: ${receipt.reversedBy || role}`, 10, 74);
+    doc.text(`Mandatory Reversal Reason: "${receipt.reverseReason || "Administrative Reversal"}"`, 10, 80);
 
     doc.setFillColor(254, 242, 242);
-    doc.roundedRect(10, 84, 128, 25, 2, 2, "FD");
+    doc.roundedRect(10, 87, 128, 25, 2, 2, "FD");
     doc.setTextColor(153, 27, 27);
     doc.setFont("helvetica", "bold");
-    doc.text("AUDIT ADVISORY:", 14, 91);
+    doc.text("AUDIT ADVISORY:", 14, 94);
     doc.setFont("helvetica", "normal");
-    doc.text(`This transaction officially voids Receipt #${receipt.referenceNo || receipt.id}. The amount of KES ${receipt.amountPaid.toLocaleString()} has been re-debited to the student's bill balance.`, 14, 97, { maxWidth: 120 });
+    doc.text(`This transaction officially voids Receipt #${receipt.referenceNo || receipt.id}. The amount of KES ${receipt.amountPaid.toLocaleString()} has been re-debited to the student's bill balance.`, 14, 100, { maxWidth: 120 });
 
-    addDongleFooterToPdf(doc);
+    addEastportCollegeFooterToPdf(doc, profile?.name);
 
     doc.save(`Credit_Note_Reversal_${receipt.id}.pdf`);
   };
 
   const handleDownloadExpenseVoucherPdf = (expense: SchoolExpense) => {
     const doc = new jsPDF("p", "mm", "a5");
-    const schName = profile?.name || "EASTPORT INTERNATIONAL COLLEGE";
 
-    doc.setFillColor(16, 185, 129);
-    doc.rect(0, 0, 148, 6, "F");
+    drawStandardPdfHeader(doc, {
+      profile,
+      title: "EXPENSE VOUCHER",
+      subtitle: "PAYMENTS DISBURSEMENT",
+      docRef: `EXP: ${expense.id}`
+    });
 
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.setTextColor(30, 41, 59);
-    doc.text(schName.toUpperCase(), 10, 15);
-
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text("PAYMENTS DESK - OFFICIAL EXPENSE VOUCHER", 10, 20);
-
-    doc.line(10, 24, 138, 24);
-
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setTextColor(15, 23, 42);
-    doc.text(`Voucher ID: ${expense.id}`, 10, 32);
-    doc.text(`Voucher Date: ${expense.date}`, 10, 38);
-    doc.text(`Votehead Category: ${expense.category}`, 10, 44);
-    doc.text(`Amount Paid: KES ${expense.amount.toLocaleString()}`, 10, 50);
-    doc.text(`Approved By: ${expense.approvedBy || "Bursar"}`, 10, 56);
-    doc.text(`Description / Payee: ${expense.description}`, 10, 62);
+    doc.text(`Voucher ID: ${expense.id}`, 10, 36);
+    doc.text(`Voucher Date: ${expense.date}`, 10, 42);
+    doc.text(`Votehead Category: ${expense.category}`, 10, 48);
+    doc.text(`Amount Paid: KES ${expense.amount.toLocaleString()}`, 10, 54);
+    doc.text(`Approved By: ${expense.approvedBy || "Bursar"}`, 10, 60);
+    doc.text(`Description / Payee: ${expense.description}`, 10, 66);
 
     doc.line(10, 80, 60, 80);
     doc.setFontSize(7);
@@ -1451,125 +1621,242 @@ export default function SchoolFinanceView({
     doc.line(80, 80, 130, 80);
     doc.text("Authorizing Officer (Principal)", 80, 84);
 
-    addDongleFooterToPdf(doc);
+    addEastportCollegeFooterToPdf(doc, profile?.name);
 
     doc.save(`Expense_Voucher_${expense.id}.pdf`);
   };
 
   const handleDownloadJournalVoucherPdf = (entry: JournalEntry) => {
     const doc = new jsPDF("p", "mm", "a5");
-    const schName = profile?.name || "EASTPORT INTERNATIONAL COLLEGE";
 
-    doc.setFillColor(79, 70, 229);
-    doc.rect(0, 0, 148, 6, "F");
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.setTextColor(30, 41, 59);
-    doc.text(schName.toUpperCase(), 10, 15);
-
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text("GENERAL LEDGER - JOURNAL VOUCHER", 10, 20);
-
-    doc.line(10, 24, 138, 24);
+    drawStandardPdfHeader(doc, {
+      profile,
+      title: "JOURNAL VOUCHER",
+      subtitle: "GENERAL LEDGER POSTING",
+      docRef: `JV: ${entry.refNo}`
+    });
 
     doc.setFontSize(9);
     doc.setTextColor(15, 23, 42);
-    doc.text(`JV Ref #: ${entry.refNo}`, 10, 32);
-    doc.text(`Date: ${entry.date}`, 10, 38);
-    doc.text(`Debit Account: ${entry.debitAccount}`, 10, 44);
-    doc.text(`Credit Account: ${entry.creditAccount}`, 10, 50);
-    doc.text(`Amount: KES ${entry.amount.toLocaleString()}`, 10, 56);
-    doc.text(`Particulars: ${entry.description}`, 10, 62);
-    doc.text(`Posted By: ${entry.preparedBy}`, 10, 68);
+    doc.text(`JV Ref #: ${entry.refNo}`, 10, 36);
+    doc.text(`Date: ${entry.date}`, 10, 42);
+    doc.text(`Debit Account: ${entry.debitAccount}`, 10, 48);
+    doc.text(`Credit Account: ${entry.creditAccount}`, 10, 54);
+    doc.text(`Amount: KES ${entry.amount.toLocaleString()}`, 10, 60);
+    doc.text(`Particulars: ${entry.description}`, 10, 66);
+    doc.text(`Posted By: ${entry.preparedBy}`, 10, 72);
 
-    addDongleFooterToPdf(doc);
+    addEastportCollegeFooterToPdf(doc, profile?.name);
 
     doc.save(`Journal_Voucher_${entry.refNo}.pdf`);
   };
 
   const handleDownloadBankRecoPdf = () => {
     const doc = new jsPDF("p", "mm", "a4");
-    const schName = profile?.name || "EASTPORT INTERNATIONAL COLLEGE";
+
+    drawStandardPdfHeader(doc, {
+      profile,
+      title: "BANK RECONCILIATION STATEMENT",
+      subtitle: "MONTHLY TREASURY & LEDGER AUDIT",
+      docRef: `ACC: ${recoBankAcc}`
+    });
 
     const calcCashBook = (totalPaid + totalOtherIncome) - expensesList.reduce((sum, e) => sum + e.amount, 0);
     const calcAdjCashBook = calcCashBook - parseFloat(bankCharges || "0") + parseFloat(interestReceived || "0");
     const calcAdjBank = parseFloat(bankStatementBalance || "0") - parseFloat(unpresentedCheques || "0") + parseFloat(unclearedDeposits || "0");
     const calcDiscrepancy = Math.abs(calcAdjCashBook - calcAdjBank);
 
+    let curY = 38;
+
+    // Header Info Box
+    doc.setFillColor(248, 250, 252);
+    doc.rect(10, curY, 190, 14, "F");
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(10, curY, 190, 14, "S");
+
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    doc.text(schName.toUpperCase(), 15, 15);
-    doc.setFontSize(10);
-    doc.setTextColor(100, 116, 139);
-    doc.text("BANK RECONCILIATION STATEMENT", 15, 22);
-
-    doc.setDrawColor(226, 232, 240);
-    doc.line(15, 26, 195, 26);
-
-    doc.setFontSize(9);
+    doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(`Bank Account: ${recoBankAcc}`, 15, 34);
-    doc.text(`Statement Date: ${new Date().toLocaleDateString()}`, 15, 40);
+    doc.text(`Bank Account: ${recoBankAcc}`, 14, curY + 6);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Statement Audit Date: ${new Date().toLocaleDateString("en-KE")}`, 14, curY + 10.5);
 
-    doc.text(`Cash Book Balance: KES ${calcCashBook.toLocaleString()}`, 15, 50);
-    doc.text(`Less: Bank Charges: -KES ${parseFloat(bankCharges || "0").toLocaleString()}`, 15, 56);
-    doc.text(`Add: Direct Credit / Interest: +KES ${parseFloat(interestReceived || "0").toLocaleString()}`, 15, 62);
-    doc.text(`Adjusted Cash Book Balance: KES ${calcAdjCashBook.toLocaleString()}`, 15, 68);
+    curY += 18;
 
-    doc.text(`Bank Statement Balance: KES ${parseFloat(bankStatementBalance || "0").toLocaleString()}`, 15, 80);
-    doc.text(`Less: Unpresented Cheques: -KES ${parseFloat(unpresentedCheques || "0").toLocaleString()}`, 15, 86);
-    doc.text(`Add: Uncleared Deposits: +KES ${parseFloat(unclearedDeposits || "0").toLocaleString()}`, 15, 92);
-    doc.text(`Adjusted Bank Balance: KES ${calcAdjBank.toLocaleString()}`, 15, 98);
+    // Cash Book Section
+    doc.setFillColor(15, 23, 42);
+    doc.rect(10, curY, 190, 6.5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text("CASH BOOK LEDGER ENTRIES", 14, curY + 4.5);
+    doc.text("AMOUNT (KES)", 195, curY + 4.5, { align: "right" });
+
+    curY += 6.5;
+
+    const cashRows = [
+      { label: "Cash Book Balance (Receipts - Expenses)", amount: calcCashBook, isBold: false },
+      { label: "Less: Bank Ledger Charges / Transaction Fees", amount: -parseFloat(bankCharges || "0"), isBold: false },
+      { label: "Add: Direct Deposits / Interest Received", amount: parseFloat(interestReceived || "0"), isBold: false },
+      { label: "Adjusted Cash Book Balance", amount: calcAdjCashBook, isBold: true }
+    ];
+
+    cashRows.forEach((r, idx) => {
+      doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
+      doc.rect(10, curY, 190, 6.5, "F");
+      doc.setDrawColor(226, 232, 240);
+      doc.line(10, curY + 6.5, 200, curY + 6.5);
+
+      doc.setFont("helvetica", r.isBold ? "bold" : "normal");
+      doc.setFontSize(7.2);
+      doc.setTextColor(r.isBold ? 30 : 51, r.isBold ? 58 : 65, r.isBold ? 138 : 85);
+      doc.text(r.label, 14, curY + 4.5);
+      doc.text(`KES ${r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 195, curY + 4.5, { align: "right" });
+      curY += 6.5;
+    });
+
+    curY += 6;
+
+    // Bank Statement Section
+    doc.setFillColor(15, 23, 42);
+    doc.rect(10, curY, 190, 6.5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text("BANK STATEMENT POSITION", 14, curY + 4.5);
+    doc.text("AMOUNT (KES)", 195, curY + 4.5, { align: "right" });
+
+    curY += 6.5;
+
+    const bankRows = [
+      { label: "Bank Statement Balance", amount: parseFloat(bankStatementBalance || "0"), isBold: false },
+      { label: "Less: Unpresented Cheques / Pending Outflows", amount: -parseFloat(unpresentedCheques || "0"), isBold: false },
+      { label: "Add: Uncleared Customer Deposits / In-Transit", amount: parseFloat(unclearedDeposits || "0"), isBold: false },
+      { label: "Adjusted Bank Position", amount: calcAdjBank, isBold: true }
+    ];
+
+    bankRows.forEach((r, idx) => {
+      doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
+      doc.rect(10, curY, 190, 6.5, "F");
+      doc.setDrawColor(226, 232, 240);
+      doc.line(10, curY + 6.5, 200, curY + 6.5);
+
+      doc.setFont("helvetica", r.isBold ? "bold" : "normal");
+      doc.setFontSize(7.2);
+      doc.setTextColor(r.isBold ? 30 : 51, r.isBold ? 58 : 65, r.isBold ? 138 : 85);
+      doc.text(r.label, 14, curY + 4.5);
+      doc.text(`KES ${r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 195, curY + 4.5, { align: "right" });
+      curY += 6.5;
+    });
+
+    curY += 6;
+
+    // Variance Box
+    doc.setFillColor(calcDiscrepancy === 0 ? 240 : 254, calcDiscrepancy === 0 ? 253 : 242, calcDiscrepancy === 0 ? 244 : 242);
+    doc.setDrawColor(calcDiscrepancy === 0 ? 16 : 239, calcDiscrepancy === 0 ? 185 : 68, calcDiscrepancy === 0 ? 129 : 68);
+    doc.roundedRect(10, curY, 190, 12, 1.5, 1.5, "FD");
 
     doc.setFont("helvetica", "bold");
-    doc.text(`RECONCILIATION VARIANCE: KES ${calcDiscrepancy.toLocaleString()}`, 15, 110);
+    doc.setFontSize(8.5);
+    doc.setTextColor(calcDiscrepancy === 0 ? 6 : 153, calcDiscrepancy === 0 ? 95 : 27, calcDiscrepancy === 0 ? 70 : 27);
+    doc.text(calcDiscrepancy === 0 ? "RECONCILIATION STATUS: PERFECT BALANCE (ZERO VARIANCE)" : `RECONCILIATION VARIANCE: KES ${calcDiscrepancy.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 14, curY + 7.5);
 
-    addDongleFooterToPdf(doc);
+    addEastportCollegeFooterToPdf(doc, profile?.name);
 
     doc.save("Bank_Reconciliation_Statement.pdf");
   };
 
   const handleDownloadFinancialStatementPdf = (statementType: string) => {
     const doc = new jsPDF("p", "mm", "a4");
-    const schName = profile?.name || "EASTPORT INTERNATIONAL COLLEGE";
+
+    drawStandardPdfHeader(doc, {
+      profile,
+      title: statementType.toUpperCase(),
+      subtitle: "OFFICIAL FINANCIAL PERFORMANCE REPORT",
+      docRef: `PERIOD: ${dynamicActiveSession}`
+    });
+
+    let curY = 38;
+
+    doc.setFillColor(248, 250, 252);
+    doc.rect(10, curY, 190, 12, "F");
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(10, curY, 190, 12, "S");
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    doc.text(schName.toUpperCase(), 15, 15);
-    doc.setFontSize(11);
-    doc.setTextColor(5, 150, 105);
-    doc.text(statementType.toUpperCase(), 15, 22);
-
-    doc.setFontSize(9);
-    doc.setTextColor(100, 116, 139);
-    doc.text(`Financial Period: ${dynamicActiveSession} | Generated: ${new Date().toLocaleDateString()}`, 15, 28);
-
-    doc.line(15, 32, 195, 32);
-
-    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text("ACCOUNT HEAD / VOTEHEAD", 15, 42);
-    doc.text("AMOUNT (KES)", 160, 42);
-
+    doc.text(`Financial Accounting Period: ${dynamicActiveSession}`, 14, curY + 5.5);
     doc.setFont("helvetica", "normal");
-    doc.text("Gross Student Fee Collections", 15, 52);
-    doc.text(`KES ${totalPaid.toLocaleString()}`, 160, 52);
+    doc.setFontSize(7);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Statement Generated: ${new Date().toLocaleDateString("en-KE")}`, 14, curY + 9.5);
 
-    doc.text("Government Capitation & Revenue Grants", 15, 60);
-    doc.text(`KES ${totalOtherIncome.toLocaleString()}`, 160, 60);
+    curY += 16;
 
-    doc.text("Total Operating Expenses", 15, 68);
-    const totExp = expensesList.reduce((s, e) => s + e.amount, 0);
-    doc.text(`-KES ${totExp.toLocaleString()}`, 160, 68);
-
-    doc.line(15, 74, 195, 74);
+    // Header
+    doc.setFillColor(15, 23, 42);
+    doc.rect(10, curY, 190, 7, "F");
     doc.setFont("helvetica", "bold");
-    doc.text("NET SURPLUS / (DEFICIT)", 15, 82);
-    doc.text(`KES ${(totalPaid + totalOtherIncome - totExp).toLocaleString()}`, 160, 82);
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text("ACCOUNT HEAD / VOTEHEAD REVENUE & EXPENSE", 14, curY + 4.8);
+    doc.text("AMOUNT (KES)", 195, curY + 4.8, { align: "right" });
 
-    addDongleFooterToPdf(doc);
+    curY += 7;
+
+    const totExp = expensesList.reduce((s, e) => s + e.amount, 0);
+    const netSurplus = totalPaid + totalOtherIncome - totExp;
+
+    const rows = [
+      { label: "Gross Student Tuition & Fee Collections", amount: totalPaid, isExp: false },
+      { label: "Government Capitation & Auxiliary Grants", amount: totalOtherIncome, isExp: false },
+      { label: "Total Operating & Departmental Expenses", amount: -totExp, isExp: true }
+    ];
+
+    rows.forEach((r, idx) => {
+      doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
+      doc.rect(10, curY, 190, 7, "F");
+      doc.setDrawColor(226, 232, 240);
+      doc.line(10, curY + 7, 200, curY + 7);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(r.label, 14, curY + 4.8);
+      doc.setTextColor(r.isExp ? 185 : 5, r.isExp ? 28 : 150, r.isExp ? 28 : 105);
+      doc.text(
+        `${r.isExp ? "-" : ""}KES ${Math.abs(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        195,
+        curY + 4.8,
+        { align: "right" }
+      );
+      curY += 7;
+    });
+
+    curY += 4;
+
+    // Net Result
+    doc.setFillColor(241, 245, 249);
+    doc.rect(10, curY, 190, 9, "F");
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(10, curY, 190, 9, "S");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text("NET OPERATING SURPLUS / (DEFICIT)", 14, curY + 6);
+    doc.setTextColor(netSurplus >= 0 ? 5 : 185, netSurplus >= 0 ? 150 : 28, netSurplus >= 0 ? 105 : 28);
+    doc.text(
+      `KES ${netSurplus.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      195,
+      curY + 6,
+      { align: "right" }
+    );
+
+    addEastportCollegeFooterToPdf(doc, profile?.name);
 
     doc.save(`${statementType.replace(/\s+/g, "_")}.pdf`);
   };
@@ -1627,7 +1914,7 @@ export default function SchoolFinanceView({
       return;
     }
 
-    const receiptNum = `NFI-RCPT-${String(otherIncomes.length + 1).padStart(3, "0")}`;
+    const receiptNum = getNextReceiptNumber(otherIncomes, 2026);
     const newIncomeRecord: OtherIncome = {
       id: `NFI-2026-${String(otherIncomes.length + 1).padStart(3, "0")}`,
       sourceCategory: nfiCategory,
@@ -1674,128 +1961,98 @@ export default function SchoolFinanceView({
       const doc = new jsPDF("p", "mm", "a5");
       const [pR, pG, pB] = hexToRgb(brand.primaryBrandColor);
 
-      const schName = profile?.name || "Shiloh Academics International";
-      const schMotto = profile?.motto || "Enlightening minds, moulding hearts of excellence";
-      const schAddress = profile?.address || "Mombasa Road, P.O. Box 49302-00100, Nairobi, Kenya";
-      const schPhone = profile?.phone || "+254 712 345 678 / +254 733 987 654";
-      const schEmail = profile?.email || "finance@shilohacademics.ac.ke";
-
       // Border frame
       doc.setDrawColor(203, 213, 225);
       doc.setLineWidth(0.5);
       doc.rect(5, 5, 138, 200);
 
       // Watermark Logo
-      drawSchoolLogoInPdf(doc, profile?.logoUrl, 74, 105, 60, 0.2);
+      drawSchoolLogoInPdf(doc, profile?.logoUrl, 74, 105, 50, 0.12);
 
-      // Letterhead
-      doc.setFillColor(248, 250, 252);
-      doc.rect(5.5, 5.5, 137, 24, "F");
+      // Standard Institutional Header
+      drawStandardPdfHeader(doc, {
+        profile,
+        title: "NON-FEE REVENUE VOUCHER",
+        subtitle: "GRANT & AUXILIARY INFLOW",
+        docRef: income.receiptNumber || income.id
+      });
 
-      doc.setDrawColor(pR, pG, pB);
-      doc.setLineWidth(0.6);
-      doc.line(5.5, 29.5, 142.5, 29.5);
-
-      drawSchoolLogoInPdf(doc, profile?.logoUrl, 14, 17, 10);
-
-      doc.setTextColor(15, 23, 42);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10.5);
-      doc.text(schName, 22, 13);
-
-      doc.setTextColor(100, 116, 139);
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(6.5);
-      doc.text(`"${schMotto}"`, 22, 17);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(6);
-      doc.text(`${schAddress} | Tel: ${schPhone} | Email: ${schEmail}`, 22, 21);
-
-      // Title Banner
-      doc.setFillColor(pR, pG, pB);
-      doc.rect(5.5, 30, 137, 7, "F");
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.5);
-      doc.text("NON-FEE REVENUE & GRANT VOUCHER", 74, 34.8, { align: "center" });
-
-      // Receipt Header
+      // Receipt Meta Bar
       doc.setTextColor(51, 65, 85);
-      doc.setFontSize(7);
-      doc.text(`Voucher No: ${income.receiptNumber || income.id}`, 10, 43);
-      doc.text(`Date: ${income.date}`, 138, 43, { align: "right" });
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.text(`Voucher No: ${income.receiptNumber || income.id}`, 10, 36);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Date: ${income.date}`, 138, 36, { align: "right" });
 
       // Payer / Source Table Box
-      doc.setFillColor(241, 245, 249);
-      doc.rect(10, 47, 128, 25, "F");
+      doc.setFillColor(248, 250, 252);
+      doc.rect(10, 40, 128, 26, "F");
       doc.setDrawColor(226, 232, 240);
-      doc.rect(10, 47, 128, 25);
+      doc.rect(10, 40, 128, 26);
 
       doc.setTextColor(15, 23, 42);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
-      doc.text(`Revenue Source: ${income.sourceName}`, 13, 53);
+      doc.text(`Revenue Source: ${income.sourceName}`, 13, 46, { maxWidth: 122 });
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7);
-      doc.text(`Category: ${income.sourceCategory}`, 13, 59);
-      doc.text(`Payer / Contributor: ${income.payerName || income.sourceName}`, 13, 64);
-      doc.text(`Credited Account: ${income.accountCreditedTo || "General School Account"}`, 13, 69);
+      doc.text(`Category: ${income.sourceCategory}`, 13, 52, { maxWidth: 122 });
+      doc.text(`Payer / Contributor: ${income.payerName || income.sourceName}`, 13, 57, { maxWidth: 122 });
+      doc.text(`Credited Account: ${income.accountCreditedTo || "Main School Operating Account"}`, 13, 62, { maxWidth: 122 });
 
       // Payment Details
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
-      doc.text("PAYMENT DETAILS", 10, 78);
+      doc.setTextColor(15, 23, 42);
+      doc.text("PAYMENT DETAILS", 10, 72);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
-      doc.text(`Payment Method: ${income.paymentMethod}`, 10, 84);
-      doc.text(`Reference / Slip No: ${income.referenceNo}`, 10, 89);
-      doc.text(`Received By: ${income.receivedBy}`, 10, 94);
+      doc.setTextColor(51, 65, 85);
+      doc.text(`Payment Method: ${income.paymentMethod}`, 10, 78, { maxWidth: 125 });
+      doc.text(`Reference / Slip No: ${income.referenceNo}`, 10, 83, { maxWidth: 125 });
+      doc.text(`Received By: ${income.receivedBy}`, 10, 88, { maxWidth: 125 });
 
       // Remarks
       doc.setFont("helvetica", "bold");
-      doc.text("Purpose / Citation Remarks:", 10, 102);
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text("Purpose / Citation Remarks:", 10, 96);
       doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
       const remarksLines = doc.splitTextToSize(income.description || "N/A", 125);
-      doc.text(remarksLines, 10, 107);
+      doc.text(remarksLines, 10, 101);
 
       // Amount Box
       doc.setFillColor(236, 253, 245);
       doc.setDrawColor(16, 185, 129);
       doc.setLineWidth(0.5);
-      doc.rect(10, 122, 128, 16, "FD");
+      doc.rect(10, 118, 128, 16, "FD");
 
       doc.setTextColor(6, 95, 70);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
-      doc.text("AMOUNT RECEIVED:", 15, 128);
+      doc.text("AMOUNT RECEIVED:", 15, 125);
 
       doc.setFontSize(12);
-      doc.text(`KES ${income.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 133, 132, { align: "right" });
+      doc.text(`KES ${income.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 133, 129, { align: "right" });
 
       // Signatures
       doc.setDrawColor(203, 213, 225);
       doc.setLineWidth(0.3);
 
-      doc.line(15, 175, 60, 175);
+      doc.line(15, 165, 60, 165);
       doc.setTextColor(100, 116, 139);
       doc.setFontSize(6.5);
-      doc.text("Received By (Bursar / Cashier)", 15, 179);
+      doc.text("Received By (Bursar / Cashier)", 15, 169);
 
-      doc.line(88, 175, 133, 175);
-      doc.text("Authorized By (Principal / BoM)", 88, 179);
+      doc.line(88, 165, 133, 165);
+      doc.text("Authorized By (Principal / BoM)", 88, 169);
 
-      // Footer
-      doc.setFillColor(248, 250, 252);
-      doc.rect(5.5, 190, 137, 14, "F");
-      doc.setTextColor(148, 163, 184);
-      doc.setFontSize(5.5);
-      doc.text("Official School Non-Fee Revenue Voucher - System Generated", 74, 195, { align: "center" });
-      doc.text("Thank you for supporting institutional operations and development.", 74, 199, { align: "center" });
-
-      addDongleFooterToPdf(doc);
+      addEastportCollegeFooterToPdf(doc, profile?.name);
 
       doc.save(`Voucher_${income.receiptNumber || income.id}.pdf`);
       triggerToast("Downloaded Non-Fee Revenue Voucher PDF", "success");
@@ -1805,12 +2062,131 @@ export default function SchoolFinanceView({
     }
   };
 
-  // Clear allocations when student is deselected (auto-distribution removed as requested)
+  // Helper to detect one-time voteheads that are already paid & completed by a student
+  const getStudentPaidOneTimeVoteheads = (studentId: string | undefined): Set<string> => {
+    const paidSet = new Set<string>();
+    if (!studentId) return paidSet;
+
+    const studentReceipts = feeReceipts.filter(r => r.studentId === studentId && !r.isReversed);
+    studentReceipts.forEach(r => {
+      // 1. Check allocations map recorded on receipts
+      const allocs = receiptAllocations[r.id];
+      if (allocs) {
+        Object.entries(allocs).forEach(([vhId, amt]) => {
+          if (Number(amt) > 0) {
+            const vh = voteheads.find(v => v.id === vhId);
+            if (vh?.isOneTime) {
+              paidSet.add(vhId);
+            }
+          }
+        });
+      }
+
+      // 2. Check receipt paymentReason or feeItemId
+      const reason = (r.paymentReason || "").toLowerCase();
+      const feeId = (r.feeItemId || "").toLowerCase();
+      voteheads.forEach(vh => {
+        if (vh.isOneTime) {
+          const vhName = vh.name.toLowerCase();
+          const vhCode = (vh.code || "").toLowerCase();
+          if (
+            (vhName && reason.includes(vhName)) ||
+            (vhCode && reason.includes(vhCode)) ||
+            (feeId && (feeId === vh.id.toLowerCase() || feeId === vhCode))
+          ) {
+            paidSet.add(vh.id);
+          }
+        }
+      });
+    });
+
+    return paidSet;
+  };
+
+  // Priority-based automated cascading votehead allocation
+  const applyPriorityAutoAllocation = (totalAmount: number, studentId?: string) => {
+    const targetStudentId = studentId || selectedStudentForPay?.id;
+    const paidOneTime = getStudentPaidOneTimeVoteheads(targetStudentId);
+    
+    // Sort voteheads in strict ascending order of priority (1 -> 10)
+    const sortedVoteheads = [...voteheads]
+      .filter(vh => vh.isActive !== false)
+      .sort((a, b) => (a.priority || 99) - (b.priority || 99));
+
+    let remaining = totalAmount;
+    const newAllocs: Record<string, string> = {};
+    const newSelected: Record<string, boolean> = {};
+
+    sortedVoteheads.forEach(vh => {
+      // If one-time item is already cleared/paid for this student, do NOT allocate and set inactive
+      if (vh.isOneTime && paidOneTime.has(vh.id)) {
+        newAllocs[vh.id] = "0";
+        newSelected[vh.id] = false;
+        return;
+      }
+
+      if (remaining <= 0) {
+        newAllocs[vh.id] = "0";
+        newSelected[vh.id] = false;
+        return;
+      }
+
+      const needed = vh.amount || 0;
+      const allocAmt = Math.min(remaining, needed);
+      if (allocAmt > 0) {
+        newAllocs[vh.id] = allocAmt.toString();
+        newSelected[vh.id] = true;
+        remaining -= allocAmt;
+      } else {
+        newAllocs[vh.id] = "0";
+        newSelected[vh.id] = false;
+      }
+    });
+
+    // If any surplus remaining, top up Tuition or first active recurring item
+    if (remaining > 0) {
+      const tuitionVh = sortedVoteheads.find(v => v.id === "tuition") || sortedVoteheads.find(v => !v.isOneTime) || sortedVoteheads[0];
+      if (tuitionVh) {
+        const curr = parseFloat(newAllocs[tuitionVh.id] || "0") || 0;
+        newAllocs[tuitionVh.id] = (curr + remaining).toString();
+        newSelected[tuitionVh.id] = true;
+      }
+    }
+
+    setAllocations(newAllocs);
+    setSelectedPayVoteheads(prev => ({ ...prev, ...newSelected }));
+  };
+
+  // Synchronize votehead states and allocations when student or allocation mode changes
   useEffect(() => {
-    if (!selectedStudentForPay) {
+    if (selectedStudentForPay) {
+      const paidOneTime = getStudentPaidOneTimeVoteheads(selectedStudentForPay.id);
+      const nextSelected: Record<string, boolean> = {};
+      voteheads.forEach(vh => {
+        if (vh.isOneTime && paidOneTime.has(vh.id)) {
+          nextSelected[vh.id] = false;
+        } else {
+          nextSelected[vh.id] = vh.isActive !== false;
+        }
+      });
+      setSelectedPayVoteheads(nextSelected);
+
+      const amt = parseFloat(payAmount) || 0;
+      if (paymentAllocationMode === "auto" && amt > 0) {
+        applyPriorityAutoAllocation(amt, selectedStudentForPay.id);
+      }
+    } else {
       setAllocations({});
     }
-  }, [selectedStudentForPay]);
+  }, [selectedStudentForPay, paymentAllocationMode, feeReceipts, receiptAllocations]);
+
+  const handlePayAmountChange = (val: string) => {
+    setPayAmount(val);
+    const amt = parseFloat(val) || 0;
+    if (paymentAllocationMode === "auto" && selectedStudentForPay) {
+      applyPriorityAutoAllocation(amt, selectedStudentForPay.id);
+    }
+  };
 
   const handleManualAllocationChange = (vhId: string, value: string) => {
     const updatedAllocs = {
@@ -1830,7 +2206,71 @@ export default function SchoolFinanceView({
     setPayAmount(sum > 0 ? sum.toString() : "");
   };
 
+  const handleMoveVoteheadPriority = (index: number, direction: "up" | "down") => {
+    const sorted = [...voteheads].sort((a, b) => (a.priority || 99) - (b.priority || 99));
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= sorted.length) return;
+
+    const temp = sorted[index];
+    sorted[index] = sorted[targetIndex];
+    sorted[targetIndex] = temp;
+
+    const updated = sorted.map((vh, idx) => ({
+      ...vh,
+      priority: idx + 1
+    }));
+
+    setVoteheads(updated);
+    triggerToast(`Priority updated for '${temp.name}'!`, "success");
+  };
+
+  const handleToggleVoteheadOneTime = (vhId: string) => {
+    setVoteheads(prev => prev.map(vh => {
+      if (vh.id === vhId) {
+        const nextOneTime = !vh.isOneTime;
+        return {
+          ...vh,
+          isOneTime: nextOneTime,
+          applicableTo: nextOneTime ? "New Students Only" : "All Students"
+        };
+      }
+      return vh;
+    }));
+    triggerToast("Votehead payment frequency toggled!", "info");
+  };
+
+  const handleToggleVoteheadActive = (vhId: string) => {
+    setVoteheads(prev => prev.map(vh => {
+      if (vh.id === vhId) {
+        return {
+          ...vh,
+          isActive: vh.isActive === false ? true : false
+        };
+      }
+      return vh;
+    }));
+    triggerToast("Votehead status toggled!", "info");
+  };
+
+  const handleResetVoteheadsToDefault = () => {
+    if (window.confirm("Reset all voteheads and priorities back to official Eastport International College defaults (P1–P10)?")) {
+      setVoteheads(DEFAULT_COLLEGE_VOTEHEADS);
+      triggerToast("Voteheads reset to official Eastport College configuration!", "success");
+    }
+  };
+
+
   const handleToggleVotehead = (vhId: string) => {
+    // If this is a paid one-time item for selected student, do not allow checking
+    if (selectedStudentForPay) {
+      const paidOneTime = getStudentPaidOneTimeVoteheads(selectedStudentForPay.id);
+      const vh = voteheads.find(v => v.id === vhId);
+      if (vh?.isOneTime && paidOneTime.has(vhId)) {
+        triggerToast(`'${vh.name}' is a one-time fee that has already been cleared by ${selectedStudentForPay.fullName}.`, "info");
+        return;
+      }
+    }
+
     const nextSelected = {
       ...selectedPayVoteheads,
       [vhId]: !selectedPayVoteheads[vhId]
@@ -1914,7 +2354,7 @@ export default function SchoolFinanceView({
     else if (paymentMode.includes("Bank")) mappedMethod = "Bank Transfer";
     else if (paymentMode.includes("Cheque")) mappedMethod = "Cheque";
 
-    const receiptId = `RCP-${Date.now()}`;
+    const receiptId = getNextReceiptNumber(feeReceipts, 2026);
     // Create the receipt
     const parentOfStudent = parents.find(p => p.id === selectedStudentForPay.guardianId);
     const referenceNo = paymentRef || `TXN-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -1933,6 +2373,21 @@ export default function SchoolFinanceView({
 
     onUpdateFeeReceipts([newReceipt, ...feeReceipts]);
 
+    // Synchronize updated student balance across the entire system
+    if (onUpdateStudents) {
+      const updatedStudents = students.map(s => {
+        if (s.id === selectedStudentForPay.id) {
+          return {
+            ...s,
+            balance: nextBalance,
+            isExamDebarred: nextBalance > 0 ? s.isExamDebarred : false
+          };
+        }
+        return s;
+      });
+      onUpdateStudents(updatedStudents);
+    }
+
     // Save posted custom votehead allocations
     const actualAllocs: Record<string, number> = {};
     voteheads.forEach(vh => {
@@ -1943,17 +2398,17 @@ export default function SchoolFinanceView({
       [receiptId]: actualAllocs
     }));
 
-    // Send SMS notice
-    if (sendSmsAfterPayment && parentOfStudent) {
-      const schName = profile?.name || "Shiloh Academics International";
-      const smsMessage = `Dear Parent, fee payment of KES ${amountNum.toLocaleString()} for ${selectedStudentForPay.fullName} (Adm: ${selectedStudentForPay.admissionNo}) has been received successfully via ${paymentMode}. New Balance: KES ${nextBalance.toLocaleString()}. Thank you.\n\nRegards,\n${schName}`;
+    // Send SMS notice to Student
+    if (sendSmsAfterPayment) {
+      const schName = profile?.name || "Eastport International College";
+      const smsMessage = `Dear ${selectedStudentForPay.fullName}, tuition fee payment of KES ${amountNum.toLocaleString()} (Adm: ${selectedStudentForPay.admissionNo}) has been received successfully via ${paymentMode}. New Balance: KES ${nextBalance.toLocaleString()}. Thank you.\n\nFinance Office,\n${schName}`;
       
       const newDmMock: DirectMessage = {
         id: `DM-${Date.now()}`,
         senderId: "Finance Desk",
         senderName: "Finance Desk",
-        recipientId: parentOfStudent.id,
-        recipientName: parentOfStudent.fullName,
+        recipientId: selectedStudentForPay.id,
+        recipientName: selectedStudentForPay.fullName,
         subject: "Fee Payment Confirmation SMS",
         content: smsMessage,
         date: new Date().toISOString().split("T")[0],
@@ -1986,29 +2441,52 @@ export default function SchoolFinanceView({
   // -----------------------------------------------------------------------------
   // 3. COHORT INVOICING STATE (Bulk Billing)
   // -----------------------------------------------------------------------------
-  const [invoiceTargetClass, setInvoiceTargetClass] = useState<string>("");
+  const [invoiceTargetClass, setInvoiceTargetClass] = useState<string>("All");
+  const [invoiceTargetCourseId, setInvoiceTargetCourseId] = useState<string>("All");
+  const [invoiceBillingMode, setInvoiceBillingMode] = useState<"course_matrix" | "template">("course_matrix");
   const [invoiceFeeStructure, setInvoiceFeeStructure] = useState<string>("std_tertiary_diploma");
+  const [invoiceIncludeOneTime, setInvoiceIncludeOneTime] = useState<boolean>(false);
+  const [invoiceIncludeAnnual, setInvoiceIncludeAnnual] = useState<boolean>(true);
+  const [invoiceIncludeTermly, setInvoiceIncludeTermly] = useState<boolean>(true);
+  const [invoiceIncludeMonthly, setInvoiceIncludeMonthly] = useState<boolean>(false);
+  const [invoiceBillingTerm, setInvoiceBillingTerm] = useState<string>(dynamicActiveSession);
   const [isInvoicingProcessing, setIsInvoicingProcessing] = useState<boolean>(false);
   const [invoiceProgress, setInvoiceProgress] = useState<number>(0);
   const [invoiceLog, setInvoiceLog] = useState<string[]>([]);
 
   const INVOICE_TEMPLATES = [
-    { id: "std_tertiary_diploma", name: "Standard Diploma Fee Structure (KES 24,500)", amount: 24500, label: "Tuition: 15k, Computer Lab: 4.5k, Library: 2k, Activity: 3k" },
+    { id: "std_tertiary_diploma", name: "Standard Diploma Structure (KES 24,500)", amount: 24500, label: "Tuition: 15k, Computer Lab: 4.5k, Library: 2k, Guild: 3k" },
     { id: "std_tertiary_cert", name: "Standard Certificate Structure (KES 19,500)", amount: 19500, label: "Tuition: 12k, Library: 3.5k, Examination: 4k" },
     { id: "degree_boarding_add", name: "Degree & Campus Housing Structure (KES 42,000)", amount: 42000, label: "Tuition: 22k, Campus Hostel: 14k, Library & IT: 6k" }
   ];
 
-  const handleRunInvoicing = () => {
-    if (!invoiceTargetClass) {
-      triggerToast("Please select a target class for invoicing.", "warning");
-      return;
-    }
+  // Calculate sum of selected standard institutional levies
+  const selectedOneTimeLeviesSum = invoiceIncludeOneTime
+    ? standardFees.filter(f => f.category === "One-Time (On Admission)" && f.isActive).reduce((sum, f) => sum + f.amount, 0)
+    : 0;
+  const selectedAnnualLeviesSum = invoiceIncludeAnnual
+    ? standardFees.filter(f => f.category === "Recurring (Annual)" && f.isActive).reduce((sum, f) => sum + f.amount, 0)
+    : 0;
+  const selectedTermlyLeviesSum = invoiceIncludeTermly
+    ? standardFees.filter(f => f.category === "Recurring (Per Term/Semester)" && f.isActive).reduce((sum, f) => sum + f.amount, 0)
+    : 0;
+  const selectedMonthlyLeviesSum = invoiceIncludeMonthly
+    ? standardFees.filter(f => f.category === "Recurring (Monthly / Add-on)" && f.isActive).reduce((sum, f) => sum + f.amount, 0)
+    : 0;
+  const selectedTotalStandardLevies = selectedOneTimeLeviesSum + selectedAnnualLeviesSum + selectedTermlyLeviesSum + selectedMonthlyLeviesSum;
 
-    const selectedTemplate = INVOICE_TEMPLATES.find(t => t.id === invoiceFeeStructure) || INVOICE_TEMPLATES[0];
-    const targetStudents = students.filter(s => invoiceTargetClass === "All" || s.classId === invoiceTargetClass);
+  const handleRunInvoicing = () => {
+    const targetStudents = students.filter(s => {
+      const matchesClass = invoiceTargetClass === "All" || s.classId === invoiceTargetClass;
+      const matchesCourse = invoiceTargetCourseId === "All" || (
+        ((s as any).course && (s as any).course.toLowerCase().includes(invoiceTargetCourseId.toLowerCase())) ||
+        (classes.find(c => c.id === s.classId)?.name.toLowerCase().includes(invoiceTargetCourseId.toLowerCase()))
+      );
+      return matchesClass && matchesCourse;
+    });
 
     if (targetStudents.length === 0) {
-      triggerToast("No students found in the selected cohort.", "warning");
+      triggerToast("No students found in the selected cohort / course filter.", "warning");
       return;
     }
 
@@ -2017,14 +2495,15 @@ export default function SchoolFinanceView({
     setInvoiceLog([]);
 
     const logMessages = [
-      `Initializing billing system for Class: ${invoiceTargetClass}...`,
-      `Validating ledger accounts for ${targetStudents.length} students...`,
-      `Applying ${selectedTemplate.name}...`,
-      `Distributing voteheads according to standards...`,
-      `Reconciling credit/arrears balances...`,
-      `Generating parent ledger bills & direct invoices...`,
-      `Dispatching electronic bill registers to parent portal...`,
-      `Completed billing run successfully!`
+      `Initializing billing system for Session: ${invoiceBillingTerm}...`,
+      `Target Filter: Class [${invoiceTargetClass === "All" ? "All Classes" : classes.find(c => c.id === invoiceTargetClass)?.name}] & Course [${invoiceTargetCourseId}]`,
+      `Auditing ledger accounts for ${targetStudents.length} enrolled students...`,
+      `Evaluating Base Tuition & Course Promotional Intake Discounts...`,
+      `Applying Standard Levies: One-Time (KES ${selectedOneTimeLeviesSum.toLocaleString()}) + Annual (KES ${selectedAnnualLeviesSum.toLocaleString()}) + Termly (KES ${selectedTermlyLeviesSum.toLocaleString()}) + Monthly (KES ${selectedMonthlyLeviesSum.toLocaleString()})...`,
+      `Generating student debit ledger entries & official invoice registers...`,
+      `Reconciling running account balances & bursary deductions...`,
+      `Dispatching electronic invoices to student & parent portals...`,
+      `Completed cohort billing run successfully!`
     ];
 
     let currentStep = 0;
@@ -2034,45 +2513,79 @@ export default function SchoolFinanceView({
           clearInterval(interval);
           
           const updatedBills = [...feeBills];
-          const attachedOffer = feeOffers.find(o => o.id === selectedInvoicingOfferId);
+                    let totalBilledInRun = 0;
           
           targetStudents.forEach(st => {
-            const grossAmount = selectedTemplate.amount;
-            let discountAmt = 0;
-            let discountReasonNote = "";
+            // Determine baseline tuition
+            let courseBaselineTuition = 22000;
+            let coursePromoDiscount = 0;
+            let promoReason = "";
 
+            if (invoiceBillingMode === "template") {
+              const tmpl = INVOICE_TEMPLATES.find(t => t.id === invoiceFeeStructure) || INVOICE_TEMPLATES[0];
+              courseBaselineTuition = tmpl.amount;
+            } else {
+              // Find matching course from catalog
+              const matchedCourse = courses.find(c => 
+                ((st as any).course && (c.title.toLowerCase().includes((st as any).course.toLowerCase()) || c.code.toLowerCase() === (st as any).course.toLowerCase())) ||
+                (invoiceTargetCourseId !== "All" && c.id === invoiceTargetCourseId) ||
+                (classes.find(cl => cl.id === st.classId)?.name.toLowerCase().includes(c.title.toLowerCase()))
+              );
+
+              if (matchedCourse) {
+                courseBaselineTuition = matchedCourse.tuitionFee;
+                if (matchedCourse.hasSpecialDiscount && isDiscountActive(matchedCourse)) {
+                  if (matchedCourse.discountType === "percentage") {
+                    coursePromoDiscount = Math.round((courseBaselineTuition * matchedCourse.discountValue) / 100);
+                  } else {
+                    coursePromoDiscount = matchedCourse.discountValue;
+                  }
+                  promoReason = `${matchedCourse.discountTitle || "Special Intake Promotional Discount"}`;
+                }
+              }
+            }
+
+            const attachedOffer = feeOffers.find(o => o.id === selectedInvoicingOfferId);
+            let extraOfferDiscount = 0;
+            let offerReason = "";
             if (attachedOffer) {
               if (attachedOffer.discountType === "percentage") {
-                discountAmt = Math.round((grossAmount * attachedOffer.discountValue) / 100);
+                extraOfferDiscount = Math.round((courseBaselineTuition * attachedOffer.discountValue) / 100);
               } else {
-                discountAmt = attachedOffer.discountValue;
+                extraOfferDiscount = attachedOffer.discountValue;
               }
-              discountReasonNote = `${attachedOffer.title} [${attachedOffer.code}]`;
+              offerReason = `${attachedOffer.title || "Institutional Grant"}`;
             }
+
+            const grossAmount = courseBaselineTuition + selectedTotalStandardLevies;
+            const totalDiscountForStudent = coursePromoDiscount + extraOfferDiscount;
+            const combinedDiscountReason = [promoReason, offerReason].filter(Boolean).join(" + ");
+
+            totalBilledInRun += grossAmount;
 
             const billIdx = updatedBills.findIndex(b => b.studentId === st.id);
             if (billIdx >= 0) {
               const current = updatedBills[billIdx];
               const newGross = current.totalBilled + grossAmount;
-              const newDisc = (current.discount || 0) + discountAmt;
+              const newDisc = (current.discount || 0) + totalDiscountForStudent;
               const newBal = Math.max(0, newGross - (current.paidAmount || 0) - newDisc - (current.scholarship || 0));
 
               updatedBills[billIdx] = {
                 ...current,
                 totalBilled: newGross,
                 discount: newDisc,
-                discountReason: discountReasonNote || current.discountReason,
+                discountReason: combinedDiscountReason || current.discountReason,
                 balance: newBal
               };
             } else {
-              const netBal = Math.max(0, grossAmount - discountAmt);
+              const netBal = Math.max(0, grossAmount - totalDiscountForStudent);
               updatedBills.push({
                 id: `BILL-${st.id}`,
                 studentId: st.id,
-                termId: "Term II 2026",
+                termId: invoiceBillingTerm || "Term I 2026",
                 totalBilled: grossAmount,
-                discount: discountAmt,
-                discountReason: discountReasonNote,
+                discount: totalDiscountForStudent,
+                discountReason: combinedDiscountReason,
                 scholarship: 0,
                 paidAmount: 0,
                 balance: netBal
@@ -2080,25 +2593,23 @@ export default function SchoolFinanceView({
             }
           });
           
-          if (attachedOffer) {
-            setFeeOffers(prev => prev.map(o => o.id === attachedOffer.id ? { ...o, appliedCount: o.appliedCount + targetStudents.length } : o));
-          }
-
+          
           onUpdateFeeBills(updatedBills);
           setIsInvoicingProcessing(false);
-          const offerNotice = attachedOffer ? ` (Applied '${attachedOffer.code}' Fee Offer Discount!)` : "";
-          triggerToast(`Successfully billed ${targetStudents.length} students a total of KES ${(targetStudents.length * selectedTemplate.amount).toLocaleString()}${offerNotice}!`, "success");
+          const attachedOffer = feeOffers.find(o => o.id === selectedInvoicingOfferId);
+          const offerNotice = attachedOffer ? ` with '${attachedOffer.code}' scheme applied` : "";
+          triggerToast(`Successfully billed ${targetStudents.length} students a total gross of KES ${totalBilledInRun.toLocaleString()}${offerNotice}!`, "success");
           return 100;
         }
         
-        if (currentStep < logMessages.length && Math.random() > 0.4) {
+        if (currentStep < logMessages.length && Math.random() > 0.35) {
           setInvoiceLog(prevLog => [...prevLog, logMessages[currentStep]]);
           currentStep++;
         }
         
-        return prev + 12;
+        return prev + 14;
       });
-    }, 450);
+    }, 400);
   };
 
   // -----------------------------------------------------------------------------
@@ -2112,7 +2623,7 @@ export default function SchoolFinanceView({
     return raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().substring(0, 11);
   };
 
-  const schoolNameSenderId = formatKenyaSenderId(profile?.name || "Shiloh Academics") || "SCHOOL";
+  const schoolNameSenderId = formatKenyaSenderId(profile?.name || "Eastport College") || "SCHOOL";
   const [finSenderId, setFinSenderId] = useState<string>(schoolNameSenderId);
 
   React.useEffect(() => {
@@ -2122,7 +2633,7 @@ export default function SchoolFinanceView({
   }, [schoolNameSenderId]);
 
   const [smsTemplateText, setSmsTemplateText] = useState<string>(
-    () => `Dear Parent, fee balance of KES [Balance] for [Student] is due. Kindly settle via Paybill 482910 to avoid inconvenience.\n\nRegards,\n${profile?.name || "Shiloh Academics International"}`
+    () => `Dear [Student] ([AdmissionNo]), this is a reminder that your outstanding tuition fee balance is KES [Balance]. Kindly settle via NCBA Paybill 888880, Acc: [AdmissionNo] before examinations. Eastport College.`
   );
   const [isSendingReminders, setIsSendingReminders] = useState<boolean>(false);
   const [sendingReminderProgress, setSendingReminderProgress] = useState<number>(0);
@@ -2135,8 +2646,10 @@ export default function SchoolFinanceView({
     const totalPaid = studentReceipts.reduce((sum, r) => sum + (r.amountPaid || 0), 0);
     const balance = Math.max(0, totalBilled - totalPaid);
     const parent = parents.find(p => p.id === st.guardianId);
+    const studentPhone = (st as any).phone || (st as any).mobile || (st as any).studentPhone || "0757478077";
     return {
       student: st,
+      studentPhone,
       bill,
       totalBilled,
       totalPaid,
@@ -2165,7 +2678,7 @@ export default function SchoolFinanceView({
 
   const handleSendBulkReminders = () => {
     if (selectedDebtors.length === 0) {
-      triggerToast("Please select at least one student with outstanding balance to send reminders.", "warning");
+      triggerToast("Please select at least one student with an outstanding balance to send reminders.", "warning");
       return;
     }
 
@@ -2180,35 +2693,40 @@ export default function SchoolFinanceView({
       if (index >= totalCount) {
         clearInterval(interval);
         setIsSendingReminders(false);
-        triggerToast(`Successfully dispatched ${totalCount} fee reminder SMS via Onfon Media SMS Gateway!`, "success");
+        triggerToast(`Successfully dispatched ${totalCount} fee reminder SMS notices directly to students via SMS Gateway!`, "success");
         setSelectedDebtors([]);
         return;
       }
 
       const stId = selectedDebtors[index];
       const debtor = debtorList.find(d => d.student.id === stId);
-      if (debtor && debtor.parent) {
-        const schName = profile?.name || "Shiloh Academics International";
+      if (debtor) {
+        const paybillNo = profile?.mpesaPaybill || "888880";
+        const admNo = debtor.student.admissionNo || debtor.student.id;
         let personalizedSms = smsTemplateText
-          .replace("[Student]", debtor.student.fullName)
-          .replace("[Balance]", debtor.balance.toLocaleString());
+          .replace(/\[Student\]/gi, debtor.student.fullName)
+          .replace(/\[AdmissionNo\]/gi, admNo)
+          .replace(/\[AccountNo\]/gi, admNo)
+          .replace(/\[Account\]/gi, admNo)
+          .replace(/\[Paybill\]/gi, paybillNo)
+          .replace(/\[Balance\]/gi, debtor.balance.toLocaleString());
 
-        if (!personalizedSms.includes(schName)) {
-          personalizedSms = `${personalizedSms.trim()}\n\nRegards,\n${schName}`;
+        if (!personalizedSms.includes("Eastport College")) {
+          personalizedSms = `${personalizedSms.trim()} Eastport College.`;
         }
 
         setSendingRemindersLog(prev => [
           ...prev,
-          `✓ Dispatched SMS to ${debtor.parent?.fullName || "Guardian"} (${debtor.parent?.phone}) for ${debtor.student.fullName} - KES ${debtor.balance.toLocaleString()} outstanding.`
+          ` Dispatched SMS to Student: ${debtor.student.fullName} (${debtor.studentPhone}) [Adm: ${debtor.student.admissionNo}] - KES ${debtor.balance.toLocaleString()} balance.`
         ]);
 
         const newDmMock: DirectMessage = {
           id: `DM-DEBT-${Date.now()}-${index}`,
           senderId: "SMS Gateway (Onfon Media)",
           senderName: finSenderId || schoolNameSenderId,
-          recipientId: debtor.parent.id,
-          recipientName: debtor.parent.fullName,
-          subject: "Fee Arrears Notification",
+          recipientId: debtor.student.id,
+          recipientName: debtor.student.fullName,
+          subject: "Tuition Fee Balance Reminder",
           content: personalizedSms,
           date: new Date().toISOString().split("T")[0],
           isRead: false
@@ -2222,17 +2740,7 @@ export default function SchoolFinanceView({
   };
 
   // -----------------------------------------------------------------------------
-  // 5. PARENT PORTAL SIMULATOR STATE
-  // -----------------------------------------------------------------------------
-  const [parentPortalSelectedChild, setParentPortalSelectedChild] = useState<string>(
-    students[0]?.id || ""
-  );
-  const [stkPushAmount, setStkPushAmount] = useState<string>("10000");
-  const [stkPushPhone, setStkPushPhone] = useState<string>("+254 712 345 678");
-  const [isStkTriggered, setIsStkTriggered] = useState<boolean>(false);
-  const [stkCountdown, setStkCountdown] = useState<number>(0);
-  const [stkPushStatus, setStkPushStatus] = useState<string>("");
-
+  
   // Dedicated M-Pesa STK Push Modal state
   const [isMpesaModalOpen, setIsMpesaModalOpen] = useState<boolean>(false);
   const [stkModalStudentId, setStkModalStudentId] = useState<string>("");
@@ -2256,7 +2764,7 @@ export default function SchoolFinanceView({
     {
       id: "STK-LOG-101",
       studentId: students[0]?.id || "stud-1",
-      studentName: students[0]?.fullName || "Kelvin Kuria Kamau",
+      studentName: students[0]?.fullName || "Mercy Chebet Kiprop",
       admissionNo: students[0]?.admissionNo || "ADM-2026-001",
       phone: "+254 712 345 678",
       amount: 15000,
@@ -2280,7 +2788,7 @@ export default function SchoolFinanceView({
     {
       id: "STK-LOG-103",
       studentId: students[0]?.id || "stud-1",
-      studentName: students[0]?.fullName || "Kelvin Kuria Kamau",
+      studentName: students[0]?.fullName || "Mercy Chebet Kiprop",
       admissionNo: students[0]?.admissionNo || "ADM-2026-001",
       phone: "+254 712 345 678",
       amount: 8500,
@@ -2327,7 +2835,7 @@ export default function SchoolFinanceView({
       id: "REC-LOG-01",
       timestamp: "2026-08-09 09:15:23",
       checkoutRequestId: "ws_CO_09082026091522812",
-      studentName: "Kelvin Kuria Kamau",
+      studentName: "Mercy Chebet Kiprop",
       amount: 15000,
       status: "COMPLETED",
       mpesaReceiptNo: "QFH8921029",
@@ -2357,7 +2865,7 @@ export default function SchoolFinanceView({
       setLastReconciledAt(nowStr);
       setTimeout(() => setIsReconcilingNow(false), 400);
       if (isManual) {
-        triggerToast("🔄 M-Pesa Reconciliation Engine: All transactions are up to date! No pending STK pushes.", "info");
+        triggerToast("M-Pesa Reconciliation Engine: All transactions are up to date! No pending STK pushes.", "info");
       }
       return;
     }
@@ -2385,7 +2893,7 @@ export default function SchoolFinanceView({
 
           // Find student fee bill
           const matchedBill = updatedFeeBills.find(b => b.studentId === pendingLog.studentId);
-          const newReceiptId = `RCP-AUTOREC-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          const newReceiptId = getNextReceiptNumber([...feeReceipts, ...newFeeReceipts], 2026);
 
           // Auto-generate Fee Receipt
           const rec: FeeReceipt = {
@@ -2458,13 +2966,28 @@ export default function SchoolFinanceView({
     if (newFeeReceipts.length > 0) {
       onUpdateFeeReceipts([...newFeeReceipts, ...feeReceipts]);
       onUpdateFeeBills(updatedFeeBills);
+      if (onUpdateStudents) {
+        const updatedStudents = students.map(s => {
+          const matchingBill = updatedFeeBills.find(b => b.studentId === s.id);
+          if (matchingBill) {
+            const netBal = matchingBill.balance;
+            return {
+              ...s,
+              balance: netBal,
+              isExamDebarred: netBal > 0 ? s.isExamDebarred : false
+            };
+          }
+          return s;
+        });
+        onUpdateStudents(updatedStudents);
+      }
       triggerToast(
-        `⚡ Auto-Reconciliation Engine: Successfully reconciled ${newReceiptsCount} pending M-Pesa transaction(s)! Fee receipts & student balances updated.`,
+        `Auto-Reconciliation Engine: Successfully reconciled ${newReceiptsCount} pending M-Pesa transaction(s)! Fee receipts & student balances updated.`,
         "success"
       );
     } else if (newAuditEntries.length > 0) {
       triggerToast(
-        `⚠️ Auto-Reconciliation Engine: Processed ${pendingLogs.length} pending transaction(s) (Status: Timed out / Cancelled).`,
+        `️ Auto-Reconciliation Engine: Processed ${pendingLogs.length} pending transaction(s) (Status: Timed out / Cancelled).`,
         "warning"
       );
     }
@@ -2518,7 +3041,7 @@ export default function SchoolFinanceView({
     };
 
     setVerifiedSmsData(data);
-    triggerToast(`✓ M-Pesa Transaction Code ${receiptNo} verified!`, "success");
+    triggerToast(` M-Pesa Transaction Code ${receiptNo} verified!`, "success");
     return true;
   };
 
@@ -2549,7 +3072,7 @@ export default function SchoolFinanceView({
 
     // Find student fee bill
     const matchedBill = feeBills.find(b => b.studentId === log.studentId);
-    const newReceiptId = `RCP-AUTOREC-${Date.now()}`;
+    const newReceiptId = getNextReceiptNumber(feeReceipts, 2026);
 
     // Create Fee Receipt
     const rec: FeeReceipt = {
@@ -2583,6 +3106,21 @@ export default function SchoolFinanceView({
         return b;
       });
       onUpdateFeeBills(updatedFeeBills);
+      if (onUpdateStudents && matchedBill) {
+        const updatedStudents = students.map(s => {
+          if (s.id === matchedBill.studentId) {
+            const newPaid = matchedBill.paidAmount + log.amount;
+            const newBal = Math.max(0, (matchedBill.totalAmount || matchedBill.totalBilled || 0) - newPaid);
+            return {
+              ...s,
+              balance: newBal,
+              isExamDebarred: newBal > 0 ? s.isExamDebarred : false
+            };
+          }
+          return s;
+        });
+        onUpdateStudents(updatedStudents);
+      }
     }
 
     // Add to audit feed
@@ -2600,7 +3138,7 @@ export default function SchoolFinanceView({
     setLastReconciledAt(nowStr);
     setTimeout(() => setIsReconcilingNow(false), 400);
 
-    triggerToast(`✅ Reconciled M-Pesa Payment KES ${log.amount.toLocaleString()} for ${log.studentName}! Fee Receipt #${mpesaRef} created.`, "success");
+    triggerToast(` Reconciled M-Pesa Payment KES ${log.amount.toLocaleString()} for ${log.studentName}! Fee Receipt #${mpesaRef} created.`, "success");
   };
 
   // Periodic Auto-Reconciliation Timer Effect
@@ -2620,7 +3158,7 @@ export default function SchoolFinanceView({
   const [overdueThresholdAmount, setOverdueThresholdAmount] = useState<number>(10000);
   const [enableAnnouncementsModule, setEnableAnnouncementsModule] = useState<boolean>(true);
   const [enableDirectMessagesModule, setEnableDirectMessagesModule] = useState<boolean>(true);
-  const [targetRecipientAudience, setTargetRecipientAudience] = useState<"Parents" | "Students" | "Both">("Both");
+  const [targetRecipientAudience, setTargetRecipientAudience] = useState<"Parents" | "Students" | "Both">("Students");
   const [isAutoNoticeJobActive, setIsAutoNoticeJobActive] = useState<boolean>(true);
   const [lastNoticeRunAt, setLastNoticeRunAt] = useState<string | null>("2026-08-09 12:40:00");
   const [isRunningNoticeJob, setIsRunningNoticeJob] = useState<boolean>(false);
@@ -2642,7 +3180,7 @@ export default function SchoolFinanceView({
       flaggedStudentsCount: 3,
       announcementsCreated: 3,
       dmsCreated: 3,
-      details: "Job identified Kelvin Kuria Kamau (KES 15,000), Amina Abdi Mohamed (KES 12,000), and Brian Ochieng (KES 18,500). Generated pending Announcements and Direct Messages for parents & students."
+      details: "Job identified Mercy Chebet Kiprop (KES 15,000), Amina Abdi Mohamed (KES 12,000), and Brian Ochieng (KES 18,500). Generated pending Announcements and Direct Messages for parents & students."
     }
   ]);
 
@@ -2671,14 +3209,14 @@ export default function SchoolFinanceView({
       setLastNoticeRunAt(nowStr);
       setTimeout(() => setIsRunningNoticeJob(false), 400);
       if (isManual) {
-        triggerToast(`🔔 Fee Notification Engine: All student accounts clear! No balances exceed threshold KES ${overdueThresholdAmount.toLocaleString()}.`, "info");
+        triggerToast(`Fee Notification Engine: All student accounts clear! No balances exceed threshold KES ${overdueThresholdAmount.toLocaleString()}.`, "info");
       }
       return;
     }
 
     // Retrieve existing announcements & DMs
-    const currentAnnouncements = announcementsProp || DongleScholarDatabase.get<Announcement[]>("announcements") || [];
-    const currentDms = dmsProp || DongleScholarDatabase.get<DirectMessage[]>("dms") || [];
+    const currentAnnouncements = announcementsProp || EastportCollegeDatabase.get<Announcement[]>("announcements") || [];
+    const currentDms = dmsProp || EastportCollegeDatabase.get<DirectMessage[]>("dms") || [];
 
     const newAnnouncements: Announcement[] = [];
     const newDms: DirectMessage[] = [];
@@ -2689,7 +3227,7 @@ export default function SchoolFinanceView({
       // 1. Generate Announcement Entry
       if (enableAnnouncementsModule) {
         const recipientType = targetRecipientAudience === "Both" ? "All" : targetRecipientAudience;
-        const annTitle = `⚠️ Fee Balance Overdue Notice: ${student.fullName} (${student.admissionNo})`;
+        const annTitle = `️ Fee Balance Overdue Notice: ${student.fullName} (${student.admissionNo})`;
         const annContent = `Official Notice from Bursar's Office: Student ${student.fullName} (${student.admissionNo}, ${studentClass}) has an outstanding fee balance of KES ${balance.toLocaleString()}, exceeding the school alert threshold of KES ${overdueThresholdAmount.toLocaleString()}. Guardians are requested to settle via Lipa Na M-Pesa Paybill or Bank Transfer.`;
 
         const newAnn: Announcement = {
@@ -2703,10 +3241,10 @@ export default function SchoolFinanceView({
         newAnnouncements.push(newAnn);
       }
 
-      // 2. Generate Direct Message Entry for Parent/Guardian
+      // 2. Generate Direct Message Entry for Student
       if (enableDirectMessagesModule) {
-        const recipientId = parent?.id || "P-01";
-        const recipientName = parent?.fullName || `Guardian of ${student.fullName}`;
+        const recipientId = student.id;
+        const recipientName = student.fullName;
 
         const newDM: DirectMessage = {
           id: `DM-FEE-OVERDUE-${student.id}-${Date.now()}`,
@@ -2714,8 +3252,8 @@ export default function SchoolFinanceView({
           senderName: "Bursar & Finance Office",
           recipientId,
           recipientName,
-          subject: `[URGENT FEE NOTICE] Balance Overdue for ${student.fullName}`,
-          content: `Dear ${recipientName},\n\nThis is an automated finance notification regarding ${student.fullName} (Adm No: ${student.admissionNo}).\n\n- Current Outstanding Fee Balance: KES ${balance.toLocaleString()}\n- Configured School Alert Threshold: KES ${overdueThresholdAmount.toLocaleString()}\n\nKindly clear this balance promptly via Lipa Na M-Pesa Paybill or Bank Deposit. For fee structure adjustments or payment plan inquiries, please contact the finance office.\n\nThank you,\nBursar Department`,
+          subject: `[URGENT FEE NOTICE] Tuition Fee Balance Overdue for ${student.fullName}`,
+          content: `Dear ${recipientName} (Adm: ${student.admissionNo}),\n\nThis is an official finance notification regarding your tuition fee account.\n\n- Current Outstanding Fee Balance: KES ${balance.toLocaleString()}\n- Configured Alert Threshold: KES ${overdueThresholdAmount.toLocaleString()}\n\nKindly clear this balance promptly via Lipa Na M-Pesa Paybill 482910 (Account: ${student.admissionNo}) or direct bank deposit to ensure uninterrupted access to exam cards and student portal services.\n\nThank you,\nFinance & Bursar Department`,
           date: todayDateStr,
           isRead: false
         };
@@ -2729,7 +3267,7 @@ export default function SchoolFinanceView({
       if (onUpdateAnnouncements) {
         onUpdateAnnouncements(updatedAnns);
       }
-      DongleScholarDatabase.save("announcements", updatedAnns);
+      EastportCollegeDatabase.save("announcements", updatedAnns);
     }
 
     if (newDms.length > 0) {
@@ -2737,7 +3275,7 @@ export default function SchoolFinanceView({
       if (onUpdateDms) {
         onUpdateDms(updatedDms);
       }
-      DongleScholarDatabase.save("dms", updatedDms);
+      EastportCollegeDatabase.save("dms", updatedDms);
     }
 
     // Add Audit Log
@@ -2757,7 +3295,7 @@ export default function SchoolFinanceView({
     setTimeout(() => setIsRunningNoticeJob(false), 500);
 
     triggerToast(
-      `🔔 Fee Notification Job Executed! Identified ${flaggedStudents.length} overdue accounts (> KES ${overdueThresholdAmount.toLocaleString()}). Generated ${newAnnouncements.length} Announcements & ${newDms.length} Direct Messages!`,
+      `Fee Notification Job Executed! Identified ${flaggedStudents.length} overdue accounts (> KES ${overdueThresholdAmount.toLocaleString()}). Generated ${newAnnouncements.length} Announcements & ${newDms.length} Direct Messages!`,
       "success"
     );
   };
@@ -2788,8 +3326,8 @@ export default function SchoolFinanceView({
     }
 
     const reminderAmount = amount > 0 ? amount : netOutstandingBalance;
-    const parent = parents.find(p => p.id === student.guardianId);
-    const targetPhone = phoneOverride || parent?.phone || "+254 712 345 678";
+    const studentPhone = (student as any).phone || (student as any).mobile || (student as any).studentPhone || "+254 712 345 678";
+    const targetPhone = phoneOverride || studentPhone;
     
     // 1. Create a new pending STK Push log entry
     const newLogId = `STK-LOG-${Date.now()}`;
@@ -2809,7 +3347,7 @@ export default function SchoolFinanceView({
 
     // 2. Trigger notification simulation toast
     triggerToast(
-      `📱 M-Pesa Payment STK Push Reminder sent to ${targetPhone} for KES ${reminderAmount.toLocaleString()} (${student.fullName})!`,
+      `M-Pesa Payment STK Push Reminder sent to ${targetPhone} for KES ${reminderAmount.toLocaleString()} (${student.fullName})!`,
       "success"
     );
 
@@ -2918,110 +3456,7 @@ export default function SchoolFinanceView({
   };
 
   // -----------------------------------------------------------------------------
-  // 6. STUDENT POCKET MONEY LEDGER SYSTEM STATE
-  // -----------------------------------------------------------------------------
-  const [pocketTransactions, setPocketTransactions] = useState<PocketMoneyTransaction[]>(() => [
-    {
-      id: "PM-101",
-      studentId: students[0]?.id || "stud-1",
-      type: "Deposit",
-      amount: 5000,
-      date: "2026-07-01",
-      description: "Parent deposit for canteen & school items",
-      recordedBy: "Finance Officer (Bursar Office)",
-      referenceNo: "MPB897D81"
-    },
-    {
-      id: "PM-102",
-      studentId: students[0]?.id || "stud-1",
-      type: "Withdrawal",
-      amount: 1200,
-      date: "2026-07-10",
-      description: "Disbursed cash for school field trip",
-      recordedBy: "Accounts Assistant",
-    },
-    {
-      id: "PM-103",
-      studentId: students[1]?.id || "stud-2",
-      type: "Deposit",
-      amount: 3500,
-      date: "2026-07-05",
-      description: "Guardian M-Pesa pocket funds transfer",
-      recordedBy: "Finance Officer (Bursar Office)",
-      referenceNo: "MPA231X92"
-    },
-    {
-      id: "PM-104",
-      studentId: students[1]?.id || "stud-2",
-      type: "Withdrawal",
-      amount: 500,
-      date: "2026-07-12",
-      description: "Disbursed pocket money for tuck shop items",
-      recordedBy: "School Matron",
-    }
-  ]);
-
-  const [pocketSearch, setPocketSearch] = useState("");
-  const [pocketSelectedStudent, setPocketSelectedStudent] = useState<Student | null>(null);
-  const [pocketAmount, setPocketAmount] = useState<string>("");
-  const [pocketType, setPocketType] = useState<"Deposit" | "Withdrawal">("Deposit");
-  const [pocketDescription, setPocketDescription] = useState<string>("");
-  const [pocketReference, setPocketReference] = useState<string>("");
-  const [pocketClassFilter, setPocketClassFilter] = useState<string>("All");
-
-  const handlePostPocketMoney = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!pocketSelectedStudent) {
-      triggerToast("Please select a student first.", "warning");
-      return;
-    }
-    const amt = parseFloat(pocketAmount);
-    if (!amt || amt <= 0) {
-      triggerToast("Please enter a valid amount greater than zero.", "warning");
-      return;
-    }
-
-    if (pocketType === "Withdrawal") {
-      // Calculate current balance
-      const depositsSum = pocketTransactions
-        .filter(t => t.studentId === pocketSelectedStudent.id && t.type === "Deposit")
-        .reduce((sum, t) => sum + t.amount, 0);
-      const withdrawalsSum = pocketTransactions
-        .filter(t => t.studentId === pocketSelectedStudent.id && t.type === "Withdrawal")
-        .reduce((sum, t) => sum + t.amount, 0);
-      const currentBal = depositsSum - withdrawalsSum;
-
-      if (amt > currentBal) {
-        triggerToast(`Insufficient funds! Max available is KES ${currentBal.toLocaleString()}.`, "warning");
-        return;
-      }
-    }
-
-    const newTx: PocketMoneyTransaction = {
-      id: `PM-${Date.now()}`,
-      studentId: pocketSelectedStudent.id,
-      type: pocketType,
-      amount: amt,
-      date: new Date().toISOString().split("T")[0],
-      description: pocketDescription || (pocketType === "Deposit" ? "Parent deposit to ledger" : "Student pocket cash disbursement"),
-      recordedBy: "Finance Officer (Bursar Desk)",
-      referenceNo: pocketType === "Deposit" ? (pocketReference || `TXN-${Math.random().toString(36).substring(2, 8).toUpperCase()}`) : undefined
-    };
-
-    setPocketTransactions(prev => [newTx, ...prev]);
-    triggerToast(
-      `Pocket money ${pocketType === "Deposit" ? "deposit" : "disbursement"} of KES ${amt.toLocaleString()} recorded for ${pocketSelectedStudent.fullName}!`,
-      "success"
-    );
-
-    // Clear form
-    setPocketSelectedStudent(null);
-    setPocketAmount("");
-    setPocketDescription("");
-    setPocketReference("");
-    setPocketSearch("");
-  };
-
+  
   const primaryColor = brand.primaryBrandColor;
   const secondaryColor = brand.secondaryBrandColor;
   
@@ -3184,7 +3619,7 @@ export default function SchoolFinanceView({
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[9px] font-mono font-black uppercase tracking-wider bg-emerald-500 text-emerald-950 px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
-                💳 Fees & Finance Cash Book Ledger
+                 Fees & Finance Cash Book Ledger
               </span>
               <span className="bg-slate-900/40 text-emerald-300 border border-emerald-800/30 px-2.5 py-0.5 rounded-full text-[9px] font-mono font-black uppercase tracking-wider shadow-xs">
                 Fee Collections & Billing
@@ -3222,196 +3657,392 @@ export default function SchoolFinanceView({
         </div>
       </div>
 
-      {/* Executive Quick Actions & Financial KPI Ribbon */}
-      {!isParentOrStudentRole && (
-        <div className="space-y-4 mb-6">
-          {/* Quick Actions & Summary Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4 font-sans">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider mr-1">Quick Actions:</span>
-              <button
-                type="button"
-                onClick={() => setActiveSubTab("payments")}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>Pay Fee / M-Pesa STK</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSubTab("expenses")}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Record Expense</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSubTab("statements")}
-                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Issue Fee Statement</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSubTab("structures")}
-                className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <Sliders className="w-3.5 h-3.5" />
-                <span>Program Fee Structure</span>
-              </button>
+      {/* Executive Audit & Read-Only Governance Banner */}
+      {!canManageFinance && !isParentOrStudentRole && (
+        <div className="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-sans shadow-3xs mb-4">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0 border border-amber-200 shadow-2xs">
+              <Shield className="w-5 h-5 text-amber-700" />
             </div>
-
-            <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 divide-x divide-slate-200">
-              <div className="pr-3">
-                <span className="text-[10px] text-slate-400 font-bold block uppercase">Active Term Billed</span>
-                <span className="font-extrabold text-slate-900">KES {totalBilled.toLocaleString()}</span>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-extrabold text-xs text-amber-950 uppercase tracking-wider">Executive Read-Only &amp; Institutional Audit Mode</span>
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-200/80 text-amber-900 uppercase">View-Only</span>
               </div>
-              <div className="px-3">
-                <span className="text-[10px] text-slate-400 font-bold block uppercase">Total Collected</span>
-                <span className="font-extrabold text-emerald-600">KES {totalPaid.toLocaleString()} ({totalBilled > 0 ? Math.round((totalPaid / totalBilled) * 100) : 0}%)</span>
-              </div>
-              <div className="pl-3">
-                <span className="text-[10px] text-slate-400 font-bold block uppercase">Outstanding Arrears</span>
-                <span className="font-extrabold text-rose-600">KES {totalOutstanding.toLocaleString()}</span>
-              </div>
+              <p className="text-[11px] text-amber-800 font-medium mt-0.5 leading-relaxed">
+                You have institutional review &amp; audit access to view all ledgers, fee collections, bank balances, and financial statements. Fee collection posting, invoicing, and journal entries are restricted to the Bursar and System Administrators.
+              </p>
             </div>
           </div>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <span className="text-[10px] text-amber-800 font-mono font-bold bg-amber-100/90 px-2.5 py-1 rounded-lg border border-amber-200">
+              Auditor: {role}
+            </span>
+          </div>
+        </div>
+      )}
 
-          {/* 4 Core Higher Education Financial Domains */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-sans">
+      {/* Executive Financial Intelligence Command Center & KPI Ribbon */}
+      {!isParentOrStudentRole && (
+        <div className="space-y-4 mb-6">
+          {/* Executive Financial Intelligence Command Center (4 Real-Time KPI Cards) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 font-sans">
             
-            {/* DOMAIN 1: Student Fees & Billing */}
+            {/* KPI 1: Gross Invoiced Revenue */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all relative overflow-hidden flex flex-col justify-between group">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider flex items-center gap-1.5">
+                  <Coins className="w-3.5 h-3.5 text-emerald-600" />
+                  Gross Invoiced Revenue
+                </span>
+                <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                  {dynamicActiveSession}
+                </span>
+              </div>
+              <div className="my-1">
+                <div className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
+                  KES {totalBilled.toLocaleString()}
+                </div>
+                <div className="text-[11px] text-slate-500 font-medium mt-0.5 flex items-center justify-between">
+                  <span>Enrolled Cohorts Billed</span>
+                  <span className="font-bold text-slate-700">{feeBills.length} Active Accounts</span>
+                </div>
+              </div>
+              <div className="pt-2 mt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+                <span>TVETA / KUCCPS Standard</span>
+                <span className="text-emerald-600 font-bold">100% Invoiced</span>
+              </div>
+            </div>
+
+            {/* KPI 2: Real-Time Collections & Realization */}
+            <div className="bg-white p-4 rounded-2xl border border-emerald-200/80 shadow-xs hover:shadow-md transition-all relative overflow-hidden flex flex-col justify-between group">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-black uppercase text-emerald-800 tracking-wider flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  Realized Fee Collections
+                </span>
+                <span className="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                  {collectionRate.toFixed(1)}% Realized
+                </span>
+              </div>
+              <div className="my-1">
+                <div className="text-xl md:text-2xl font-black text-emerald-700 tracking-tight">
+                  KES {totalPaid.toLocaleString()}
+                </div>
+                {/* Visual Realization Progress Bar */}
+                <div className="w-full bg-slate-100 rounded-full h-2 mt-2 overflow-hidden border border-slate-200/60">
+                  <div 
+                    className="bg-gradient-to-r from-emerald-500 to-teal-600 h-full rounded-full transition-all duration-500" 
+                    style={{ width: `${Math.min(100, Math.max(0, collectionRate))}%` }}
+                  ></div>
+                </div>
+              </div>
+              <div className="pt-2 mt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 font-semibold">
+                <span>M-Pesa STK, Bank & Cash</span>
+                <span className="text-emerald-700 font-bold">{feeReceipts.length} Official Receipts</span>
+              </div>
+            </div>
+
+            {/* KPI 3: Outstanding Arrears & Risk */}
             {(() => {
-              const domainSubTabs = ["payments", "statements", "structures", "fee_offers", "invoicing", "debtors"];
-              const isCurrentDomain = domainSubTabs.includes(activeSubTab);
+              const studentsWithArrears = feeBills.filter(b => b.balance > 0).length;
+              return (
+                <div className="bg-white p-4 rounded-2xl border border-rose-200/80 shadow-xs hover:shadow-md transition-all relative overflow-hidden flex flex-col justify-between group">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-black uppercase text-rose-800 tracking-wider flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                      Debtors & Arrears Risk
+                    </span>
+                    <span className="text-[10px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">
+                      {studentsWithArrears} In Arrears
+                    </span>
+                  </div>
+                  <div className="my-1">
+                    <div className="text-xl md:text-2xl font-black text-rose-600 tracking-tight">
+                      KES {totalOutstanding.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-slate-500 font-medium mt-0.5 flex items-center justify-between">
+                      <span>Total Uncollected Fee</span>
+                      <span className="font-bold text-rose-600">{totalBilled > 0 ? ((totalOutstanding / totalBilled) * 100).toFixed(1) : 0}% of Billed</span>
+                    </div>
+                  </div>
+                  <div className="pt-2 mt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+                    <span>SMS Gate: Onfon Media</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSubTab("debtors")}
+                      className="text-rose-700 hover:text-rose-900 font-bold cursor-pointer hover:underline"
+                    >
+                      Dispatch Notices →
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* KPI 4: Net Operating Cash Flow & Liquidity */}
+            {(() => {
+              const totalOpExpenses = expensesList.reduce((sum, e) => sum + e.amount, 0);
+              const netCashflow = totalPaid + totalOtherIncome - totalOpExpenses;
+              const isPositive = netCashflow >= 0;
+              return (
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all relative overflow-hidden flex flex-col justify-between group">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-black uppercase text-slate-700 tracking-wider flex items-center gap-1.5">
+                      <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+                      Net Operating Liquidity
+                    </span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      isPositive ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                    }`}>
+                      {isPositive ? "Surplus" : "Deficit"}
+                    </span>
+                  </div>
+                  <div className="my-1">
+                    <div className={`text-xl md:text-2xl font-black tracking-tight ${
+                      isPositive ? "text-slate-900" : "text-rose-600"
+                    }`}>
+                      KES {netCashflow.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-slate-500 font-medium mt-0.5 flex items-center justify-between">
+                      <span>OpEx: KES {totalOpExpenses.toLocaleString()}</span>
+                      <span className="font-bold text-blue-600">+{totalOtherIncome > 0 ? `Grants KES ${totalOtherIncome.toLocaleString()}` : "No Grants"}</span>
+                    </div>
+                  </div>
+                  <div className="pt-2 mt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+                    <span>Cash Book & P&L</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSubTab("financial_statements")}
+                      className="text-blue-600 hover:text-blue-800 font-bold cursor-pointer hover:underline"
+                    >
+                      P&L Statement →
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+          </div>
+
+          {/* Streamlined 7 Core Higher Education Financial Workspaces */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 font-sans">
+            
+            {/* WORKSPACE 1: Courses & Tuition Catalog */}
+            {(() => {
+              const isActive = activeSubTab === "course_fees";
               return (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!isCurrentDomain) setActiveSubTab("payments");
-                  }}
-                  className={`p-4 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
-                    isCurrentDomain
-                      ? "bg-gradient-to-br from-emerald-900 to-teal-950 text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/30"
+                  onClick={() => setActiveSubTab("course_fees")}
+                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    isActive
+                      ? "bg-gradient-to-br from-emerald-800 to-teal-950 text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/30"
                       : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-2">
-                    <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                      isCurrentDomain ? "bg-emerald-400 text-slate-950" : "bg-emerald-100 text-emerald-800"
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isActive ? "bg-emerald-400 text-slate-950" : "bg-emerald-100 text-emerald-800"
                     }`}>
-                      Domain 1
+                      Pillar 1
                     </span>
-                    <CreditCard className={`w-5 h-5 ${isCurrentDomain ? "text-emerald-300" : "text-emerald-600"}`} />
+                    <GraduationCap className={`w-4 h-4 ${isActive ? "text-emerald-300" : "text-emerald-600"}`} />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black leading-tight">🎓 Student Fees &amp; Billing</h4>
-                    <p className={`text-[11px] mt-1 font-medium ${isCurrentDomain ? "text-emerald-200" : "text-slate-500"}`}>
-                      Pay Fees, STK, Statements, Structures &amp; Bursaries
+                    <h4 className="text-xs font-black leading-tight">Courses &amp; Tuition</h4>
+                    <p className={`text-[10px] mt-0.5 font-medium ${isActive ? "text-emerald-200" : "text-slate-500"}`}>
+                      Tuition &amp; Special Discounts
                     </p>
                   </div>
                 </button>
               );
             })()}
 
-            {/* DOMAIN 2: Revenue & Student Vault */}
+            {/* WORKSPACE 2: Institutional Fee Matrix (4 Tiers) */}
             {(() => {
-              const domainSubTabs = ["other_income", "pocket_money"];
-              const isCurrentDomain = domainSubTabs.includes(activeSubTab);
+              const isActive = activeSubTab === "standard_fees";
               return (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!isCurrentDomain) setActiveSubTab("other_income");
-                  }}
-                  className={`p-4 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
-                    isCurrentDomain
-                      ? "bg-gradient-to-br from-teal-900 to-slate-950 text-white border-teal-500 shadow-md ring-2 ring-teal-500/30"
+                  onClick={() => setActiveSubTab("standard_fees")}
+                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    isActive
+                      ? "bg-gradient-to-br from-teal-800 to-slate-950 text-white border-teal-500 shadow-md ring-2 ring-teal-500/30"
                       : "bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:bg-teal-50/40"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-2">
-                    <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                      isCurrentDomain ? "bg-teal-400 text-slate-950" : "bg-teal-100 text-teal-800"
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isActive ? "bg-teal-400 text-slate-950" : "bg-teal-100 text-teal-800"
                     }`}>
-                      Domain 2
+                      Pillar 2
                     </span>
-                    <Landmark className={`w-5 h-5 ${isCurrentDomain ? "text-teal-300" : "text-teal-600"}`} />
+                    <Layers className={`w-4 h-4 ${isActive ? "text-teal-300" : "text-teal-600"}`} />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black leading-tight">🏦 Revenue &amp; Student Vault</h4>
-                    <p className={`text-[11px] mt-1 font-medium ${isCurrentDomain ? "text-teal-200" : "text-slate-500"}`}>
-                      Capitation Grants, Hire Income &amp; Upkeep Accounts
+                    <h4 className="text-xs font-black leading-tight">Institutional Fee Matrix</h4>
+                    <p className={`text-[10px] mt-0.5 font-medium ${isActive ? "text-teal-200" : "text-slate-500"}`}>
+                      One-Time, Annual, Termly
                     </p>
                   </div>
                 </button>
               );
             })()}
 
-            {/* DOMAIN 3: General Ledger & Expenditure */}
+            {/* WORKSPACE 3: TVETA Fee Structures & Vote-Head Matrix */}
             {(() => {
-              const domainSubTabs = ["expenses", "journal_entries", "bank_reconciliation", "compliance", "finance_settings"];
-              const isCurrentDomain = domainSubTabs.includes(activeSubTab);
+              const isActive = activeSubTab === "fee_structures";
               return (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!isCurrentDomain) setActiveSubTab("expenses");
-                  }}
-                  className={`p-4 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
-                    isCurrentDomain
-                      ? "bg-gradient-to-br from-blue-900 to-slate-950 text-white border-blue-500 shadow-md ring-2 ring-blue-500/30"
-                      : "bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40"
+                  onClick={() => setActiveSubTab("fee_structures")}
+                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    isActive
+                      ? "bg-gradient-to-br from-emerald-800 via-teal-900 to-slate-950 text-white border-emerald-400 shadow-md ring-2 ring-emerald-500/30"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-2">
-                    <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                      isCurrentDomain ? "bg-blue-400 text-slate-950" : "bg-blue-100 text-blue-800"
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isActive ? "bg-amber-400 text-slate-950" : "bg-emerald-100 text-emerald-800"
                     }`}>
-                      Domain 3
+                      Pillar 3
                     </span>
-                    <Scale className={`w-5 h-5 ${isCurrentDomain ? "text-blue-300" : "text-blue-600"}`} />
+                    <BookOpen className={`w-4 h-4 ${isActive ? "text-amber-300" : "text-emerald-600"}`} />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black leading-tight">⚖️ Ledger &amp; Expenditure</h4>
-                    <p className={`text-[11px] mt-1 font-medium ${isCurrentDomain ? "text-blue-200" : "text-slate-500"}`}>
-                      Expenses, Journal Vouchers, Bank Rec &amp; KRA eTIMS
+                    <h4 className="text-xs font-black leading-tight">Fee Structures</h4>
+                    <p className={`text-[10px] mt-0.5 font-medium ${isActive ? "text-emerald-200" : "text-slate-500"}`}>
+                      TVETA Vote-Heads &amp; Milestones
                     </p>
                   </div>
                 </button>
               );
             })()}
 
-            {/* DOMAIN 4: Financial Analytics & Reports */}
+            {/* WORKSPACE 4: Cashier Desk & STK Push */}
             {(() => {
-              const domainSubTabs = ["dashboard", "financial_statements", "revenue_analytics", "printing_portal"];
-              const isCurrentDomain = domainSubTabs.includes(activeSubTab);
+              const isActive = ["payments", "mpesa_stk_history"].includes(activeSubTab);
               return (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!isCurrentDomain) setActiveSubTab("dashboard");
-                  }}
-                  className={`p-4 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
-                    isCurrentDomain
+                  onClick={() => setActiveSubTab("payments")}
+                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    isActive
+                      ? "bg-gradient-to-br from-emerald-900 to-slate-950 text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/30"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-2">
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isActive ? "bg-emerald-400 text-slate-950" : "bg-emerald-100 text-emerald-800"
+                    }`}>
+                      Pillar 4
+                    </span>
+                    <CreditCard className={`w-4 h-4 ${isActive ? "text-emerald-300" : "text-emerald-600"}`} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-black leading-tight">Cashier &amp; STK</h4>
+                    <p className={`text-[10px] mt-0.5 font-medium ${isActive ? "text-emerald-200" : "text-slate-500"}`}>
+                      Fee POS, STK &amp; Receipts
+                    </p>
+                  </div>
+                </button>
+              );
+            })()}
+
+            {/* WORKSPACE 5: Statements & Clearances */}
+            {(() => {
+              const isActive = activeSubTab === "statements";
+              return (
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab("statements")}
+                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    isActive
                       ? "bg-gradient-to-br from-indigo-900 to-slate-950 text-white border-indigo-500 shadow-md ring-2 ring-indigo-500/30"
                       : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-2">
-                    <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                      isCurrentDomain ? "bg-indigo-400 text-white" : "bg-indigo-100 text-indigo-800"
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isActive ? "bg-indigo-400 text-white" : "bg-indigo-100 text-indigo-800"
                     }`}>
-                      Domain 4
+                      Pillar 5
                     </span>
-                    <BarChart3 className={`w-5 h-5 ${isCurrentDomain ? "text-indigo-300" : "text-indigo-600"}`} />
+                    <FileText className={`w-4 h-4 ${isActive ? "text-indigo-300" : "text-indigo-600"}`} />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black leading-tight">📊 Financial Analytics</h4>
-                    <p className={`text-[11px] mt-1 font-medium ${isCurrentDomain ? "text-indigo-200" : "text-slate-500"}`}>
-                      Campus Dashboard, P&amp;L Statements &amp; Batch Reports
+                    <h4 className="text-xs font-black leading-tight">Statements &amp; Clearance</h4>
+                    <p className={`text-[10px] mt-0.5 font-medium ${isActive ? "text-indigo-200" : "text-slate-500"}`}>
+                      Student Ledgers &amp; Certificates
+                    </p>
+                  </div>
+                </button>
+              );
+            })()}
+
+            {/* WORKSPACE 6: Cohort Invoicing */}
+            {(() => {
+              const isActive = activeSubTab === "invoicing";
+              return (
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab("invoicing")}
+                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    isActive
+                      ? "bg-gradient-to-br from-cyan-900 to-slate-950 text-white border-cyan-500 shadow-md ring-2 ring-cyan-500/30"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-cyan-300 hover:bg-cyan-50/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-2">
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isActive ? "bg-cyan-400 text-slate-950" : "bg-cyan-100 text-cyan-800"
+                    }`}>
+                      Pillar 6
+                    </span>
+                    <FileSpreadsheet className={`w-4 h-4 ${isActive ? "text-cyan-300" : "text-cyan-600"}`} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-black leading-tight">Cohort Invoicing</h4>
+                    <p className={`text-[10px] mt-0.5 font-medium ${isActive ? "text-cyan-200" : "text-slate-500"}`}>
+                      Batch Billing Engine
+                    </p>
+                  </div>
+                </button>
+              );
+            })()}
+
+            {/* WORKSPACE 7: Ledger, Debtors & Reports */}
+            {(() => {
+              const ledgerSubTabs = ["debtors", "expenses", "other_income", "financial_statements", "journal_entries", "bank_reconciliation"];
+              const isActive = ledgerSubTabs.includes(activeSubTab);
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isActive) setActiveSubTab("debtors");
+                  }}
+                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+                    isActive
+                      ? "bg-gradient-to-br from-blue-900 to-slate-950 text-white border-blue-500 shadow-md ring-2 ring-blue-500/30"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-2">
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isActive ? "bg-blue-400 text-slate-950" : "bg-blue-100 text-blue-800"
+                    }`}>
+                      Pillar 7
+                    </span>
+                    <Scale className={`w-4 h-4 ${isActive ? "text-blue-300" : "text-blue-600"}`} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-black leading-tight">Ledger &amp; Reports</h4>
+                    <p className={`text-[10px] mt-0.5 font-medium ${isActive ? "text-blue-200" : "text-slate-500"}`}>
+                      Arrears SMS, Expenses &amp; P&amp;L
                     </p>
                   </div>
                 </button>
@@ -3420,1023 +4051,111 @@ export default function SchoolFinanceView({
 
           </div>
 
-          {/* Secondary Tier: Sub-Module Pills contextualized for the selected Domain */}
-          <div className="bg-slate-100/90 border border-slate-200 p-2.5 rounded-2xl flex items-center gap-1.5 flex-wrap overflow-x-auto text-xs font-bold shadow-3xs font-sans">
-            
-            {/* Sub-Pills for Domain 1: Student Fees & Billing */}
-            {["payments", "statements", "structures", "fee_offers", "invoicing", "debtors"].includes(activeSubTab) && (
-              <>
-                <span className="text-[10px] font-black uppercase text-emerald-900 bg-emerald-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
-                  <CreditCard className="w-3.5 h-3.5 text-emerald-700" /> Student Fees Workspaces:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("payments")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "payments" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
-                  }`}
-                >
-                  <Receipt className="w-3.5 h-3.5" />
-                  <span>Fee Payment &amp; STK Push</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("statements")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "statements" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
-                  }`}
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Student Fee Statements</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("structures")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "structures" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
-                  }`}
-                >
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>Program Fee Structures</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("fee_offers")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "fee_offers" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
-                  }`}
-                >
-                  <Tag className="w-3.5 h-3.5" />
-                  <span>Bursaries &amp; Scholarships</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("invoicing")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "invoicing" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
-                  }`}
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5" />
-                  <span>Cohort Invoicing</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("debtors")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "debtors" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
-                  }`}
-                >
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Arrears &amp; Fee Reminders</span>
-                </button>
-              </>
-            )}
+          {/* Contextual Sub-Pill Controls (Only shown for multi-view pillars: Pillar 3 and Pillar 6) */}
+          {["payments", "mpesa_stk_history"].includes(activeSubTab) && (
+            <div className="bg-slate-100/90 border border-slate-200 p-2 rounded-2xl flex items-center gap-1.5 flex-wrap text-xs font-bold shadow-3xs font-sans animate-fadeIn">
+              <span className="text-[10px] font-black uppercase text-emerald-900 bg-emerald-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
+                <CreditCard className="w-3.5 h-3.5 text-emerald-700" /> Cashier Desk Workspaces:
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("payments")}
+                className={`px-3.5 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "payments" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
+                }`}
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                <span>Fee Collection, STK Push &amp; Receipts</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("mpesa_stk_history")}
+                className={`px-3.5 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "mpesa_stk_history" ? "bg-emerald-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50"
+                }`}
+              >
+                <HistoryIcon className="w-3.5 h-3.5" />
+                <span>Daraja M-Pesa STK Audit Dossier</span>
+              </button>
+            </div>
+          )}
 
-            {/* Sub-Pills for Domain 2: Institutional Revenue & Upkeep */}
-            {["other_income", "pocket_money"].includes(activeSubTab) && (
-              <>
-                <span className="text-[10px] font-black uppercase text-teal-900 bg-teal-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
-                  <Landmark className="w-3.5 h-3.5 text-teal-700" /> Revenue &amp; Upkeep Workspaces:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("other_income")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "other_income" ? "bg-teal-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-teal-50"
-                  }`}
-                >
-                  <Coins className="w-3.5 h-3.5" />
-                  <span>Non-Tuition Revenue &amp; Grants</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("pocket_money")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "pocket_money" ? "bg-teal-700 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-teal-50"
-                  }`}
-                >
-                  <Wallet className="w-3.5 h-3.5" />
-                  <span>Student Upkeep &amp; Pocket Money</span>
-                </button>
-              </>
-            )}
-
-            {/* Sub-Pills for Domain 3: General Ledger & Expenditure */}
-            {["expenses", "journal_entries", "bank_reconciliation", "compliance", "finance_settings"].includes(activeSubTab) && (
-              <>
-                <span className="text-[10px] font-black uppercase text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
-                  <Scale className="w-3.5 h-3.5 text-blue-700" /> Ledger &amp; Accounting Workspaces:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("expenses")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "expenses" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
-                  }`}
-                >
-                  <TrendingDown className="w-3.5 h-3.5" />
-                  <span>Expenses &amp; Payables</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("journal_entries")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "journal_entries" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
-                  }`}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>GL Journal Vouchers</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("bank_reconciliation")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "bank_reconciliation" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
-                  }`}
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span>Bank Reconciliation</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("compliance")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "compliance" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>KRA eTIMS &amp; Tax</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("finance_settings")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "finance_settings" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
-                  }`}
-                >
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>Finance Settings</span>
-                </button>
-              </>
-            )}
-
-            {/* Sub-Pills for Domain 4: Financial Analytics & Reports */}
-            {["dashboard", "financial_statements", "revenue_analytics", "printing_portal"].includes(activeSubTab) && (
-              <>
-                <span className="text-[10px] font-black uppercase text-indigo-900 bg-indigo-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
-                  <BarChart3 className="w-3.5 h-3.5 text-indigo-700" /> Analytics &amp; Reports Workspaces:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("dashboard")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "dashboard" ? "bg-indigo-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50"
-                  }`}
-                >
-                  <LucidePieChart className="w-3.5 h-3.5" />
-                  <span>Campus Overview Dashboard</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("financial_statements")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "financial_statements" ? "bg-indigo-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50"
-                  }`}
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>P&amp;L &amp; Financial Statements</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("revenue_analytics")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "revenue_analytics" ? "bg-indigo-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50"
-                  }`}
-                >
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Revenue Analytics</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("printing_portal")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeSubTab === "printing_portal" ? "bg-indigo-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50"
-                  }`}
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Batch Reports &amp; Printing</span>
-                </button>
-              </>
-            )}
-
-          </div>
+          {["debtors", "expenses", "other_income", "financial_statements", "journal_entries", "bank_reconciliation"].includes(activeSubTab) && (
+            <div className="bg-slate-100/90 border border-slate-200 p-2 rounded-2xl flex items-center gap-1.5 flex-wrap text-xs font-bold shadow-3xs font-sans animate-fadeIn">
+              <span className="text-[10px] font-black uppercase text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
+                <Scale className="w-3.5 h-3.5 text-blue-700" /> Ledger &amp; Reports Workspaces:
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("debtors")}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "debtors" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
+                }`}
+              >
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>Arrears &amp; SMS Reminders</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("expenses")}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "expenses" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
+                }`}
+              >
+                <TrendingDown className="w-3.5 h-3.5" />
+                <span>Expenses &amp; Payables</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("other_income")}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "other_income" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
+                }`}
+              >
+                <Coins className="w-3.5 h-3.5" />
+                <span>Non-Tuition Revenue &amp; Grants</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("financial_statements")}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "financial_statements" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>P&amp;L Financial Statements</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("journal_entries")}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "journal_entries" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>GL Vouchers</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("bank_reconciliation")}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeSubTab === "bank_reconciliation" ? "bg-blue-600 text-white shadow-xs" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
+                }`}
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>Bank Rec</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
       {/* Main Interactive Workspaces */}
-      <div className="p-6 md:p-8">
-
-        {/* ========================== SUB-TAB: REVENUE & TARGET ANALYTICS ========================== */}
-        {activeSubTab === "revenue_analytics" && (
-          <div className="space-y-6 animate-fadeIn font-sans">
-            
-            {/* Top Control Header Card */}
-            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-2xl border border-indigo-800/60 shadow-lg space-y-4 relative overflow-hidden">
-              <div className="absolute right-0 top-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-indigo-900/80">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
-                      <BarChart3 className="w-3 h-3 text-indigo-400" />
-                      <span>Recharts Analytics Core</span>
-                    </span>
-                    <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
-                      Month-over-Month Revenue vs Projected Targets
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-black text-white flex items-center gap-2 pt-1">
-                    <Target className="w-6 h-6 text-indigo-400" />
-                    <span>Advanced Revenue Analytics &amp; Target Performance Dashboard</span>
-                  </h3>
-                  <p className="text-xs text-slate-300 max-w-3xl">
-                    Comprehensive month-over-month financial breakdown evaluating actual fee collections and auxiliary revenues against school income targets. Filter by academic terms to audit variances and growth trajectories.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerToast("Downloading MoM Financial Analytics PDF Report...", "info");
-                      const doc = new jsPDF();
-                      doc.setFontSize(16);
-                      doc.text("School Revenue & Target Analytics Report", 14, 20);
-                      doc.setFontSize(10);
-                      doc.text(`Term Filter: ${selectedAnalyticsTerm} | Target Scenario: ${(targetMultiplier * 100).toFixed(0)}%`, 14, 28);
-                      doc.text(`Total Projected Target: KES ${totalAnalyticsProjected.toLocaleString()}`, 14, 36);
-                      doc.text(`Total Revenue Collected: KES ${totalAnalyticsActual.toLocaleString()}`, 14, 44);
-                      doc.text(`Net Variance: KES ${overallNetVariance.toLocaleString()} (${overallAttainmentRate.toFixed(1)}% Attainment)`, 14, 52);
-                      doc.save(`Revenue_Analytics_Report_${selectedAnalyticsTerm}.pdf`);
-                    }}
-                    className="px-3.5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Export Analytics PDF</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      let csv = "Month,Term,Projected Target (KES),Fee Collections (KES),Non-Fee Revenue (KES),Total Actual Revenue (KES),Target Attainment %,Net Variance (KES)\n";
-                      filteredFinancialData.forEach(d => {
-                        csv += `"${d.month}","${d.termName}",${d.projectedTarget},${d.feeRevenue},${d.nonFeeRevenue},${d.actualTotalRevenue},${d.achievementPercent}%,${d.netVariance}\n`;
-                      });
-                      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement("a");
-                      link.setAttribute("href", url);
-                      link.setAttribute("download", `Revenue_MoM_Analytics_${selectedAnalyticsTerm}.csv`);
-                      link.click();
-                      triggerToast("Exported Financial Analytics CSV Dataset!", "success");
-                    }}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                  >
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                    <span>Export CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Filter Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
-                {/* 1. Academic Term Filter */}
-                <div className="bg-slate-900/90 p-3.5 rounded-xl border border-indigo-900/70 space-y-1.5">
-                  <label className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider block flex items-center gap-1">
-                    <Filter className="w-3 h-3 text-indigo-400" />
-                    <span>Filter Academic Term</span>
-                  </label>
-                  <select
-                    value={selectedAnalyticsTerm}
-                    onChange={(e) => setSelectedAnalyticsTerm(e.target.value)}
-                    className="w-full bg-slate-800 text-white font-bold text-xs py-2 px-3 rounded-lg border border-slate-700 focus:border-indigo-400 outline-hidden cursor-pointer"
-                  >
-                    <option value="ALL_2026">All Terms (2026 Full Academic Year)</option>
-                    <option value="TERM_1_2026">Term I 2026 (Jan - Apr)</option>
-                    <option value="TERM_2_2026">Term II 2026 (May - Aug)</option>
-                    <option value="TERM_3_2026">Term III 2026 (Sep - Dec)</option>
-                    <option value="HISTORICAL_2025">Term III 2025 (Historical Benchmark)</option>
-                  </select>
-                </div>
-
-                {/* 2. Visual Chart Representation Type */}
-                <div className="bg-slate-900/90 p-3.5 rounded-xl border border-indigo-900/70 space-y-1.5">
-                  <label className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider block flex items-center gap-1">
-                    <BarChart3 className="w-3 h-3 text-indigo-400" />
-                    <span>Recharts Visualization Type</span>
-                  </label>
-                  <select
-                    value={selectedAnalyticsChartType}
-                    onChange={(e) => setSelectedAnalyticsChartType(e.target.value as any)}
-                    className="w-full bg-slate-800 text-white font-bold text-xs py-2 px-3 rounded-lg border border-slate-700 focus:border-indigo-400 outline-hidden cursor-pointer"
-                  >
-                    <option value="composed">Composed Chart (Bar + Target Line)</option>
-                    <option value="bar_comparison">Dual Bar (Actual vs Target Side-by-Side)</option>
-                    <option value="stream_stacked">Stacked Stream Breakdown (Tuition/Aux/Grants)</option>
-                    <option value="area_variance">Surplus &amp; Deficit Area Band Chart</option>
-                  </select>
-                </div>
-
-                {/* 3. Target Scenario Scenario Modeler */}
-                <div className="bg-slate-900/90 p-3.5 rounded-xl border border-indigo-900/70 space-y-1.5">
-                  <label className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider block flex items-center gap-1">
-                    <Sliders className="w-3 h-3 text-indigo-400" />
-                    <span>Target Scenario Modeler</span>
-                  </label>
-                  <select
-                    value={targetMultiplier}
-                    onChange={(e) => setTargetMultiplier(parseFloat(e.target.value))}
-                    className="w-full bg-slate-800 text-white font-bold text-xs py-2 px-3 rounded-lg border border-slate-700 focus:border-indigo-400 outline-hidden cursor-pointer"
-                  >
-                    <option value={1.0}>Standard Budget Target (100%)</option>
-                    <option value={1.1}>Stretch Growth Scenario (+10% Target)</option>
-                    <option value={1.2}>Aggressive Expansion Scenario (+20% Target)</option>
-                    <option value={0.9}>Conservative Scenario (-10% Target)</option>
-                  </select>
-                </div>
-
-                {/* 4. Active Filter Summary Pill */}
-                <div className="bg-slate-900/90 p-3.5 rounded-xl border border-indigo-900/70 flex flex-col justify-between">
-                  <span className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider block">Active Filter Months</span>
-                  <div className="flex items-center justify-between mt-1">
-                    <span className="text-lg font-black text-emerald-400">
-                      {filteredFinancialData.length} Months Tracked
-                    </span>
-                    <span className="text-xs text-slate-400 font-mono">
-                      {selectedAnalyticsTerm === "ALL_2026" ? "12 Mo. Cycle" : "4 Mo. Cycle"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Top KPI Metrics Cards Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {/* Card 1: Projected Target */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">Projected Income Target</span>
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
-                    <Target className="w-4 h-4 text-indigo-600" />
-                  </div>
-                </div>
-                <span className="text-xl font-serif font-black text-slate-900 block">
-                  KES {totalAnalyticsProjected.toLocaleString()}
-                </span>
-                <span className="text-[10px] text-slate-500 font-medium block">
-                  Expected baseline for selected term
-                </span>
-              </div>
-
-              {/* Card 2: Actual Total Revenue */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-emerald-600 font-extrabold uppercase tracking-wider">Actual Total Revenue</span>
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center">
-                    <DollarSign className="w-4 h-4 text-emerald-600" />
-                  </div>
-                </div>
-                <span className="text-xl font-serif font-black text-emerald-700 block">
-                  KES {totalAnalyticsActual.toLocaleString()}
-                </span>
-                <span className="text-[10px] text-slate-500 font-medium block">
-                  Fees: KES {(totalAnalyticsFeeRevenue / 1000000).toFixed(1)}M | Other: KES {(totalAnalyticsNonFeeRevenue / 1000000).toFixed(1)}M
-                </span>
-              </div>
-
-              {/* Card 3: Net Revenue Variance */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-extrabold uppercase tracking-wider ${overallNetVariance >= 0 ? "text-emerald-600" : "text-amber-600"}`}>
-                    Net Revenue Variance
-                  </span>
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${overallNetVariance >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
-                    {overallNetVariance >= 0 ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
-                  </div>
-                </div>
-                <span className={`text-xl font-serif font-black block ${overallNetVariance >= 0 ? "text-emerald-700" : "text-amber-700"}`}>
-                  {overallNetVariance >= 0 ? "+" : ""} KES {overallNetVariance.toLocaleString()}
-                </span>
-                <span className="text-[10px] text-slate-500 font-medium block">
-                  {overallNetVariance >= 0 ? "Financial Surplus Achieved" : "Financial Deficit Under Target"}
-                </span>
-              </div>
-
-              {/* Card 4: Target Attainment Rate */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-indigo-600 font-extrabold uppercase tracking-wider">Target Attainment Rate</span>
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
-                    <Award className="w-4 h-4 text-indigo-600" />
-                  </div>
-                </div>
-                <span className="text-xl font-serif font-black text-indigo-900 block">
-                  {overallAttainmentRate.toFixed(1)}%
-                </span>
-                <div className="w-full bg-slate-100 h-1.5 rounded-full mt-1.5 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${overallAttainmentRate >= 100 ? 'bg-emerald-500' : overallAttainmentRate >= 85 ? 'bg-indigo-500' : 'bg-amber-500'}`}
-                    style={{ width: `${Math.min(100, overallAttainmentRate)}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Card 5: Month Performance Breakdown */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">MoM Surplus vs Deficit</span>
-                  <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center">
-                    <BarChart3 className="w-4 h-4 text-purple-600" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 pt-1">
-                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    {surplusMonthsCount} Months Surplus
-                  </span>
-                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                    {deficitMonthsCount} Under Target
-                  </span>
-                </div>
-                <span className="text-[10px] text-slate-400 font-medium block pt-1">
-                  Evaluated across {filteredFinancialData.length} months
-                </span>
-              </div>
-            </div>
-
-            {/* Main Interactive Recharts Section */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div>
-                  <h3 className="text-base font-black text-slate-800 flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-indigo-600" />
-                    <span>Month-over-Month Actual Revenue vs Projected Income Targets</span>
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {selectedAnalyticsTerm === "ALL_2026"
-                      ? "Displaying full 12-month 2026 academic cycle revenue comparison."
-                      : `Displaying month-by-month financial collection performance for ${filteredFinancialData[0]?.termName || selectedAnalyticsTerm}.`}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                    <span>Actual Total Revenue</span>
-                  </span>
-                  <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block" />
-                    <span>Projected Target</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Recharts Render Container */}
-              <div className="h-80 w-full pt-2">
-                <ResponsiveContainer width="100%" height="100%">
-                  {selectedAnalyticsChartType === "composed" ? (
-                    <ComposedChart data={filteredFinancialData} margin={{ top: 10, right: 10, left: 20, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="shortMonth" stroke="#64748b" fontSize={11} tickLine={false} />
-                      <YAxis
-                        stroke="#64748b"
-                        fontSize={10}
-                        tickLine={false}
-                        tickFormatter={(v) => `KES ${(v / 1000000).toFixed(1)}M`}
-                      />
-                      <Tooltip
-                        content={({ active, payload }) => {
-                          if (active && payload && payload.length) {
-                            const data = payload[0].payload;
-                            return (
-                              <div className="bg-slate-900 text-white p-3.5 rounded-xl shadow-xl border border-slate-700 text-xs space-y-1.5">
-                                <div className="font-black text-indigo-300 pb-1 border-b border-slate-800 flex items-center justify-between gap-4">
-                                  <span>{data.month} ({data.termName})</span>
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-black ${data.netVariance >= 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}`}>
-                                    {data.netVariance >= 0 ? "SURPLUS" : "DEFICIT"}
-                                  </span>
-                                </div>
-                                <div className="space-y-1 font-mono text-[11px]">
-                                  <div className="flex justify-between gap-4">
-                                    <span className="text-slate-400">Projected Target:</span>
-                                    <span className="font-bold text-indigo-300">KES {data.projectedTarget.toLocaleString()}</span>
-                                  </div>
-                                  <div className="flex justify-between gap-4">
-                                    <span className="text-slate-400">Fee Collections:</span>
-                                    <span className="font-bold text-blue-300">KES {data.feeRevenue.toLocaleString()}</span>
-                                  </div>
-                                  <div className="flex justify-between gap-4">
-                                    <span className="text-slate-400">Non-Fee Income:</span>
-                                    <span className="font-bold text-teal-300">KES {data.nonFeeRevenue.toLocaleString()}</span>
-                                  </div>
-                                  <div className="flex justify-between gap-4 pt-1 border-t border-slate-800 font-bold">
-                                    <span className="text-emerald-400">Total Actual Revenue:</span>
-                                    <span className="text-emerald-400">KES {data.actualTotalRevenue.toLocaleString()}</span>
-                                  </div>
-                                  <div className="flex justify-between gap-4 pt-0.5 font-bold">
-                                    <span className="text-slate-300">Target Attainment:</span>
-                                    <span className={data.achievementPercent >= 100 ? "text-emerald-400" : "text-amber-400"}>
-                                      {data.achievementPercent}%
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
-                      <Bar dataKey="feeRevenue" name="Fee Revenue (KES)" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={18} />
-                      <Bar dataKey="nonFeeRevenue" name="Non-Fee Revenue (KES)" fill="#10b981" radius={[4, 4, 0, 0]} barSize={18} />
-                      <Line
-                        type="monotone"
-                        dataKey="projectedTarget"
-                        name="Projected Target (KES)"
-                        stroke="#6366f1"
-                        strokeWidth={3}
-                        dot={{ r: 5, fill: "#6366f1", strokeWidth: 2, stroke: "#ffffff" }}
-                        activeDot={{ r: 7 }}
-                      />
-                    </ComposedChart>
-                  ) : selectedAnalyticsChartType === "bar_comparison" ? (
-                    <BarChart data={filteredFinancialData} margin={{ top: 10, right: 10, left: 20, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="shortMonth" stroke="#64748b" fontSize={11} tickLine={false} />
-                      <YAxis
-                        stroke="#64748b"
-                        fontSize={10}
-                        tickLine={false}
-                        tickFormatter={(v) => `KES ${(v / 1000000).toFixed(1)}M`}
-                      />
-                      <Tooltip formatter={(val: number) => [`KES ${val.toLocaleString()}`, "Amount"]} />
-                      <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
-                      <Bar dataKey="projectedTarget" name="Projected Target (KES)" fill="#94a3b8" radius={[6, 6, 0, 0]} barSize={22} />
-                      <Bar dataKey="actualTotalRevenue" name="Actual Total Revenue (KES)" fill="#059669" radius={[6, 6, 0, 0]} barSize={22} />
-                    </BarChart>
-                  ) : selectedAnalyticsChartType === "stream_stacked" ? (
-                    <BarChart data={filteredFinancialData} margin={{ top: 10, right: 10, left: 20, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="shortMonth" stroke="#64748b" fontSize={11} tickLine={false} />
-                      <YAxis
-                        stroke="#64748b"
-                        fontSize={10}
-                        tickLine={false}
-                        tickFormatter={(v) => `KES ${(v / 1000000).toFixed(1)}M`}
-                      />
-                      <Tooltip formatter={(val: number) => [`KES ${val.toLocaleString()}`, "Revenue Stream"]} />
-                      <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
-                      <Bar dataKey="tuitionRevenue" name="Tuition & Levies" stackId="a" fill="#3b82f6" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="transportRevenue" name="Transport & Meals" stackId="a" fill="#8b5cf6" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="capitationRevenue" name="Capitation & Grants" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="auxiliaryRevenue" name="Auxiliary / Rentals" stackId="a" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  ) : (
-                    <ComposedChart data={filteredFinancialData} margin={{ top: 10, right: 10, left: 20, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="shortMonth" stroke="#64748b" fontSize={11} tickLine={false} />
-                      <YAxis
-                        stroke="#64748b"
-                        fontSize={10}
-                        tickLine={false}
-                        tickFormatter={(v) => `KES ${(v / 1000000).toFixed(1)}M`}
-                      />
-                      <Tooltip formatter={(val: number) => [`KES ${val.toLocaleString()}`, "Value"]} />
-                      <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
-                      <Area type="monotone" dataKey="actualTotalRevenue" name="Actual Total Revenue" fill="#10b981" stroke="#059669" fillOpacity={0.25} />
-                      <Area type="monotone" dataKey="projectedTarget" name="Projected Target" fill="#6366f1" stroke="#4f46e5" fillOpacity={0.15} />
-                    </ComposedChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Term-by-Term Comparison Cards & Revenue Stream Share */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              
-              {/* Term Performance Comparison Breakdown */}
-              <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <h4 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                      <Award className="w-4 h-4 text-indigo-600" />
-                      <span>Term-by-Term Target Attainment Summary</span>
-                    </h4>
-                    <p className="text-[11px] text-slate-500">Comparative revenue collection vs targets for each academic term.</p>
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-                    2026 Academic Year
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {[
-                    { termName: "Term I 2026", termId: "TERM_1_2026", months: "Jan - Apr 26" },
-                    { termName: "Term II 2026", termId: "TERM_2_2026", months: "May - Aug 26" },
-                    { termName: "Term III 2026", termId: "TERM_3_2026", months: "Sep - Dec 26" },
-                  ].map((t) => {
-                    const termItems = fullYearMonthlyFinancialData.filter(d => d.termId === t.termId);
-                    const termProj = termItems.reduce((acc, c) => acc + Math.round(c.baseTarget * targetMultiplier), 0);
-                    const termAct = termItems.reduce((acc, c) => acc + c.feeRevenue + c.nonFeeRevenue, 0);
-                    const termRate = termProj > 0 ? (termAct / termProj) * 100 : 0;
-                    const termVar = termAct - termProj;
-
-                    return (
-                      <div
-                        key={t.termId}
-                        onClick={() => setSelectedAnalyticsTerm(t.termId)}
-                        className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
-                          selectedAnalyticsTerm === t.termId
-                            ? "bg-indigo-50/80 border-indigo-400 shadow-xs"
-                            : "bg-slate-50 border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-black text-xs text-slate-900">{t.termName}</span>
-                          <span className={`text-[9px] font-black px-2 py-0.5 rounded ${termVar >= 0 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                            {termRate.toFixed(1)}%
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-slate-500 block font-mono">{t.months}</span>
-
-                        <div className="space-y-1 font-mono text-[11px] pt-1">
-                          <div className="flex justify-between text-slate-600">
-                            <span>Target:</span>
-                            <span>KES {(termProj / 1000000).toFixed(2)}M</span>
-                          </div>
-                          <div className="flex justify-between font-bold text-slate-900">
-                            <span>Actual:</span>
-                            <span className="text-emerald-700">KES {(termAct / 1000000).toFixed(2)}M</span>
-                          </div>
-                          <div className="flex justify-between text-[10px] pt-1 border-t border-slate-200">
-                            <span>Variance:</span>
-                            <span className={termVar >= 0 ? "text-emerald-600 font-bold" : "text-amber-600 font-bold"}>
-                              {termVar >= 0 ? "+" : ""} KES {(termVar / 1000).toFixed(0)}K
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Revenue Stream Mix */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h4 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                    <LucidePieChart className="w-4 h-4 text-emerald-600" />
-                    <span>Revenue Stream Mix Share</span>
-                  </h4>
-                  <span className="text-[10px] text-slate-400 font-mono">Filtered Term</span>
-                </div>
-
-                <div className="space-y-3 font-mono text-xs">
-                  {[
-                    { label: "Tuition & Core Levies", value: filteredFinancialData.reduce((a, c) => a + c.tuitionRevenue, 0), color: "bg-blue-600" },
-                    { label: "Transport & Catering", value: filteredFinancialData.reduce((a, c) => a + c.transportRevenue, 0), color: "bg-purple-600" },
-                    { label: "MoE Capitation & Grants", value: filteredFinancialData.reduce((a, c) => a + c.capitationRevenue, 0), color: "bg-emerald-600" },
-                    { label: "Auxiliary & Facility Rental", value: filteredFinancialData.reduce((a, c) => a + c.auxiliaryRevenue, 0), color: "bg-amber-500" },
-                  ].map((stream) => {
-                    const sharePercent = totalAnalyticsActual > 0 ? (stream.value / totalAnalyticsActual) * 100 : 0;
-                    return (
-                      <div key={stream.label} className="space-y-1">
-                        <div className="flex justify-between text-[11px]">
-                          <span className="text-slate-700 font-sans font-bold flex items-center gap-1.5">
-                            <span className={`w-2.5 h-2.5 rounded-xs ${stream.color}`} />
-                            <span>{stream.label}</span>
-                          </span>
-                          <span className="font-bold text-slate-900">
-                            KES {(stream.value / 1000000).toFixed(2)}M ({sharePercent.toFixed(1)}%)
-                          </span>
-                        </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                          <div className={`h-full rounded-full ${stream.color}`} style={{ width: `${sharePercent}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Detailed Month-over-Month Financial Performance Table */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                <div>
-                  <h4 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-indigo-600" />
-                    <span>Month-over-Month Financial Performance Ledger</span>
-                  </h4>
-                  <p className="text-xs text-slate-500">
-                    Granular breakdown of projected income targets, actual collections, and net surplus/deficit.
-                  </p>
-                </div>
-                <span className="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-lg">
-                  {filteredFinancialData.length} Monthly Entries
-                </span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider text-[10px]">
-                      <th className="py-3 px-3">Month</th>
-                      <th className="py-3 px-3">Academic Term</th>
-                      <th className="py-3 px-3 text-right">Projected Target (KES)</th>
-                      <th className="py-3 px-3 text-right">Fee Revenue (KES)</th>
-                      <th className="py-3 px-3 text-right">Non-Fee Income (KES)</th>
-                      <th className="py-3 px-3 text-right">Total Actual (KES)</th>
-                      <th className="py-3 px-3 text-center">Attainment %</th>
-                      <th className="py-3 px-3 text-right">Net Variance (KES)</th>
-                      <th className="py-3 px-3 text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono">
-                    {filteredFinancialData.map((d) => (
-                      <tr key={d.month} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-3 font-bold font-sans text-slate-900">{d.month}</td>
-                        <td className="py-3 px-3 font-sans text-slate-600">
-                          <span className="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-bold text-slate-700">
-                            {d.termName}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-right text-slate-700">KES {d.projectedTarget.toLocaleString()}</td>
-                        <td className="py-3 px-3 text-right text-blue-700 font-bold">KES {d.feeRevenue.toLocaleString()}</td>
-                        <td className="py-3 px-3 text-right text-teal-700">KES {d.nonFeeRevenue.toLocaleString()}</td>
-                        <td className="py-3 px-3 text-right text-emerald-800 font-black">KES {d.actualTotalRevenue.toLocaleString()}</td>
-                        <td className="py-3 px-3 text-center font-bold">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${d.achievementPercent >= 100 ? "bg-emerald-100 text-emerald-800" : d.achievementPercent >= 85 ? "bg-blue-100 text-blue-800" : "bg-amber-100 text-amber-800"}`}>
-                            {d.achievementPercent}%
-                          </span>
-                        </td>
-                        <td className={`py-3 px-3 text-right font-black ${d.netVariance >= 0 ? "text-emerald-600" : "text-amber-600"}`}>
-                          {d.netVariance >= 0 ? "+" : ""} KES {d.netVariance.toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 text-center font-sans">
-                          {d.netVariance >= 0 ? (
-                            <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-black uppercase">
-                              Surplus
-                            </span>
-                          ) : (
-                            <span className="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-black uppercase">
-                              Under Target
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-slate-900 text-white font-mono font-black text-xs border-t-2 border-indigo-500">
-                      <td className="py-3.5 px-3 font-sans" colSpan={2}>
-                        TOTAL FOR SELECTED FILTER ({filteredFinancialData.length} MONTHS)
-                      </td>
-                      <td className="py-3.5 px-3 text-right text-indigo-300">KES {totalAnalyticsProjected.toLocaleString()}</td>
-                      <td className="py-3.5 px-3 text-right text-blue-300">KES {totalAnalyticsFeeRevenue.toLocaleString()}</td>
-                      <td className="py-3.5 px-3 text-right text-teal-300">KES {totalAnalyticsNonFeeRevenue.toLocaleString()}</td>
-                      <td className="py-3.5 px-3 text-right text-emerald-400">KES {totalAnalyticsActual.toLocaleString()}</td>
-                      <td className="py-3.5 px-3 text-center text-amber-300 font-sans">{overallAttainmentRate.toFixed(1)}%</td>
-                      <td className={`py-3.5 px-3 text-right ${overallNetVariance >= 0 ? "text-emerald-400" : "text-amber-400"}`}>
-                        {overallNetVariance >= 0 ? "+" : ""} KES {overallNetVariance.toLocaleString()}
-                      </td>
-                      <td className="py-3.5 px-3 text-center font-sans">
-                        <span className="bg-indigo-500/30 text-indigo-200 px-2 py-0.5 rounded text-[10px] font-black uppercase">
-                          Summary
-                        </span>
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-
-          </div>
-        )}
-
-        {/* ========================== SUB-TAB: DASHBOARD ========================== */}
-        {activeSubTab === "dashboard" && (
-          <div className="space-y-6">
-            {/* Quick Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Expected Fee Revenue</span>
-                  <span className="text-xl font-serif font-black text-slate-800 block mt-1">KES {totalBilled.toLocaleString()}</span>
-                  <span className="text-[10px] text-slate-500 font-bold block mt-0.5">Term II Total Invoiced</span>
-                </div>
-                <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100">
-                  <Calculator className="w-6 h-6 text-slate-400" />
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-emerald-600 font-extrabold uppercase tracking-wider block">Fee Collections</span>
-                  <span className="text-xl font-serif font-black text-emerald-700 block mt-1">KES {totalPaid.toLocaleString()}</span>
-                  <span className="text-[10px] text-emerald-600/70 font-semibold block mt-0.5">M-Pesa, Bank & Cash</span>
-                </div>
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
-                  <TrendingUp className="w-6 h-6 text-emerald-600" />
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-blue-600 font-extrabold uppercase tracking-wider block">Non-Fee Revenue & Grants</span>
-                  <span className="text-xl font-serif font-black text-blue-700 block mt-1">KES {totalOtherIncome.toLocaleString()}</span>
-                  <span className="text-[10px] text-blue-600/70 font-semibold block mt-0.5">Capitation, Sales & Rentals</span>
-                </div>
-                <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center border border-blue-100">
-                  <Wallet className="w-6 h-6 text-blue-600" />
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-amber-600 font-extrabold uppercase tracking-wider block">Outstanding Arrears</span>
-                  <span className="text-xl font-serif font-black text-amber-700 block mt-1">KES {totalOutstanding.toLocaleString()}</span>
-                  <span className="text-[10px] text-amber-600/70 font-semibold block mt-0.5">Uncollected fee debt</span>
-                </div>
-                <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center border border-amber-100">
-                  <AlertTriangle className="w-6 h-6 text-amber-600" />
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-emerald-800 font-extrabold uppercase tracking-wider block">Collection Rate</span>
-                  <span className="text-xl font-serif font-black text-emerald-900 block mt-1">{collectionRate.toFixed(1)}%</span>
-                  <div className="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-                    <div className="bg-emerald-600 h-full rounded-full" style={{ width: `${collectionRate}%` }}></div>
-                  </div>
-                </div>
-                <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                  <Percent className="w-6 h-6 text-emerald-700" />
-                </div>
-              </div>
-            </div>
-
-            {/* Monthly Fee Collection Trends Line Chart */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div>
-                  <h3 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-emerald-600" />
-                    <span>Monthly Fee Collection Trends & Term Performance Comparison</span>
-                  </h3>
-                  <p className="text-[10px] text-slate-500">
-                    Visualizing monthly fee revenue performance against previous academic terms and budgeted collection targets.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSubTab("revenue_analytics")}
-                    className="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-md border border-indigo-200 transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
-                  >
-                    <BarChart3 className="w-3 h-3 text-indigo-600" />
-                    <span>Open MoM Target Analytics</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                  <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                    Academic Term Trends • Live Ledger
-                  </span>
-                </div>
-              </div>
-
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={monthlyCollectionTrends}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={10}
-                      tickLine={false}
-                      tickFormatter={(v) => `KES ${(v / 1000000).toFixed(1)}M`}
-                    />
-                    <Tooltip
-                      formatter={(val: number) => [`KES ${val.toLocaleString()}`, "Collection"]}
-                      contentStyle={{ borderRadius: "12px", fontSize: "11px", border: "1px solid #e2e8f0" }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
-                    <Line
-                      type="monotone"
-                      dataKey="currentTerm"
-                      name="Current Academic Term (KES)"
-                      stroke="#059669"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: "#059669" }}
-                      activeDot={{ r: 6 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="prevTerm"
-                      name="Previous Academic Term (KES)"
-                      stroke="#6366f1"
-                      strokeWidth={2}
-                      strokeDasharray="4 4"
-                      dot={{ r: 3, fill: "#6366f1" }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="target"
-                      name="Target Projected Revenue (KES)"
-                      stroke="#94a3b8"
-                      strokeWidth={1.5}
-                      strokeDasharray="2 2"
-                      dot={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-sm font-black text-slate-800">Term-by-Term Collections Comparison</h3>
-                    <p className="text-[10px] text-slate-500">Comparing expected target revenue against paid clearing rates over terms.</p>
-                  </div>
-                  <span className="text-[10px] bg-slate-100 text-slate-600 font-semibold px-2 py-0.5 rounded-md">Live Sync</span>
-                </div>
-
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={termCollectionsData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                      <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} />
-                      <Tooltip contentStyle={{ borderRadius: "12px", fontSize: "11px", border: "1px solid #e2e8f0" }} />
-                      <Legend wrapperStyle={{ fontSize: "10px" }} />
-                      <Bar dataKey="Target" fill="#cbd5e1" name="Billed Target (KES)" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="Collected" fill={secondaryColor} name="Collected Receipts (KES)" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* Class-by-Class Collections Ledger */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between">
-                <div>
-                  <h3 className="text-sm font-black text-slate-800 mb-1">Fee Collection By Class</h3>
-                  <p className="text-[10px] text-slate-500 mb-4">Live term collections and target breakdown per class level.</p>
-                  
-                  <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
-                    {classes.map(cl => {
-                      const classStudents = students.filter(s => s.classId === cl.id);
-                      const classBills = feeBills.filter(b => classStudents.some(cs => cs.id === b.studentId));
-                      const classTarget = classBills.reduce((sum, b) => sum + b.totalBilled, 0) || 120000;
-                      const classCollected = classBills.reduce((sum, b) => sum + b.paidAmount, 0) || 90000;
-                      const classPercent = classTarget > 0 ? (classCollected / classTarget) * 100 : 75;
-
-                      return (
-                        <div key={cl.id} className="text-xs">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-slate-700">{cl.name}</span>
-                            <span className="text-slate-400 font-semibold">{classPercent.toFixed(0)}%</span>
-                          </div>
-                          <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                            <div className="bg-emerald-600 h-full rounded-full" style={{ width: `${classPercent}%` }}></div>
-                          </div>
-                          <div className="flex items-center justify-between text-[9px] text-slate-400 mt-0.5">
-                            <span>Col: KES {classCollected.toLocaleString()}</span>
-                            <span>Target: KES {classTarget.toLocaleString()}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-500">Live indicators are updated instantly on posting receipts.</span>
-                  <button
-                    onClick={() => setActiveSubTab("payments")}
-                    className="flex items-center gap-1 text-[10px] font-black text-emerald-700 hover:text-emerald-800 cursor-pointer"
-                  >
-                    <span>Receive Payment</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+      <div className="p-4 sm:p-5">
 
         {/* ========================== SUB-TAB: M-PESA STK PUSH HISTORY ========================== */}
         {activeSubTab === "mpesa_stk_history" && (
-          <div className="space-y-6">
+          <div className="space-y-3.5">
             {/* Header Banner & Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs">
@@ -4544,7 +4263,7 @@ export default function SchoolFinanceView({
                     onClick={() => setShowReconcileAuditFeed(!showReconcileAuditFeed)}
                     className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
                   >
-                    <History className="w-3.5 h-3.5 text-cyan-400" />
+                    <HistoryIcon className="w-3.5 h-3.5 text-cyan-400" />
                     <span>{showReconcileAuditFeed ? 'Hide Audit' : 'Audit Feed'}</span>
                   </button>
                 </div>
@@ -4609,7 +4328,7 @@ export default function SchoolFinanceView({
                 <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 mt-3 animate-fadeIn">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <h4 className="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5" />
+                      <HistoryIcon className="w-3.5 h-3.5" />
                       <span>Reconciliation Job Event Audit Trail</span>
                     </h4>
                     <span className="text-[10px] text-slate-500 font-mono">
@@ -4653,7 +4372,7 @@ export default function SchoolFinanceView({
             </div>
 
             {/* M-Pesa STK History Detailed Table Card */}
-            <div className="bg-white p-5 md:p-6 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-100">
                 <div>
                   <h3 className="text-base font-black text-slate-800 flex items-center gap-2">
@@ -4703,9 +4422,9 @@ export default function SchoolFinanceView({
                     className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-hidden focus:border-emerald-500"
                   >
                     <option value="ALL">All Statuses (Success, Pending, Failed)</option>
-                    <option value="COMPLETED">🟢 Success Only</option>
-                    <option value="AWAITING_PIN">🟡 Awaiting PIN Only</option>
-                    <option value="FAILED">🔴 Failed Only</option>
+                    <option value="COMPLETED">Success Only</option>
+                    <option value="AWAITING_PIN">Awaiting PIN Only</option>
+                    <option value="FAILED">Failed Only</option>
                   </select>
                 </div>
 
@@ -4730,12 +4449,12 @@ export default function SchoolFinanceView({
                 <table className="w-full text-xs text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-400 font-black tracking-wider">
-                      <th className="p-3 text-left">Date & Time</th>
-                      <th className="p-3 text-left">Student & Adm No</th>
-                      <th className="p-3 text-left">Transaction Ref</th>
-                      <th className="p-3 text-left">Amount (KES)</th>
-                      <th className="p-3 text-left">STK Status</th>
-                      <th className="p-3 text-right">Actions</th>
+                      <th className="px-3 py-2.5 text-left w-36 min-w-[130px]">Date &amp; Time</th>
+                      <th className="px-3 py-2.5 text-left min-w-[220px]">Student &amp; Adm No</th>
+                      <th className="px-3 py-2.5 text-left w-44 min-w-[150px]">Transaction Ref</th>
+                      <th className="px-3 py-2.5 text-right w-32 min-w-[110px]">Amount (KES)</th>
+                      <th className="px-3 py-2.5 text-center w-36 min-w-[120px]">STK Status</th>
+                      <th className="px-3 py-2.5 text-right w-32 min-w-[110px]">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
@@ -4778,7 +4497,7 @@ export default function SchoolFinanceView({
 
                         return (
                           <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="p-3 font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                            <td className="px-3 py-2.5 font-mono text-[10px] text-slate-500 whitespace-nowrap">
                               {(() => {
                                 const parts = log.timestamp ? log.timestamp.trim().split(" ") : [];
                                 const datePart = parts[0] ? formatDate(parts[0]) : "-";
@@ -4793,11 +4512,11 @@ export default function SchoolFinanceView({
                                 );
                               })()}
                             </td>
-                            <td className="p-3">
+                            <td className="px-3 py-2.5">
                               <strong className="text-slate-800 block text-xs font-black">{log.studentName}</strong>
                               <span className="text-[10px] text-slate-400 uppercase font-bold">{log.admissionNo}</span>
                             </td>
-                            <td className="p-3 font-mono whitespace-nowrap">
+                            <td className="px-3 py-2.5 font-mono whitespace-nowrap">
                               {log.mpesaReceiptNo ? (
                                 <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-black text-[11px]">
                                   {log.mpesaReceiptNo}
@@ -4808,10 +4527,10 @@ export default function SchoolFinanceView({
                                 </span>
                               )}
                             </td>
-                            <td className="p-3 font-black text-slate-900 text-xs whitespace-nowrap">
+                            <td className="px-3 py-2.5 font-black text-slate-900 text-xs whitespace-nowrap text-right font-mono">
                               KES {log.amount.toLocaleString()}
                             </td>
-                            <td className="p-3 whitespace-nowrap">
+                            <td className="px-3 py-2.5 whitespace-nowrap text-center">
                               {log.status === "COMPLETED" && (
                                 <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-[10px] font-black border border-emerald-200">
                                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -4831,7 +4550,7 @@ export default function SchoolFinanceView({
                                 </span>
                               )}
                             </td>
-                            <td className="p-3 text-right whitespace-nowrap">
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end">
                                 <button
                                   type="button"
@@ -4857,9 +4576,9 @@ export default function SchoolFinanceView({
 
         {/* ========================== SUB-TAB: STUDENT STATEMENTS ========================== */}
         {activeSubTab === "statements" && (
-          <div className="space-y-6">
+          <div className="space-y-3.5">
             {/* Header description */}
-            <div className="bg-white p-5 md:p-6 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
               <div>
                 <h3 className="text-base font-black text-slate-800">Student Account Ledger Statements</h3>
                 <p className="text-xs text-slate-500 font-medium">Query complete account histories, verify billings, review payments, and export or print official term-wise statements in pop-up windows.</p>
@@ -5006,16 +4725,16 @@ export default function SchoolFinanceView({
 
               {/* 3. Filtered Students Grid / Table */}
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-xs text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-500 font-extrabold uppercase text-[9px] tracking-wider border-b border-slate-200/80">
-                      <th className="p-3 text-left">Student Information</th>
-                      <th className="p-3 text-left">Class Stream</th>
-                      <th className="p-3 text-left">Total Billed</th>
-                      <th className="p-3 text-left">Total Paid</th>
-                      <th className="p-3 text-left">Outstanding Balance</th>
-                      <th className="p-3 text-left">Status</th>
-                      <th className="p-3 text-left">Actions</th>
+                      <th className="px-3 py-2.5 text-left min-w-[240px]">Student Information</th>
+                      <th className="px-3 py-2.5 text-left w-36 min-w-[120px]">Class Stream</th>
+                      <th className="px-3 py-2.5 text-right w-32 min-w-[110px]">Total Billed</th>
+                      <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Total Paid</th>
+                      <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Outstanding Balance</th>
+                      <th className="px-3 py-2.5 text-center w-28 min-w-[90px]">Status</th>
+                      <th className="px-3 py-2.5 text-center w-32 min-w-[110px]">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -5055,7 +4774,7 @@ export default function SchoolFinanceView({
 
                         return (
                           <tr key={s.id} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="p-3 text-left">
+                            <td className="px-3 py-2.5 text-left">
                               <div className="flex items-center gap-2.5">
                                 <div className="w-8 h-8 bg-slate-100 rounded-full flex items-center justify-center font-bold text-slate-700 shrink-0 text-[10px]">
                                   {s.fullName.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase()}
@@ -5066,24 +4785,24 @@ export default function SchoolFinanceView({
                                 </div>
                               </div>
                             </td>
-                            <td className="p-3 text-left">
+                            <td className="px-3 py-2.5 text-left whitespace-nowrap">
                               <span className="font-bold text-slate-700 bg-slate-100/70 px-2 py-0.5 rounded text-[10px]">
                                 {studentClass?.name || s.classId}
                               </span>
                             </td>
-                            <td className="p-3 text-left font-semibold text-slate-600">
+                            <td className="px-3 py-2.5 text-right font-mono font-semibold text-slate-700 whitespace-nowrap">
                               KES {bill.totalBilled.toLocaleString()}
                             </td>
-                            <td className="p-3 text-left text-emerald-600 font-bold">
+                            <td className="px-3 py-2.5 text-right text-emerald-600 font-bold font-mono whitespace-nowrap">
                               <div>KES {bill.paidAmount.toLocaleString()}</div>
                               <div className="text-[9px] text-emerald-500 font-semibold">{percent.toFixed(0)}% cleared</div>
                             </td>
-                            <td className="p-3 text-left font-extrabold">
+                            <td className="px-3 py-2.5 text-right font-extrabold font-mono whitespace-nowrap">
                               <span className={calculatedBal > 0 ? "text-amber-700 font-black" : "text-emerald-700 font-bold"}>
                                 {calculatedBal > 0 ? `KES ${calculatedBal.toLocaleString()}` : calculatedBal < 0 ? `Credit (KES ${Math.abs(calculatedBal).toLocaleString()})` : "KES 0.00"}
                               </span>
                             </td>
-                            <td className="p-3 text-left">
+                            <td className="px-3 py-2.5 text-center whitespace-nowrap">
                               {calculatedBal > 0 ? (
                                 <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-100 font-black text-[9px] px-2 py-0.5 rounded-full">
                                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
@@ -5101,10 +4820,10 @@ export default function SchoolFinanceView({
                                 </span>
                               )}
                             </td>
-                            <td className="p-3 text-left">
+                            <td className="px-3 py-2.5 text-center whitespace-nowrap">
                               <button
                                 onClick={() => setSelectedStudentForStatement(s)}
-                                className="bg-[var(--primary-brand)] hover:bg-[var(--primary-brand)]/90 text-white font-extrabold px-3 py-1.5 rounded-lg text-[10px] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                                className="bg-[var(--primary-brand)] hover:bg-[var(--primary-brand)]/90 text-white font-extrabold px-3 py-1.5 rounded-lg text-[10px] transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5"
                               >
                                 <FileText className="w-3.5 h-3.5" />
                                 <span>View Statement</span>
@@ -5137,15 +4856,12 @@ export default function SchoolFinanceView({
                 { name: "Maintenance, Health & Welfare", code: "V-MNT", pct: 0.05, desc: "Facility repairs, clinic & insurance" },
               ];
 
-              // Arrears Aging Calculations
-              const term2Due = Math.round(bill.totalBilled * 0.10);
-              const term1Arrears = Math.max(0, bill.balance - term2Due);
-
-              // Ledger Entries with Running Balance Calculation
+              // Dynamic chronological entries from actual bills & receipts
+              const studentBills = feeBills.filter(b => b.studentId === s.id);
               const receiptsForStudent = feeReceipts.filter(r => 
                 !r.isReversed && (
                   r.studentId === s.id || 
-                  ('id' in bill && Boolean(bill.id) && r.billId === bill.id)
+                  studentBills.some(b => b.id === r.billId)
                 )
               );
               
@@ -5161,23 +4877,49 @@ export default function SchoolFinanceView({
               };
 
               const rawEntries: LedgerRow[] = [];
-              const term1Bill = Math.round(bill.totalBilled * 0.90);
-              const term2Bill = Math.round(bill.totalBilled * 0.10);
 
-              // 1. Term 1 Invoicing
-              rawEntries.push({
-                id: "BILL-T1",
-                date: "2026-01-10",
-                narrative: "Term I General School Fee Invoicing",
-                refNo: "INV-Y2026-T1",
-                debit: term1Bill,
-                credit: 0,
-                term: "Y2026-T1"
+              if (studentBills.length > 0) {
+                studentBills.forEach(b => {
+                  const effectiveDebit = Math.max(0, (b.totalBilled || 0) - (b.discount || 0) - (b.scholarship || 0));
+                  const termLabel = b.termId === "Y2026-T1" ? "Semester I" : b.termId === "Y2026-T2" ? "Semester II" : b.termId === "Y2026-T3" ? "Semester III" : b.termId || "Semester";
+                  const invDate = b.createdDate || (b.termId === "Y2026-T2" ? "2026-05-05" : b.termId === "Y2026-T3" ? "2026-09-01" : "2026-01-10");
+                  rawEntries.push({
+                    id: b.id || `BILL-${b.termId}`,
+                    date: invDate,
+                    narrative: `${termLabel} Tuition & Modular Invoicing Allocation${b.discount ? ` (Discount: KES ${b.discount.toLocaleString()})` : ""}${b.scholarship ? ` (Scholarship: KES ${b.scholarship.toLocaleString()})` : ""}`,
+                    refNo: `INV-${b.id || b.termId || "SEM-I"}`,
+                    debit: effectiveDebit,
+                    credit: 0,
+                    term: b.termId || "Y2026-T1"
+                  });
+                });
+              } else if (bill.totalBilled > 0) {
+                rawEntries.push({
+                  id: "BILL-T1",
+                  date: "2026-01-10",
+                  narrative: "Semester I Tuition & Modular Invoicing Allocation",
+                  refNo: "INV-Y2026-SEM1",
+                  debit: bill.totalBilled,
+                  credit: 0,
+                  term: "Y2026-T1"
+                });
+              }
+
+              receiptsForStudent.forEach(r => {
+                rawEntries.push({
+                  id: r.id,
+                  date: r.date,
+                  narrative: `Fee Payment via ${r.paymentMethod}${r.payerName && r.payerName !== "Self / Parent" ? ` - Paid by ${r.payerName}` : ""}`,
+                  refNo: r.referenceNo || r.id,
+                  debit: 0,
+                  credit: r.amountPaid,
+                  term: (r as any).termId || "Y2026-T1",
+                  isPayment: true
+                });
               });
 
-              // 2. Receipt Payments & Opening Balances
               const totalReceiptsAmount = receiptsForStudent.reduce((sum, r) => sum + r.amountPaid, 0);
-              const unassignedPaidAmount = bill.paidAmount - totalReceiptsAmount;
+              const unassignedPaidAmount = (bill.paidAmount || 0) - totalReceiptsAmount;
 
               if (unassignedPaidAmount > 0) {
                 rawEntries.push({
@@ -5192,35 +4934,11 @@ export default function SchoolFinanceView({
                 });
               }
 
-              receiptsForStudent.forEach(r => {
-                rawEntries.push({
-                  id: r.id,
-                  date: r.date,
-                  narrative: `Fee Payment via ${r.paymentMethod}${r.payerName && r.payerName !== "Self / Parent" ? ` - Paid by ${r.payerName}` : ""}`,
-                  refNo: r.referenceNo || r.id,
-                  debit: 0,
-                  credit: r.amountPaid,
-                  term: "Y2026-T1",
-                  isPayment: true
-                });
-              });
-
-              // 3. Term 2 Invoicing
-              rawEntries.push({
-                id: "BILL-T2",
-                date: "2026-05-05",
-                narrative: "Term II General School Fee Invoicing",
-                refNo: "INV-Y2026-T2",
-                debit: term2Bill,
-                credit: 0,
-                term: "Y2026-T2"
-              });
-
               // Sort chronologically by date
               rawEntries.sort((a, b) => {
                 if (a.date !== b.date) return a.date.localeCompare(b.date);
-                if (a.debit > 0 && b.debit === 0) return -1;
-                if (a.debit === 0 && b.debit > 0) return 1;
+                if (a.debit > 0 && b.credit === 0) return -1;
+                if (a.credit > 0 && b.debit === 0) return 1;
                 return 0;
               });
 
@@ -5279,108 +4997,21 @@ export default function SchoolFinanceView({
                       {/* Header Quick Actions */}
                       <div className="flex flex-wrap items-center gap-2">
                         <button
-                          onClick={() => {
-                            const primaryColor = brand.primaryBrandColor;
-                            const secondaryColor = brand.secondaryBrandColor;
-                            const schName = profile?.name || "Shiloh Academics International";
-                            const schMotto = profile?.motto || "Enlightening minds, moulding hearts of excellence";
-                            const schAddress = profile?.address || "Mombasa Road, P.O. Box 49302-00100, Nairobi, Kenya";
-                            const schPhone = profile?.phone || "+254 712 345 678";
-                            const schEmail = profile?.email || "finance@shilohacademics.ac.ke";
-                            const schWebsite = profile?.website || "www.shiloh.ac.ke";
-                            const schNemis = profile?.nemisCode || "NEMIS/SCH/893112";
-                            const schMoe = profile?.moeRegNumber || "MOEST/REG/4502/2023";
-
-                            const docPrint = window.open("", "_blank");
-                            if (docPrint) {
-                              docPrint.document.write(`
-                                <html>
-                                  <head>
-                                    <title>Fee Statement - ${s.fullName}</title>
-                                    <style>
-                                      body { font-family: sans-serif; padding: 30px; color: #1e293b; line-height: 1.4; }
-                                      .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid ${primaryColor}; padding-bottom: 15px; margin-bottom: 20px; }
-                                      .school-name { font-size: 18px; font-weight: 800; text-transform: uppercase; color: #0f172a; }
-                                      .doc-title { text-align: right; font-size: 18px; font-weight: 900; color: ${primaryColor}; }
-                                      .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 12px; border-radius: 8px; font-size: 12px; }
-                                      .ledger-table { border-collapse: collapse; width: 100%; font-size: 11px; margin-top: 15px; }
-                                      .ledger-table th { background: ${primaryColor}; color: #ffffff; padding: 8px; text-align: left; }
-                                      .ledger-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
-                                      .summary-box { margin-top: 20px; float: right; width: 280px; background: #f8fafc; padding: 12px; border-radius: 8px; font-size: 12px; border: 1px solid #e2e8f0; }
-                                      .summary-line { display: flex; justify-content: space-between; margin-bottom: 6px; }
-                                      .summary-line.bold { font-weight: 800; border-top: 1px solid #cbd5e1; padding-top: 4px; }
-                                      .footer { margin-top: 60px; text-align: center; font-size: 10px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 15px; }
-                                      .stamp { border: 2px dashed #94a3b8; color: #64748b; font-weight: 700; padding: 12px 8px; width: 180px; text-align: center; border-radius: 6px; margin-top: 20px; font-size: 10px; background-color: #f8fafc; }
-                                    </style>
-                                  </head>
-                                  <body>
-                                    <div class="header">
-                                      <div>
-                                        <div class="school-name">${schName}</div>
-                                        <div style="font-size: 11px; color: #475569;">"${schMotto}"</div>
-                                        <div style="font-size: 10px; color: #64748b;">${schAddress} • Tel: ${schPhone} • Email: ${schEmail}</div>
-                                      </div>
-                                      <div>
-                                        <div class="doc-title">OFFICIAL FEE STATEMENT</div>
-                                        <div style="font-size: 9px; color: #94a3b8; font-family: monospace;">NEMIS: ${schNemis} • REG: ${schMoe}</div>
-                                      </div>
-                                    </div>
-                                    <div class="meta-grid">
-                                      <div>
-                                        <strong>Student Name:</strong> ${s.fullName}<br/>
-                                        <strong>Admission No:</strong> ${s.admissionNo}<br/>
-                                        <strong>Class Level:</strong> ${studentClass?.name || s.classId}
-                                      </div>
-                                      <div>
-                                        <strong>Parent/Guardian:</strong> ${parent?.fullName || "N/A"}<br/>
-                                        <strong>Phone:</strong> ${parent?.phone || "+254 711 222 333"}<br/>
-                                        <strong>Statement Date:</strong> ${new Date().toLocaleDateString()}
-                                      </div>
-                                    </div>
-                                    <table class="ledger-table">
-                                      <thead>
-                                        <tr>
-                                          <th>Date</th>
-                                          <th>Particulars / Description</th>
-                                          <th>Ref No</th>
-                                          <th style="text-align: right;">Debit (Billed)</th>
-                                          <th style="text-align: right;">Credit (Paid)</th>
-                                          <th style="text-align: right;">Balance</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        ${entriesWithRunningBalance.map(e => `
-                                          <tr>
-                                            <td>${e.date}</td>
-                                            <td>${e.narrative}</td>
-                                            <td>${e.refNo}</td>
-                                            <td style="text-align: right;">${e.debit ? `KES ${e.debit.toLocaleString()}` : "-"}</td>
-                                            <td style="text-align: right; color: #16a34a;">${e.credit ? `KES ${e.credit.toLocaleString()}` : "-"}</td>
-                                            <td style="text-align: right; font-weight: bold;">KES ${e.runningBalance.toLocaleString()}</td>
-                                          </tr>
-                                        `).join("")}
-                                      </tbody>
-                                    </table>
-                                    <div class="summary-box">
-                                      <div class="summary-line"><span>Total Invoiced:</span> <span>KES ${bill.totalBilled.toLocaleString()}</span></div>
-                                      <div class="summary-line"><span>Total Paid:</span> <span style="color: #16a34a; font-weight: bold;">KES ${bill.paidAmount.toLocaleString()}</span></div>
-                                      <div class="summary-line bold"><span>Outstanding Balance:</span> <span style="color: #b91c1c;">KES ${bill.balance.toLocaleString()}</span></div>
-                                    </div>
-                                    <div style="clear: both;"></div>
-                                    <div class="stamp">Stamp & Signature</div>
-                                    <div class="footer">Computer-generated official school fee statement under School Financial Cash Book.<br/><strong style="color: #475569;">Eastport International College • Official Financial System</strong></div>
-                                    <script>window.print();</script>
-                                  </body>
-                                </html>
-                              `);
-                              docPrint.document.close();
-                            }
-                            triggerToast("Printing official fee statement...", "success");
-                          }}
+                          onClick={() => handleDownloadStatementPdf(s, "print")}
                           className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          title="Print Official Fee Statement (Direct High-Fidelity Vector PDF)"
                         >
                           <Printer className="w-3.5 h-3.5 text-emerald-400" />
                           <span>Print</span>
+                        </button>
+
+                        <button
+                          onClick={() => handleDownloadStatementPdf(s, "download")}
+                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer"
+                          title="Download Official Fee Statement PDF"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download PDF</span>
                         </button>
 
                         <button
@@ -5426,14 +5057,14 @@ export default function SchoolFinanceView({
                     </div>
 
                     {/* Modal Scrollable Content */}
-                    <div className="p-5 sm:p-6 space-y-6 overflow-y-auto max-h-[calc(92vh-90px)] text-xs">
+                    <div className="p-5 sm:p-6 space-y-3.5 overflow-y-auto max-h-[calc(92vh-90px)] text-xs">
                       
                       {/* SECTION 1: STUDENT & GUARDIAN PARTICULARS */}
                       <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
                         <span className="text-[11px] uppercase font-black text-slate-500 tracking-wider block mb-4 border-b border-slate-200 pb-2">
                           1. Student & Guardian Particulars
                         </span>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                           
                           {/* Column 1: Student Profile */}
                           <div className="space-y-2">
@@ -5449,7 +5080,7 @@ export default function SchoolFinanceView({
                               <span className="font-mono font-bold text-slate-800">{s.admissionNo}</span>
                             </div>
                             <div className="flex justify-between items-center">
-                              <span className="text-slate-500 font-medium">Class / Stream:</span>
+                              <span className="text-slate-500 font-medium">Course / Mode of Study:</span>
                               <span className="font-bold text-slate-800">{studentClass?.name || s.classId}</span>
                             </div>
                             <div className="flex justify-between items-center">
@@ -5503,8 +5134,8 @@ export default function SchoolFinanceView({
                               <span className="font-mono text-slate-700">{profile?.nemisCode || "NEMIS-SCH-10023"}</span>
                             </div>
                             <div className="flex justify-between items-center">
-                              <span className="text-slate-500 font-medium">MOE Registration:</span>
-                              <span className="font-mono text-slate-700">{profile?.moeRegNumber || "MOE/PE/2018/3421"}</span>
+                              <span className="text-slate-500 font-medium">TVETA / MoE Reg:</span>
+                              <span className="font-mono text-slate-700">{profile?.moeRegNumber || "TVETA/REG/COLLEGE/00341"}</span>
                             </div>
                             <div className="flex justify-between items-center">
                               <span className="text-slate-500 font-medium">Active Academic Session:</span>
@@ -5596,12 +5227,12 @@ export default function SchoolFinanceView({
                                   <table className="w-full text-left text-xs border-collapse">
                                     <thead>
                                       <tr className="bg-slate-100 text-slate-600 font-extrabold uppercase text-[9px] tracking-wider border-b border-slate-200">
-                                        <th className="px-3 py-2.5">Votehead / Service Item</th>
-                                        <th className="px-3 py-2.5 text-right">Allocation</th>
-                                        <th className="px-3 py-2.5 text-right">Amount Billed</th>
-                                        <th className="px-3 py-2.5 text-right text-emerald-700">Amount Paid</th>
-                                        <th className="px-3 py-2.5 text-right text-amber-700">Balance / Arrears</th>
-                                        <th className="px-3 py-2.5 text-center">Settlement Status</th>
+                                        <th className="px-3 py-2.5 min-w-[200px]">Votehead / Service Item</th>
+                                        <th className="px-3 py-2.5 text-right w-24 min-w-[80px]">Allocation</th>
+                                        <th className="px-3 py-2.5 text-right w-32 min-w-[110px]">Amount Billed</th>
+                                        <th className="px-3 py-2.5 text-right text-emerald-700 w-32 min-w-[110px]">Amount Paid</th>
+                                        <th className="px-3 py-2.5 text-right text-amber-700 w-32 min-w-[110px]">Balance / Arrears</th>
+                                        <th className="px-3 py-2.5 text-center w-28 min-w-[90px]">Settlement Status</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 font-sans text-slate-800">
@@ -5628,11 +5259,9 @@ export default function SchoolFinanceView({
                                             </td>
                                             <td className="px-3 py-2.5 text-center">
                                               {vhBal <= 0 ? (
-                                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[9px] uppercase tracking-wider">Cleared</span>
+                                                <span className="font-semibold text-emerald-700 text-xs uppercase">Cleared</span>
                                               ) : (
-                                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[9px] uppercase tracking-wider">
-                                                  {vhPct}% Paid
-                                                </span>
+                                                <span className="font-semibold text-amber-700 text-xs">{vhPct}% Paid</span>
                                               )}
                                             </td>
                                           </tr>
@@ -5691,12 +5320,12 @@ export default function SchoolFinanceView({
                           <table className="w-full text-xs text-left border-collapse">
                             <thead>
                               <tr className="bg-slate-50 text-slate-500 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
-                                <th className="px-4 py-3 text-left align-middle font-semibold whitespace-nowrap">Posting Date</th>
-                                <th className="px-4 py-3 text-left align-middle font-semibold">Transaction Narrative / Particulars</th>
-                                <th className="px-4 py-3 text-left align-middle font-semibold whitespace-nowrap">Doc Reference</th>
-                                <th className="px-4 py-3 text-right align-middle font-semibold text-rose-700 whitespace-nowrap">Debit / Invoiced (KES)</th>
-                                <th className="px-4 py-3 text-right align-middle font-semibold text-emerald-700 whitespace-nowrap">Credit / Paid (KES)</th>
-                                <th className="px-4 py-3 text-right align-middle font-black text-indigo-950 bg-indigo-50/70 border-l border-slate-200/80 whitespace-nowrap">Running Balance (KES)</th>
+                                <th className="px-3.5 py-2.5 text-left align-middle font-semibold w-32 min-w-[110px] whitespace-nowrap">Posting Date</th>
+                                <th className="px-3.5 py-2.5 text-left align-middle font-semibold min-w-[240px]">Transaction Narrative / Particulars</th>
+                                <th className="px-3.5 py-2.5 text-left align-middle font-semibold w-36 min-w-[130px] whitespace-nowrap">Doc Reference</th>
+                                <th className="px-3.5 py-2.5 text-right align-middle font-semibold text-rose-700 w-36 min-w-[130px] whitespace-nowrap">Debit / Invoiced (KES)</th>
+                                <th className="px-3.5 py-2.5 text-right align-middle font-semibold text-emerald-700 w-36 min-w-[130px] whitespace-nowrap">Credit / Paid (KES)</th>
+                                <th className="px-3.5 py-2.5 text-right align-middle font-black text-indigo-950 bg-indigo-50/70 border-l border-slate-200/80 w-40 min-w-[140px] whitespace-nowrap">Running Balance (KES)</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-sans">
@@ -5709,8 +5338,8 @@ export default function SchoolFinanceView({
                               ) : (
                                 filteredEntries.map((e, idx) => (
                                   <tr key={e.id || idx} className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="px-4 py-3 text-left align-middle font-mono text-slate-600 font-medium text-xs whitespace-nowrap tabular-nums">{formatDate(e.date)}</td>
-                                    <td className="px-4 py-3 text-left align-middle text-slate-800 font-medium text-xs">
+                                    <td className="px-3.5 py-2.5 text-left align-middle font-mono text-slate-600 font-medium text-xs whitespace-nowrap tabular-nums">{formatDate(e.date)}</td>
+                                    <td className="px-3.5 py-2.5 text-left align-middle text-slate-800 font-medium text-xs">
                                       <div className="flex items-center gap-2 flex-wrap">
                                         <span>{e.narrative}</span>
                                         {e.isPayment && (
@@ -5720,14 +5349,14 @@ export default function SchoolFinanceView({
                                         )}
                                       </div>
                                     </td>
-                                    <td className="px-4 py-3 text-left align-middle font-mono text-slate-600 font-semibold text-xs whitespace-nowrap">{e.refNo}</td>
-                                    <td className="px-4 py-3 text-right align-middle font-mono font-bold text-rose-700 text-xs whitespace-nowrap tabular-nums">
+                                    <td className="px-3.5 py-2.5 text-left align-middle font-mono text-slate-600 font-semibold text-xs whitespace-nowrap">{e.refNo}</td>
+                                    <td className="px-3.5 py-2.5 text-right align-middle font-mono font-bold text-rose-700 text-xs whitespace-nowrap tabular-nums">
                                       {e.debit > 0 ? `KES ${e.debit.toLocaleString()}` : "-"}
                                     </td>
-                                    <td className="px-4 py-3 text-right align-middle font-mono font-bold text-emerald-700 text-xs whitespace-nowrap tabular-nums">
+                                    <td className="px-3.5 py-2.5 text-right align-middle font-mono font-bold text-emerald-700 text-xs whitespace-nowrap tabular-nums">
                                       {e.credit > 0 ? `KES ${e.credit.toLocaleString()}` : "-"}
                                     </td>
-                                    <td className={`px-4 py-3 text-right align-middle font-mono font-black text-xs whitespace-nowrap tabular-nums border-l border-slate-200/80 ${
+                                    <td className={`px-3.5 py-2.5 text-right align-middle font-mono font-black text-xs whitespace-nowrap tabular-nums border-l border-slate-200/80 ${
                                       e.runningBalance > 0
                                         ? "text-amber-800 bg-amber-50/50"
                                         : e.runningBalance < 0
@@ -5741,6 +5370,28 @@ export default function SchoolFinanceView({
                               )}
                             </tbody>
                           </table>
+                        </div>
+
+                        <div className="bg-emerald-50/80 border border-emerald-200 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-emerald-950">
+                          <div className="flex items-start gap-3">
+                            <Smartphone className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                            <div>
+                              <strong className="block text-emerald-900 text-xs font-black uppercase tracking-wider">Official Lipa Na M-Pesa Tuition Payment Details</strong>
+                              <p className="text-[11px] text-emerald-800 mt-0.5">
+                                Settle tuition fees via Safaricom Lipa Na M-Pesa. Payments automatically sync and clear on this statement.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0 bg-white p-2.5 rounded-xl border border-emerald-200 shadow-2xs font-mono text-xs">
+                            <div>
+                              <span className="text-[9px] uppercase font-bold text-slate-400 block">Paybill Number</span>
+                              <strong className="text-emerald-950 font-black text-sm">{profile?.mpesaPaybill || "482910"}</strong>
+                            </div>
+                            <div className="border-l border-slate-200 pl-3">
+                              <span className="text-[9px] uppercase font-bold text-slate-400 block">Account Number (Adm No)</span>
+                              <strong className="text-emerald-700 font-black text-sm">{s.admissionNo}</strong>
+                            </div>
+                          </div>
                         </div>
 
                         <div className="bg-amber-50/70 border border-amber-200/80 p-3.5 rounded-2xl flex items-start gap-2.5 text-[11px] text-amber-900">
@@ -5777,10 +5428,10 @@ export default function SchoolFinanceView({
 
         {/* ========================== SUB-TAB: PAYMENTS (FEE DESK) ========================== */}
         {activeSubTab === "payments" && (
-          <div className="space-y-6">
+          <div className="space-y-3.5">
             
             {/* Payment Posting Panel */}
-            <div className="bg-white p-5 md:p-6 rounded-2xl border border-slate-200 shadow-3xs space-y-6">
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-3.5">
               <div>
                 <h3 className="text-base font-black text-slate-800">Receive School Fee Payment</h3>
                 <p className="text-xs text-slate-500">Post payments to a student ledger account and trigger receipt dispatches.</p>
@@ -5822,8 +5473,9 @@ export default function SchoolFinanceView({
                                 setPayAmount(sBill.balance.toString());
                               }
                               const parent = parents.find(p => p.id === s.guardianId);
-                              if (parent?.phone) {
-                                setMpesaPhoneNumber(parent.phone);
+                              const studentPhone = (s as any).phone || s.medicalInfo?.emergencyContactPhone || parent?.phone || "";
+                              if (studentPhone) {
+                                setMpesaPhoneNumber(studentPhone);
                               }
                             }}
                             className="w-full text-left p-3 hover:bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs cursor-pointer"
@@ -5879,7 +5531,7 @@ export default function SchoolFinanceView({
                         setIsMpesaModalOpen(true);
                       }}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black border border-emerald-700 shadow-2xs transition-colors cursor-pointer"
-                      title="Trigger M-Pesa STK Push payment prompt to guardian"
+                      title="Trigger M-Pesa STK Push payment prompt to student mobile"
                     >
                       <Smartphone className="w-3.5 h-3.5" />
                       <span>Push STK Request</span>
@@ -5915,9 +5567,9 @@ export default function SchoolFinanceView({
                       onChange={(e) => setPaymentMode(e.target.value)}
                       className="w-full bg-slate-50 p-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-hidden focus:border-emerald-500 focus:bg-white transition-all cursor-pointer"
                     >
-                      <option value="M-Pesa Paybill">Lipa Na M-Pesa Paybill</option>
+                      <option value="Lipa Na M-Pesa (NCBA Paybill 888880)">Lipa Na M-Pesa (NCBA Paybill 888880)</option>
+                      <option value="NCBA Bank Deposit Slip">NCBA Bank Deposit Slip</option>
                       <option value="KCB Bank Deposit">KCB Bank Deposit</option>
-                      <option value="Equity Bank Slip">Equity Bank Slip</option>
                       <option value="Co-operative Bank Slip">Co-operative Bank Slip</option>
                       <option value="Cheque Payment">Bank Cheque Voucher</option>
                       <option value="Cash Clearing">Cash Payment</option>
@@ -5944,7 +5596,7 @@ export default function SchoolFinanceView({
                     <input
                       type="number"
                       value={payAmount}
-                      onChange={(e) => setPayAmount(e.target.value)}
+                      onChange={(e) => handlePayAmountChange(e.target.value)}
                       placeholder="e.g. 15000"
                       disabled={!selectedStudentForPay}
                       className="w-full p-3 border rounded-xl text-xs font-black transition-all outline-hidden bg-slate-50 text-slate-800 border-slate-200 focus:border-emerald-500 focus:bg-white"
@@ -5963,15 +5615,31 @@ export default function SchoolFinanceView({
                   )}
 
                   {paymentMode === "M-Pesa Paybill" && (
-                    <div className="space-y-1.5 animate-fadeIn">
-                      <label className="text-[10px] uppercase font-black text-slate-500">M-Pesa Sender Mobile Number</label>
-                      <input
-                        type="tel"
-                        value={mpesaPhoneNumber}
-                        onChange={(e) => setMpesaPhoneNumber(e.target.value)}
-                        placeholder="e.g. 0712345678"
-                        className="w-full bg-slate-50 p-3 border border-slate-200 rounded-xl text-xs font-bold outline-hidden focus:border-emerald-500 focus:bg-white transition-all"
-                      />
+                    <div className="space-y-3 animate-fadeIn">
+                      <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase text-emerald-800">College Lipa Na M-Pesa Paybill</span>
+                          <span className="text-[10px] font-mono font-black bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded border border-emerald-300">
+                            Paybill: {profile?.mpesaPaybill || "482910"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-700 pt-1 border-t border-emerald-200/60">
+                          <span className="text-[11px] font-medium">Account Number:</span>
+                          <strong className="font-mono font-black text-emerald-950">
+                            {selectedStudentForPay?.admissionNo ? `${selectedStudentForPay.admissionNo} (Student Adm No)` : "Select Student First"}
+                          </strong>
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] uppercase font-black text-slate-500">M-Pesa Sender Mobile Number</label>
+                        <input
+                          type="tel"
+                          value={mpesaPhoneNumber}
+                          onChange={(e) => setMpesaPhoneNumber(e.target.value)}
+                          placeholder="e.g. 0712345678"
+                          className="w-full bg-slate-50 p-3 border border-slate-200 rounded-xl text-xs font-bold outline-hidden focus:border-emerald-500 focus:bg-white transition-all font-mono"
+                        />
+                      </div>
                     </div>
                   )}
 
@@ -6003,75 +5671,141 @@ export default function SchoolFinanceView({
                 </div>
 
                 {/* Votehead Distribution Selector */}
-                {selectedStudentForPay && (
-                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3 animate-fadeIn">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/60">
-                      <div>
-                        <span className="text-[10px] uppercase font-black text-slate-500 block">Select Target Voteheads & Allocation</span>
-                        <span className="text-[9px] text-slate-400 font-bold block mt-0.5">Choose which voteheads are receiving payments</span>
-                      </div>
-                      <div className="flex items-center bg-slate-100 p-1 px-2.5 rounded-lg text-[10px] font-bold uppercase text-emerald-800 shrink-0 select-none border border-emerald-500/10">
-                        ✍️ Custom Split Active
-                      </div>
-                    </div>
+                {selectedStudentForPay && (() => {
+                  const paidOneTime = getStudentPaidOneTimeVoteheads(selectedStudentForPay.id);
+                  const sortedVoteheads = [...voteheads].sort((a, b) => (a.priority || 99) - (b.priority || 99));
 
-                    <div className="space-y-2">
-                      {voteheads.map((vh) => {
-                        const isChecked = !!selectedPayVoteheads[vh.id];
-                        const amountVal = allocations[vh.id] || "0";
-                        return (
-                          <div
-                            key={vh.id}
-                            className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
-                              isChecked
-                                ? "bg-white border-slate-200/80 shadow-3xs"
-                                : "bg-slate-100/60 border-slate-200/40 opacity-75"
+                  return (
+                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3 animate-fadeIn">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/60">
+                        <div>
+                          <span className="text-[10px] uppercase font-black text-slate-600 block">
+                            Target Votehead Allocations (Strict Priority Order P1 → P10)
+                          </span>
+                          <span className="text-[9px] text-slate-400 font-bold block mt-0.5">
+                            One-off fees (Admission, Registration, ID) automatically become inactive once cleared by student
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPaymentAllocationMode("auto");
+                              const amt = parseFloat(payAmount) || 0;
+                              if (amt > 0 && selectedStudentForPay) {
+                                applyPriorityAutoAllocation(amt, selectedStudentForPay.id);
+                              }
+                            }}
+                            className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
+                              paymentAllocationMode === "auto"
+                                ? "bg-emerald-700 text-white shadow-2xs"
+                                : "bg-slate-200/80 hover:bg-slate-300 text-slate-600"
                             }`}
                           >
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => handleToggleVotehead(vh.id)}
-                                className="w-4 h-4 rounded-sm border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                              />
-                              <div className="truncate">
-                                <span className="text-[11px] font-extrabold text-slate-700 block truncate" title={vh.name}>
-                                  {vh.name}
-                                </span>
-                                <span className="text-[8px] font-bold text-slate-400 block uppercase tracking-wider">
-                                  {vh.ipsasCode} • {vh.category}
-                                </span>
+                            Priority Auto-Split (P1 → P10)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPaymentAllocationMode("manual")}
+                            className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
+                              paymentAllocationMode === "manual"
+                                ? "bg-slate-800 text-white shadow-2xs"
+                                : "bg-slate-200/80 hover:bg-slate-300 text-slate-600"
+                            }`}
+                          >
+                            Custom Manual Split
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        {sortedVoteheads.map((vh) => {
+                          const isOneTimePaid = vh.isOneTime && paidOneTime.has(vh.id);
+                          const isChecked = !isOneTimePaid && !!selectedPayVoteheads[vh.id];
+                          const amountVal = isOneTimePaid ? "0" : (allocations[vh.id] || "0");
+                          return (
+                            <div
+                              key={vh.id}
+                              className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
+                                isOneTimePaid
+                                  ? "bg-emerald-50/40 border-emerald-200/60 opacity-80"
+                                  : isChecked
+                                  ? "bg-white border-slate-200/80 shadow-3xs"
+                                  : "bg-slate-100/60 border-slate-200/40 opacity-75"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <input
+                                  type="checkbox"
+                                  disabled={isOneTimePaid}
+                                  checked={isChecked}
+                                  onChange={() => handleToggleVotehead(vh.id)}
+                                  className={`w-4 h-4 rounded-sm border-slate-300 text-emerald-600 focus:ring-emerald-500 ${
+                                    isOneTimePaid ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+                                  }`}
+                                />
+                                <div className="truncate">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[11px] font-extrabold text-slate-800 truncate" title={vh.name}>
+                                      {vh.name}
+                                    </span>
+                                    <span className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                      P{vh.priority || 1}
+                                    </span>
+                                    {vh.isOneTime ? (
+                                      <span className="text-[8.5px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                                        One-Off (On Admission)
+                                      </span>
+                                    ) : (
+                                      <span className="text-[8.5px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                                        Recurring (Per Term)
+                                      </span>
+                                    )}
+                                    {isOneTimePaid && (
+                                      <span className="inline-flex items-center gap-1 text-[8.5px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                        <span>PAID • INACTIVE</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[8px] font-bold text-slate-400 block uppercase tracking-wider mt-0.5">
+                                    {vh.ipsasCode} • {vh.category} • Standard Amount: KES {(vh.amount || 0).toLocaleString()}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="text-[10px] text-slate-400 font-bold">KES</span>
+                                <input
+                                  type="number"
+                                  disabled={isOneTimePaid || !isChecked || paymentAllocationMode === "auto"}
+                                  value={isChecked ? amountVal : "0"}
+                                  onChange={(e) => handleManualAllocationChange(vh.id, e.target.value)}
+                                  placeholder="0"
+                                  className={`w-28 p-1.5 border rounded-lg text-left text-xs font-black focus:outline-hidden transition-all ${
+                                    isOneTimePaid
+                                      ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed italic font-normal"
+                                      : !isChecked
+                                      ? "bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed"
+                                      : paymentAllocationMode === "auto"
+                                      ? "bg-slate-50 text-slate-700 border-slate-200 font-black cursor-not-allowed"
+                                      : "bg-white text-slate-800 border-emerald-500/40 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                                  }`}
+                                />
                               </div>
                             </div>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[10px] text-slate-400 font-bold">KES</span>
-                              <input
-                                type="number"
-                                disabled={!isChecked || paymentAllocationMode === "auto"}
-                                value={isChecked ? amountVal : "0"}
-                                onChange={(e) => handleManualAllocationChange(vh.id, e.target.value)}
-                                placeholder="0"
-                                className={`w-28 p-1.5 border rounded-lg text-left text-xs font-black focus:outline-hidden transition-all ${
-                                  !isChecked
-                                    ? "bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed"
-                                    : paymentAllocationMode === "auto"
-                                    ? "bg-slate-50 text-slate-600 border-slate-200 font-bold cursor-not-allowed"
-                                    : "bg-white text-slate-800 border-emerald-500/40 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
-                                }`}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
 
                       <p className="text-[9px] text-emerald-700 font-bold text-left">
-                        💡 Typing values directly inside voteheads automatically updates the total Amount to Pay above!
+                        {paymentAllocationMode === "auto"
+                          ? "Priority Mode automatically fills voteheads in sequence (Admission Fee → Registration → ID → Tuition → Exam → Practicals → Library → Projects → Others) and deactivates paid one-time items."
+                          : "Manual Mode active: type values directly inside voteheads to allocate specific amounts."}
                       </p>
-                  </div>
-                )}
+                    </div>
+                  );
+                })()}
 
                 {/* SMS checkbox */}
                 {selectedStudentForPay && (
@@ -6084,7 +5818,7 @@ export default function SchoolFinanceView({
                       className="w-4 h-4 rounded-sm border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                     />
                     <label htmlFor="sendSmsCheck" className="text-xs text-slate-600 font-bold cursor-pointer select-none">
-                      📱 Send Instant Confirmation SMS to Guardian phone (+254...)
+                      Send Instant Confirmation SMS to Student Mobile (+254...)
                     </label>
                   </div>
                 )}
@@ -6128,7 +5862,7 @@ export default function SchoolFinanceView({
             </div>
 
             {/* Payments History Ledger */}
-            <div className="bg-white p-5 md:p-6 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between space-y-4">
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between space-y-4">
               <div>
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-5">
                   <div>
@@ -6159,16 +5893,16 @@ export default function SchoolFinanceView({
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border border-slate-100 max-h-[500px] overflow-y-auto">
-                  <table className="w-full text-left text-xs font-sans">
+                  <table className="w-full text-left text-xs font-sans border-collapse">
                     <thead className="bg-slate-50 text-slate-500 font-extrabold border-b border-slate-100 sticky top-0 z-10">
                       <tr>
-                        <th className="p-3 text-left">Date</th>
-                        <th className="p-3 text-left">Student</th>
-                        <th className="p-3 text-left">Payer</th>
-                        <th className="p-3 text-left">Method</th>
-                        <th className="p-3 text-left">Reference / Slip</th>
-                        <th className="p-3 text-left">Amount Paid</th>
-                        <th className="p-3 text-left">Action</th>
+                        <th className="px-3 py-2.5 text-left w-28 min-w-[100px]">Date</th>
+                        <th className="px-3 py-2.5 text-left min-w-[200px]">Student</th>
+                        <th className="px-3 py-2.5 text-left w-36 min-w-[120px]">Payer</th>
+                        <th className="px-3 py-2.5 text-center w-28 min-w-[90px]">Method</th>
+                        <th className="px-3 py-2.5 text-left w-36 min-w-[120px]">Reference / Slip</th>
+                        <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Amount Paid</th>
+                        <th className="px-3 py-2.5 text-center w-28 min-w-[90px]">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
@@ -6191,7 +5925,7 @@ export default function SchoolFinanceView({
                         if (filteredReceipts.length === 0) {
                           return (
                             <tr>
-                              <td colSpan={7} className="p-8 text-left text-slate-400 font-bold">
+                              <td colSpan={7} className="p-8 text-center text-slate-400 font-bold">
                                 No matching fee receipts found.
                               </td>
                             </tr>
@@ -6207,8 +5941,8 @@ export default function SchoolFinanceView({
                               onClick={() => setReceiptDetailsModal(rec)}
                               className="hover:bg-slate-50/50 cursor-pointer transition-all"
                             >
-                              <td className="p-3 text-left font-mono text-[10px] text-slate-400">{formatDate(rec.date)}</td>
-                              <td className="p-3 text-left">
+                              <td className="px-3 py-2.5 text-left font-mono text-[10px] text-slate-500 whitespace-nowrap">{formatDate(rec.date)}</td>
+                              <td className="px-3 py-2.5 text-left">
                                 <strong className="text-slate-800 block font-extrabold">
                                   {matchedStudent?.fullName || "General Student"}
                                 </strong>
@@ -6216,22 +5950,22 @@ export default function SchoolFinanceView({
                                   Adm: {matchedStudent?.admissionNo || "N/A"}
                                 </span>
                               </td>
-                              <td className="p-3 text-left text-slate-600 font-semibold">
+                              <td className="px-3 py-2.5 text-left text-slate-600 font-semibold whitespace-nowrap">
                                 {rec.payerName || "—"}
                               </td>
-                              <td className="p-3 text-left">
+                              <td className="px-3 py-2.5 text-center whitespace-nowrap">
                                 <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-100 px-1.5 py-0.5 rounded font-extrabold uppercase shrink-0">
                                   {rec.paymentMethod.replace("Payment", "").trim()}
                                 </span>
                               </td>
-                              <td className="p-3 text-left font-mono text-[10px] text-slate-500">{rec.referenceNo}</td>
-                              <td className="p-3 text-left font-mono">
+                              <td className="px-3 py-2.5 text-left font-mono text-[10px] text-slate-500 whitespace-nowrap">{rec.referenceNo}</td>
+                              <td className="px-3 py-2.5 text-right font-mono whitespace-nowrap">
                                 <strong className="text-xs font-black text-emerald-700">
                                   KES {rec.amountPaid.toLocaleString()}
                                 </strong>
                               </td>
-                              <td className="p-3 text-left">
-                                <div className="flex items-center gap-1.5">
+                              <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                                <div className="flex items-center justify-center gap-1.5">
                                   <button
                                     type="button"
                                     className="px-2 py-1 text-[9px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-slate-800 rounded-lg cursor-pointer transition-all"
@@ -6293,150 +6027,363 @@ export default function SchoolFinanceView({
 
         {/* ========================== SUB-TAB: COHORT INVOICING (BILLS) ========================== */}
         {activeSubTab === "invoicing" && (
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-            
-            {/* Invoice Configuration Panel */}
-            <div className="lg:col-span-3 bg-white p-5 md:p-6 rounded-2xl border border-slate-200 shadow-3xs space-y-6">
-              <div>
-                <h3 className="text-base font-black text-slate-800">Generate Cohort Invoice Bills</h3>
-                <p className="text-xs text-slate-500">Apply standard termly billing charges to an entire class level or student cohort.</p>
+          <div className="space-y-3.5 animate-fadeIn">
+            {/* Top Header Banner */}
+            <div className="bg-gradient-to-r from-slate-900 via-cyan-950 to-slate-900 text-white p-5 rounded-2xl border border-cyan-800/80 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[9px] bg-cyan-400 text-slate-950 px-2.5 py-0.5 rounded-full font-black uppercase tracking-wider flex items-center gap-1">
+                    <FileSpreadsheet className="w-3 h-3 text-slate-950" />
+                    <span>TVETA Batch Billing</span>
+                  </span>
+                  <span className="text-[9px] bg-emerald-400 text-slate-950 px-2.5 py-0.5 rounded-full font-black uppercase">
+                    Kenyan Tertiary Mode
+                  </span>
+                </div>
+                <h3 className="text-base font-black">Cohort Invoicing &amp; Institutional Billing Engine</h3>
+                <p className="text-xs text-cyan-200">
+                  Generate semester/term fee invoices for cohorts, automatically applying course tuition, active intake discounts, and selective 4-tier standard institutional levies.
+                </p>
               </div>
 
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-black text-slate-500">1. Target Cohort Class</label>
-                  <select
-                    value={invoiceTargetClass}
-                    onChange={(e) => setInvoiceTargetClass(e.target.value)}
-                    className="w-full bg-slate-50 p-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-hidden focus:border-emerald-500 focus:bg-white transition-all cursor-pointer"
-                  >
-                    <option value="">-- Choose Programme / Class Level --</option>
-                    <option value="All">All College Programmes (Complete Enrollment Billing)</option>
-                    {classes.map(cl => (
-                      <option key={cl.id} value={cl.id}>
-                        {cl.name} (College Modular)
-                      </option>
-                    ))}
-                  </select>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="bg-slate-800/80 border border-slate-700 px-3.5 py-2 rounded-xl text-right">
+                  <span className="text-[9px] font-bold text-slate-400 uppercase block">Active Session</span>
+                  <span className="text-xs font-black text-cyan-300 font-mono">{invoiceBillingTerm}</span>
                 </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-black text-slate-500">2. Select Fee Structure Template</label>
-                  <div className="space-y-2">
-                    {INVOICE_TEMPLATES.map(t => (
-                      <label
-                        key={t.id}
-                        className={`flex items-start gap-3 p-4 border rounded-xl cursor-pointer transition-all ${
-                          invoiceFeeStructure === t.id
-                            ? "bg-emerald-500/5 border-emerald-500"
-                            : "bg-white border-slate-200 hover:bg-slate-50"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="fee_structure"
-                          value={t.id}
-                          checked={invoiceFeeStructure === t.id}
-                          onChange={() => setInvoiceFeeStructure(t.id)}
-                          className="mt-1 w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer"
-                        />
-                        <div>
-                          <strong className="text-xs font-black text-slate-800 block">{t.name}</strong>
-                          <span className="text-[10px] text-slate-500 block mt-0.5">{t.label}</span>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-black text-slate-500 flex items-center justify-between">
-                    <span>3. Attach Active College Fee Offer / Discount (Optional)</span>
-                    <span className="text-amber-800 bg-amber-100 text-[9px] font-bold px-1.5 py-0.5 rounded">Fee Offers Engine</span>
-                  </label>
-                  <select
-                    value={selectedInvoicingOfferId}
-                    onChange={(e) => setSelectedInvoicingOfferId(e.target.value)}
-                    className="w-full bg-slate-50 p-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 cursor-pointer"
-                  >
-                    <option value="">-- No Fee Offer Discount (Standard Gross Fee) --</option>
-                    {feeOffers.filter(o => o.isActive).map(o => (
-                      <option key={o.id} value={o.id}>
-                        [{o.code}] {o.title} — ({o.discountType === "percentage" ? `${o.discountValue}% Off` : `KES ${o.discountValue.toLocaleString()} Off`})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Billing Preview calculation */}
-                {invoiceTargetClass && (
-                  <div className="p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-xl flex items-center justify-between text-xs animate-fadeIn">
-                    <div>
-                      <span className="text-[10px] text-emerald-800 font-extrabold uppercase tracking-wider block">Billing Execution Preview</span>
-                      <strong className="text-sm font-black text-emerald-900 block mt-1">
-                        KES {(students.filter(s => invoiceTargetClass === "All" || s.classId === invoiceTargetClass).length * (INVOICE_TEMPLATES.find(t => t.id === invoiceFeeStructure)?.amount || 18500)).toLocaleString()}
-                      </strong>
-                      <span className="text-[10px] text-emerald-800/80 font-bold block mt-0.5">
-                        Will bill {students.filter(s => invoiceTargetClass === "All" || s.classId === invoiceTargetClass).length} students in {invoiceTargetClass === "All" ? "All" : classes.find(c => c.id === invoiceTargetClass)?.name} class.
-                      </span>
-                    </div>
-                    <BookOpen className="w-8 h-8 text-emerald-600/50" />
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleRunInvoicing}
-                  disabled={!invoiceTargetClass || isInvoicingProcessing}
-                  className={`w-full py-3.5 rounded-xl text-xs font-black tracking-wide text-white transition-all cursor-pointer shadow-3xs ${
-                    invoiceTargetClass && !isInvoicingProcessing
-                      ? "bg-emerald-600 hover:bg-emerald-700"
-                      : "bg-slate-300 cursor-not-allowed"
-                  }`}
-                >
-                  {isInvoicingProcessing ? "Executing Bill Operations..." : "Process Bulk Invoice Billing Run"}
-                </button>
               </div>
             </div>
 
-            {/* Invoicing Run Logs */}
-            <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between h-96">
-              <div className="flex-1 flex flex-col overflow-hidden">
-                <div className="flex items-center justify-between mb-3 shrink-0">
-                  <h3 className="text-sm font-black text-slate-800">Billing Run Diagnostics</h3>
-                  <span className={`w-2 h-2 rounded-full ${isInvoicingProcessing ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`}></span>
-                </div>
-
-                {isInvoicingProcessing && (
-                  <div className="mb-4 shrink-0">
-                    <div className="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-                      <span>Generating Invoice Ledgers</span>
-                      <span>{invoiceProgress}%</span>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left Column: Configuration Controls (7 cols) */}
+              <div className="lg:col-span-7 space-y-3.5">
+                
+                {/* 1. Target Cohort & Intake Selection Card */}
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
+                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                    <div className="w-7 h-7 rounded-lg bg-cyan-50 flex items-center justify-center text-cyan-700 font-black text-xs">
+                      1
                     </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                      <div className="bg-emerald-600 h-full rounded-full transition-all duration-300" style={{ width: `${invoiceProgress}%` }}></div>
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">Target Cohort &amp; Academic Session</h4>
+                      <p className="text-[11px] text-slate-500">Specify the department, class, or individual course cohort to invoice.</p>
                     </div>
                   </div>
-                )}
 
-                <div className="flex-1 bg-slate-900 rounded-xl p-4 font-mono text-[9px] text-slate-300 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-slate-700">
-                  {invoiceLog.length === 0 ? (
-                    <div className="text-slate-500 text-left py-12">
-                      &gt;_ Idle. Configure a billing cohort on the left to start.
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] uppercase font-black text-slate-500">Target Class Level / Modular</label>
+                      <select
+                        value={invoiceTargetClass}
+                        onChange={(e) => setInvoiceTargetClass(e.target.value)}
+                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-hidden focus:border-cyan-500 focus:bg-white transition-all cursor-pointer"
+                      >
+                        <option value="All">All College Classes ({students.length} Students)</option>
+                        {classes.map(cl => (
+                          <option key={cl.id} value={cl.id}>
+                            {cl.name} ({students.filter(s => s.classId === cl.id).length} students)
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  ) : (
-                    invoiceLog.map((log, i) => (
-                      <div key={i} className="animate-fadeIn">
-                        <span className="text-emerald-500 mr-2">&gt;</span>
-                        {log}
-                      </div>
-                    ))
-                  )}
+
+                    <div className="space-y-1">
+                      <label className="text-[10px] uppercase font-black text-slate-500">Filter By Specific Course</label>
+                      <select
+                        value={invoiceTargetCourseId}
+                        onChange={(e) => setInvoiceTargetCourseId(e.target.value)}
+                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-hidden focus:border-cyan-500 focus:bg-white transition-all cursor-pointer"
+                      >
+                        <option value="All">All Courses in Catalog</option>
+                        {courses.map(c => (
+                          <option key={c.id} value={c.id}>
+                            [{c.code}] {c.title} (KES {c.tuitionFee.toLocaleString()})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2 space-y-1">
+                      <label className="text-[10px] uppercase font-black text-slate-500">Billing Academic Term / Period</label>
+                      <input
+                        type="text"
+                        value={invoiceBillingTerm}
+                        onChange={(e) => setInvoiceBillingTerm(e.target.value)}
+                        placeholder="e.g. Term I 2026 (Jan - Apr)"
+                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-hidden focus:border-cyan-500 focus:bg-white transition-all font-mono"
+                      />
+                    </div>
+                  </div>
                 </div>
+
+                {/* 2. Institutional Standard Levies Selection Matrix (4 Tiers) */}
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-700 font-black text-xs">
+                        2
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">Select Institutional Standard Levies (4 Tiers)</h4>
+                        <p className="text-[11px] text-slate-500">Include statutory and institutional levies according to frequency tiers.</p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-black text-emerald-700 font-mono bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                      +KES {selectedTotalStandardLevies.toLocaleString()} Levies
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {/* Tier 1: One-Time Admission Levies */}
+                    <label className={`flex items-start justify-between p-3 border rounded-xl cursor-pointer transition-all ${
+                      invoiceIncludeOneTime ? "bg-emerald-50/70 border-emerald-400" : "bg-white border-slate-200 hover:bg-slate-50"
+                    }`}>
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={invoiceIncludeOneTime}
+                          onChange={(e) => setInvoiceIncludeOneTime(e.target.checked)}
+                          className="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <strong className="text-xs font-black text-slate-800">One-Time (On Admission) Levies</strong>
+                            <span className="text-[9px] bg-amber-100 text-amber-900 font-bold px-1.5 py-0.2 rounded">For New Intakes</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-0.5">
+                            Admission Reg (KES 1.5k), RFID ID Card (KES 800), Caution Money (KES 2k), Handbook (KES 600), Medical Exam (KES 1k)
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-black text-slate-900 font-mono shrink-0 pl-2">
+                        KES {selectedOneTimeLeviesSum.toLocaleString()}
+                      </span>
+                    </label>
+
+                    {/* Tier 2: Recurring Annual Levies */}
+                    <label className={`flex items-start justify-between p-3 border rounded-xl cursor-pointer transition-all ${
+                      invoiceIncludeAnnual ? "bg-emerald-50/70 border-emerald-400" : "bg-white border-slate-200 hover:bg-slate-50"
+                    }`}>
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={invoiceIncludeAnnual}
+                          onChange={(e) => setInvoiceIncludeAnnual(e.target.checked)}
+                          className="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <strong className="text-xs font-black text-slate-800">Recurring Annual Levies</strong>
+                            <span className="text-[9px] bg-blue-100 text-blue-900 font-bold px-1.5 py-0.2 rounded">Once per Academic Year</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-0.5">
+                            Student Union Guild (KES 1.2k), Accident Insurance (KES 1.5k), Sports &amp; Cultural Activity (KES 1k)
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-black text-slate-900 font-mono shrink-0 pl-2">
+                        KES {selectedAnnualLeviesSum.toLocaleString()}
+                      </span>
+                    </label>
+
+                    {/* Tier 3: Recurring Termly Levies */}
+                    <label className={`flex items-start justify-between p-3 border rounded-xl cursor-pointer transition-all ${
+                      invoiceIncludeTermly ? "bg-emerald-50/70 border-emerald-400" : "bg-white border-slate-200 hover:bg-slate-50"
+                    }`}>
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={invoiceIncludeTermly}
+                          onChange={(e) => setInvoiceIncludeTermly(e.target.checked)}
+                          className="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <strong className="text-xs font-black text-slate-800">Recurring Termly / Semesterly Levies</strong>
+                            <span className="text-[9px] bg-emerald-100 text-emerald-900 font-bold px-1.5 py-0.2 rounded">Standard Every Term</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-0.5">
+                            ICT Lab &amp; E-Learning (KES 2.5k), Library Resources (KES 1.5k), Internal Assessment &amp; Exams (KES 2k), Lab Consumables (KES 2k)
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-black text-slate-900 font-mono shrink-0 pl-2">
+                        KES {selectedTermlyLeviesSum.toLocaleString()}
+                      </span>
+                    </label>
+
+                    {/* Tier 4: Recurring Monthly / Optional Add-ons */}
+                    <label className={`flex items-start justify-between p-3 border rounded-xl cursor-pointer transition-all ${
+                      invoiceIncludeMonthly ? "bg-emerald-50/70 border-emerald-400" : "bg-white border-slate-200 hover:bg-slate-50"
+                    }`}>
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={invoiceIncludeMonthly}
+                          onChange={(e) => setInvoiceIncludeMonthly(e.target.checked)}
+                          className="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <strong className="text-xs font-black text-slate-800">Optional Residential &amp; Commuter Add-ons</strong>
+                            <span className="text-[9px] bg-purple-100 text-purple-900 font-bold px-1.5 py-0.2 rounded">Boarding / Transport</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-0.5">
+                            Campus Hostel Accomodation (KES 8.5k), Cafeteria Meal Plan (KES 6k), Commuter Route (KES 4.5k)
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-black text-slate-900 font-mono shrink-0 pl-2">
+                        KES {selectedMonthlyLeviesSum.toLocaleString()}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* 3. Bursary / Scholarship / Promotional Scheme (Optional) */}
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-3">
+                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                    <div className="w-7 h-7 rounded-lg bg-amber-50 flex items-center justify-center text-amber-700 font-black text-xs">
+                      3
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">Attach Bursary / Scholarship Scheme (Optional)</h4>
+                      <p className="text-[11px] text-slate-500">Apply an institutional scholarship or promotional tuition grant to this billing run.</p>
+                    </div>
+                  </div>
+
+                  <select
+                    value={selectedInvoicingOfferId}
+                    onChange={(e) => setSelectedInvoicingOfferId(e.target.value)}
+                    className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 cursor-pointer outline-hidden focus:border-cyan-500"
+                  >
+                    <option value="">-- No Extra Bursary Scheme (Apply Course Promotional Discounts Only) --</option>
+                    {feeOffers.filter(o => o.isActive).map(o => (
+                      <option key={o.id} value={o.id}>
+                        [{o.code}] {o.title} — ({o.discountType === "percentage" ? `${o.discountValue}% Off Gross` : `KES ${o.discountValue.toLocaleString()} Off`})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
               </div>
 
-              <div className="pt-4 border-t border-slate-100 text-[10px] text-slate-400 font-bold shrink-0">
-                <span>Integrated with TVETA capitation & Tertiary Education standards guidelines.</span>
+              {/* Right Column: Dynamic Preview, Execution & Diagnostics (5 cols) */}
+              <div className="lg:col-span-5 space-y-3.5">
+                
+                {/* Dynamic Billing Execution Summary Card */}
+                {(() => {
+                  const targetStudents = students.filter(s => {
+                    const matchesClass = invoiceTargetClass === "All" || s.classId === invoiceTargetClass;
+                    const matchesCourse = invoiceTargetCourseId === "All" || (
+                      ((s as any).course && (s as any).course.toLowerCase().includes(invoiceTargetCourseId.toLowerCase())) ||
+                      (classes.find(c => c.id === s.classId)?.name.toLowerCase().includes(invoiceTargetCourseId.toLowerCase()))
+                    );
+                    return matchesClass && matchesCourse;
+                  });
+
+                  // Average tuition calculation
+                  const avgTuition = courses.length > 0
+                    ? Math.round(courses.reduce((sum, c) => sum + (c.tuitionFee || 0), 0) / courses.length)
+                    : 22000;
+
+                  const grossPerStudentEstimate = avgTuition + selectedTotalStandardLevies;
+                  const totalCohortGrossEstimate = targetStudents.length * grossPerStudentEstimate;
+
+                  return (
+                    <div className="bg-gradient-to-br from-slate-900 via-cyan-950 to-slate-950 text-white p-3.5 sm:p-4 rounded-2xl border border-cyan-800 shadow-md space-y-4">
+                      <div className="flex items-center justify-between pb-3 border-b border-cyan-800/80">
+                        <span className="text-[10px] text-cyan-300 font-extrabold uppercase tracking-wider">
+                          Billing Run Forecast
+                        </span>
+                        <span className="bg-cyan-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full font-mono">
+                          {targetStudents.length} Students
+                        </span>
+                      </div>
+
+                      <div className="space-y-2 text-xs">
+                        <div className="flex justify-between items-center text-slate-300">
+                          <span>Est. Course Base Tuition (avg):</span>
+                          <span className="font-mono font-bold text-white">KES {avgTuition.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-slate-300">
+                          <span>Selected Standard Levies:</span>
+                          <span className="font-mono font-bold text-emerald-400">+KES {selectedTotalStandardLevies.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-slate-300">
+                          <span>Est. Gross Charge Per Student:</span>
+                          <span className="font-mono font-bold text-white">KES {grossPerStudentEstimate.toLocaleString()}</span>
+                        </div>
+                        <div className="pt-2 border-t border-cyan-900 flex justify-between items-center">
+                          <span className="font-bold text-cyan-200">Total Cohort Billing Value:</span>
+                          <strong className="text-lg font-black text-cyan-300 font-mono">
+                            KES {totalCohortGrossEstimate.toLocaleString()}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleRunInvoicing}
+                        disabled={targetStudents.length === 0 || isInvoicingProcessing}
+                        className={`w-full py-3.5 rounded-xl text-xs font-black tracking-wide text-white transition-all cursor-pointer shadow-md flex items-center justify-center gap-2 ${
+                          targetStudents.length > 0 && !isInvoicingProcessing
+                            ? "bg-emerald-600 hover:bg-emerald-500"
+                            : "bg-slate-700 text-slate-400 cursor-not-allowed"
+                        }`}
+                      >
+                        <FileSpreadsheet className="w-4 h-4" />
+                        <span>{isInvoicingProcessing ? "Executing Invoicing Run..." : `Execute Cohort Bulk Billing (${targetStudents.length} Students)`}</span>
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                {/* Diagnostics & Live Progress Logs */}
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between h-80">
+                  <div className="flex-1 flex flex-col overflow-hidden">
+                    <div className="flex items-center justify-between mb-3 shrink-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2.5 h-2.5 rounded-full ${isInvoicingProcessing ? "bg-amber-500 animate-ping" : "bg-emerald-500"}`}></span>
+                        <h4 className="text-xs font-black text-slate-800 uppercase tracking-wide">Billing Run Diagnostics</h4>
+                      </div>
+                      <span className="text-[10px] text-slate-400 font-mono">TVETA / CDACC Standard</span>
+                    </div>
+
+                    {isInvoicingProcessing && (
+                      <div className="mb-3 shrink-0">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
+                          <span>Processing Ledgers...</span>
+                          <span className="font-mono">{invoiceProgress}%</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div className="bg-cyan-600 h-full rounded-full transition-all duration-300" style={{ width: `${invoiceProgress}%` }}></div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex-1 bg-slate-950 rounded-xl p-3.5 font-mono text-[9px] text-slate-300 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-slate-700">
+                      {invoiceLog.length === 0 ? (
+                        <div className="text-slate-500 py-8 text-center">
+                          &gt;_ System idle. Configure cohort parameters on the left and click execute.
+                        </div>
+                      ) : (
+                        invoiceLog.map((log, i) => (
+                          <div key={i} className="animate-fadeIn">
+                            <span className="text-cyan-400 mr-1.5">&gt;</span>
+                            {log}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 text-[10px] text-slate-400 font-bold flex items-center justify-between shrink-0">
+                    <span>Synchronized with Student Ledger Statements</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  </div>
+                </div>
+
               </div>
             </div>
           </div>
@@ -6447,7 +6394,7 @@ export default function SchoolFinanceView({
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
 
             {/* AUTOMATED FEE OVERDUE NOTIFICATION ENGINE CARD */}
-            <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white p-5 md:p-6 rounded-2xl border border-indigo-800/60 shadow-md space-y-4 relative overflow-hidden">
+            <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white p-3.5 sm:p-4 rounded-2xl border border-indigo-800/60 shadow-md space-y-4 relative overflow-hidden">
               <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
 
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-indigo-900/80">
@@ -6498,14 +6445,14 @@ export default function SchoolFinanceView({
                     onClick={() => setShowNoticeAuditLogs(!showNoticeAuditLogs)}
                     className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
                   >
-                    <History className="w-4 h-4 text-cyan-400" />
+                    <HistoryIcon className="w-4 h-4 text-cyan-400" />
                     <span>{showNoticeAuditLogs ? 'Hide Job Logs' : 'View Job Logs'}</span>
                   </button>
                 </div>
               </div>
 
               {/* Threshold & Configuration Inputs Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {/* Configurable Threshold Input */}
                 <div className="bg-slate-900/90 p-3.5 rounded-xl border border-indigo-900/70 space-y-1.5">
                   <label className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider block">
@@ -6594,7 +6541,7 @@ export default function SchoolFinanceView({
                 <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 mt-3 animate-fadeIn">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <h4 className="text-xs font-black text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5" />
+                      <HistoryIcon className="w-3.5 h-3.5" />
                       <span>Automated Notification Execution Audit History</span>
                     </h4>
                     <span className="text-[10px] text-slate-500 font-mono">{feeNotificationLogs.length} run logs</span>
@@ -6617,81 +6564,142 @@ export default function SchoolFinanceView({
               )}
             </div>
 
-            {/* Balances List */}
-            <div className="lg:col-span-3 bg-white p-5 md:p-6 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between">
+            {/* 1. FULL-WIDTH CARD: FEE BALANCES & ARREARS LEDGER */}
+            <div className="lg:col-span-5 bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-md flex flex-col justify-between space-y-4">
               <div>
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-                  <div>
-                    <h3 className="text-base font-black text-slate-800">Fee Balances & Arrears</h3>
-                    <p className="text-xs text-slate-500">Search and bulk alert parents with outstanding fee balances.</p>
+                {/* Header & Filter Controls Bar */}
+                <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="bg-rose-100 text-rose-800 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border border-rose-200">
+                        Student Fee Debtors
+                      </span>
+                      <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        Full-Screen Ledger View
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                      <Wallet className="w-5 h-5 text-rose-600" />
+                      <span>Fee Balances & Arrears</span>
+                    </h3>
+                    <p className="text-xs text-slate-500 max-w-2xl">
+                      Comprehensive student debtor registers, payment tracking, live account status, and automated payment reminders dispatched directly to students.
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <select
-                      value={selectedClassFilter}
-                      onChange={(e) => setSelectedClassFilter(e.target.value)}
-                      className="bg-slate-50 p-2 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-600 cursor-pointer outline-hidden focus:border-emerald-500"
-                    >
-                      <option value="All">All Classes</option>
-                      {classes.map(cl => (
-                        <option key={cl.id} value={cl.id}>{cl.name}</option>
-                      ))}
-                    </select>
+                  {/* Filter & Metric Controls */}
+                  <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+                    <div className="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase px-1">Class:</span>
+                      <select
+                        value={selectedClassFilter}
+                        onChange={(e) => setSelectedClassFilter(e.target.value)}
+                        className="bg-white p-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 cursor-pointer outline-hidden focus:border-rose-500 shadow-2xs"
+                      >
+                        <option value="All">All Classes / Cohorts</option>
+                        {classes.map(cl => (
+                          <option key={cl.id} value={cl.id}>{cl.name}</option>
+                        ))}
+                      </select>
+                    </div>
 
-                    <select
-                      value={debtMinBalance}
-                      onChange={(e) => {
-                        setDebtMinBalance(Number(e.target.value));
-                        setSelectedDebtors([]);
-                      }}
-                      className="bg-slate-50 p-2 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-600 cursor-pointer outline-hidden focus:border-emerald-500"
-                    >
-                      <option value="0">Min Bal: KES 0 (All Students)</option>
-                      <option value="1">Min Bal: &gt; KES 0 (Debtors Only)</option>
-                      <option value="5000">Min Bal: KES 5,000</option>
-                      <option value="10000">Min Bal: KES 10,000</option>
-                      <option value="20000">Min Bal: KES 20,000</option>
-                    </select>
+                    <div className="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase px-1">Threshold:</span>
+                      <select
+                        value={debtMinBalance}
+                        onChange={(e) => {
+                          setDebtMinBalance(Number(e.target.value));
+                          setSelectedDebtors([]);
+                        }}
+                        className="bg-white p-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 cursor-pointer outline-hidden focus:border-rose-500 shadow-2xs"
+                      >
+                        <option value="0">Min Bal: KES 0 (All Students)</option>
+                        <option value="1">Min Bal: &gt; KES 0 (Debtors Only)</option>
+                        <option value="5000">Min Bal: KES 5,000</option>
+                        <option value="10000">Min Bal: KES 10,000</option>
+                        <option value="20000">Min Bal: KES 20,000</option>
+                        <option value="30000">Min Bal: KES 30,000</option>
+                      </select>
+                    </div>
+
+                    {selectedDebtors.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDebtors([])}
+                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition-all"
+                      >
+                        Clear Selection ({selectedDebtors.length})
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                <div className="border border-slate-200/80 rounded-xl overflow-hidden max-h-96 overflow-y-auto shadow-2xs">
+                {/* KPI Summary Banner */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                    <span className="text-[10px] uppercase font-bold text-slate-500">Total Enrolled Cohort</span>
+                    <strong className="text-base font-black text-slate-800 block mt-0.5">{debtorList.length} Students</strong>
+                  </div>
+                  <div className="p-3 bg-rose-50/80 rounded-xl border border-rose-200/80">
+                    <span className="text-[10px] uppercase font-bold text-rose-700">Active Debtors</span>
+                    <strong className="text-base font-black text-rose-700 block mt-0.5">
+                      {debtorList.filter(d => d.hasOutstandingBalance).length} with Arrears
+                    </strong>
+                  </div>
+                  <div className="p-3 bg-emerald-50/80 rounded-xl border border-emerald-200/80">
+                    <span className="text-[10px] uppercase font-bold text-emerald-700">Fully Cleared</span>
+                    <strong className="text-base font-black text-emerald-700 block mt-0.5">
+                      {debtorList.filter(d => !d.hasOutstandingBalance).length} Cleared
+                    </strong>
+                  </div>
+                  <div className="p-3 bg-indigo-50/80 rounded-xl border border-indigo-200/80">
+                    <span className="text-[10px] uppercase font-bold text-indigo-700">Total Outstanding Balance</span>
+                    <strong className="text-base font-black text-indigo-900 block mt-0.5 font-mono">
+                      KES {debtorList.reduce((sum, d) => sum + (d.hasOutstandingBalance ? d.balance : 0), 0).toLocaleString()}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Full-Width Spacious Debtors Table */}
+                <div className="border border-slate-200/80 rounded-xl overflow-hidden max-h-[500px] overflow-y-auto shadow-2xs">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
-                      <tr className="bg-slate-100/80 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-black tracking-wider">
-                        <th className="p-3 w-10 text-left">
+                      <tr className="bg-slate-100/90 border-b border-slate-200 text-[10px] uppercase text-slate-600 font-black tracking-wider sticky top-0 z-10 backdrop-blur-sm">
+                        <th className="px-3 py-2.5 w-12 text-center">
                           <input
                             type="checkbox"
                             checked={debtorList.filter(d => d.hasOutstandingBalance).length > 0 && selectedDebtors.length === debtorList.filter(d => d.hasOutstandingBalance).length}
                             onChange={handleToggleSelectAllDebtors}
                             className="w-4 h-4 rounded-sm border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
+                            title="Select all students with outstanding balances"
                           />
                         </th>
-                        <th className="p-3 text-left">Student Name & Admission</th>
-                        <th className="p-3 text-left">Class</th>
-                        <th className="p-3 text-left">Guardian Contact</th>
-                        <th className="p-3 text-left">Current Bill & Paid History</th>
-                        <th className="p-3 text-right">Payment Reminder Action</th>
+                        <th className="px-3 py-2.5 text-left min-w-[240px]">Student Profile &amp; Admission</th>
+                        <th className="px-3 py-2.5 text-left w-44 min-w-[150px]">Academic Program / Class</th>
+                        <th className="px-3 py-2.5 text-left w-44 min-w-[150px]">Student Mobile / Contact</th>
+                        <th className="px-3 py-2.5 text-left w-52 min-w-[180px]">Billed &amp; Paid Ledger History</th>
+                        <th className="px-3 py-2.5 text-right font-mono w-40 min-w-[140px]">Outstanding Balance</th>
+                        <th className="px-3 py-2.5 text-center w-40 min-w-[140px]">Payment Action</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-slate-100">
                       {debtorList.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="p-8 text-center text-slate-400 font-bold bg-white">
-                            🎉 No students matching current balance filters.
+                          <td colSpan={7} className="p-12 text-center text-slate-400 font-bold bg-white">
+                            No students found matching the selected balance &amp; cohort filters.
                           </td>
                         </tr>
                       ) : (
                         debtorList.map(d => (
                           <tr 
                             key={d.student.id} 
-                            className={`border-b border-slate-200/60 transition-all ${
+                            className={`transition-all ${
                               d.hasOutstandingBalance 
-                                ? "bg-rose-50/80 hover:bg-rose-100/80 border-l-4 border-l-rose-500 text-slate-900 shadow-2xs" 
+                                ? "bg-rose-50/50 hover:bg-rose-100/60 border-l-4 border-l-rose-500 text-slate-900" 
                                 : "bg-white hover:bg-emerald-50/30 border-l-4 border-l-emerald-400 text-slate-700"
                             }`}
                           >
-                            <td className="p-3 text-left">
+                            <td className="px-3 py-2.5 text-center">
                               <input
                                 type="checkbox"
                                 disabled={!d.hasOutstandingBalance}
@@ -6700,76 +6708,87 @@ export default function SchoolFinanceView({
                                 className="w-4 h-4 rounded-sm border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                               />
                             </td>
-                            <td className="p-3 text-left">
-                              <div className="flex items-center gap-2">
-                                <strong className={`font-bold block ${d.hasOutstandingBalance ? 'text-rose-950 font-black' : 'text-slate-800'}`}>
-                                  {d.student.fullName}
-                                </strong>
-                                {d.hasOutstandingBalance ? (
-                                  <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-[9px] font-black px-2 py-0.5 rounded-full border border-rose-300 shrink-0">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />
-                                    Arrears Due
+                            <td className="px-3 py-2.5 text-left">
+                              <div className="flex items-center gap-2.5">
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${d.hasOutstandingBalance ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}`}>
+                                  {d.student.fullName.charAt(0)}
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <strong className={`font-bold text-sm block ${d.hasOutstandingBalance ? 'text-rose-950 font-black' : 'text-slate-800'}`}>
+                                      {d.student.fullName}
+                                    </strong>
+                                    {d.hasOutstandingBalance ? (
+                                      <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-[9px] font-black px-2 py-0.5 rounded-full border border-rose-300 shrink-0">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />
+                                        Arrears Due
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[9px] font-black px-2 py-0.5 rounded-full border border-emerald-300 shrink-0">
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                        Cleared
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[10px] text-slate-500 font-mono font-semibold uppercase block mt-0.5">
+                                    Adm: {d.student.admissionNo}
                                   </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[9px] font-black px-2 py-0.5 rounded-full border border-emerald-300 shrink-0">
-                                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                    Cleared
-                                  </span>
-                                )}
+                                </div>
                               </div>
-                              <span className="text-[10px] text-slate-500 font-semibold uppercase block mt-0.5">{d.student.admissionNo}</span>
                             </td>
-                            <td className="p-3 text-left">
-                              <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold border border-slate-200">
-                                {classes.find(c => c.id === d.student.classId)?.name || "Class"}
+                            <td className="px-3 py-2.5 text-left whitespace-nowrap">
+                              <span className="bg-slate-100 text-slate-800 px-3 py-1 rounded-md text-[11px] font-bold border border-slate-200/80 inline-block">
+                                {classes.find(c => c.id === d.student.classId)?.name || "Academic Program"}
                               </span>
                             </td>
-                            <td className="p-3 text-left text-slate-600">
-                              <span className="font-bold block text-slate-800">{d.parent?.fullName || "No Parent linked"}</span>
-                              <span className="text-[10px] text-slate-500 font-mono block">{d.parent?.phone || "N/A"}</span>
+                            <td className="px-3 py-2.5 text-left whitespace-nowrap">
+                              <div className="flex items-center gap-1.5">
+                                <Smartphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <strong className="font-mono text-slate-900 text-xs font-bold block">{d.studentPhone}</strong>
+                              </div>
+                              <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+                                {d.parent?.fullName ? `Guardian: ${d.parent.fullName}` : "Direct Student Contact"}
+                              </span>
                             </td>
-                            <td className="p-3 text-left">
+                            <td className="px-3 py-2.5 text-left whitespace-nowrap">
+                              <div className="space-y-0.5 text-[11px]">
+                                <span className="text-slate-600 block">Total Invoiced: <strong className="font-mono text-slate-800">KES {d.totalBilled.toLocaleString()}</strong></span>
+                                <span className="text-emerald-700 block font-semibold">Total Paid: <strong className="font-mono">KES {d.totalPaid.toLocaleString()}</strong></span>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
                               {d.hasOutstandingBalance ? (
                                 <div>
-                                  <strong className="text-rose-600 font-black text-xs block">
-                                    KES {d.balance.toLocaleString()} Outstanding
-                                  </strong>
-                                  <span className="text-[9px] text-rose-500 font-bold block mt-0.5">
-                                    Bill: KES {d.totalBilled.toLocaleString()} • Paid: KES {d.totalPaid.toLocaleString()}
+                                  <span className="text-sm text-rose-600 font-black font-mono block">
+                                    KES {d.balance.toLocaleString()}
                                   </span>
+                                  <span className="text-[9px] text-rose-500 font-bold uppercase">Overdue Arrears</span>
                                 </div>
                               ) : (
                                 <div>
-                                  <strong className="text-emerald-700 font-black text-xs block">
-                                    KES 0.00 Balance
-                                  </strong>
-                                  <span className="text-[9px] text-emerald-600 font-bold block mt-0.5">
-                                    Fully Paid (KES {d.totalPaid.toLocaleString()})
+                                  <span className="text-sm text-emerald-700 font-black font-mono block">
+                                    KES 0.00
                                   </span>
+                                  <span className="text-[9px] text-emerald-600 font-bold uppercase">Nil Balance</span>
                                 </div>
                               )}
                             </td>
-                            <td className="p-3 text-right">
+                            <td className="px-3 py-2.5 text-center whitespace-nowrap">
                               {d.hasOutstandingBalance ? (
                                 <button
                                   type="button"
-                                  onClick={() => handleSendPaymentReminder(d.student, d.balance, d.parent?.phone)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black border border-rose-700 shadow-2xs transition-all cursor-pointer hover:scale-102"
+                                  onClick={() => handleSendPaymentReminder(d.student, d.balance, d.studentPhone)}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black border border-rose-700 shadow-2xs transition-all cursor-pointer hover:scale-102"
                                   title={`Send automated M-Pesa STK Push payment prompt for KES ${d.balance.toLocaleString()}`}
                                 >
                                   <Smartphone className="w-3.5 h-3.5 text-rose-100" />
-                                  <span>Send Payment Reminder</span>
+                                  <span>Send STK Prompt</span>
                                 </button>
                               ) : (
-                                <button
-                                  type="button"
-                                  disabled
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-extrabold cursor-not-allowed opacity-75"
-                                  title="Student fee account is fully paid. No reminder needed."
-                                >
+                                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-[10px] font-extrabold cursor-default">
                                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                                   <span>Account Cleared</span>
-                                </button>
+                                </span>
                               )}
                             </td>
                           </tr>
@@ -6780,1896 +6799,1728 @@ export default function SchoolFinanceView({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                <span>Selected Balances: {selectedDebtors.length} / {debtorList.length}</span>
-                <span>Active Ledger: Live Feed</span>
+              {/* Table Footer Ledger Status Bar */}
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-bold">
+                <span className="text-slate-600">
+                  Selected for Broadcast: <strong className="text-rose-600">{selectedDebtors.length}</strong> / {debtorList.length} students
+                </span>
+                <span className="text-slate-400 font-mono text-[11px]">Institution Financial Ledger • Synchronized</span>
               </div>
             </div>
 
-            {/* SMS Sender Configuration Panel */}
-            <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between h-[450px]">
-              <div className="flex-1 flex flex-col overflow-hidden">
-                <h3 className="text-sm font-black text-slate-800 mb-1">{profile?.name || "School"} SMS Fee Reminder Panel</h3>
-                <p className="text-[10px] text-slate-500 mb-4">Edit custom fee alert reminder templates dispatched directly to mobile carrier networks.</p>
+            {/* 2. FULL-WIDTH CARD: EASTPORT SMS FEE REMINDER & BULK BROADCAST PANEL */}
+            <div className="lg:col-span-5 bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-md flex flex-col justify-between space-y-5">
+              <div>
+                {/* Header Banner */}
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border border-emerald-200">
+                        Carrier SMS Integration
+                      </span>
+                      <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        Full-Screen Broadcast Desk
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                      <MessageSquare className="w-5 h-5 text-emerald-600" />
+                      <span>{profile?.name || "Eastport International College"} SMS Fee Reminder Panel</span>
+                    </h3>
+                    <p className="text-xs text-slate-500 max-w-2xl">
+                      Dispatch customized mobile fee reminder SMS broadcasts directly to students with outstanding balances across all major cellular carriers.
+                    </p>
+                  </div>
 
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>{selectedDebtors.length} Target Students Selected</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Active Broadcast Engine Body */}
                 {isSendingReminders ? (
-                  <div className="flex-1 flex flex-col justify-center items-center space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center animate-spin">
+                  <div className="py-12 flex flex-col justify-center items-center space-y-4 text-center">
+                    <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center animate-spin">
                       <RefreshCw className="w-8 h-8 text-emerald-600" />
                     </div>
-                    <div className="text-left">
-                      <strong className="text-xs font-black text-slate-800 block">Dispatching Queue SMS Alerts</strong>
-                      <span className="text-[10px] text-slate-500 block">{sendingReminderProgress}% Completed</span>
+                    <div>
+                      <strong className="text-sm font-black text-slate-900 block">Dispatching Real-Time SMS Fee Reminders...</strong>
+                      <span className="text-xs text-slate-500 block mt-1 font-mono font-bold">{sendingReminderProgress}% Completed</span>
                     </div>
-                    <div className="w-full max-h-36 overflow-y-auto bg-slate-50 p-3 rounded-lg font-mono text-[9px] text-slate-600 space-y-1">
+                    <div className="w-full max-w-xl max-h-48 overflow-y-auto bg-slate-900 p-4 rounded-xl font-mono text-[11px] text-emerald-400 text-left space-y-1 shadow-inner">
                       {sendingRemindersLog.map((log, i) => (
                         <div key={i}>{log}</div>
                       ))}
                     </div>
                   </div>
                 ) : (
-                  <div className="flex-1 flex flex-col gap-3">
-                    <div className="bg-slate-50 border border-slate-200/80 p-3 rounded-xl space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-[10px] uppercase font-black text-slate-700">Official Systemwide Sender ID (Set up during Onboarding)</label>
-                        <span className="text-[9px] font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">
-                          {(finSenderId || schoolNameSenderId).length}/11 Chars • CA Standard
-                        </span>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mt-4">
+                    
+                    {/* Left Column: Registered Sender Mask & Telemetry Info (4 cols) */}
+                    <div className="md:col-span-4 space-y-3.5">
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[10px] uppercase font-black text-slate-700">Official Sender ID</label>
+                          <span className="text-[9px] font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">
+                            {(finSenderId || schoolNameSenderId).length}/11 Chars
+                          </span>
+                        </div>
+                        <div className="bg-white p-3 border border-slate-200 rounded-lg flex items-center justify-between shadow-2xs">
+                          <span className="text-sm font-mono font-black text-indigo-950">
+                            {finSenderId || profile?.smsSenderId || schoolNameSenderId}
+                          </span>
+                          <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded border border-indigo-100">
+                            CA Approved
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-500 leading-relaxed">
+                          Official registered mask for <strong>{profile?.name || "Eastport International College"}</strong> on Safaricom SMPP, Airtel, Telkom, and Equitel networks.
+                        </p>
                       </div>
-                      <div className="bg-white p-2.5 border border-slate-200 rounded-lg flex items-center justify-between shadow-2xs">
-                        <span className="text-xs font-mono font-extrabold text-indigo-950">
-                          {finSenderId || profile?.smsSenderId || schoolNameSenderId}
-                        </span>
-                        <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded border border-indigo-100">
-                          🔒 Registered Onboarding ID
-                        </span>
+
+                      {/* College Official Paybill & Account Rule Card */}
+                      <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[10px] uppercase font-black text-emerald-900">College M-Pesa Paybill</label>
+                          <span className="text-[9px] font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
+                            Auto-Match
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 bg-white p-2.5 border border-emerald-200 rounded-lg shadow-2xs">
+                          <div>
+                            <span className="text-[9px] uppercase font-bold text-slate-400 block">Paybill Number</span>
+                            <strong className="text-xs font-mono font-black text-emerald-950">{profile?.mpesaPaybill || "482910"}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[9px] uppercase font-bold text-slate-400 block">Account Number</span>
+                            <strong className="text-xs font-mono font-black text-emerald-700">Student Adm No</strong>
+                          </div>
+                        </div>
+                        <p className="text-[10px] text-emerald-800/80 leading-tight">
+                          Student payments made via Paybill <strong>{profile?.mpesaPaybill || "482910"}</strong> with their <strong>Admission Number</strong> as Account auto-reconcile to the live ledger.
+                        </p>
                       </div>
-                      <p className="text-[9px] text-slate-500 font-medium">
-                        Systemwide registered SMS Sender ID configured during school onboarding for <strong className="text-slate-700">{profile?.name || "Shiloh Academics"}</strong>.
-                      </p>
+
+                      {/* SMS Cost Breakdown Card */}
+                      <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-1.5">
+                        <span className="text-[10px] text-emerald-800 font-black uppercase tracking-wider block">SMS Gateway Credits</span>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-slate-600 font-medium">Estimated Units:</span>
+                          <strong className="text-xs font-mono font-bold text-slate-800">{selectedDebtors.length} SMS units</strong>
+                        </div>
+                        <div className="flex items-center justify-between pt-1 border-t border-emerald-200/60">
+                          <span className="text-xs text-slate-600 font-medium">Estimated Cost:</span>
+                          <strong className="text-sm font-mono font-black text-emerald-800">
+                            KES {(selectedDebtors.length * 0.80).toFixed(2)}
+                          </strong>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="space-y-1.5 flex-1 flex flex-col">
-                      <label className="text-[10px] uppercase font-black text-slate-500">Edit SMS Notice Text</label>
+                    {/* Middle Column: SMS Notice Template Editor (5 cols) */}
+                    <div className="md:col-span-5 flex flex-col space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] uppercase font-black text-slate-700">Custom SMS Notice Template</label>
+                        <span className="text-[10px] font-mono text-slate-400 font-semibold">
+                          {smsTemplateText.length} chars ({~~Math.ceil(smsTemplateText.length / 160) || 1} unit)
+                        </span>
+                      </div>
                       <textarea
+                        rows={5}
                         value={smsTemplateText}
                         onChange={(e) => setSmsTemplateText(e.target.value)}
-                        placeholder="Type customized message..."
-                        className="w-full flex-1 bg-slate-50 p-3 border border-slate-200 rounded-xl text-xs font-bold outline-hidden focus:border-emerald-500 focus:bg-white resize-none"
+                        placeholder="Type customized message text..."
+                        className="w-full flex-1 bg-slate-50 p-3.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-hidden focus:border-emerald-500 focus:bg-white resize-none shadow-2xs leading-relaxed"
                       />
-                      <span className="text-[9px] text-slate-400">
-                        Use place-holders <strong>[Student]</strong> and <strong>[Balance]</strong> for automated personalization.
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span className="text-[10px] text-slate-400 font-bold">Dynamic Tokens:</span>
+                        <button
+                          type="button"
+                          onClick={() => setSmsTemplateText(prev => prev + " [Student]")}
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded border border-slate-300 cursor-pointer"
+                          title="Insert Student Full Name"
+                        >
+                          [Student]
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSmsTemplateText(prev => prev + " [AdmissionNo]")}
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded border border-slate-300 cursor-pointer"
+                          title="Insert Student Admission Number (Account Ref)"
+                        >
+                          [AdmissionNo]
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSmsTemplateText(prev => prev + " [Balance]")}
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded border border-slate-300 cursor-pointer"
+                          title="Insert Outstanding Fee Balance"
+                        >
+                          [Balance]
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSmsTemplateText(prev => prev + " [Paybill]")}
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded border border-emerald-300 cursor-pointer"
+                          title="Insert College Paybill 482910"
+                        >
+                          [Paybill]
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSmsTemplateText(prev => prev + " [AccountNo]")}
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded border border-emerald-300 cursor-pointer"
+                          title="Insert Account Number (Admission No)"
+                        >
+                          [AccountNo]
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl">
-                      <span className="text-[9px] text-slate-400 font-black block uppercase tracking-wider">SMS Cost Breakdown</span>
-                      <strong className="text-xs text-slate-700 font-extrabold mt-1 block">
-                        Estimated Credits: {selectedDebtors.length} SMS units (KES { (selectedDebtors.length * 1.5).toFixed(2) })
-                      </strong>
+                    {/* Right Column: Execution CTA & Verification (3 cols) */}
+                    <div className="md:col-span-3 flex flex-col justify-between bg-slate-50 border border-slate-200/80 p-4 rounded-xl space-y-3">
+                      <div>
+                        <span className="text-[10px] uppercase font-black text-slate-600 block mb-1">Broadcast Target</span>
+                        <strong className="text-lg font-black text-slate-900 block font-mono">
+                          {selectedDebtors.length} Recipients
+                        </strong>
+                        <p className="text-[11px] text-slate-500 mt-1 leading-normal">
+                          {selectedDebtors.length === 0 
+                            ? "Please tick one or more checkboxes in the table above to queue student recipients." 
+                            : `Ready to dispatch to ${selectedDebtors.length} students with active overdue balances.`}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleSendBulkReminders}
+                        disabled={selectedDebtors.length === 0 || isSendingReminders}
+                        className={`w-full py-3.5 px-4 rounded-xl text-xs font-black tracking-wide text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md ${
+                          selectedDebtors.length > 0 && !isSendingReminders
+                            ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99]"
+                            : "bg-slate-300 cursor-not-allowed opacity-60"
+                        }`}
+                      >
+                        <Send className="w-4 h-4 text-emerald-100" />
+                        <span>Dispatch {selectedDebtors.length} SMS Notices to Students</span>
+                      </button>
                     </div>
+
                   </div>
                 )}
-              </div>
-
-              <div className="pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={handleSendBulkReminders}
-                  disabled={selectedDebtors.length === 0 || isSendingReminders}
-                  className={`w-full py-3.5 rounded-xl text-xs font-black tracking-wide text-white transition-all cursor-pointer shadow-3xs ${
-                    selectedDebtors.length > 0 && !isSendingReminders
-                      ? "bg-emerald-600 hover:bg-emerald-700"
-                      : "bg-slate-300 cursor-not-allowed"
-                  }`}
-                >
-                  Dispatch {selectedDebtors.length} SMS Notices
-                </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* ========================== SUB-TAB: FEE STRUCTURES & VOTEHEADS ========================== */}
-        {activeSubTab === "structures" && (
-          <div className="space-y-6 animate-fadeIn">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase px-2 py-0.5 rounded-sm">TVET & Tertiary College Standard</span>
-                  <span className="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-sm">IPSAS Accrual Aligned</span>
+        {/* ========================== SUB-TAB: COURSE FEES & SPECIAL DISCOUNTS ========================== */}
+        {activeSubTab === "course_fees" && (
+          <div className="space-y-3.5 animate-fadeIn">
+            {/* Auto-Sync Banner from Academics */}
+            <div className="bg-indigo-50/90 border border-indigo-200 p-3.5 rounded-2xl flex items-center justify-between gap-3 text-xs text-indigo-950">
+              <div className="flex items-center gap-2.5">
+                <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
+                <div>
+                  <strong className="block text-indigo-950 font-black uppercase tracking-wider text-[11px]">
+                    Academics &amp; Curriculum Automatic Synchronization Active
+                  </strong>
+                  <p className="text-[11px] text-indigo-800 mt-0.5">
+                    All <strong>{courses.length}</strong> academic programmes registered in the <strong>Academics Module</strong> are automatically pulled into this finance desk for tuition fee structure allocation, discount configuration &amp; student billing.
+                  </p>
                 </div>
-                <h3 className="text-base font-black text-slate-800 mt-1">Dynamic Voteheads & Fee Structure Configuration</h3>
-                <p className="text-xs text-slate-500">Configure standard college fee collection voteheads tagged with MoE Capitation & IPSAS accounts.</p>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-600 bg-amber-100 text-amber-800 px-3 py-1 rounded-full border border-amber-200">
-                  Total Ratio: {Math.round(voteheads.reduce((sum, vh) => sum + vh.defaultRatio * 100, 0))}%
-                </span>
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-200">
-                  Grand Term Fee: KES {voteheads.reduce((sum, vh) => sum + vh.amount, 0).toLocaleString()}
-                </span>
+              <span className="px-3 py-1 bg-indigo-100 text-indigo-900 font-bold font-mono text-[10px] rounded-lg border border-indigo-300 shrink-0">
+                {courses.length} Programmes Synced
+              </span>
+            </div>
+
+            {/* Top Header Banner & Stats */}
+            <div className="bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 text-white p-5 rounded-2xl border border-emerald-800/80 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[9px] bg-emerald-400 text-slate-950 px-2.5 py-0.5 rounded-sm font-black uppercase tracking-wider">
+                    TVETA &amp; CDACC Curriculum
+                  </span>
+                  <span className="text-[9px] bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-sm font-black uppercase tracking-wider">
+                    Course Fee Catalog
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-lg font-black text-white">Course Tuition &amp; Special Intake Discounts Manager</h3>
+                <p className="text-xs text-emerald-200/90 leading-relaxed">
+                  Configure individual course tuition fees, special intake discounts (%, KES), and popular course promotions with instant billing integration.
+                </p>
+              </div>
+
+              {/* Single Integrated Actions Button */}
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowCourseCatalogActionsModal(true)}
+                  className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs rounded-xl transition-all cursor-pointer flex items-center gap-2 shadow-lg border border-emerald-400/40 hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  <span>Fee Catalog Actions</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-emerald-200" />
+                </button>
               </div>
             </div>
 
-            {/* Quick College Programme Preset Templates Bar */}
-            <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-4 rounded-2xl border border-slate-700 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            {/* Metric Overview Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Courses in Catalog</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-slate-800">{courses.length}</strong>
+                  <GraduationCap className="w-6 h-6 text-emerald-600" />
+                </div>
+                <span className="text-[10px] text-slate-500 font-medium">{EASTPORT_SCHOOLS.length} Specialized Departments</span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Active Special Discounts</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-amber-600">
+                    {courses.filter(c => c.hasSpecialDiscount).length}
+                  </strong>
+                  <Tag className="w-6 h-6 text-amber-500" />
+                </div>
+                <span className="text-[10px] text-emerald-600 font-bold">Promotions live on enrollment &amp; billing</span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Average Course Tuition</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-indigo-900">
+                    KES {Math.round(courses.reduce((sum, c) => sum + (c.tuitionFee || 0), 0) / (courses.length || 1)).toLocaleString()}
+                  </strong>
+                  <Coins className="w-6 h-6 text-indigo-500" />
+                </div>
+                <span className="text-[10px] text-slate-500 font-medium">Standard baseline tuition per course</span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Featured Popular Offers</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-emerald-700">
+                    {courses.filter(c => c.isPopularOffer).length}
+                  </strong>
+                  <Sparkles className="w-6 h-6 text-emerald-500" />
+                </div>
+                <span className="text-[10px] text-emerald-600 font-bold">Flagged on portal &amp; fee brochures</span>
+              </div>
+            </div>
+
+            {/* Filter Toolbar & Search */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="flex-1 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  value={courseSearchTerm}
+                  onChange={(e) => setCourseSearchTerm(e.target.value)}
+                  placeholder="Search course code, name, exam body, prerequisite..."
+                  className="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-2.5 rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 outline-hidden"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1">
+                  <Filter className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="text-[10px] font-black uppercase text-slate-400">School:</span>
+                </div>
+                <select
+                  value={courseFilterSchool}
+                  onChange={(e) => setCourseFilterSchool(e.target.value)}
+                  className="bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 px-3 py-2 rounded-xl outline-hidden cursor-pointer"
+                >
+                  <option value="All">All Schools &amp; Departments</option>
+                  {EASTPORT_SCHOOLS.map(sch => (
+                    <option key={sch} value={sch}>{sch}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={courseFilterDiscount}
+                  onChange={(e) => setCourseFilterDiscount(e.target.value)}
+                  className="bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 px-3 py-2 rounded-xl outline-hidden cursor-pointer"
+                >
+                  <option value="All">All Discount Statuses</option>
+                  <option value="Discounted">With Active Special Discount</option>
+                  <option value="Standard">Standard Fee Only</option>
+                  <option value="Popular">Featured Popular Offers</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Courses Table */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-3xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100/90 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-black tracking-wider">
+                      <th className="px-3 py-2.5 text-left w-36 min-w-[130px]">Code &amp; Department</th>
+                      <th className="px-3 py-2.5 text-left min-w-[240px]">Course Name &amp; Level</th>
+                      <th className="px-3 py-2.5 text-left w-40 min-w-[140px]">Duration &amp; Exam Body</th>
+                      <th className="px-3 py-2.5 text-right w-32 min-w-[110px]">Base Tuition (KES)</th>
+                      <th className="px-3 py-2.5 text-center w-44 min-w-[150px]">Special Discount Status</th>
+                      <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Net Tuition Fee (KES)</th>
+                      <th className="px-3 py-2.5 text-center w-32 min-w-[110px]">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {courses
+                      .filter(crs => {
+                        if (courseFilterSchool !== "All" && crs.school !== courseFilterSchool) return false;
+                        if (courseFilterDiscount === "Discounted" && !crs.hasSpecialDiscount) return false;
+                        if (courseFilterDiscount === "Standard" && crs.hasSpecialDiscount) return false;
+                        if (courseFilterDiscount === "Popular" && !crs.isPopularOffer) return false;
+                        if (!courseSearchTerm.trim()) return true;
+                        const q = courseSearchTerm.toLowerCase();
+                        return (
+                          crs.code.toLowerCase().includes(q) ||
+                          crs.name.toLowerCase().includes(q) ||
+                          crs.school.toLowerCase().includes(q) ||
+                          (crs.examBody && crs.examBody.toLowerCase().includes(q)) ||
+                          (crs.kcsePrerequisite && crs.kcsePrerequisite.toLowerCase().includes(q))
+                        );
+                      })
+                      .map(crs => {
+                        const baseFee = crs.tuitionFee || 22000;
+                        let discountAmt = 0;
+                        if (crs.hasSpecialDiscount) {
+                          if (crs.discountType === "percentage") {
+                            discountAmt = Math.round((baseFee * (crs.discountValue || 0)) / 100);
+                          } else {
+                            discountAmt = crs.discountValue || 0;
+                          }
+                        }
+                        const netFee = Math.max(0, baseFee - discountAmt);
+
+                        return (
+                          <tr key={crs.id} className="hover:bg-slate-50/70 transition-all">
+                            <td className="px-3 py-2.5 align-middle">
+                              <span className="font-mono font-black text-xs text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block">
+                                {crs.code}
+                              </span>
+                              <span className="text-[10px] text-slate-500 font-semibold block mt-1">
+                                {crs.school}
+                              </span>
+                            </td>
+
+                            <td className="px-3 py-2.5 align-middle">
+                              <strong className="text-slate-900 font-bold block text-xs">
+                                {crs.name}
+                              </strong>
+                              <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+                                {crs.level || "Certificate / Diploma"} • {crs.kcsePrerequisite || "KCSE D+ & Above"}
+                              </span>
+                            </td>
+
+                            <td className="px-3 py-2.5 align-middle">
+                              <span className="text-[11px] font-bold text-slate-700 block">
+                                {crs.duration || "1-2 Years"}
+                              </span>
+                              <span className="text-[9px] text-slate-400 font-mono block mt-0.5">
+                                {crs.examBody || "KNEC / TVET CDACC"}
+                              </span>
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right align-middle font-mono whitespace-nowrap">
+                              <strong className="text-slate-700 font-black text-xs">
+                                KES {baseFee.toLocaleString()}
+                              </strong>
+                            </td>
+
+                            <td className="px-3 py-2.5 text-center align-middle">
+                              <div className="flex flex-col items-center gap-1">
+                                <div
+                                  className={`px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 select-none ${
+                                    crs.hasSpecialDiscount
+                                      ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                                      : "bg-slate-100 text-slate-500 border border-slate-200"
+                                  }`}
+                                >
+                                  <span className={`w-2 h-2 rounded-full ${crs.hasSpecialDiscount ? "bg-emerald-600" : "bg-slate-400"}`} />
+                                  <span>{crs.hasSpecialDiscount ? "Discount Active" : "No Discount"}</span>
+                                </div>
+
+                                {crs.hasSpecialDiscount && (
+                                  <div className="text-[9px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                                    {crs.discountTitle || "Special Offer"}: -{crs.discountType === "percentage" ? `${crs.discountValue}%` : `KES ${crs.discountValue?.toLocaleString()}`}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right align-middle font-mono whitespace-nowrap">
+                              <strong className="text-sm font-black text-emerald-700 block">
+                                KES {netFee.toLocaleString()}
+                              </strong>
+                              {crs.hasSpecialDiscount && discountAmt > 0 && (
+                                <span className="text-[9px] text-emerald-600 font-bold block">
+                                  Saved KES {discountAmt.toLocaleString()}
+                                </span>
+                              )}
+                            </td>
+
+                            <td className="px-3 py-2.5 text-center align-middle whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedCourseForUnits(crs);
+                                    setShowUnitsModal(true);
+                                  }}
+                                  className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 border border-blue-200/80 rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 shadow-2xs hover:shadow-xs active:scale-95"
+                                  title="Manage Course Units & Curriculum Modules"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                                  <span>Units</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCourse(crs);
+                                    setShowCourseModal(true);
+                                  }}
+                                  className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-900 border border-indigo-200/80 rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
+                                  title="Configure Course Fees, Itemized Voteheads & Discounts"
+                                >
+                                  <Edit className="w-3.5 h-3.5" />
+                                  <span>Configure</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================== SUB-TAB: STANDARDIZED INSTITUTIONAL FEES ========================== */}
+        {activeSubTab === "standard_fees" && (
+          <div className="space-y-3.5 animate-fadeIn">
+            {/* Header Banner */}
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 rounded-2xl border border-indigo-900/60 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span className="text-xs font-black uppercase tracking-wider text-amber-300">Eastport College Votehead Presets</span>
+                  <span className="text-[9px] bg-indigo-400 text-slate-950 px-2 py-0.5 rounded-sm font-black uppercase">
+                    Institutional Levies
+                  </span>
+                  <span className="text-[9px] bg-emerald-400 text-slate-950 px-2 py-0.5 rounded-sm font-black uppercase">
+                    One-Time &amp; Recurring
+                  </span>
                 </div>
-                <p className="text-[11px] text-slate-300">Click a preset to auto-load official tertiary voteheads & fee distribution ratios:</p>
+                <h3 className="text-base font-black">Standard Institutional Fees &amp; Student Levies Schedule</h3>
+                <p className="text-[11px] text-slate-300">
+                  Configure standardized one-time institutional fees (e.g. Student ID Card, Admission Fee) and recurring termly levies (e.g. Student Union Guild, ICT Lab, Library).
+                </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVoteheads([
-                      { id: "tuition", name: "Course Tuition Fee", category: "Tuition", ipsasCode: "IPSAS-09/101", moeFund: "Tuition Fund", defaultRatio: 0.50, amount: 22000 },
-                      { id: "registration", name: "Registration & Admission", category: "Operations", ipsasCode: "IPSAS-09/102", moeFund: "Operations Fund", defaultRatio: 0.05, amount: 2000 },
-                      { id: "library", name: "Library & Digital E-Resources", category: "Operations", ipsasCode: "IPSAS-09/103", moeFund: "Operations Fund", defaultRatio: 0.06, amount: 2500 },
-                      { id: "practicals", name: "Practical Workshop & Computer Lab", category: "Operations", ipsasCode: "IPSAS-09/104", moeFund: "Operations Fund", defaultRatio: 0.10, amount: 4500 },
-                      { id: "exam", name: "TVETA / KNEC Examination Fee", category: "Other", ipsasCode: "IPSAS-09/105", moeFund: "Tuition Fund", defaultRatio: 0.12, amount: 5000 },
-                      { id: "student_id", name: "Student ID & Guild Union", category: "Activity", ipsasCode: "IPSAS-09/106", moeFund: "Boarding/Activity Fund", defaultRatio: 0.04, amount: 1500 },
-                      { id: "attachment", name: "Practicum & Industrial Attachment", category: "Operations", ipsasCode: "IPSAS-09/107", moeFund: "Operations Fund", defaultRatio: 0.08, amount: 3500 },
-                      { id: "student_projects", name: "Academic Projects & Research", category: "Activity", ipsasCode: "IPSAS-09/108", moeFund: "Boarding/Activity Fund", defaultRatio: 0.05, amount: 2000 }
-                    ]);
-                    triggerToast("Applied TVET Diploma Programme Votehead Preset!", "success");
-                  }}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs"
-                >
-                  Apply Diploma Preset (43k Total)
-                </button>
 
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
-                    setVoteheads([
-                      { id: "tuition", name: "Course Tuition Fee", category: "Tuition", ipsasCode: "IPSAS-09/101", moeFund: "Tuition Fund", defaultRatio: 0.55, amount: 16000 },
-                      { id: "registration", name: "Registration & Admission", category: "Operations", ipsasCode: "IPSAS-09/102", moeFund: "Operations Fund", defaultRatio: 0.07, amount: 2000 },
-                      { id: "library", name: "Library & Digital E-Resources", category: "Operations", ipsasCode: "IPSAS-09/103", moeFund: "Operations Fund", defaultRatio: 0.07, amount: 2000 },
-                      { id: "practicals", name: "Practical Workshop & IT Lab", category: "Operations", ipsasCode: "IPSAS-09/104", moeFund: "Operations Fund", defaultRatio: 0.12, amount: 3500 },
-                      { id: "exam", name: "TVETA / NITA Assessment Fee", category: "Other", ipsasCode: "IPSAS-09/105", moeFund: "Tuition Fund", defaultRatio: 0.14, amount: 4000 },
-                      { id: "student_id", name: "Student ID & Union Card", category: "Activity", ipsasCode: "IPSAS-09/106", moeFund: "Boarding/Activity Fund", defaultRatio: 0.05, amount: 1500 }
-                    ]);
-                    triggerToast("Applied TVET Certificate Programme Votehead Preset!", "success");
+                    setEditingStandardFee(null);
+                    setShowStandardFeeModal(true);
                   }}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs"
+                  className="px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-md"
                 >
-                  Apply Certificate Preset (29k Total)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVoteheads([
-                      { id: "tuition", name: "Artisan Tuition Fee", category: "Tuition", ipsasCode: "IPSAS-09/101", moeFund: "Tuition Fund", defaultRatio: 0.60, amount: 12000 },
-                      { id: "practicals", name: "Tools & Technical Workshop Material", category: "Operations", ipsasCode: "IPSAS-09/104", moeFund: "Operations Fund", defaultRatio: 0.25, amount: 5000 },
-                      { id: "exam", name: "NITA Practical Trade Test Fee", category: "Other", ipsasCode: "IPSAS-09/105", moeFund: "Tuition Fund", defaultRatio: 0.10, amount: 2000 },
-                      { id: "registration", name: "Registration Fee", category: "Operations", ipsasCode: "IPSAS-09/102", moeFund: "Operations Fund", defaultRatio: 0.05, amount: 1000 }
-                    ]);
-                    triggerToast("Applied Artisan & Vocational Course Votehead Preset!", "success");
-                  }}
-                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs"
-                >
-                  Apply Artisan/Vocational Preset (20k Total)
+                  <Plus className="w-4 h-4 text-white" />
+                  <span>+ Add Standard Fee Item</span>
                 </button>
               </div>
             </div>
 
-            {/* Dynamic Grid: List of Active Customizable Voteheads */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {voteheads.map((vh) => (
-                <div key={vh.id} className="bg-white border border-slate-200/80 hover:border-emerald-500/50 rounded-2xl p-4 shadow-3xs space-y-3 transition-all relative">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-100 px-2 py-0.5 rounded-sm font-extrabold uppercase">
-                        {vh.category}
-                      </span>
-                      <h4 className="text-xs font-black text-slate-800 mt-1.5">{vh.name}</h4>
+            {/* Metric Overview Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Standard Levies</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-slate-800">{standardFees.length}</strong>
+                  <Layers className="w-6 h-6 text-indigo-600" />
+                </div>
+                <span className="text-[10px] text-slate-500 font-medium">Standardized statutory &amp; institutional voteheads</span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">One-Time Admission Levies</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-emerald-800">
+                    KES {standardFees.filter(f => f.category === "One-Time (On Admission)").reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                  </strong>
+                  <CreditCard className="w-6 h-6 text-emerald-600" />
+                </div>
+                <span className="text-[10px] text-slate-500 font-medium">
+                  {standardFees.filter(f => f.category === "One-Time (On Admission)").length} Items (ID Card, Registration, Caution...)
+                </span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Recurring Termly Levies</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-blue-900">
+                    KES {standardFees.filter(f => f.category === "Recurring (Per Term/Semester)").reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                  </strong>
+                  <RefreshCw className="w-6 h-6 text-blue-600" />
+                </div>
+                <span className="text-[10px] text-slate-500 font-medium">
+                  {standardFees.filter(f => f.category === "Recurring (Per Term/Semester)").length} Items (Union, ICT, Library, Exams...)
+                </span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Mandatory Compliance</span>
+                <div className="flex items-center justify-between">
+                  <strong className="text-2xl font-black text-amber-700">
+                    {standardFees.filter(f => f.isMandatory).length} <span className="text-xs font-normal text-slate-500">/ {standardFees.length}</span>
+                  </strong>
+                  <ShieldCheck className="w-6 h-6 text-amber-500" />
+                </div>
+                <span className="text-[10px] text-emerald-600 font-bold">Auto-applied during cohort &amp; student billing</span>
+              </div>
+            </div>
+
+            {/* Filter Selector */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Filter className="w-4 h-4 text-slate-400" />
+                <span className="text-xs font-bold text-slate-700">Filter Category:</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {["All", "One-Time (On Admission)", "Recurring (Per Term/Semester)", "Recurring (Annual)"].map(cat => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setStandardFeeCategoryFilter(cat)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        standardFeeCategoryFilter === cat
+                          ? "bg-indigo-600 text-white shadow-xs"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Section 1: One-Time Admission Levies */}
+            {(standardFeeCategoryFilter === "All" || standardFeeCategoryFilter === "One-Time (On Admission)") && (
+              <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden space-y-4 p-5 md:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0 shadow-3xs mt-0.5">
+                      <GraduationCap className="w-5 h-5" />
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm md:text-base font-black text-slate-900 tracking-tight">
+                          One-Time Admission Levies (Charged Once on Student Enrollment)
+                        </h4>
+                        <span className="hidden sm:inline-block text-[9.5px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200">
+                          {standardFees.filter(f => f.category === "One-Time (On Admission)").length} Items
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Statutory and institutional fees billed to new intakes once upon initial admission, student dossier opening, and registration.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between shrink-0 bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-xl border sm:border-0 border-slate-100">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">One-Time Subtotal</span>
+                    <strong className="text-sm md:text-base font-black text-emerald-700 font-mono">
+                      KES {standardFees.filter(f => f.category === "One-Time (On Admission)").reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200/80 shadow-3xs">
+                  <table className="w-full text-xs text-left border-collapse bg-white">
+                    <thead>
+                      <tr className="bg-slate-50/90 border-b border-slate-200 text-[10.5px] uppercase text-slate-700 font-extrabold tracking-wider">
+                        <th className="py-2.5 px-3 text-left w-20 min-w-[70px]">Code</th>
+                        <th className="py-2.5 px-3 text-left w-48 min-w-[150px]">Fee Item Name</th>
+                        <th className="py-2.5 px-3 text-right w-28 min-w-[95px]">Amount (KES)</th>
+                        <th className="py-2.5 px-3 text-center w-32 min-w-[105px]">Frequency</th>
+                        <th className="py-2.5 px-3 text-center w-24 min-w-[80px]">Requirement</th>
+                        <th className="py-2.5 px-3 text-left w-36 min-w-[120px]">Applicable Audience</th>
+                        <th className="py-2.5 px-3 text-left min-w-[150px]">Description</th>
+                        <th className="py-2.5 px-3 text-center w-24 min-w-[80px]">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {standardFees
+                        .filter(f => f.category === "One-Time (On Admission)")
+                        .map(fee => (
+                          <tr key={fee.id} className="hover:bg-emerald-50/20 transition-colors group">
+                            <td className="py-2.5 px-3 font-mono whitespace-nowrap">
+                              <span className="bg-slate-100 group-hover:bg-white text-slate-800 font-mono font-bold px-2 py-0.5 rounded-md border border-slate-200 text-[11px] shadow-3xs inline-block">
+                                {fee.code}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-extrabold text-slate-900 text-xs tracking-tight">{fee.name}</div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700 text-xs whitespace-nowrap">
+                              KES {fee.amount.toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <span className="text-xs font-semibold text-slate-800">Once on Admission</span>
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <span className={`text-xs font-semibold ${fee.isMandatory ? "text-emerald-700" : "text-slate-600"}`}>{fee.isMandatory ? "Mandatory" : "Optional"}</span>
+                            </td>
+                            <td className="py-2.5 px-3 text-xs text-slate-700 font-medium">
+                              {fee.applicableTo}
+                            </td>
+                            <td className="py-2.5 px-3 text-xs text-slate-600 leading-relaxed max-w-sm">
+                              {fee.description || "—"}
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingStandardFee(fee);
+                                  setShowStandardFeeModal(true);
+                                }}
+                                className="px-2.5 py-1 bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-300 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-3xs hover:shadow-xs"
+                                title="Edit Fee Item"
+                              >
+                                <Edit className="w-3.5 h-3.5 text-slate-500 hover:text-indigo-600" />
+                                <span>Edit</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Section 2: Recurring Institutional Levies */}
+            {(standardFeeCategoryFilter === "All" || standardFeeCategoryFilter.includes("Recurring")) && (
+              <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden space-y-4 p-5 md:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-700 shrink-0 shadow-3xs mt-0.5">
+                      <RefreshCw className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm md:text-base font-black text-slate-900 tracking-tight">
+                          Recurring Institutional Levies (Charged Per Term / Semester)
+                        </h4>
+                        <span className="hidden sm:inline-block text-[9.5px] bg-indigo-100 text-indigo-800 font-extrabold px-2 py-0.5 rounded-full border border-indigo-200">
+                          {standardFees.filter(f => f.category.includes("Recurring")).length} Items
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Statutory and operational voteheads supporting student welfare, student union guild, ICT lab facilities, libraries, and modular assessments.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between shrink-0 bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-xl border sm:border-0 border-slate-100">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Recurring Subtotal</span>
+                    <strong className="text-sm md:text-base font-black text-indigo-900 font-mono">
+                      KES {standardFees.filter(f => f.category.includes("Recurring")).reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200/80 shadow-3xs">
+                  <table className="w-full text-xs text-left border-collapse bg-white">
+                    <thead>
+                      <tr className="bg-slate-50/90 border-b border-slate-200 text-[10.5px] uppercase text-slate-700 font-extrabold tracking-wider">
+                        <th className="py-2.5 px-3 text-left w-20 min-w-[70px]">Code</th>
+                        <th className="py-2.5 px-3 text-left w-48 min-w-[150px]">Fee Item Name</th>
+                        <th className="py-2.5 px-3 text-right w-28 min-w-[95px]">Amount (KES)</th>
+                        <th className="py-2.5 px-3 text-center w-32 min-w-[105px]">Frequency</th>
+                        <th className="py-2.5 px-3 text-center w-24 min-w-[80px]">Requirement</th>
+                        <th className="py-2.5 px-3 text-left w-36 min-w-[120px]">Applicable Audience</th>
+                        <th className="py-2.5 px-3 text-left min-w-[150px]">Description</th>
+                        <th className="py-2.5 px-3 text-center w-24 min-w-[80px]">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {standardFees
+                        .filter(f => f.category.includes("Recurring"))
+                        .map(fee => (
+                          <tr key={fee.id} className="hover:bg-indigo-50/20 transition-colors group">
+                            <td className="py-2.5 px-3 font-mono whitespace-nowrap">
+                              <span className="bg-slate-100 group-hover:bg-white text-slate-800 font-mono font-bold px-2 py-0.5 rounded-md border border-slate-200 text-[11px] shadow-3xs inline-block">
+                                {fee.code}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-extrabold text-slate-900 text-xs tracking-tight">{fee.name}</div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-black text-indigo-700 text-xs whitespace-nowrap">
+                              KES {fee.amount.toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <span className="text-[9.5px] bg-blue-50 text-blue-800 border border-blue-200 font-extrabold uppercase px-2 py-0.5 rounded-md shadow-3xs inline-block">
+                                {fee.category.includes("Annual") ? "Annual" : "Per Term"}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <span className={`text-xs font-semibold ${fee.isMandatory ? "text-emerald-700" : "text-slate-600"}`}>{fee.isMandatory ? "Mandatory" : "Optional"}</span>
+                            </td>
+                            <td className="py-2.5 px-3 text-xs text-slate-700 font-medium">
+                              {fee.applicableTo}
+                            </td>
+                            <td className="py-2.5 px-3 text-xs text-slate-600 leading-relaxed max-w-sm">
+                              {fee.description || "—"}
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingStandardFee(fee);
+                                  setShowStandardFeeModal(true);
+                                }}
+                                className="px-2.5 py-1 bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-300 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-3xs hover:shadow-xs"
+                                title="Edit Fee Item"
+                              >
+                                <Edit className="w-3.5 h-3.5 text-slate-500 hover:text-indigo-600" />
+                                <span>Edit</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Section 3: Official Institutional Voteheads & Cascading Priority Engine */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden space-y-4 p-5 md:p-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0 shadow-3xs mt-0.5">
+                    <Layers className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm md:text-base font-black text-slate-900 tracking-tight">
+                        Official Institutional Voteheads &amp; Cascading Priority Allocation Engine
+                      </h4>
+                      <span className="text-[9.5px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200">
+                        {voteheads.length} Voteheads (P1–P{voteheads.length})
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Matches the physical Eastport International Training College receipt book format. Configure voteheads, reorder allocation priorities (P1 → P10), and define one-time fee deactivation rules.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  {canEditVoteheads ? (
+                    <>
                       <button
                         type="button"
-                        onClick={() => setEditingVotehead(vh)}
-                        className="text-slate-400 hover:text-emerald-600 p-1 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-                        title="Edit Votehead Details"
+                        onClick={handleResetVoteheadsToDefault}
+                        className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 border border-slate-200"
+                        title="Reset to Eastport official 10 voteheads in default P1-P10 priority"
                       >
-                        <Edit className="w-3.5 h-3.5" />
+                        <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Reset to Official Defaults</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          if (voteheads.length <= 1) {
-                            triggerToast("At least one votehead must remain active.", "warning");
-                            return;
-                          }
-                          setVoteheads(prev => prev.filter(v => v.id !== vh.id));
-                          triggerToast(`Votehead '${vh.name}' removed from layout.`, "info");
+                          setEditingVotehead({
+                            id: `vh-${Date.now()}`,
+                            name: "",
+                            code: "",
+                            category: "Other",
+                            ipsasCode: `IPSAS-09/${110 + voteheads.length}`,
+                            moeFund: "Operations Fund",
+                            defaultRatio: 0.05,
+                            amount: 1000,
+                            priority: voteheads.length + 1,
+                            isOneTime: false,
+                            isActive: true,
+                            applicableTo: "All Students",
+                            description: ""
+                          });
                         }}
-                        className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-                        title="Remove Votehead"
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-md"
                       >
-                        <X className="w-4 h-4" />
+                        <Plus className="w-4 h-4 text-white" />
+                        <span>+ Add Custom Votehead</span>
                       </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl text-[10px]">
-                    <div>
-                      <span className="text-slate-400 font-extrabold block uppercase tracking-wider text-[8px]">Standard Account Code</span>
-                      <strong className="text-slate-700 font-bold">{vh.ipsasCode}</strong>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 font-extrabold block uppercase tracking-wider text-[8px]">MoE Capitation Fund</span>
-                      <strong className="text-slate-700 font-bold block truncate" title={vh.moeFund}>{vh.moeFund}</strong>
-                    </div>
-                  </div>
-
-                  {/* Inline Edits */}
-                  <div className="grid grid-cols-2 gap-3 text-xs pt-1">
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase text-slate-400">Alloc Ratio (%)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value={Math.round(vh.defaultRatio * 100)}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value) || 0;
-                          setVoteheads(prev => prev.map(v => v.id === vh.id ? { ...v, defaultRatio: val / 100 } : v));
-                        }}
-                        className="w-full bg-slate-50/50 p-1.5 border border-slate-200 rounded-lg text-xs font-bold text-left"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase text-slate-400">Term Amount (KES)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="100"
-                        value={vh.amount}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value) || 0;
-                          setVoteheads(prev => prev.map(v => v.id === vh.id ? { ...v, amount: val } : v));
-                        }}
-                        className="w-full bg-slate-50/50 p-1.5 border border-slate-200 rounded-lg text-xs font-bold text-left"
-                      />
-                    </div>
-                  </div>
+                    </>
+                  ) : (
+                    <span className="px-3.5 py-2 bg-amber-50 text-amber-800 border border-amber-300 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-3xs">
+                      <Lock className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Vote-Head Management Restricted to Top 3 Admins, Bursar &amp; Principal</span>
+                    </span>
+                  )}
                 </div>
-              ))}
+              </div>
 
-              {/* DYNAMIC VOTEHEAD CREATOR CARD */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const target = e.currentTarget;
-                  const name = (target.elements.namedItem("vhName") as HTMLInputElement).value;
-                  const code = (target.elements.namedItem("vhIpsas") as HTMLInputElement).value;
-                  const category = (target.elements.namedItem("vhCategory") as HTMLSelectElement).value as any;
-                  const fund = (target.elements.namedItem("vhFund") as HTMLSelectElement).value as any;
-                  const ratio = parseFloat((target.elements.namedItem("vhRatio") as HTMLInputElement).value) || 0;
-                  const amount = parseFloat((target.elements.namedItem("vhAmount") as HTMLInputElement).value) || 0;
+              {/* Table of Voteheads with Priority Reordering Controls */}
+              <div className="overflow-x-auto rounded-xl border border-slate-200/80 shadow-3xs">
+                <table className="w-full text-xs text-left border-collapse bg-white">
+                  <thead>
+                    <tr className="bg-slate-50/90 border-b border-slate-200 text-[10.5px] uppercase text-slate-700 font-extrabold tracking-wider">
+                      <th className="py-2.5 px-3 text-center w-24 min-w-[85px]">Priority</th>
+                      <th className="py-2.5 px-3 text-left w-52 min-w-[160px]">Votehead Name &amp; Code</th>
+                      <th className="py-2.5 px-3 text-left w-36 min-w-[120px]">IPSAS / MoE Fund</th>
+                      <th className="py-2.5 px-3 text-center w-36 min-w-[120px]">Payment Frequency</th>
+                      <th className="py-2.5 px-3 text-right w-28 min-w-[95px]">Standard Amount</th>
+                      <th className="py-2.5 px-3 text-center w-24 min-w-[80px]">Allocation Ratio</th>
+                      <th className="py-2.5 px-3 text-center w-20 min-w-[70px]">Status</th>
+                      <th className="py-2.5 px-3 text-center w-24 min-w-[80px]">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {[...voteheads]
+                      .sort((a, b) => (a.priority || 99) - (b.priority || 99))
+                      .map((vh, idx, sortedArr) => (
+                        <tr key={vh.id} className="hover:bg-slate-50/50 transition-colors group">
+                          {/* Priority Column with Up/Down Controls */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
+                              <span className="font-mono font-black text-xs bg-slate-900 text-emerald-400 px-2 py-0.5 rounded-md shadow-2xs inline-block">
+                                P{vh.priority || idx + 1}
+                              </span>
+                              <div className="flex flex-col gap-0.5">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveVoteheadPriority(idx, "up")}
+                                  className={`p-0.5 rounded hover:bg-slate-200 transition-colors cursor-pointer ${
+                                    idx === 0 ? "opacity-20 cursor-not-allowed" : "text-slate-700"
+                                  }`}
+                                  title="Move Up in Priority Sequence"
+                                >
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === sortedArr.length - 1}
+                                  onClick={() => handleMoveVoteheadPriority(idx, "down")}
+                                  className={`p-0.5 rounded hover:bg-slate-200 transition-colors cursor-pointer ${
+                                    idx === sortedArr.length - 1 ? "opacity-20 cursor-not-allowed" : "text-slate-700"
+                                  }`}
+                                  title="Move Down in Priority Sequence"
+                                >
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </td>
 
-                  if (!name) {
-                    triggerToast("Please enter a valid votehead name.", "warning");
-                    return;
-                  }
+                          {/* Name & Code */}
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-extrabold text-slate-900 text-xs tracking-tight">{vh.name}</span>
+                              {vh.code && (
+                                <span className="bg-slate-100 text-slate-700 font-mono font-bold px-1.5 py-0.5 rounded text-[10px] border border-slate-200">
+                                  {vh.code}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
+                              {vh.description || `${vh.category} votehead category`}
+                            </span>
+                          </td>
 
-                  const newVh: Votehead = {
-                    id: `vh-${Date.now()}`,
-                    name,
-                    category,
-                    ipsasCode: code || "IPSAS-09/199",
-                    moeFund: fund,
-                    defaultRatio: ratio / 100,
-                    amount
-                  };
+                          {/* IPSAS Code & MoE Fund */}
+                          <td className="py-2.5 px-3 text-xs text-slate-600">
+                            <span className="font-mono font-bold text-slate-800 block text-[11px]">{vh.ipsasCode}</span>
+                            <span className="text-[9.5px] text-slate-400 block">{vh.moeFund}</span>
+                          </td>
 
-                  setVoteheads(prev => [...prev, newVh]);
-                  triggerToast(`Custom votehead '${name}' successfully configured inside the layout!`, "success");
-                  target.reset();
-                }}
-                className="bg-slate-50 border-2 border-dashed border-slate-200 hover:border-emerald-500/40 rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-black text-slate-800">
-                    <Plus className="w-4 h-4 text-emerald-600" />
-                    <span>Configure Custom Votehead</span>
-                  </div>
-                  <p className="text-[10px] text-slate-500">Insert custom votehead parameters dynamically without breaking calculations.</p>
-                  
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      name="vhName"
-                      type="text"
-                      placeholder="e.g. Computer Lab Fee"
-                      className="col-span-2 bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold"
-                    />
-                    <input
-                      name="vhIpsas"
-                      type="text"
-                      placeholder="e.g. ACC-09/110"
-                      className="bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold"
-                    />
-                    <select
-                      name="vhCategory"
-                      className="bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold cursor-pointer"
-                    >
-                      <option value="Tuition">Tuition</option>
-                      <option value="Operations">Operations</option>
-                      <option value="Boarding">Boarding</option>
-                      <option value="Activity">Activity</option>
-                      <option value="RMI">RMI</option>
-                      <option value="Other">Other</option>
-                    </select>
+                          {/* One-Time vs Recurring Frequency */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleVoteheadOneTime(vh.id)}
+                              className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-lg border transition-all cursor-pointer inline-flex items-center gap-1 ${
+                                vh.isOneTime
+                                  ? "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300 shadow-3xs"
+                                  : "bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300 shadow-3xs"
+                              }`}
+                              title="Click to toggle between One-Time and Recurring"
+                            >
+                              {vh.isOneTime ? (
+                                <>
+                                  <ShieldCheck className="w-3 h-3 text-amber-600" />
+                                  <span>One-Off</span>
+                                </>
+                              ) : (
+                                <>
+                                  <RefreshCw className="w-3 h-3 text-blue-600" />
+                                  <span>Recurring</span>
+                                </>
+                              )}
+                            </button>
+                          </td>
 
-                    <select
-                      name="vhFund"
-                      className="col-span-2 bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-[10px] font-bold cursor-pointer"
-                    >
-                      <option value="Tuition Fund">MoE: Tuition Fund</option>
-                      <option value="Operations Fund">MoE: Operations Fund</option>
-                      <option value="School Infrastructure Fund">MoE: Infrastructure Fund</option>
-                      <option value="Boarding/Activity Fund">MoE: Boarding/Activity Fund</option>
-                    </select>
+                          {/* Standard Amount */}
+                          <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700 text-xs whitespace-nowrap">
+                            KES {(vh.amount || 0).toLocaleString()}
+                          </td>
 
-                    <div className="space-y-0.5">
-                      <span className="text-[8px] uppercase font-bold text-slate-400 block">Ratio %</span>
-                      <input
-                        name="vhRatio"
-                        type="number"
-                        placeholder="10"
-                        defaultValue="10"
-                        className="w-full bg-white px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold"
-                      />
-                    </div>
-                    <div className="space-y-0.5">
-                      <span className="text-[8px] uppercase font-bold text-slate-400 block">Amount (KES)</span>
-                      <input
-                        name="vhAmount"
-                        type="number"
-                        placeholder="3500"
-                        defaultValue="3500"
-                        className="w-full bg-white px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold"
-                      />
-                    </div>
-                  </div>
-                </div>
+                          {/* Default Allocation Ratio */}
+                          <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-700 text-xs">
+                            {Math.round((vh.defaultRatio || 0) * 100)}%
+                          </td>
 
-                <button
-                  type="submit"
-                  className="w-full py-2 bg-slate-800 hover:bg-emerald-700 text-white text-[11px] font-black rounded-lg transition-all cursor-pointer"
-                >
-                  Post Votehead Parameters
-                </button>
-              </form>
+                          {/* Status */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleVoteheadActive(vh.id)}
+                              className={`text-[9.5px] font-extrabold uppercase px-2 py-0.5 rounded-full border transition-all cursor-pointer ${
+                                vh.isActive !== false
+                                  ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                                  : "bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200"
+                              }`}
+                              title="Toggle Active / Inactive status"
+                            >
+                              {vh.isActive !== false ? "Active" : "Inactive"}
+                            </button>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1.5">
+                              {canEditVoteheads ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingVotehead(vh)}
+                                  className="px-2.5 py-1 bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-300 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-3xs"
+                                  title="Edit Votehead Details"
+                                >
+                                  <Edit className="w-3.5 h-3.5 text-slate-500 hover:text-indigo-600" />
+                                  <span>Edit</span>
+                                </button>
+                              ) : (
+                                <span
+                                  className="px-2 py-1 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-not-allowed"
+                                  title="Editing restricted to System Administrators, Bursar, and Principal"
+                                >
+                                  <Lock className="w-3 h-3 text-slate-400" />
+                                  <span>Locked</span>
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
 
-        {/* ========================== SUB-TAB: FEE OFFERS & PROMOTIONS ========================== */}
-        {activeSubTab === "fee_offers" && (
-          <div className="space-y-6 animate-fadeIn">
-            {/* Header Banner */}
-            <div className="bg-gradient-to-r from-amber-900 via-amber-950 to-slate-900 text-white p-6 rounded-2xl border border-amber-800/60 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative overflow-hidden">
-              <div className="space-y-1 relative z-10">
-                <div className="flex items-center gap-2">
-                  <span className="text-[9px] bg-amber-400 text-slate-950 px-2 py-0.5 rounded-sm font-black uppercase tracking-wider">Fee Concession &amp; Offers Engine</span>
-                  <span className="text-[9px] bg-emerald-600 text-white px-2 py-0.5 rounded-sm font-bold uppercase">Eastport College Standard</span>
-                </div>
-                <h3 className="text-lg font-black text-white">College Fee Offers, Scholarships &amp; Promotional Discounts</h3>
-                <p className="text-xs text-amber-200/90 max-w-2xl">
-                  Configure early-bird incentives, welcome grants for new intakes, merit scholarships, family concessions, and community bursary offers for college students.
-                </p>
-              </div>
+        {/* ========================== MODAL: COURSE UNITS & MODULES ========================== */}
+        {showUnitsModal && selectedCourseForUnits && (
+          <CourseUnitsModal
+            course={selectedCourseForUnits}
+            onClose={() => {
+              setShowUnitsModal(false);
+              setSelectedCourseForUnits(null);
+            }}
+          />
+        )}
 
-              <div className="flex items-center gap-3 relative z-10 shrink-0">
+        {/* ========================== MODAL: COURSE CATALOG QUICK ACTIONS ========================== */}
+        {showCourseCatalogActionsModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+            <div 
+              className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden animate-slideUp flex flex-col"
+              role="dialog"
+              aria-modal="true"
+            >
+              {/* Modal Header */}
+              <div className="bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 text-white p-5 flex items-center justify-between border-b border-emerald-800/60">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 flex items-center justify-center border border-emerald-400/40 text-emerald-300 shadow-inner">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-base font-black tracking-tight text-white">Course Fee Catalog Actions</h4>
+                    <p className="text-[11px] text-emerald-300/80">Select an action or management tool</p>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowNewOfferModal(true)}
-                  className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center gap-2 shadow-md cursor-pointer"
+                  onClick={() => setShowCourseCatalogActionsModal(false)}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
+                  title="Close popup"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Configure New Fee Offer</span>
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Modal Body: 3 Action Cards */}
+              <div className="p-5 space-y-3 bg-slate-50/50">
+                {/* Action 1: Add New Course & Fee */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCourseCatalogActionsModal(false);
+                    setEditingCourse(null);
+                    setShowCourseModal(true);
+                  }}
+                  className="w-full text-left p-4 bg-white hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-start gap-3.5 group"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-emerald-100 group-hover:bg-emerald-500 text-emerald-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
+                    <Plus className="w-5 h-5 font-black" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-sm font-black text-slate-900 group-hover:text-emerald-950">Add New Course &amp; Fee</strong>
+                      <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full uppercase">Create</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Configure new modular course tuition, department practical consumable voteheads, and special intake promotional discounts.
+                    </p>
+                  </div>
+                </button>
+
+                {/* Action 2: Download Fee Schedule (PDF) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCourseCatalogActionsModal(false);
+                    handleDownloadCourseFeesPdf();
+                  }}
+                  className="w-full text-left p-4 bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-start gap-3.5 group"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-blue-100 group-hover:bg-blue-600 text-blue-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
+                    <Download className="w-5 h-5 font-black" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-sm font-black text-slate-900 group-hover:text-blue-950">Download Fee Schedule (PDF)</strong>
+                      <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full uppercase">Export</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Generate and download official PDF document with college crest watermark, TVETA tuition rates, and department structures.
+                    </p>
+                  </div>
+                </button>
+
+                {/* Action 3: TVETA Fee Structure Matrix */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCourseCatalogActionsModal(false);
+                    setActiveSubTab("fee_structures");
+                  }}
+                  className="w-full text-left p-4 bg-white hover:bg-amber-50/70 border border-slate-200 hover:border-amber-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-start gap-3.5 group"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-amber-100 group-hover:bg-amber-500 text-amber-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
+                    <BookOpen className="w-5 h-5 font-black" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-sm font-black text-slate-900 group-hover:text-amber-950">TVETA Fee Structure Matrix</strong>
+                      <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full uppercase">View Matrix</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Open comprehensive TVETA modular fee matrices, statutory assessment levies, installment milestones, and billing voteheads.
+                    </p>
+                  </div>
+                </button>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-3.5 bg-slate-100 border-t border-slate-200 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowCourseCatalogActionsModal(false)}
+                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                >
+                  Close
                 </button>
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Metrics Dashboard */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Active Fee Offers</span>
-                <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-slate-800">
-                    {feeOffers.filter(o => o.isActive).length} <span className="text-xs font-normal text-slate-500">Promotions</span>
-                  </strong>
-                  <Tag className="w-6 h-6 text-amber-500" />
-                </div>
-                <span className="text-[10px] text-emerald-600 font-bold">Ready for instant ledger credit</span>
-              </div>
+        {/* ========================== MODAL: CONFIGURE COURSE & TUITION FEE ========================== */}
+        {showCourseModal && (() => {
+          const discountAmt = courseFormHasDiscount
+            ? (courseFormDiscountType === "percentage" ? (courseFormTuitionFee * courseFormDiscountValue) / 100 : courseFormDiscountValue)
+            : 0;
+          const netPayableFee = Math.max(0, courseFormTuitionFee - discountAmt);
 
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Beneficiaries</span>
-                <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-indigo-900">
-                    {feeOffers.reduce((sum, o) => sum + o.appliedCount, 0)} <span className="text-xs font-normal text-slate-500">Students</span>
-                  </strong>
-                  <Users className="w-6 h-6 text-indigo-500" />
-                </div>
-                <span className="text-[10px] text-slate-500 font-medium">Benefited across active semesters</span>
-              </div>
-
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Offers Granted</span>
-                <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-emerald-800">
-                    KES {feeBills.reduce((sum, b) => sum + (b.discount || 0) + (b.scholarship || 0), 0).toLocaleString()}
-                  </strong>
-                  <Gift className="w-6 h-6 text-emerald-500" />
-                </div>
-                <span className="text-[10px] text-emerald-600 font-bold">Credited as fee waivers &amp; grants</span>
-              </div>
-
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Average Fee Concession</span>
-                <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-amber-700">
-                    12.5% <span className="text-xs font-normal text-slate-500">Tuition Off</span>
-                  </strong>
-                  <Percent className="w-6 h-6 text-amber-500" />
-                </div>
-                <span className="text-[10px] text-slate-500 font-medium">Improves student retention &amp; payment compliance</span>
-              </div>
-            </div>
-
-            {/* Main Workspace Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              
-              {/* Active Offers Showcase List (2 cols) */}
-              <div className="lg:col-span-2 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-black text-slate-800">Active College Fee Offers &amp; Promotions Library</h4>
-                  <span className="text-xs text-slate-500 font-bold">{feeOffers.length} offers registered</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {feeOffers.map((offer) => (
-                    <div
-                      key={offer.id}
-                      className={`bg-white border rounded-2xl p-5 shadow-3xs space-y-3 relative transition-all ${
-                        offer.isActive ? "border-amber-200 hover:border-amber-400" : "border-slate-200 bg-slate-50/50 opacity-75"
-                      }`}
-                    >
-                      <div className="flex justify-between items-start gap-2">
-                        <div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[9px] bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-md font-black uppercase tracking-wide">
-                              {offer.code}
-                            </span>
-                            <span className={`text-[9px] px-2 py-0.5 rounded-md font-bold uppercase ${
-                              offer.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
-                            }`}>
-                              {offer.isActive ? "Active" : "Inactive"}
-                            </span>
-                          </div>
-                          <h4 className="text-sm font-black text-slate-900 mt-2">{offer.title}</h4>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFeeOffers(prev => prev.map(o => o.id === offer.id ? { ...o, isActive: !o.isActive } : o));
-                              triggerToast(`Offer '${offer.title}' status updated!`, "info");
-                            }}
-                            className="text-slate-400 hover:text-amber-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer text-xs font-bold"
-                            title="Toggle Active Status"
-                          >
-                            {offer.isActive ? "Disable" : "Enable"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (confirm(`Are you sure you want to delete offer '${offer.title}'?`)) {
-                                setFeeOffers(prev => prev.filter(o => o.id !== offer.id));
-                                triggerToast(`Offer '${offer.title}' removed.`, "info");
-                              }
-                            }}
-                            className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                            title="Delete Offer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                        {offer.description}
-                      </p>
-
-                      <div className="p-3 bg-slate-50 rounded-xl space-y-1.5 text-xs">
-                        <div className="flex justify-between items-center font-bold">
-                          <span className="text-slate-400 text-[10px] uppercase">Discount Value:</span>
-                          <span className="text-emerald-700 font-black">
-                            {offer.discountType === "percentage" ? `${offer.discountValue}% Off (${offer.targetCategory})` : `KES ${offer.discountValue.toLocaleString()} Off (${offer.targetCategory})`}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center text-[10px] text-slate-500 font-medium">
-                          <span>Eligible Cohorts:</span>
-                          <span className="font-bold text-slate-700">{offer.eligibleCohorts.join(", ")}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-[10px] text-slate-500 font-medium">
-                          <span>Validity Expiry:</span>
-                          <span className="font-bold text-slate-700">{offer.expiryDate}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-[10px] font-bold text-slate-400">
-                          {offer.appliedCount} Students Benefited
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedOfferForGrant(offer);
-                          }}
-                          className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
-                        >
-                          <Gift className="w-3.5 h-3.5" />
-                          <span>Grant to Student</span>
-                        </button>
-                      </div>
+          return (
+            <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 z-50 animate-fadeIn overflow-y-auto">
+              <div className="bg-white rounded-3xl max-w-5xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto animate-slideUp">
+                
+                {/* Modal Fixed Header */}
+                <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-5 md:px-7 flex items-center justify-between border-b border-slate-800 shrink-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 flex items-center justify-center border border-emerald-400/30 text-emerald-400 shadow-inner">
+                      <GraduationCap className="w-6 h-6" />
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Interactive Grant Offer Panel (1 col) */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-5">
-                <div>
-                  <div className="flex items-center gap-1.5 text-amber-800 font-black text-sm">
-                    <Award className="w-4 h-4 text-amber-600" />
-                    <span>Apply Fee Offer to Student Ledger</span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">Select a student or cohort to post an official fee offer waiver discount.</p>
-                </div>
-
-                <div className="space-y-4 text-xs">
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-black text-slate-500">1. Select Target Student</label>
-                    <select
-                      value={grantTargetStudentId}
-                      onChange={(e) => setGrantTargetStudentId(e.target.value)}
-                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold text-slate-800 cursor-pointer"
-                    >
-                      <option value="">-- Choose Student Candidate --</option>
-                      {students.map(s => {
-                        const bill = feeBills.find(b => b.studentId === s.id);
-                        return (
-                          <option key={s.id} value={s.id}>
-                            {s.fullName} ({s.admissionNo}) — Bal: KES {bill?.balance.toLocaleString() || 0}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-black text-slate-500">2. Select Active College Offer</label>
-                    <select
-                      value={selectedOfferForGrant?.id || ""}
-                      onChange={(e) => {
-                        const found = feeOffers.find(o => o.id === e.target.value);
-                        setSelectedOfferForGrant(found || null);
-                      }}
-                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold text-slate-800 cursor-pointer"
-                    >
-                      <option value="">-- Select Offer --</option>
-                      {feeOffers.filter(o => o.isActive).map(o => (
-                        <option key={o.id} value={o.id}>
-                          [{o.code}] {o.title} — ({o.discountType === "percentage" ? `${o.discountValue}%` : `KES ${o.discountValue}`})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-black text-slate-500">3. Grant Notes / Reason</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Approved by Academic Board / Principal"
-                      value={grantCustomNotes}
-                      onChange={(e) => setGrantCustomNotes(e.target.value)}
-                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold text-slate-800"
-                    />
-                  </div>
-
-                  {/* Calculation Preview Box */}
-                  {grantTargetStudentId && selectedOfferForGrant && (() => {
-                    const student = students.find(s => s.id === grantTargetStudentId);
-                    const bill = feeBills.find(b => b.studentId === grantTargetStudentId);
-                    const currentBilled = bill?.totalBilled || 24500;
-                    
-                    let computedDiscount = 0;
-                    if (selectedOfferForGrant.discountType === "percentage") {
-                      computedDiscount = Math.round((currentBilled * selectedOfferForGrant.discountValue) / 100);
-                    } else {
-                      computedDiscount = selectedOfferForGrant.discountValue;
-                    }
-
-                    const newBalance = Math.max(0, currentBilled - (bill?.paidAmount || 0) - computedDiscount);
-
-                    return (
-                      <div className="p-4 bg-amber-500/10 border border-amber-300 rounded-xl space-y-2 text-slate-800">
-                        <div className="flex justify-between text-[11px] font-bold">
-                          <span>Student:</span>
-                          <span className="text-amber-950 font-black">{student?.fullName}</span>
-                        </div>
-                        <div className="flex justify-between text-[11px]">
-                          <span>Current Gross Billed:</span>
-                          <span className="font-mono">KES {currentBilled.toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between text-[11px] text-emerald-800 font-extrabold">
-                          <span>Offer Discount Granted:</span>
-                          <span className="font-mono">- KES {computedDiscount.toLocaleString()}</span>
-                        </div>
-                        <div className="border-t border-amber-200/80 pt-1.5 flex justify-between font-black text-xs text-slate-900">
-                          <span>Net Adjusted Balance:</span>
-                          <span className="font-mono text-emerald-800">KES {newBalance.toLocaleString()}</span>
-                        </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-wider border border-emerald-500/30">
+                          {editingCourse ? "Edit Curriculum Fee" : "New Curriculum Fee"}
+                        </span>
+                        <span className="text-slate-400 text-xs">• TVETA / KNEC Accredited</span>
                       </div>
-                    );
-                  })()}
+                      <h3 className="text-base sm:text-lg font-black text-white mt-0.5">
+                        {editingCourse ? "Update Course & Tuition Fee Configuration" : "Add New Academic Programme & Tuition Fee"}
+                      </h3>
+                    </div>
+                  </div>
 
                   <button
                     type="button"
-                    disabled={!grantTargetStudentId || !selectedOfferForGrant}
                     onClick={() => {
-                      if (!grantTargetStudentId || !selectedOfferForGrant) return;
-                      const targetStudent = students.find(s => s.id === grantTargetStudentId);
-                      const targetBill = feeBills.find(b => b.studentId === grantTargetStudentId);
-                      
-                      const currentBilled = targetBill?.totalBilled || 24500;
-                      let computedDiscount = 0;
-                      if (selectedOfferForGrant.discountType === "percentage") {
-                        computedDiscount = Math.round((currentBilled * selectedOfferForGrant.discountValue) / 100);
-                      } else {
-                        computedDiscount = selectedOfferForGrant.discountValue;
-                      }
-
-                      const noteReason = `${selectedOfferForGrant.title} [${selectedOfferForGrant.code}] ${grantCustomNotes ? ` - ${grantCustomNotes}` : ""}`;
-
-                      // Update feeBills
-                      if (targetBill) {
-                        const newBal = Math.max(0, targetBill.totalBilled - (targetBill.paidAmount || 0) - computedDiscount);
-                        const updated = feeBills.map(b => b.id === targetBill.id ? {
-                          ...b,
-                          discount: computedDiscount,
-                          discountReason: noteReason,
-                          balance: newBal
-                        } : b);
-                        
-                        // We use setFeeBills or parent callback
-                        triggerToast(`✓ Offer '${selectedOfferForGrant.code}' granted to ${targetStudent?.fullName}! Credit discount: KES ${computedDiscount.toLocaleString()}`, "success");
-                        
-                        // Increment applied count on offer
-                        setFeeOffers(prev => prev.map(o => o.id === selectedOfferForGrant.id ? { ...o, appliedCount: o.appliedCount + 1 } : o));
-                        setGrantTargetStudentId("");
-                        setSelectedOfferForGrant(null);
-                        setGrantCustomNotes("");
-                      }
+                      setShowCourseModal(false);
+                      setEditingCourse(null);
                     }}
-                    className={`w-full py-3 rounded-xl font-black text-xs text-white transition-all shadow-2xs ${
-                      grantTargetStudentId && selectedOfferForGrant
-                        ? "bg-amber-600 hover:bg-amber-700 cursor-pointer"
-                        : "bg-slate-300 cursor-not-allowed"
-                    }`}
+                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    title="Close"
                   >
-                    Confirm &amp; Post Fee Offer Credit
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
-              </div>
 
-            </div>
+                {/* Form with 2-Column Balanced Scrollable Body */}
+                <form onSubmit={handleSaveCourse} className="flex flex-col flex-1 overflow-hidden">
+                  <div className="p-3.5 sm:p-5 space-y-3.5 overflow-y-auto max-h-[calc(92vh-140px)] text-xs">
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      
+                      {/* ================= LEFT COLUMN: PROGRAMME DETAILS (7 COLS) ================= */}
+                      <div className="lg:col-span-7 space-y-4">
+                        <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                          <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+                          <span className="text-[11px] uppercase font-black text-slate-700 tracking-wider">
+                            1. Academic Programme & Regulatory Specifications
+                          </span>
+                        </div>
 
-            {/* Modal for Creating New Fee Offer */}
-            {showNewOfferModal && (
-              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-                <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 relative">
-                  <div className="flex items-center justify-between border-b pb-3">
-                    <div className="flex items-center gap-2">
-                      <Tag className="w-5 h-5 text-amber-600" />
-                      <h3 className="text-base font-black text-slate-800">Configure New College Fee Offer</h3>
+                        {/* Row 1: Course Code & School/Department */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <label className="text-[10px] uppercase font-black text-slate-600 block mb-1">
+                              Course Code * <span className="text-slate-400 font-normal">(Unique ID)</span>
+                            </label>
+                            <input
+                              name="code"
+                              type="text"
+                              defaultValue={editingCourse?.code || ""}
+                              placeholder="e.g. EIC-CNA-01"
+                              required
+                              className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-xl font-mono font-black uppercase text-slate-900 focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-hidden transition-all text-xs"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] uppercase font-black text-slate-600 block mb-1">
+                              School / Department *
+                            </label>
+                            <select
+                              name="school"
+                              defaultValue={editingCourse?.school || EASTPORT_SCHOOLS[0]}
+                              className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-xl font-bold text-slate-800 cursor-pointer focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-hidden transition-all text-xs"
+                            >
+                              {EASTPORT_SCHOOLS.map(sch => (
+                                <option key={sch} value={sch}>{sch}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Row 2: Course Title */}
+                        <div>
+                          <label className="text-[10px] uppercase font-black text-slate-600 block mb-1">
+                            Course Title / Full Programme Name *
+                          </label>
+                          <input
+                            name="name"
+                            type="text"
+                            defaultValue={editingCourse?.name || ""}
+                            placeholder="e.g. Certified Nurse Assistant Course / Caregivers"
+                            required
+                            className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-xl font-bold text-slate-900 focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-hidden transition-all text-xs"
+                          />
+                        </div>
+
+                        {/* Row 3: Award Level & Duration */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <label className="text-[10px] uppercase font-black text-slate-600 block mb-1">
+                              Award Certification Level *
+                            </label>
+                            <select
+                              name="level"
+                              defaultValue={editingCourse?.level || "Certificate / Diploma"}
+                              className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-xl font-bold text-slate-800 cursor-pointer focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-hidden transition-all text-xs"
+                            >
+                              <option value="Diploma">TVETA Diploma (Level 6)</option>
+                              <option value="Certificate">TVETA Certificate (Level 5)</option>
+                              <option value="Artisan">TVETA Artisan (Level 4)</option>
+                              <option value="Advanced Diploma">Advanced Diploma</option>
+                              <option value="Short Professional Course">Short Professional Course</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] uppercase font-black text-slate-600 block mb-1">
+                              Programme Duration *
+                            </label>
+                            <input
+                              name="duration"
+                              type="text"
+                              defaultValue={editingCourse?.duration || "1-2 Years"}
+                              placeholder="e.g. 6 Months, 1 Year, 2 Years"
+                              required
+                              className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-xl font-bold text-slate-900 focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-hidden transition-all text-xs"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Row 4: Examining Body & KCSE Entry Prerequisite */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <label className="text-[10px] uppercase font-black text-slate-600 block mb-1">
+                              Examining / Accreditation Body
+                            </label>
+                            <input
+                              name="examBody"
+                              type="text"
+                              defaultValue={editingCourse?.examBody || "KNEC / TVET CDACC"}
+                              placeholder="e.g. KNEC / TVET CDACC / NITA"
+                              className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-hidden transition-all text-xs"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] uppercase font-black text-slate-600 block mb-1">
+                              KCSE Entry Prerequisite
+                            </label>
+                            <input
+                              name="kcsePrerequisite"
+                              type="text"
+                              defaultValue={editingCourse?.kcsePrerequisite || "KCSE Grade D+ & Above"}
+                              placeholder="e.g. KCSE D+ & Above"
+                              className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-hidden transition-all text-xs"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Featured Promotion Badge Checkbox */}
+                        <div className="p-3 bg-indigo-50/60 border border-indigo-200/80 rounded-2xl flex items-center justify-between">
+                          <label className="flex items-center gap-2.5 text-xs font-bold text-indigo-950 cursor-pointer">
+                            <input
+                              name="isPopularOffer"
+                              type="checkbox"
+                              defaultChecked={editingCourse?.isPopularOffer ?? false}
+                              className="w-4 h-4 rounded text-indigo-600 border-indigo-300 focus:ring-indigo-500 cursor-pointer"
+                            />
+                            <span className="flex items-center gap-1.5">
+                              <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                              <span>Featured Course (Highlight with badge on fee schedule)</span>
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* ================= RIGHT COLUMN: TUITION FEE & INTAKE PROMOTIONS (5 COLS) ================= */}
+                      <div className="lg:col-span-5 space-y-4">
+                        <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                          <CreditCard className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span className="text-[11px] uppercase font-black text-slate-700 tracking-wider">
+                            2. Tuition Fee & Intake Promotions
+                          </span>
+                        </div>
+
+                        {/* Base Tuition Fee Card */}
+                        <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[10px] uppercase font-black text-emerald-950">
+                              Standard Base Tuition Fee *
+                            </label>
+                            <span className="text-[9px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
+                              Per Term / Semester
+                            </span>
+                          </div>
+                          <div className="relative">
+                            <span className="absolute left-3.5 top-2.5 text-xs font-bold text-slate-500">KES</span>
+                            <input
+                              name="tuitionFee"
+                              type="number"
+                              value={courseFormTuitionFee || ""}
+                              onChange={(e) => setCourseFormTuitionFee(parseFloat(e.target.value) || 0)}
+                              placeholder="25000"
+                              required
+                              min={0}
+                              className="w-full bg-white pl-12 pr-4 py-2 border border-emerald-300 rounded-xl text-base font-mono font-black text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-hidden shadow-2xs"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Special Intake Discount Configuration Panel */}
+                        <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Tag className="w-4 h-4 text-amber-600 shrink-0" />
+                              <strong className="text-xs font-black text-amber-950">Special Intake Discount</strong>
+                            </div>
+                            <label className="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+                              <input
+                                name="hasSpecialDiscount"
+                                type="checkbox"
+                                checked={courseFormHasDiscount}
+                                onChange={(e) => setCourseFormHasDiscount(e.target.checked)}
+                                className="w-4 h-4 rounded text-amber-600 border-amber-300 focus:ring-amber-500 cursor-pointer"
+                              />
+                              <span className="text-[11px]">Enable Discount</span>
+                            </label>
+                          </div>
+
+                          {courseFormHasDiscount && (
+                            <div className="space-y-3 pt-1 animate-fadeIn">
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                  <label className="text-[9px] uppercase font-black text-slate-500 block mb-1">Mode</label>
+                                  <select
+                                    name="discountType"
+                                    value={courseFormDiscountType}
+                                    onChange={(e) => setCourseFormDiscountType(e.target.value as "percentage" | "fixed")}
+                                    className="w-full bg-white p-2 border border-amber-200 rounded-xl font-bold text-xs text-slate-800 cursor-pointer outline-hidden"
+                                  >
+                                    <option value="percentage">Percentage (%)</option>
+                                    <option value="fixed">Fixed (KES)</option>
+                                  </select>
+                                </div>
+
+                                <div>
+                                  <label className="text-[9px] uppercase font-black text-slate-500 block mb-1">
+                                    Value ({courseFormDiscountType === "percentage" ? "%" : "KES"})
+                                  </label>
+                                  <input
+                                    name="discountValue"
+                                    type="number"
+                                    value={courseFormDiscountValue || ""}
+                                    onChange={(e) => setCourseFormDiscountValue(parseFloat(e.target.value) || 0)}
+                                    placeholder={courseFormDiscountType === "percentage" ? "10" : "5000"}
+                                    min={0}
+                                    className="w-full bg-white p-2 border border-amber-200 rounded-xl font-mono font-bold text-slate-900 text-xs outline-hidden"
+                                  />
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="text-[9px] uppercase font-black text-slate-500 block mb-1">Offer Expiry Date</label>
+                                <input
+                                  name="discountExpiryDate"
+                                  type="date"
+                                  defaultValue={editingCourse?.discountExpiryDate || "2026-12-31"}
+                                  className="w-full bg-white p-2 border border-amber-200 rounded-xl font-bold text-slate-800 text-xs outline-hidden"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-[9px] uppercase font-black text-slate-500 block mb-1">Campaign Offer Title</label>
+                                <input
+                                  name="discountTitle"
+                                  type="text"
+                                  defaultValue={editingCourse?.discountTitle || "Special Intake Early-Bird Offer"}
+                                  placeholder="e.g. March 2026 Caregivers Scholarship"
+                                  className="w-full bg-white p-2 border border-amber-200 rounded-xl font-bold text-slate-800 text-xs outline-hidden"
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Live Calculation Net Fee Summary Widget */}
+                        <div className="p-4 bg-slate-900 text-white rounded-2xl shadow-md space-y-2">
+                          <div className="flex items-center justify-between text-[10px] uppercase font-black text-slate-400">
+                            <span>Fee Calculation Summary</span>
+                            <span className={courseFormHasDiscount ? "text-amber-400 font-bold" : "text-emerald-400 font-bold"}>
+                              {courseFormHasDiscount ? "Promo Discount Active" : "Standard Rate"}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between items-center text-xs text-slate-300">
+                            <span>Base Tuition Fee:</span>
+                            <span className="font-mono font-bold">KES {courseFormTuitionFee.toLocaleString()}</span>
+                          </div>
+
+                          {courseFormHasDiscount && (
+                            <div className="flex justify-between items-center text-xs text-amber-300">
+                              <span>Promo Discount ({courseFormDiscountType === "percentage" ? `${courseFormDiscountValue}%` : "Fixed"}):</span>
+                              <span className="font-mono font-bold">- KES {discountAmt.toLocaleString()}</span>
+                            </div>
+                          )}
+
+                          <div className="pt-2 border-t border-slate-800 flex justify-between items-center">
+                            <span className="text-xs font-extrabold text-slate-200">Net Payable Tuition:</span>
+                            <strong className="text-base font-black font-mono text-emerald-400">
+                              KES {netPayableFee.toLocaleString()}
+                            </strong>
+                          </div>
+                        </div>
+
+                      </div>
+
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowNewOfferModal(false)}
-                      className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
+
                   </div>
 
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      const title = (form.elements.namedItem("offerTitle") as HTMLInputElement).value;
-                      const code = (form.elements.namedItem("offerCode") as HTMLInputElement).value;
-                      const type = (form.elements.namedItem("offerType") as HTMLSelectElement).value as "percentage" | "fixed";
-                      const val = parseFloat((form.elements.namedItem("offerValue") as HTMLInputElement).value) || 0;
-                      const targetCat = (form.elements.namedItem("offerCategory") as HTMLSelectElement).value as any;
-                      const cohorts = (form.elements.namedItem("offerCohorts") as HTMLInputElement).value || "All Programmes";
-                      const expiry = (form.elements.namedItem("offerExpiry") as HTMLInputElement).value || "2026-12-31";
-                      const desc = (form.elements.namedItem("offerDesc") as HTMLTextAreaElement).value;
-
-                      if (!title || !code) {
-                        triggerToast("Offer title and code are required.", "warning");
-                        return;
-                      }
-
-                      const newOffer: FeeOffer = {
-                        id: `OFFER-${Date.now()}`,
-                        code: code.toUpperCase(),
-                        title,
-                        description: desc || `${title} fee waiver promotion`,
-                        discountType: type,
-                        discountValue: val,
-                        targetCategory: targetCat,
-                        eligibleCohorts: cohorts.split(",").map(s => s.trim()),
-                        expiryDate: expiry,
-                        isActive: true,
-                        appliedCount: 0
-                      };
-
-                      setFeeOffers(prev => [newOffer, ...prev]);
-                      triggerToast(`New offer '${title}' successfully created!`, "success");
-                      setShowNewOfferModal(false);
-                    }}
-                    className="space-y-3 text-xs"
-                  >
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Offer Code</label>
-                        <input
-                          name="offerCode"
-                          type="text"
-                          placeholder="e.g. SCHOLAR-2026"
-                          className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold uppercase"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Discount Type</label>
-                        <select
-                          name="offerType"
-                          className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold cursor-pointer"
+                  {/* Modal Sticky Footer Bar */}
+                  <div className="bg-slate-50 border-t border-slate-200 p-4 md:px-7 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-start">
+                      {editingCourse ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Are you sure you want to delete course "${editingCourse.name}" (${editingCourse.code})? This will permanently remove this course and its fee structure.`)) {
+                              handleDeleteCourse(editingCourse.id);
+                              setShowCourseModal(false);
+                              setEditingCourse(null);
+                            }
+                          }}
+                          className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                          title="Permanently remove course from catalog"
                         >
-                          <option value="percentage">Percentage Waiver (%)</option>
-                          <option value="fixed">Fixed Amount Grant (KES)</option>
-                        </select>
-                      </div>
+                          <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                          <span>Delete Course</span>
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-slate-500 font-medium text-center sm:text-left">
+                          Updates immediately synchronize with live billing schedules and the online course catalog.
+                        </span>
+                      )}
                     </div>
 
-                    <div>
-                      <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Offer Title</label>
-                      <input
-                        name="offerTitle"
-                        type="text"
-                        placeholder="e.g. Women in Science STEM Scholarship"
-                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold"
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Value (% or KES)</label>
-                        <input
-                          name="offerValue"
-                          type="number"
-                          placeholder="e.g. 15 or 5000"
-                          defaultValue="15"
-                          className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Target Fee Category</label>
-                        <select
-                          name="offerCategory"
-                          className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold cursor-pointer"
-                        >
-                          <option value="Tuition">Tuition Only</option>
-                          <option value="Total Fee">Total Billed Fee</option>
-                          <option value="Registration">Registration Fee</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Eligible Programmes / Cohorts</label>
-                      <input
-                        name="offerCohorts"
-                        type="text"
-                        placeholder="e.g. Diploma in ICT, All Programmes"
-                        defaultValue="All Programmes"
-                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Expiry Date</label>
-                      <input
-                        name="offerExpiry"
-                        type="date"
-                        defaultValue="2026-12-31"
-                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Description &amp; Terms</label>
-                      <textarea
-                        name="offerDesc"
-                        rows={2}
-                        placeholder="Detail terms and qualification criteria..."
-                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-2">
+                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
                       <button
                         type="button"
-                        onClick={() => setShowNewOfferModal(false)}
-                        className="px-4 py-2 text-slate-600 font-bold hover:bg-slate-100 rounded-xl"
+                        onClick={() => {
+                          setShowCourseModal(false);
+                          setEditingCourse(null);
+                        }}
+                        className="px-5 py-2.5 text-slate-600 hover:text-slate-800 font-bold hover:bg-slate-200 rounded-xl transition-colors cursor-pointer text-xs"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
-                        className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-black rounded-xl shadow-xs"
+                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black rounded-xl shadow-md transition-all cursor-pointer text-xs flex items-center gap-2"
                       >
-                        Publish Fee Offer
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ========================== SUB-TAB: MOE & IPSAS LEDGER COMPLIANCE ========================== */}
-        {activeSubTab === "compliance" && (
-          <div className="space-y-6 animate-fadeIn">
-            <div className="bg-emerald-950 text-white p-5 rounded-2xl border border-emerald-800/80 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[9px] bg-amber-400 text-slate-900 px-2 py-0.5 rounded-sm font-black uppercase">MoE Ledger Compliance</span>
-                  <span className="text-[9px] bg-emerald-600 text-white px-2 py-0.5 rounded-sm font-bold uppercase">Standardized</span>
-                </div>
-                <h3 className="text-base font-black">Ministry of Education Public Ledger & Financial Auditor</h3>
-                <p className="text-[11px] text-emerald-200">Real-time votehead cash book tracking conforming to public accounting guidelines.</p>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs font-bold text-emerald-100">Accounting Basis:</span>
-                <select
-                  value={accountingBasis}
-                  onChange={(e) => setAccountingBasis(e.target.value as any)}
-                  className="bg-emerald-800 border border-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl outline-hidden cursor-pointer"
-                >
-                  <option value="Cash">Cash Basis</option>
-                  <option value="Accrual">Accrual Basis</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              
-              {/* SECTION A: IPSAS STATEMENT OF PERFORMANCE */}
-              <div className="lg:col-span-2 space-y-6">
-                
-                {/* FINANCIAL STATEMENT OF PERFORMANCE CARD */}
-                <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-3xs space-y-4">
-                  <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-                    <div>
-                      <strong className="text-sm font-black text-slate-800 block">Statement of Financial Performance</strong>
-                      <span className="text-[10px] text-slate-400">For the period ended 30th June 2026 (Figures in KES)</span>
-                    </div>
-                    <button
-                      onClick={() => triggerToast("Financial Ledger exported successfully to auditor's shared drive.", "success")}
-                      className="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg font-black tracking-wide flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <Download className="w-3 h-3" />
-                      <span>Export XML</span>
-                    </button>
-                  </div>
-
-                  {/* Revenue Ledger Segment */}
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">Revenue from Non-Exchange Transactions</span>
-                    <div className="space-y-1.5 text-xs">
-                      <div className="flex justify-between items-center text-slate-600">
-                        <span>Government Capitation (MoE Grant):</span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            value={capitationGrants}
-                            onChange={(e) => setCapitationGrants(parseFloat(e.target.value) || 0)}
-                            className="w-24 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded text-left text-xs font-black"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-center text-slate-600">
-                        <span>Other Public Infrastructure Levies:</span>
-                        <strong className="text-slate-800 font-extrabold">KES 350,000</strong>
-                      </div>
-                    </div>
-
-                    <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider pt-2">Revenue from Exchange Transactions (Fee Collections)</span>
-                    <div className="space-y-1.5 text-xs">
-                      {voteheads.map(vh => {
-                        // Calculate total sum of allocations across all receipts for this votehead
-                        const collected = Object.values(receiptAllocations).reduce((total, rec) => {
-                          return total + (rec[vh.id] || 0);
-                        }, 0);
-                        return (
-                          <div key={vh.id} className="flex justify-between text-slate-600">
-                            <span>{vh.name} (Ac. {vh.ipsasCode}):</span>
-                            <strong className="text-slate-800">KES {collected.toLocaleString()}</strong>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Total Revenues */}
-                    <div className="flex justify-between text-xs font-black border-t border-slate-100 pt-2 text-slate-800">
-                      <span>TOTAL REVENUE (A):</span>
-                      <span>
-                        KES {(
-                          capitationGrants + 
-                          350000 + 
-                          Object.values(receiptAllocations).reduce((total, rec) => {
-                            return total + Object.values(rec).reduce((s, val) => s + val, 0);
-                          }, 0)
-                        ).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Operating Expenses Segment */}
-                  <div className="space-y-2 pt-2 border-t border-slate-100">
-                    <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">Operating Expenses & Expenditure (Standard Ledger)</span>
-                    <div className="space-y-1.5 text-xs max-h-48 overflow-y-auto pr-1">
-                      {expensesList.map((exp) => (
-                        <div key={exp.id} className="flex justify-between items-start text-slate-600 py-0.5">
-                          <div>
-                            <span className="font-bold block text-slate-700">{exp.category}</span>
-                            <span className="text-[9px] text-slate-400">{exp.date} — {exp.description} ({exp.approvedBy})</span>
-                          </div>
-                          <strong className="text-slate-800">KES {exp.amount.toLocaleString()}</strong>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Total Expenditures */}
-                    <div className="flex justify-between text-xs font-black border-t border-slate-100 pt-2 text-slate-800">
-                      <span>TOTAL EXPENDITURE (B):</span>
-                      <span className="text-rose-700">
-                        KES {expensesList.reduce((sum, e) => sum + e.amount, 0).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Net Statement Surplus / Deficit */}
-                  <div className="bg-slate-50 p-4 rounded-2xl flex justify-between items-center">
-                    <div>
-                      <strong className="text-xs font-black text-slate-800 block">Net Statement Surplus / Deficit</strong>
-                      <span className="text-[9px] text-slate-500">Conforms to standard Treasury ledger requirements</span>
-                    </div>
-                    {(() => {
-                      const totalRev = capitationGrants + 350000 + Object.values(receiptAllocations).reduce((total, rec) => {
-                        return total + Object.values(rec).reduce((s, val) => s + val, 0);
-                      }, 0);
-                      const totalExp = expensesList.reduce((sum, e) => sum + e.amount, 0);
-                      const netBalance = totalRev - totalExp;
-                      const isSurplus = netBalance >= 0;
-
-                      return (
-                        <div className="text-left">
-                          <strong className={`text-sm md:text-base font-black ${isSurplus ? "text-emerald-700" : "text-rose-700"} block`}>
-                            {isSurplus ? "SURPLUS" : "DEFICIT"} of KES {Math.abs(netBalance).toLocaleString()}
-                          </strong>
-                          <span className="text-[8px] uppercase tracking-wider text-slate-400 font-extrabold">Audited Ledger cleared</span>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
-
-                {/* RECORD EXPENDITURE ENTRY FORM */}
-                <div className="bg-slate-100 border border-slate-200 rounded-3xl p-5 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-lg bg-slate-800 text-white">
-                      <FilePlus className="w-4 h-4" />
-                    </span>
-                    <strong className="text-xs font-black text-slate-800 uppercase tracking-wide">Record New Operations Expense</strong>
-                  </div>
-                  
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const target = e.currentTarget;
-                      const category = (target.elements.namedItem("expCategory") as HTMLSelectElement).value;
-                      const amount = parseFloat((target.elements.namedItem("expAmount") as HTMLInputElement).value) || 0;
-                      const desc = (target.elements.namedItem("expDesc") as HTMLInputElement).value;
-                      const approver = (target.elements.namedItem("expApprover") as HTMLInputElement).value;
-
-                      if (amount <= 0 || !desc) {
-                        triggerToast("Please provide a valid expenditure amount and description.", "warning");
-                        return;
-                      }
-
-                      const newExp: SchoolExpense = {
-                        id: `EXP-${Date.now()}`,
-                        category,
-                        amount,
-                        date: new Date().toISOString().split("T")[0],
-                        description: desc,
-                        approvedBy: approver || "Bursar Assistant"
-                      };
-
-                      setExpensesList(prev => [newExp, ...prev]);
-                      triggerToast(`School expense of KES ${amount.toLocaleString()} recorded. Statements updated immediately!`, "success");
-                      target.reset();
-                    }}
-                    className="grid grid-cols-1 sm:grid-cols-4 gap-3"
-                  >
-                    <div className="space-y-1">
-                      <label className="text-[8px] uppercase font-bold text-slate-400">Expense Class</label>
-                      <select
-                        name="expCategory"
-                        className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold cursor-pointer"
-                      >
-                        <option value="Teaching Learning Materials">Teaching Learning Materials</option>
-                        <option value="Boarding & Feeding">Boarding & Feeding</option>
-                        <option value="Repairs & Maintenance">Repairs & Maintenance</option>
-                        <option value="Admin & Utilities">Admin & Utilities</option>
-                        <option value="Transport & Fuel">Transport & Fuel</option>
-                        <option value="Activity Operations">Activity Operations</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[8px] uppercase font-bold text-slate-400">Amount (KES)</label>
-                      <input
-                        name="expAmount"
-                        type="number"
-                        placeholder="e.g. 45000"
-                        className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold"
-                      />
-                    </div>
-
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="text-[8px] uppercase font-bold text-slate-400">Description details</label>
-                      <input
-                        name="expDesc"
-                        type="text"
-                        placeholder="e.g. Science & Engineering lab consumables purchase"
-                        className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[8px] uppercase font-bold text-slate-400">Approved By</label>
-                      <input
-                        name="expApprover"
-                        type="text"
-                        placeholder="Bursar / Principal"
-                        className="w-full bg-white px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-bold"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-3 flex items-end">
-                      <button
-                        type="submit"
-                        className="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-black rounded-lg transition-all cursor-pointer"
-                      >
-                        Commit Transaction Ledger
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-
-              {/* SECTION B: MINISTRY OF EDUCATION FUND LEDGER ALLOCATIONS */}
-              <div className="space-y-6">
-                
-                {/* MINISTRY OF EDUCATION PUBLIC FUND LEDGER */}
-                <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-3xs space-y-4">
-                  <div>
-                    <strong className="text-sm font-black text-slate-800 block">MoE Public Fund Accounts Ledger</strong>
-                    <span className="text-[10px] text-slate-400">Automated subdivision of general cash book reserves</span>
-                  </div>
-
-                  {(() => {
-                    const totalFeesCollected = (Object.values(receiptAllocations) as Record<string, number>[]).reduce((total, rec) => {
-                      return total + Object.values(rec).reduce((s, val) => s + val, 0);
-                    }, 0);
-
-                    // MoE Fund assignments:
-                    // Tuition Fund holds the tuition votehead cash
-                    // Operations Fund holds the lunch and transport votehead cash + Other
-                    // Boarding/Activity Fund holds boarding and activities
-                    // School Infrastructure Fund holds the public levies
-                    
-                    const tuitionCash = (Object.values(receiptAllocations) as Record<string, number>[]).reduce((total, rec) => {
-                      return total + voteheads.filter(v => v.moeFund === "Tuition Fund").reduce((sum, v) => sum + (rec[v.id] || 0), 0);
-                    }, 0);
-                    const operationsCash = (Object.values(receiptAllocations) as Record<string, number>[]).reduce((total, rec) => {
-                      return total + voteheads.filter(v => v.moeFund === "Operations Fund").reduce((sum, v) => sum + (rec[v.id] || 0), 0);
-                    }, 0);
-                    const activityCash = (Object.values(receiptAllocations) as Record<string, number>[]).reduce((total, rec) => {
-                      return total + voteheads.filter(v => v.moeFund === "Boarding/Activity Fund").reduce((sum, v) => sum + (rec[v.id] || 0), 0);
-                    }, 0);
-
-                    const moeFunds = [
-                      {
-                        name: "Tuition Fund",
-                        description: "Strictly textbooks, course modules & laboratory equipment",
-                        balance: tuitionCash + (capitationGrants * 0.4),
-                        utilization: 450000,
-                        regulation: "MoE Circular No: 2/2026 mandates max 30% textbook overheads"
-                      },
-                      {
-                        name: "Operations Fund",
-                        description: "Administrative utilities, administrative staff, local transport",
-                        balance: operationsCash + (capitationGrants * 0.3),
-                        utilization: 340000,
-                        regulation: "Subject to external county tax clearance protocols"
-                      },
-                      {
-                        name: "Boarding & Activity Fund",
-                        description: "Dorm feeding programs, local sports leagues and travels",
-                        balance: activityCash + (capitationGrants * 0.3),
-                        utilization: 820000,
-                        regulation: "Must match parent-approved dietary schedule boards"
-                      },
-                      {
-                        name: "Infrastructure Fund",
-                        description: "CDC capital infrastructure upgrades and capital repairs",
-                        balance: 350000,
-                        utilization: 280000,
-                        regulation: "Subject to National Environment Management (NEMA) permits"
-                      }
-                    ];
-
-                    return (
-                      <div className="space-y-4">
-                        <div className="space-y-3">
-                          {moeFunds.map((fund, index) => {
-                            const ratioOfReserve = totalFeesCollected > 0 ? (fund.balance / (totalFeesCollected + capitationGrants + 350000)) * 100 : 25;
-                            const surplus = fund.balance - fund.utilization;
-                            const isCompliant = surplus >= 0;
-
-                            return (
-                              <div key={index} className="border border-slate-100 p-3 rounded-2xl space-y-2">
-                                <div className="flex justify-between items-start">
-                                  <div>
-                                    <strong className="text-xs font-black text-slate-700 block">{fund.name}</strong>
-                                    <span className="text-[9px] text-slate-400 block leading-tight">{fund.description}</span>
-                                  </div>
-                                  <span className={`text-[8px] px-1.5 py-0.5 rounded-sm font-black uppercase tracking-wider ${isCompliant ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}>
-                                    {isCompliant ? "Fully Funded" : "Overdrawn"}
-                                  </span>
-                                </div>
-
-                                <div className="flex justify-between items-center text-xs pt-1 border-t border-slate-50">
-                                  <div>
-                                    <span className="text-[9px] text-slate-400 block uppercase">Allocated Cash</span>
-                                    <strong className="text-slate-800 font-extrabold text-[11px]">KES {fund.balance.toLocaleString()}</strong>
-                                  </div>
-                                  <div className="text-left">
-                                    <span className="text-[9px] text-slate-400 block uppercase">Committed Costs</span>
-                                    <strong className="text-slate-500 font-bold">KES {fund.utilization.toLocaleString()}</strong>
-                                  </div>
-                                </div>
-
-                                <div className="w-full bg-slate-100 rounded-full h-1">
-                                  <div
-                                    className="bg-emerald-500 h-1 rounded-full"
-                                    style={{ width: `${Math.min(ratioOfReserve, 100)}%` }}
-                                  ></div>
-                                </div>
-
-                                <p className="text-[8px] text-slate-400 italic">
-                                  {fund.regulation}
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {/* GENERAL AUDIT MEMORANDUM */}
-                        <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-1.5">
-                          <div className="flex items-center gap-1 text-amber-950 font-black text-xs">
-                            <AlertCircle className="w-4 h-4 text-amber-700" />
-                            <span>Bursar Audit Advisory</span>
-                          </div>
-                          <p className="text-[10px] text-amber-900 leading-relaxed">
-                            Based on live allocations, the <strong>Tuition Fund</strong> is running at <strong>{Math.round(((tuitionCash + capitationGrants * 0.4) / (capitationGrants + totalFeesCollected || 1)) * 100)}%</strong> of school treasury reserves. Ensure CBSE learning textbook expenditures remain locked under designated supplier vouchers to prevent ministry audit citation.
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
-            </div>
-          </div>
-        )}
-
-        {/* ========================== SUB-TAB: STUDENT POCKET MONEY LEDGER ========================== */}
-        {activeSubTab === "pocket_money" && (() => {
-          const totalPocketDeposits = pocketTransactions.filter(t => t.type === "Deposit").reduce((sum, t) => sum + t.amount, 0);
-          const totalPocketWithdrawals = pocketTransactions.filter(t => t.type === "Withdrawal").reduce((sum, t) => sum + t.amount, 0);
-          const totalPocketBalance = totalPocketDeposits - totalPocketWithdrawals;
-
-          return (
-            <div className="space-y-6 animate-fadeIn">
-              {/* Quick Metrics Summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-indigo-600 font-extrabold uppercase block tracking-wider">Total Trust Reserves</span>
-                    <span className="text-xl font-serif font-black text-indigo-700 block mt-1">KES {totalPocketBalance.toLocaleString()}</span>
-                    <span className="text-[9px] text-indigo-600/70 font-semibold block mt-1">Active student pocket funds in school trust</span>
-                  </div>
-                  <div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center border border-indigo-100">
-                    <Wallet className="w-6 h-6 text-indigo-600" />
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-emerald-600 font-extrabold uppercase block tracking-wider">Total Pocket Deposits</span>
-                    <span className="text-xl font-serif font-black text-emerald-700 block mt-1">KES {totalPocketDeposits.toLocaleString()}</span>
-                    <span className="text-[9px] text-emerald-600/70 font-semibold block mt-1">Funds recorded from parent credits</span>
-                  </div>
-                  <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
-                    <TrendingUp className="w-6 h-6 text-emerald-600" />
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-amber-600 font-extrabold uppercase block tracking-wider">Total Disbursed / Withdrawn</span>
-                    <span className="text-xl font-serif font-black text-amber-700 block mt-1">KES {totalPocketWithdrawals.toLocaleString()}</span>
-                    <span className="text-[9px] text-amber-600/70 font-semibold block mt-1">Withdrawn to students (canteen/stationery)</span>
-                  </div>
-                  <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center border border-amber-100">
-                    <TrendingDown className="w-6 h-6 text-amber-600" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Record Transaction Form at the Top */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
-                <div>
-                  <h3 className="text-sm font-black text-slate-800">Record Pocket Money Transaction</h3>
-                  <p className="text-[10px] text-slate-500 mt-0.5">Deposit parent funds or disburse pocket cash to a student.</p>
-                </div>
-
-                {/* Form */}
-                <form onSubmit={handlePostPocketMoney} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <div className="space-y-1.5 relative">
-                      <label className="text-[10px] uppercase font-black text-slate-500">Search & Select Student</label>
-                      <div className="relative">
-                        <Search className="absolute left-3 top-3 w-3.5 h-3.5 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="Search student by name or adm..."
-                          value={pocketSearch}
-                          onChange={(e) => setPocketSearch(e.target.value)}
-                          className="w-full bg-slate-50 pl-9 p-2.5 border border-slate-200 rounded-xl text-xs font-bold focus:border-emerald-500 focus:bg-white transition-all"
-                        />
-                      </div>
-
-                      {/* Search results list if search input has text */}
-                      {pocketSearch.trim() && (
-                        <div className="bg-white border border-slate-200 rounded-xl max-h-40 overflow-y-auto mt-1 divide-y divide-slate-100 shadow-lg absolute z-30 w-full">
-                          {students
-                            .filter(s => s.fullName.toLowerCase().includes(pocketSearch.toLowerCase()) || s.admissionNo.includes(pocketSearch))
-                            .slice(0, 5)
-                            .map(s => {
-                              // Calculate current student balance
-                              const deps = pocketTransactions.filter(t => t.studentId === s.id && t.type === "Deposit").reduce((sum, t) => sum + t.amount, 0);
-                              const wids = pocketTransactions.filter(t => t.studentId === s.id && t.type === "Withdrawal").reduce((sum, t) => sum + t.amount, 0);
-                              const bal = deps - wids;
-
-                              return (
-                                <button
-                                  key={s.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setPocketSelectedStudent(s);
-                                    setPocketSearch("");
-                                  }}
-                                  className="w-full text-left p-2.5 hover:bg-slate-50 flex justify-between items-center text-xs"
-                                >
-                                  <div>
-                                    <span className="font-bold text-slate-700 block text-left">{s.fullName}</span>
-                                    <span className="text-[9px] text-slate-400 block text-left">Adm: {s.admissionNo} • Class: {classes.find(c => c.id === s.classId)?.name || "N/A"}</span>
-                                  </div>
-                                  <span className="text-[10px] font-black text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded animate-fadeIn">
-                                    Bal: KES {bal.toLocaleString()}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Display selected student details if present */}
-                    {pocketSelectedStudent && (
-                      <div className="bg-emerald-50/40 border border-emerald-100 p-4 rounded-xl flex items-center justify-between animate-fadeIn text-xs">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-emerald-100/50 flex items-center justify-center text-xs font-black text-emerald-800 shrink-0">
-                            {pocketSelectedStudent.fullName.split(" ").map(n => n[0]).join("")}
-                          </div>
-                          <div>
-                            <span className="text-[9px] font-black uppercase text-emerald-800 block">Target Student Account</span>
-                            <strong className="block text-slate-800 font-extrabold text-sm">{pocketSelectedStudent.fullName}</strong>
-                            <span className="text-[10px] text-slate-500 font-semibold block mt-0.5">Adm: {pocketSelectedStudent.admissionNo} • Class: {classes.find(c => c.id === pocketSelectedStudent.classId)?.name || "N/A"}</span>
-                          </div>
-                        </div>
-                        <div className="text-left bg-white p-2 rounded-lg border border-slate-150 shadow-2xs">
-                          <span className="text-[8px] font-black uppercase text-slate-400 block">Trust Balance</span>
-                          <strong className="text-emerald-800 font-black text-sm block">
-                            KES {(() => {
-                              const deps = pocketTransactions.filter(t => t.studentId === pocketSelectedStudent.id && t.type === "Deposit").reduce((sum, t) => sum + t.amount, 0);
-                              const wids = pocketTransactions.filter(t => t.studentId === pocketSelectedStudent.id && t.type === "Withdrawal").reduce((sum, t) => sum + t.amount, 0);
-                              return (deps - wids).toLocaleString();
-                            })()}
-                          </strong>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Reference No (Only if Deposit, otherwise disabled block to maintain layout alignment) */}
-                    {pocketType === "Deposit" ? (
-                      <div className="space-y-1.5 animate-fadeIn">
-                        <label className="text-[10px] uppercase font-black text-slate-500">Payment Reference (e.g. M-Pesa / Slip No)</label>
-                        <input
-                          type="text"
-                          placeholder="e.g. RG8231908C"
-                          value={pocketReference}
-                          onChange={(e) => setPocketReference(e.target.value)}
-                          className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:border-emerald-500 focus:bg-white outline-hidden"
-                        />
-                      </div>
-                    ) : (
-                      <div className="space-y-1.5 opacity-60">
-                        <label className="text-[10px] uppercase font-black text-slate-400">Payment Reference</label>
-                        <input
-                          type="text"
-                          disabled
-                          placeholder="Not required for cash disbursement"
-                          className="w-full bg-slate-100 p-2.5 border border-slate-200/60 rounded-xl text-xs font-bold text-slate-400 cursor-not-allowed outline-hidden"
-                        />
-                      </div>
-                    )}
-
-                    {/* Description / Narrative */}
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] uppercase font-black text-slate-500">Narrative / Reason</label>
-                      <input
-                        type="text"
-                        placeholder={pocketType === "Deposit" ? "e.g. Canteen shopping, Stationery" : "e.g. Pocket money withdrawal for Tuck Shop"}
-                        value={pocketDescription}
-                        onChange={(e) => setPocketDescription(e.target.value)}
-                        className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:border-emerald-500 focus:bg-white outline-hidden"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 flex flex-col justify-between">
-                    <div className="space-y-4">
-                      {/* Transaction Type Selection Toggle */}
-                      <div className="space-y-1.5">
-                        <label className="text-[10px] uppercase font-black text-slate-500">Select Transaction Type</label>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPocketType("Deposit")}
-                            className={`py-2 rounded-xl text-xs font-bold transition-all border ${
-                              pocketType === "Deposit"
-                                ? "bg-emerald-600 text-white border-emerald-600 font-extrabold shadow-3xs"
-                                : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                            }`}
-                          >
-                            Parent Deposit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPocketType("Withdrawal")}
-                            className={`py-2 rounded-xl text-xs font-bold transition-all border ${
-                              pocketType === "Withdrawal"
-                                ? "bg-amber-600 text-white border-amber-600 font-extrabold shadow-3xs"
-                                : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                            }`}
-                          >
-                            Cash Disburse
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Transaction Amount */}
-                      <div className="space-y-1.5">
-                        <label className="text-[10px] uppercase font-black text-slate-500">Transaction Amount (KES)</label>
-                        <input
-                          type="number"
-                          required
-                          placeholder="e.g. 2000"
-                          value={pocketAmount}
-                          onChange={(e) => setPocketAmount(e.target.value)}
-                          className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-black text-slate-800 focus:border-emerald-500 focus:bg-white outline-hidden"
-                        />
-                      </div>
-
-                      {/* Transaction Summary Note */}
-                      <div className="space-y-1.5">
-                        <label className="text-[10px] uppercase font-black text-slate-500">Transaction Summary</label>
-                        <div className="bg-slate-50 p-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 leading-normal">
-                          {pocketSelectedStudent && pocketAmount ? (
-                            <span>
-                              Ready to {pocketType === "Deposit" ? "deposit" : "disburse"} <strong className="text-slate-800 font-extrabold text-slate-700">KES {Number(pocketAmount).toLocaleString()}</strong> {pocketType === "Deposit" ? "to" : "from"} the account of <strong className="text-slate-800 font-extrabold text-slate-700">{pocketSelectedStudent.fullName}</strong>.
-                            </span>
-                          ) : (
-                            <span>Select a student and enter a valid amount to verify posting.</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-2">
-                      <button
-                        type="submit"
-                        className={`w-full py-2.5 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-3xs cursor-pointer transition-all ${
-                          pocketType === "Deposit" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-amber-600 hover:bg-amber-700"
-                        }`}
-                      >
-                        Post Pocket Ledger Transaction
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>{editingCourse ? "Save Changes" : "Save Course & Fee"}</span>
                       </button>
                     </div>
                   </div>
                 </form>
-              </div>
 
-              {/* Lower grid for student trust balances and completed register */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Active Trust Accounts balances table */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs flex flex-col justify-between">
-                  <div>
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-4">
-                      <div>
-                        <h3 className="text-sm font-black text-slate-800">Student Trust Balances</h3>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Real-time status of student cash reserves.</p>
-                      </div>
-
-                      {/* Class filter inside balances */}
-                      <select
-                        value={pocketClassFilter}
-                        onChange={(e) => setPocketClassFilter(e.target.value)}
-                        className="p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[10px] font-black text-slate-600 outline-hidden"
-                      >
-                        <option value="All">All Classes</option>
-                        {classes.map(c => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Student list */}
-                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                      {students.filter(st => pocketClassFilter === "All" || st.classId === pocketClassFilter).length === 0 ? (
-                        <div className="p-8 border border-dashed border-slate-200 rounded-xl text-left py-12">
-                          <User className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">No Students Found</span>
-                          <p className="text-[9px] text-slate-400 mt-0.5">There are no students matching this class filter.</p>
-                        </div>
-                      ) : (
-                        students
-                          .filter(st => pocketClassFilter === "All" || st.classId === pocketClassFilter)
-                          .map(st => {
-                            const deps = pocketTransactions.filter(t => t.studentId === st.id && t.type === "Deposit").reduce((sum, t) => sum + t.amount, 0);
-                            const wids = pocketTransactions.filter(t => t.studentId === st.id && t.type === "Withdrawal").reduce((sum, t) => sum + t.amount, 0);
-                            const studentBal = deps - wids;
-
-                            return (
-                              <div
-                                key={st.id}
-                                onClick={() => {
-                                  setPocketSelectedStudent(st);
-                                }}
-                                className={`p-2.5 border rounded-xl flex items-center justify-between text-xs cursor-pointer transition-all ${
-                                  pocketSelectedStudent?.id === st.id
-                                    ? "bg-emerald-50/70 border-emerald-300 shadow-2xs"
-                                    : "border-slate-100 hover:bg-slate-50/50"
-                                }`}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-black text-slate-600 shrink-0">
-                                    {st.fullName.split(" ").map(n => n[0]).join("")}
-                                  </div>
-                                  <div>
-                                    <strong className="font-extrabold text-slate-700 block text-left">{st.fullName}</strong>
-                                    <span className="text-[9px] text-slate-400 block text-left">Adm: {st.admissionNo} • {classes.find(c => c.id === st.classId)?.name || "N/A"}</span>
-                                  </div>
-                                </div>
-
-                                <div className="text-left">
-                                  <span className="text-[8px] text-slate-400 block font-bold uppercase">Balance</span>
-                                  <strong className={`font-black text-xs ${studentBal > 0 ? "text-emerald-700" : "text-slate-400"}`}>
-                                    KES {studentBal.toLocaleString()}
-                                  </strong>
-                                </div>
-                              </div>
-                            );
-                          })
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="text-[9px] text-slate-400 font-bold border-t border-slate-100 pt-3 mt-4 text-left">
-                    Click on any student to automatically set them as form target.
-                  </div>
-                </div>
-
-                {/* Section 3: Ledger Transactions Register Table */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs lg:col-span-2">
-                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-4">
-                    <div>
-                      <h3 className="text-sm font-black text-slate-800">Complete Pocket Money Ledger Register</h3>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Dual-entry receipt and disbursement register audit.</p>
-                    </div>
-
-                    {/* Print Register Button */}
-                    <button
-                      onClick={() => triggerToast("Dispatching printable trust ledger statement to bursar desk spooler...", "info")}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer transition-all"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>Print Ledger Statement</span>
-                    </button>
-                  </div>
-
-                  {/* Transactions Table */}
-                  <div className="overflow-x-auto rounded-xl border border-slate-100 max-h-80 overflow-y-auto">
-                    <table className="w-full text-left text-xs font-sans">
-                      <thead className="bg-slate-50 text-slate-500 font-extrabold border-b border-slate-100 sticky top-0 z-10">
-                        <tr>
-                          <th className="p-3 text-left">Date</th>
-                          <th className="p-3 text-left">Student</th>
-                          <th className="p-3 text-left">Type</th>
-                          <th className="p-3 text-left">Reference / Slip</th>
-                          <th className="p-3 text-left">Description</th>
-                          <th className="p-3 text-left">Recorded By</th>
-                          <th className="p-3 text-left">Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
-                        {pocketTransactions.map(tx => {
-                          const matchedStudent = students.find(s => s.id === tx.studentId);
-                          return (
-                            <tr key={tx.id} className="hover:bg-slate-50/50">
-                              <td className="p-3 text-left font-mono text-[10px]">{formatDate(tx.date)}</td>
-                              <td className="p-3 text-left">
-                                <strong className="text-slate-800 block font-extrabold">{matchedStudent?.fullName || "General Student"}</strong>
-                                <span className="text-[9px] text-slate-400">Adm: {matchedStudent?.admissionNo || tx.studentId}</span>
-                              </td>
-                              <td className="p-3 text-left">
-                                <span className={`text-[8px] px-1.5 py-0.5 rounded-sm font-black uppercase tracking-wider ${
-                                  tx.type === "Deposit"
-                                    ? "bg-emerald-50 text-emerald-800 border border-emerald-100"
-                                    : "bg-amber-50 text-amber-800 border border-amber-100"
-                                }`}>
-                                  {tx.type === "Deposit" ? "📥 Deposit" : "📤 Disbursed"}
-                                </span>
-                              </td>
-                              <td className="p-3 text-left font-mono text-[10px] text-slate-500">{tx.referenceNo || "—"}</td>
-                              <td className="p-3 text-left text-[11px] font-semibold">{tx.description}</td>
-                              <td className="p-3 text-left text-[10px] text-slate-400 font-bold">{tx.recordedBy}</td>
-                              <td className="p-3 text-left font-mono font-bold">
-                                <strong className={`font-black ${tx.type === "Deposit" ? "text-emerald-700" : "text-amber-700"}`}>
-                                  {tx.type === "Deposit" ? "+" : "-"} KES {tx.amount.toLocaleString()}
-                                </strong>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
               </div>
             </div>
           );
         })()}
 
-        {/* ========================== SUB-TAB: PARENT PORTAL SIMULATOR ========================== */}
-        {activeSubTab === "parent_portal" && (
-          <div className="space-y-6">
-            <div className="bg-emerald-950 text-white p-4 rounded-2xl border border-emerald-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-              <div className="flex items-center gap-3 text-xs">
-                <div className="w-10 h-10 rounded-xl bg-emerald-800/60 border border-emerald-700/50 flex items-center justify-center shrink-0">
-                  <Smartphone className="w-5 h-5 text-emerald-300" />
+        {/* ========================== MODAL: CONFIGURE STANDARD INSTITUTIONAL FEE ========================== */}
+        {showStandardFeeModal && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn overflow-y-auto">
+            <div className="bg-white rounded-3xl max-w-xl w-full p-6 md:p-7 shadow-2xl space-y-5 relative my-8">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20">
+                    <Layers className="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-900">
+                      {editingStandardFee ? "Update Standard Institutional Fee" : "Add New Standard Institutional Fee"}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">Configure statutory levies, student ID badge fees, and union guild levies.</p>
+                  </div>
                 </div>
-                <div>
-                  <strong className="text-sm font-black text-emerald-300 block">Parent & Guardian Mobile Access Portal</strong>
-                  <p className="mt-0.5 text-slate-300 text-[11px] font-medium leading-normal">
-                    Real-time fee statements, pocket money accounts, and M-Pesa STK push payments for linked learners.
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowStandardFeeModal(false);
+                    setEditingStandardFee(null);
+                  }}
+                  className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 px-3 py-1 rounded-full text-[10px] font-mono font-bold flex items-center gap-1.5 shadow-xs">
-                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
-                  Parent Access Active
-                </span>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-              
-              {/* Parent Mobile Screen Simulation */}
-              <div className="lg:col-span-2 flex justify-center">
-                <div className="w-full max-w-sm bg-white border-[8px] border-slate-800 rounded-[40px] shadow-2xl overflow-hidden aspect-[9/19] flex flex-col font-sans select-none relative">
-                  
-                  {/* Phone Top Notch bar */}
-                  <div className="h-8 bg-slate-800 shrink-0 flex items-center justify-between px-6 text-[10px] text-white">
-                    <span>11:32 AM</span>
-                    <div className="w-20 h-4 bg-slate-900 rounded-b-xl absolute top-0 left-1/2 transform -translate-x-1/2"></div>
-                    <span className="flex items-center gap-1">4G 🔋 98%</span>
+              <form onSubmit={handleSaveStandardFee} className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Fee Code *</label>
+                    <input
+                      name="code"
+                      type="text"
+                      defaultValue={editingStandardFee?.code || ""}
+                      placeholder="e.g. STD-ID-01"
+                      required
+                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-mono font-bold uppercase focus:bg-white focus:border-indigo-500 outline-hidden"
+                    />
                   </div>
 
-                  {/* Phone App Inner content */}
-                  <div className="flex-1 overflow-y-auto bg-slate-50 flex flex-col text-xs scrollbar-thin">
-                    {/* App Header */}
-                    <div className="bg-emerald-700 p-4 text-white">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        <span className="text-[10px] uppercase font-bold text-emerald-200">My Shule Parent Link</span>
-                      </div>
-                      <h4 className="text-sm font-black mt-1">
-                        {(currentPortalChild && parents.find(p => p.id === currentPortalChild.guardianId)?.fullName) || profile?.name || "Phyllis Kerubo"}
-                      </h4>
-                      <p className="text-[10px] text-emerald-100">Guardian Portal Access</p>
-                    </div>
+                  <div className="md:col-span-2">
+                    <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Fee Item Name *</label>
+                    <input
+                      name="name"
+                      type="text"
+                      defaultValue={editingStandardFee?.name || ""}
+                      placeholder="e.g. Student ID Card & Smart RFID Badge"
+                      required
+                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold focus:bg-white focus:border-indigo-500 outline-hidden"
+                    />
+                  </div>
+                </div>
 
-                    {/* Choose Child Tab */}
-                    <div className="p-3 bg-white border-b border-slate-100 shrink-0">
-                      <span className="text-[9px] uppercase font-black text-slate-400 block mb-2">Select Your Linked Child</span>
-                      <div className="flex gap-1.5 overflow-x-auto pb-1">
-                        {students.slice(0, 3).map(s => (
-                          <button
-                            key={s.id}
-                            onClick={() => setParentPortalSelectedChild(s.id)}
-                            className={`px-3 py-1.5 rounded-lg text-[10px] font-black shrink-0 transition-all ${
-                              parentPortalSelectedChild === s.id
-                                ? "bg-emerald-600 text-white"
-                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                            }`}
-                          >
-                            {s.fullName.split(" ")[0]}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Fee Category *</label>
+                    <select
+                      name="category"
+                      defaultValue={editingStandardFee?.category || "Recurring (Per Term/Semester)"}
+                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold cursor-pointer focus:bg-white focus:border-indigo-500 outline-hidden"
+                    >
+                      <option value="One-Time (On Admission)">One-Time (On Admission)</option>
+                      <option value="Recurring (Per Term/Semester)">Recurring (Per Term/Semester)</option>
+                      <option value="Recurring (Annual)">Recurring (Annual)</option>
+                    </select>
+                  </div>
 
-                    {/* Child Summary Stats Card */}
-                    {currentPortalChild && (
-                      <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
-                        <div className="bg-white p-4 border border-slate-100 rounded-xl shadow-3xs space-y-3">
-                          <div className="flex justify-between items-start">
-                            <div>
-                              <strong className="font-black text-slate-800 text-sm block">{currentPortalChild.fullName}</strong>
-                              <span className="text-[10px] text-slate-400">Adm: {currentPortalChild.admissionNo} • Diploma Year 1</span>
-                            </div>
-                            <span className="text-[9px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-sm font-bold uppercase">Term II</span>
-                          </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Amount (KES) *</label>
+                    <input
+                      name="amount"
+                      type="number"
+                      defaultValue={editingStandardFee?.amount || 1000}
+                      placeholder="e.g. 1000"
+                      required
+                      min={0}
+                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-mono font-black text-slate-900 focus:bg-white focus:border-indigo-500 outline-hidden"
+                    />
+                  </div>
+                </div>
 
-                          <div className="border-t border-slate-100 pt-3 grid grid-cols-2 gap-2 text-left">
-                            <div className="bg-slate-50 p-2 rounded-lg">
-                              <span className="text-[9px] text-slate-400 font-bold block uppercase">Billed</span>
-                              <strong className="text-slate-800 font-black">
-                                KES {currentPortalChildBill?.totalBilled.toLocaleString() || "35,000"}
-                              </strong>
-                            </div>
-                            <div className="bg-emerald-500/5 p-2 rounded-lg">
-                              <span className="text-[9px] text-emerald-600 font-bold block uppercase">Paid</span>
-                              <strong className="text-emerald-700 font-black">
-                                KES {currentPortalChildBill?.paidAmount.toLocaleString() || "0"}
-                              </strong>
-                            </div>
-                          </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Applicable Target</label>
+                    <select
+                      name="applicableTo"
+                      defaultValue={editingStandardFee?.applicableTo || "All Students"}
+                      className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-bold cursor-pointer focus:bg-white focus:border-indigo-500 outline-hidden"
+                    >
+                      <option value="All Students">All Students</option>
+                      <option value="New Students Only">New Students Only</option>
+                      <option value="Returning Students Only">Returning Students Only</option>
+                      <option value="Final Year / Modular Only">Final Year / Modular Only</option>
+                      <option value="Boarding Students Only">Boarding Students Only</option>
+                    </select>
+                  </div>
 
-                          <div className="bg-rose-500/5 p-3 rounded-lg text-left">
-                            <span className="text-[9px] text-rose-500 font-black block uppercase tracking-wider">Outstanding Balance Due</span>
-                            <strong className="text-lg font-black text-rose-600 mt-1 block">
-                              KES {currentPortalChildBill?.balance.toLocaleString() || "35,000"}
-                            </strong>
-                          </div>
+                  <div className="flex items-center pt-6">
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                      <input
+                        name="isMandatory"
+                        type="checkbox"
+                        defaultChecked={editingStandardFee?.isMandatory ?? true}
+                        className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                      />
+                      <span>Mandatory Standard Charge</span>
+                    </label>
+                  </div>
+                </div>
 
-                          {/* Pocket Money Trust Card */}
-                          <div className="bg-emerald-500/5 p-3 border border-emerald-100 rounded-lg space-y-2">
-                            <div className="flex justify-between items-center">
-                              <span className="text-[9px] text-emerald-800 font-black uppercase tracking-wider">💰 Pocket Money Trust</span>
-                              <strong className="text-sm font-black text-emerald-700">
-                                KES {(() => {
-                                  const deps = pocketTransactions.filter(t => t.studentId === currentPortalChild.id && t.type === "Deposit").reduce((sum, t) => sum + t.amount, 0);
-                                  const wids = pocketTransactions.filter(t => t.studentId === currentPortalChild.id && t.type === "Withdrawal").reduce((sum, t) => sum + t.amount, 0);
-                                  return (deps - wids).toLocaleString();
-                                })()}
-                              </strong>
-                            </div>
-                            <div className="text-[8px] text-slate-500 flex justify-between">
-                              <span>Deposits: KES {pocketTransactions.filter(t => t.studentId === currentPortalChild.id && t.type === "Deposit").reduce((sum, t) => sum + t.amount, 0).toLocaleString()}</span>
-                              <span>Disbursed: KES {pocketTransactions.filter(t => t.studentId === currentPortalChild.id && t.type === "Withdrawal").reduce((sum, t) => sum + t.amount, 0).toLocaleString()}</span>
-                            </div>
-                          </div>
-                        </div>
+                <div>
+                  <label className="text-[10px] uppercase font-black text-slate-500 block mb-1">Description &amp; Votehead Details</label>
+                  <textarea
+                    name="description"
+                    rows={2}
+                    defaultValue={editingStandardFee?.description || ""}
+                    placeholder="e.g. Digital student badge generation, library barcode, gate RFID validation"
+                    className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-xl font-medium focus:bg-white focus:border-indigo-500 outline-hidden resize-none"
+                  />
+                </div>
 
-                        {/* Interactive STK Push form */}
-                        {isStkTriggered ? (
-                          <div className="bg-slate-900 text-white p-4 rounded-xl text-left space-y-3 animate-fadeIn">
-                            <Smartphone className="w-8 h-8 text-emerald-400 mx-auto animate-bounce" />
-                            <div>
-                              <strong className="text-[11px] block">{stkPushStatus}</strong>
-                              <span className="text-[9px] text-slate-400 block mt-1">Handset processing secure pin...</span>
-                            </div>
-                            <div className="text-base font-black text-emerald-400">{stkCountdown}s</div>
-                          </div>
-                        ) : (
-                          <form onSubmit={handleTriggerStkPush} className="bg-white p-4 border border-slate-100 rounded-xl shadow-3xs space-y-3">
-                            <strong className="text-xs font-black text-slate-800 block">Lipa na M-Pesa Instant Pay</strong>
-                            <div className="space-y-2">
-                              <div>
-                                <span className="text-[9px] text-slate-400 font-bold block mb-1">M-Pesa Mobile Number</span>
-                                <input
-                                  type="text"
-                                  value={stkPushPhone}
-                                  onChange={(e) => setStkPushPhone(e.target.value)}
-                                  className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-lg text-xs font-bold"
-                                />
-                              </div>
-                              <div>
-                                <span className="text-[9px] text-slate-400 font-bold block mb-1">Amount to Pay (KES)</span>
-                                <input
-                                  type="number"
-                                  value={stkPushAmount}
-                                  onChange={(e) => setStkPushAmount(e.target.value)}
-                                  className="w-full bg-slate-50 p-2.5 border border-slate-200 rounded-lg text-xs font-black text-slate-800"
-                                />
-                              </div>
-                            </div>
-                            <button
-                              type="submit"
-                              className="w-full bg-emerald-600 hover:bg-emerald-700 py-2.5 text-white rounded-lg text-[10px] font-black tracking-wide"
-                            >
-                              📱 Send STK Push to Mobile
-                            </button>
-                          </form>
-                        )}
-                      </div>
+                <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
+                  <div>
+                    {editingStandardFee && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Are you sure you want to delete standard fee item "${editingStandardFee.name}" (${editingStandardFee.code})?`)) {
+                            handleDeleteStandardFee(editingStandardFee.id);
+                            setShowStandardFeeModal(false);
+                            setEditingStandardFee(null);
+                          }
+                        }}
+                        className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                        title="Permanently remove fee item"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                        <span>Delete Fee Item</span>
+                      </button>
                     )}
                   </div>
-                </div>
-              </div>
 
-              {/* Child Ledger Account Statement & Receipts Logs */}
-              <div className="lg:col-span-3 space-y-6">
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs">
-                  <h3 className="text-sm font-black text-slate-800 mb-1">Children Ledgers Audit</h3>
-                  <p className="text-[10px] text-slate-500 mb-4">Reconciled double-entry ledger audits for linked family accounts.</p>
-
-                  <div className="space-y-4">
-                    {students.slice(0, 3).map(s => {
-                      const bill = feeBills.find(b => b.studentId === s.id);
-                      const receipts = feeReceipts.filter(r => 
-                        !r.isReversed && (
-                          r.studentId === s.id || 
-                          (bill?.id && r.billId === bill.id)
-                        )
-                      );
-                      return (
-                        <div key={s.id} className="p-4 border border-slate-100 rounded-xl bg-slate-50/50 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <strong className="text-xs font-black text-slate-800">{s.fullName}</strong>
-                              <span className="text-[10px] text-slate-400 block mt-0.5">Admission: {s.admissionNo}</span>
-                            </div>
-                            <div className="text-left">
-                              <span className="text-[9px] text-slate-400 font-black uppercase tracking-wider block">Outstanding Bal</span>
-                              <strong className="text-xs font-black text-rose-600 block">KES {bill?.balance.toLocaleString() || "0"}</strong>
-                            </div>
-                          </div>
-
-                          <div className="border-t border-slate-100 pt-3">
-                            <span className="text-[9px] uppercase font-black text-slate-400 tracking-wider block mb-2">Statement of Payments</span>
-                            {receipts.length === 0 ? (
-                              <span className="text-[10px] text-slate-400 block italic font-bold">No payments posted yet.</span>
-                            ) : (
-                              <div className="space-y-1.5">
-                                {receipts.map(rec => (
-                                  <div key={rec.id} className="flex items-center justify-between text-[11px] font-bold text-slate-600">
-                                    <span>{rec.date} - Fee Receipt ({rec.referenceNo})</span>
-                                    <strong className="text-emerald-700">KES {rec.amountPaid.toLocaleString()}</strong>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="pt-2 border-t border-slate-100 flex justify-end">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setStkModalStudentId(s.id);
-                                  setStkModalAmount(bill?.balance || 10000);
-                                  setIsMpesaModalOpen(true);
-                                }}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer transform active:scale-95"
-                              >
-                                <Smartphone className="w-3.5 h-3.5" />
-                                <span>Push STK Payment</span>
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="border-t border-slate-100 pt-3">
-                            <div className="flex justify-between items-center mb-2">
-                              <span className="text-[9px] uppercase font-black text-slate-400 tracking-wider">Statement of Pocket Money</span>
-                              <span className="text-[10px] font-black text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">
-                                Bal: KES {(() => {
-                                  const deps = pocketTransactions.filter(t => t.studentId === s.id && t.type === "Deposit").reduce((sum, t) => sum + t.amount, 0);
-                                  const wids = pocketTransactions.filter(t => t.studentId === s.id && t.type === "Withdrawal").reduce((sum, t) => sum + t.amount, 0);
-                                  return (deps - wids).toLocaleString();
-                                })()}
-                              </span>
-                            </div>
-                            {pocketTransactions.filter(t => t.studentId === s.id).length === 0 ? (
-                              <span className="text-[10px] text-slate-400 block italic font-bold">No pocket transactions recorded.</span>
-                            ) : (
-                              <div className="space-y-1.5">
-                                {pocketTransactions.filter(t => t.studentId === s.id).map(tx => (
-                                  <div key={tx.id} className="flex items-center justify-between text-[11px] font-bold text-slate-600">
-                                    <span className="truncate max-w-[200px]">{tx.date} - {tx.description}</span>
-                                    <strong className={tx.type === "Deposit" ? "text-emerald-700" : "text-amber-700"}>
-                                      {tx.type === "Deposit" ? "+" : "-"} KES {tx.amount.toLocaleString()}
-                                    </strong>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowStandardFeeModal(false);
+                        setEditingStandardFee(null);
+                      }}
+                      className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-xl transition-colors cursor-pointer text-xs"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl shadow-md transition-all cursor-pointer text-xs flex items-center gap-1.5"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>{editingStandardFee ? "Save Changes" : "Save Standard Fee"}</span>
+                    </button>
                   </div>
                 </div>
-              </div>
+              </form>
             </div>
           </div>
         )}
+
+        {/* ========================== SUB-TAB: TVETA FEE STRUCTURE MATRIX & CONFIGURATION ========================== */}
+        {activeSubTab === "fee_structures" && (
+          <FeeStructureConfigSuite
+            feeStructures={feeStructures}
+            onUpdateFeeStructures={handleUpdateFeeStructures}
+            students={students}
+            feeBills={feeBills}
+            onUpdateFeeBills={onUpdateFeeBills}
+            classes={classes}
+            profile={profile}
+            role={role}
+            currentUser={currentUser}
+          />
+        )}
+
         {/* ========================== SUB-TAB: OTHER REVENUE & GRANTS ========================== */}
         {activeSubTab === "other_income" && (() => {
           const filteredIncomes = otherIncomes.filter(item => {
@@ -8691,7 +8542,7 @@ export default function SchoolFinanceView({
           const donationsTotal = otherIncomes.filter(i => ["Donations, Alumni & Philanthropy", "Project Harambee & Fundraising", "Tender, Registration & Application Fees"].includes(i.sourceCategory)).reduce((sum, i) => sum + i.amount, 0);
 
           return (
-            <div className="space-y-6">
+            <div className="space-y-3.5">
               {/* Header Banner & Action */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-3xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -8719,7 +8570,7 @@ export default function SchoolFinanceView({
               </div>
 
               {/* 4 Financial Metric Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] text-emerald-600 font-extrabold uppercase tracking-wider block">Total Non-Fee Revenue</span>
@@ -8833,59 +8684,52 @@ export default function SchoolFinanceView({
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-slate-50 text-[10px] uppercase font-black tracking-wider text-slate-400 border-b border-slate-100">
-                          <th className="p-3.5">Voucher & Date</th>
-                          <th className="p-3.5">Revenue Source / Stream</th>
-                          <th className="p-3.5">Payer / Contributor</th>
-                          <th className="p-3.5">Payment Method & Ref</th>
-                          <th className="p-3.5">Credited Account</th>
-                          <th className="p-3.5 text-right">Amount (KES)</th>
-                          <th className="p-3.5 text-center">Actions</th>
+                          <th className="px-3 py-2.5 text-left w-32 min-w-[110px]">Voucher &amp; Date</th>
+                          <th className="px-3 py-2.5 text-left min-w-[200px]">Revenue Source / Stream</th>
+                          <th className="px-3 py-2.5 text-left w-40 min-w-[130px]">Payer / Contributor</th>
+                          <th className="px-3 py-2.5 text-left w-40 min-w-[130px]">Payment Method &amp; Ref</th>
+                          <th className="px-3 py-2.5 text-left w-44 min-w-[140px]">Credited Account</th>
+                          <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Amount (KES)</th>
+                          <th className="px-3 py-2.5 text-center w-32 min-w-[110px]">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {filteredIncomes.map((item) => (
                           <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="p-3.5">
+                            <td className="px-3 py-2.5 whitespace-nowrap">
                               <span className="font-mono font-bold text-slate-800 block">{item.receiptNumber || item.id}</span>
                               <span className="text-[10px] text-slate-400 font-medium block">{item.date}</span>
                             </td>
-                            <td className="p-3.5 max-w-xs">
+                            <td className="px-3 py-2.5 max-w-xs">
                               <strong className="text-slate-900 block font-bold leading-snug">{item.sourceName}</strong>
                               <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[9px] font-black uppercase tracking-wider">
                                 {item.sourceCategory}
                               </span>
                             </td>
-                            <td className="p-3.5">
+                            <td className="px-3 py-2.5">
                               <span className="font-semibold text-slate-700 block">{item.payerName || item.sourceName}</span>
                               <span className="text-[10px] text-slate-400 block">Rec: {item.receivedBy}</span>
                             </td>
-                            <td className="p-3.5">
+                            <td className="px-3 py-2.5 whitespace-nowrap">
                               <span className="font-bold text-emerald-700 block">{item.paymentMethod}</span>
                               <span className="font-mono text-[10px] text-slate-500 block">{item.referenceNo}</span>
                             </td>
-                            <td className="p-3.5">
+                            <td className="px-3 py-2.5">
                               <span className="text-xs text-slate-700 font-medium block">{item.accountCreditedTo || "Main Operating Account"}</span>
                             </td>
-                            <td className="p-3.5 text-right font-mono font-black text-slate-900 text-sm">
+                            <td className="px-3 py-2.5 text-right font-mono font-black text-slate-900 text-sm whitespace-nowrap">
                               KES {item.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
-                            <td className="p-3.5 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
+                            <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                              <div className="flex items-center justify-center">
                                 <button
                                   type="button"
                                   onClick={() => setNfiReceiptModal(item)}
-                                  className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
-                                  title="View & Download Official Revenue Voucher"
+                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                  title="View & Manage Revenue Voucher"
                                 >
-                                  <Receipt className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteOtherIncome(item.id)}
-                                  className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors cursor-pointer"
-                                  title="Delete Revenue Entry"
-                                >
-                                  <X className="w-4 h-4" />
+                                  <Receipt className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span>View Voucher</span>
                                 </button>
                               </div>
                             </td>
@@ -8913,7 +8757,7 @@ export default function SchoolFinanceView({
           const totalExpAmount = expensesList.reduce((sum, e) => sum + e.amount, 0);
 
           return (
-            <div className="space-y-6">
+            <div className="space-y-3.5">
               {/* Header & New Expense Trigger */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
                 <div>
@@ -8933,7 +8777,7 @@ export default function SchoolFinanceView({
               </div>
 
               {/* Summary Metrics */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs">
                   <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Total Operating Outflows</span>
                   <span className="text-xl font-serif font-black text-rose-700 block mt-1">KES {totalExpAmount.toLocaleString()}</span>
@@ -8984,34 +8828,34 @@ export default function SchoolFinanceView({
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-100 text-slate-500 font-extrabold text-[10px] uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="p-3.5">Voucher ID</th>
-                        <th className="p-3.5">Date</th>
-                        <th className="p-3.5">Votehead Category</th>
-                        <th className="p-3.5">Description & Payee</th>
-                        <th className="p-3.5">Approved By</th>
-                        <th className="p-3.5 text-right">Amount (KES)</th>
-                        <th className="p-3.5 text-center">Actions</th>
+                        <th className="px-3 py-2.5 text-left w-28 min-w-[100px]">Voucher ID</th>
+                        <th className="px-3 py-2.5 text-left w-28 min-w-[100px]">Date</th>
+                        <th className="px-3 py-2.5 text-left w-44 min-w-[150px]">Votehead Category</th>
+                        <th className="px-3 py-2.5 text-left min-w-[240px]">Description &amp; Payee</th>
+                        <th className="px-3 py-2.5 text-left w-32 min-w-[110px]">Approved By</th>
+                        <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Amount (KES)</th>
+                        <th className="px-3 py-2.5 text-center w-24 min-w-[80px]">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                       {filteredExp.map((exp) => (
                         <tr key={exp.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="p-3.5 font-mono font-bold text-slate-900">{exp.id}</td>
-                          <td className="p-3.5">{formatDate(exp.date)}</td>
-                          <td className="p-3.5">
+                          <td className="px-3 py-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">{exp.id}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(exp.date)}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">
                             <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold rounded-md text-[10px]">
                               {exp.category}
                             </span>
                           </td>
-                          <td className="p-3.5 max-w-xs">{exp.description}</td>
-                          <td className="p-3.5 font-bold text-emerald-800">{exp.approvedBy || "Bursar"}</td>
-                          <td className="p-3.5 text-right font-mono font-black text-slate-900">
+                          <td className="px-3 py-2.5 max-w-xs">{exp.description}</td>
+                          <td className="px-3 py-2.5 font-bold text-emerald-800 whitespace-nowrap">{exp.approvedBy || "Bursar"}</td>
+                          <td className="px-3 py-2.5 text-right font-mono font-black text-slate-900 whitespace-nowrap">
                             KES {exp.amount.toLocaleString()}
                           </td>
-                          <td className="p-3.5 text-center">
+                          <td className="px-3 py-2.5 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 onClick={() => handleDownloadExpenseVoucherPdf(exp)}
@@ -9044,7 +8888,7 @@ export default function SchoolFinanceView({
           const totalJournalAmount = journalEntries.reduce((sum, j) => sum + j.amount, 0);
 
           return (
-            <div className="space-y-6">
+            <div className="space-y-3.5">
               {/* Header */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
                 <div>
@@ -9064,7 +8908,7 @@ export default function SchoolFinanceView({
               </div>
 
               {/* Stats Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs">
                   <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Total Journal Transactions</span>
                   <span className="text-xl font-serif font-black text-slate-800 block mt-1">{journalEntries.length} Vouchers</span>
@@ -9103,30 +8947,30 @@ export default function SchoolFinanceView({
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-100 text-slate-500 font-extrabold text-[10px] uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="p-3.5">JV Ref #</th>
-                        <th className="p-3.5">Date</th>
-                        <th className="p-3.5">Account Debited</th>
-                        <th className="p-3.5">Account Credited</th>
-                        <th className="p-3.5">Particulars / Narrative</th>
-                        <th className="p-3.5 text-right">Amount (KES)</th>
-                        <th className="p-3.5 text-center">Action</th>
+                        <th className="px-3 py-2.5 text-left w-28 min-w-[100px]">JV Ref #</th>
+                        <th className="px-3 py-2.5 text-left w-28 min-w-[100px]">Date</th>
+                        <th className="px-3 py-2.5 text-left w-44 min-w-[140px]">Account Debited</th>
+                        <th className="px-3 py-2.5 text-left w-44 min-w-[140px]">Account Credited</th>
+                        <th className="px-3 py-2.5 text-left min-w-[240px]">Particulars / Narrative</th>
+                        <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Amount (KES)</th>
+                        <th className="px-3 py-2.5 text-center w-24 min-w-[80px]">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                       {filteredJournals.map((j) => (
                         <tr key={j.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="p-3.5 font-mono font-bold text-slate-900">{j.refNo}</td>
-                          <td className="p-3.5">{formatDate(j.date)}</td>
-                          <td className="p-3.5 font-bold text-emerald-800">{j.debitAccount}</td>
-                          <td className="p-3.5 font-bold text-slate-800">{j.creditAccount}</td>
-                          <td className="p-3.5 max-w-xs text-slate-600">{j.description}</td>
-                          <td className="p-3.5 text-right font-mono font-black text-slate-900">
+                          <td className="px-3 py-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">{j.refNo}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(j.date)}</td>
+                          <td className="px-3 py-2.5 font-bold text-emerald-800 whitespace-nowrap">{j.debitAccount}</td>
+                          <td className="px-3 py-2.5 font-bold text-slate-800 whitespace-nowrap">{j.creditAccount}</td>
+                          <td className="px-3 py-2.5 max-w-xs text-slate-600">{j.description}</td>
+                          <td className="px-3 py-2.5 text-right font-mono font-black text-slate-900 whitespace-nowrap">
                             KES {j.amount.toLocaleString()}
                           </td>
-                          <td className="p-3.5 text-center">
+                          <td className="px-3 py-2.5 text-center whitespace-nowrap">
                             <button
                               onClick={() => handleDownloadJournalVoucherPdf(j)}
                               className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
@@ -9153,7 +8997,7 @@ export default function SchoolFinanceView({
           const recoDiscrepancy = adjustedCashBook - adjustedBankBalance;
 
           return (
-            <div className="space-y-6">
+            <div className="space-y-3.5">
               {/* Header */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
                 <div>
@@ -9289,7 +9133,7 @@ export default function SchoolFinanceView({
         {/* ========================== SUB-TAB: FINANCIAL STATEMENTS ========================== */}
         {activeSubTab === "financial_statements" && (() => {
           return (
-            <div className="space-y-6">
+            <div className="space-y-3.5">
               {/* Header */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
                 <div>
@@ -9353,22 +9197,24 @@ export default function SchoolFinanceView({
                       </span>
                     </div>
 
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-100 text-slate-600 font-extrabold uppercase text-[10px]">
-                        <tr>
-                          <th className="p-3">Votehead / Account Title</th>
-                          <th className="p-3 text-right">Debit (KES)</th>
-                          <th className="p-3 text-right">Credit (KES)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 font-medium">
-                        <tr><td className="p-3 font-bold">KCB Main Operating Account</td><td className="p-3 text-right font-mono">3,850,000.00</td><td className="p-3 text-right font-mono">-</td></tr>
-                        <tr><td className="p-3 font-bold">Student Fee Receivables (Debtors)</td><td className="p-3 text-right font-mono">{totalOutstanding.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td className="p-3 text-right font-mono">-</td></tr>
-                        <tr><td className="p-3 font-bold">Tuition Fee Revenue</td><td className="p-3 text-right font-mono">-</td><td className="p-3 text-right font-mono">{(totalPaid * 0.5).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td></tr>
-                        <tr><td className="p-3 font-bold">Boarding & Operations Revenue</td><td className="p-3 text-right font-mono">-</td><td className="p-3 text-right font-mono">{(totalPaid * 0.5 + totalOtherIncome).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td></tr>
-                        <tr><td className="p-3 font-bold">Operating Expenses Outflows</td><td className="p-3 text-right font-mono">{expensesList.reduce((s, e) => s + e.amount, 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td className="p-3 text-right font-mono">-</td></tr>
-                      </tbody>
-                    </table>
+                    <div className="overflow-x-auto max-w-4xl">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead className="bg-slate-100 text-slate-600 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                          <tr>
+                            <th className="px-3.5 py-2.5 min-w-[280px]">Votehead / Account Title</th>
+                            <th className="px-3.5 py-2.5 text-right w-48 min-w-[150px]">Debit (KES)</th>
+                            <th className="px-3.5 py-2.5 text-right w-48 min-w-[150px]">Credit (KES)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                          <tr><td className="px-3.5 py-2.5 font-bold">KCB Main Operating Account</td><td className="px-3.5 py-2.5 text-right font-mono">3,850,000.00</td><td className="px-3.5 py-2.5 text-right font-mono">-</td></tr>
+                          <tr><td className="px-3.5 py-2.5 font-bold">Student Fee Receivables (Debtors)</td><td className="px-3.5 py-2.5 text-right font-mono">{totalOutstanding.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td className="px-3.5 py-2.5 text-right font-mono">-</td></tr>
+                          <tr><td className="px-3.5 py-2.5 font-bold">Tuition Fee Revenue</td><td className="px-3.5 py-2.5 text-right font-mono">-</td><td className="px-3.5 py-2.5 text-right font-mono">{(totalPaid * 0.5).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td></tr>
+                          <tr><td className="px-3.5 py-2.5 font-bold">Boarding &amp; Operations Revenue</td><td className="px-3.5 py-2.5 text-right font-mono">-</td><td className="px-3.5 py-2.5 text-right font-mono">{(totalPaid * 0.5 + totalOtherIncome).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td></tr>
+                          <tr><td className="px-3.5 py-2.5 font-bold">Operating Expenses Outflows</td><td className="px-3.5 py-2.5 text-right font-mono">{expensesList.reduce((s, e) => s + e.amount, 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td className="px-3.5 py-2.5 text-right font-mono">-</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
 
@@ -9470,168 +9316,9 @@ export default function SchoolFinanceView({
             </div>
           );
         })()}
-
-        {/* ========================== SUB-TAB: BATCH PRINTING PORTAL ========================== */}
-        {activeSubTab === "printing_portal" && (() => {
-          return (
-            <div className="space-y-6">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Centralized Documents Desk</span>
-                <h3 className="text-xl font-serif font-black text-slate-800">Accounts Printing & Batch Export Portal</h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">Batch print student receipts, mass export class statements, and printable fee registers.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-3">
-                  <Printer className="w-6 h-6 text-emerald-600" />
-                  <h4 className="font-bold text-sm text-slate-800">Batch Fee Receipts</h4>
-                  <p className="text-xs text-slate-500">Generate a single printable compiled PDF booklet of all receipts posted in Term II.</p>
-                  <button
-                    onClick={() => {
-                      triggerToast("Generating batch receipts booklet PDF...", "info");
-                      setTimeout(() => triggerToast("✓ Batch receipts PDF downloaded successfully!", "success"), 1200);
-                    }}
-                    className="w-full py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 cursor-pointer"
-                  >
-                    Export Batch Receipts PDF
-                  </button>
-                </div>
-
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-3">
-                  <FileText className="w-6 h-6 text-emerald-600" />
-                  <h4 className="font-bold text-sm text-slate-800">Class Statements Booklet</h4>
-                  <p className="text-xs text-slate-500">Mass print fee ledger statements for an entire class level in one click.</p>
-                  <button
-                    onClick={() => {
-                      triggerToast("Generating class fee statements booklet PDF...", "info");
-                      setTimeout(() => triggerToast("✓ Class fee statements booklet PDF downloaded!", "success"), 1200);
-                    }}
-                    className="w-full py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 cursor-pointer"
-                  >
-                    Export Class Statements
-                  </button>
-                </div>
-
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-3xs space-y-3">
-                  <FileSpreadsheet className="w-6 h-6 text-emerald-600" />
-                  <h4 className="font-bold text-sm text-slate-800">Class Balance Register</h4>
-                  <p className="text-xs text-slate-500">Export full class fee debt registers to CSV spreadsheet for offline auditing.</p>
-                  <button
-                    onClick={() => {
-                      let csvContent = "Admission No,Student Name,Form/Class,Stream,Fee Payable (KES),Total Paid (KES),Outstanding Balance (KES)\n";
-                      students.forEach(st => {
-                        const bill = feeBills.find(b => b.studentId === st.id);
-                        const payable = bill ? bill.totalBilled : 45000;
-                        const paid = bill ? bill.paidAmount : feeReceipts.filter(r => r.studentId === st.id && !r.isReversed).reduce((sum, r) => sum + r.amountPaid, 0);
-                        const balance = bill ? bill.balance : payable - paid;
-                        const clsName = classes.find(c => c.id === st.classId)?.name || st.classId;
-                        const strmName = streams.find(s => s.id === st.streamId)?.name || "Not Set";
-                        csvContent += `${st.admissionNo},"${st.fullName}","${clsName}","${strmName}",${payable},${paid},${balance}\n`;
-                      });
-                      csvContent += `\n"Eastport International College • Official Academic System"\n`;
-                      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement("a");
-                      link.href = url;
-                      link.download = `Class_Fee_Balance_Register_${new Date().toISOString().split("T")[0]}.csv`;
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                      URL.revokeObjectURL(url);
-                      triggerToast("✓ Class fee balance register CSV downloaded!", "success");
-                    }}
-                    className="w-full py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 cursor-pointer"
-                  >
-                    Export Balance Register CSV
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* ========================== SUB-TAB: FINANCE SETTINGS ========================== */}
-        {activeSubTab === "finance_settings" && (() => {
-          return (
-            <div className="space-y-6">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">System Configuration</span>
-                <h3 className="text-xl font-serif font-black text-slate-800">ERP Finance & Payment Gateway Settings</h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">Manage registered bank accounts, M-Pesa STK Paybill credentials, and clearance policy limits.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Bank Accounts */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-                  <h4 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-                    <Landmark className="w-4 h-4 text-emerald-600" />
-                    Registered School Bank Accounts
-                  </h4>
-                  <div className="space-y-2 text-xs">
-                    {bankAccountsList.map(b => (
-                      <div key={b.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                        <span className="font-bold text-slate-800 block">{b.name}</span>
-                        <span className="font-mono text-slate-600 block">Acc: {b.accNo} ({b.branch})</span>
-                        <span className="text-[10px] text-emerald-700 font-bold block mt-0.5">{b.purpose}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Gateway & Policy Settings */}
-                <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-                  <h4 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-                    <Smartphone className="w-4 h-4 text-emerald-600" />
-                    M-Pesa Paybill & Deficit Policies
-                  </h4>
-
-                  <div className="space-y-3 text-xs">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-extrabold uppercase text-slate-400">M-Pesa Business Shortcode (Paybill)</label>
-                      <input
-                        type="text"
-                        value={paybillConfig.paybillNo}
-                        onChange={(e) => setPaybillConfig({ ...paybillConfig, paybillNo: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 font-mono font-bold"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-extrabold uppercase text-slate-400">Exam Clearance Minimum Threshold (%)</label>
-                      <input
-                        type="number"
-                        value={examCardClearanceThreshold}
-                        onChange={(e) => setExamCardClearanceThreshold(parseInt(e.target.value) || 0)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 font-bold"
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-2">
-                      <input
-                        type="checkbox"
-                        id="autoSms"
-                        checked={autoSmsOnReceipt}
-                        onChange={(e) => setAutoSmsOnReceipt(e.target.checked)}
-                        className="rounded-md accent-emerald-600 cursor-pointer"
-                      />
-                      <label htmlFor="autoSms" className="font-bold text-slate-700 cursor-pointer">Auto-send SMS notification to parent upon fee payment</label>
-                    </div>
-
-                    <button
-                      onClick={() => triggerToast("Finance ERP settings saved successfully!", "success")}
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs cursor-pointer transition-colors mt-2"
-                    >
-                      Save Finance Settings
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
       </div>
 
-      {/* MODAL: RECORD NEW NON-FEE REVENUE ENTRY */}
+        {/* MODAL: RECORD NEW NON-FEE REVENUE ENTRY */}
       {showNfiFormModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden animate-slideUp">
@@ -9870,7 +9557,22 @@ export default function SchoolFinanceView({
                 )}
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex items-center justify-between gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm(`Are you sure you want to delete revenue entry "${nfiReceiptModal.sourceName}" (KES ${nfiReceiptModal.amount.toLocaleString()})?`)) {
+                      handleDeleteOtherIncome(nfiReceiptModal.id);
+                      setNfiReceiptModal(null);
+                    }
+                  }}
+                  className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-900 border border-rose-200 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                  title="Permanently delete revenue entry"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <span>Delete Voucher</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => handleDownloadNfiPdf(nfiReceiptModal)}
@@ -9894,14 +9596,14 @@ export default function SchoolFinanceView({
         const secondaryColor = brand.secondaryBrandColor;
         const accentColor = brand.accentBrandColor;
 
-        const schName = profile?.name || "Shiloh Academics International";
-        const schMotto = profile?.motto || "Enlightening minds, moulding hearts of excellence";
-        const schAddress = profile?.address || "Mombasa Road, P.O. Box 49302-00100, Nairobi, Kenya";
-        const schPhone = profile?.phone || "+254 712 345 678 / +254 733 987 654";
-        const schEmail = profile?.email || "finance@shilohacademics.ac.ke";
-        const schWebsite = profile?.website || "www.shiloh.ac.ke";
-        const schNemis = profile?.nemisCode || "NEMIS/SCH/893112";
-        const schMoe = profile?.moeRegNumber || "MOEST/REG/4502/2023";
+        const schName = profile?.name || "Eastport International College";
+        const schMotto = profile?.motto || "Excellence in Tertiary Education, Leadership & Innovation";
+        const schAddress = profile?.address || "Chai Plaza 2nd Floor, Kenyatta Street, P.O. Box 2112 - 20200, Kericho Town CBD, Kenya";
+        const schPhone = profile?.phone || "+254 757 478 077 / +254 787 185 959";
+        const schEmail = profile?.email || "eastportinternationalcollege@gmail.com";
+        const schWebsite = profile?.website || "www.eastportinternationalcollege.co.ke";
+        const schNemis = profile?.nemisCode || "TVET-COL-10023";
+        const schMoe = profile?.moeRegNumber || "TVETA/REG/COLLEGE/00341";
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
@@ -10042,7 +9744,7 @@ export default function SchoolFinanceView({
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-400 font-bold block mb-0.5 uppercase text-[8px]">Class Stream:</span>
+                        <span className="text-slate-400 font-bold block mb-0.5 uppercase text-[8px]">Mode of Study:</span>
                         <strong className="text-slate-800">
                           {studentClass?.name || "Class Level"}{studentStream?.name ? ` - ${studentStream.name}` : ""}
                         </strong>
@@ -10077,20 +9779,33 @@ export default function SchoolFinanceView({
                       </div>
                       
                       <div className="border border-slate-200 rounded-lg p-3 space-y-2.5 text-[10px] bg-white">
-                        {voteheads.map(vh => {
-                          const allocAmount = receiptAllocations[receiptDetailsModal.id]?.[vh.id] || 0;
-                          if (allocAmount <= 0) return null;
-                          return (
-                            <div key={vh.id} className="flex justify-between items-center">
+                        {(() => {
+                          const allocs = receiptAllocations[receiptDetailsModal.id] || {};
+                          const positiveAllocs = voteheads.filter(vh => (allocs[vh.id] || 0) > 0).map(vh => ({
+                            name: vh.name,
+                            code: vh.ipsasCode,
+                            amount: allocs[vh.id]
+                          }));
+                          const itemsToDisplay = positiveAllocs.length > 0
+                            ? positiveAllocs
+                            : getFallbackVoteheadsBreakdown(
+                                receiptDetailsModal.amountPaid,
+                                receiptDetailsModal.paymentReason,
+                                (receiptDetailsModal as any).feeItemId,
+                                (receiptDetailsModal as any).voteheadAccount
+                              );
+
+                          return itemsToDisplay.map((it, idx) => (
+                            <div key={idx} className="flex justify-between items-center">
                               <span className="font-semibold text-slate-600 flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: secondaryColor }}></span>
-                                {vh.name} <span className="text-[8px] font-mono text-slate-400">({vh.ipsasCode})</span>:
+                                {it.name} <span className="text-[8px] font-mono text-slate-400">({it.code || "FEE"})</span>:
                               </span>
                               <span className="text-slate-300 flex-1 border-b border-dotted mx-2 mb-1"></span>
-                              <strong className="text-slate-800 font-mono font-bold">KES {allocAmount.toLocaleString()}</strong>
+                              <strong className="text-slate-800 font-mono font-bold">KES {it.amount.toLocaleString()}</strong>
                             </div>
-                          );
-                        })}
+                          ));
+                        })()}
                       </div>
                     </div>
 
@@ -10177,22 +9892,115 @@ export default function SchoolFinanceView({
                 <button
                   type="button"
                   onClick={() => {
-                    window.print();
-                    triggerToast("Opening system print dialog...", "success");
+                    const allocs = receiptAllocations[receiptDetailsModal.id] || {};
+                    const voteheadsBreakdown: Array<{ name: string; code?: string; amount: number }> = [];
+                    voteheads.forEach(vh => {
+                      const amount = allocs[vh.id] || 0;
+                      if (amount > 0) {
+                        voteheadsBreakdown.push({
+                          name: vh.name,
+                          code: vh.ipsasCode,
+                          amount: amount,
+                        });
+                      }
+                    });
+                    const matchingBill = feeBills.find(b => b.id === receiptDetailsModal.billId || b.studentId === receiptDetailsModal.studentId);
+                    printOfficial80mmReceipt({
+                      receipt: receiptDetailsModal,
+                      student: receiptStudent || ({
+                        id: receiptDetailsModal.studentId || "STU-GEN",
+                        fullName: "General Student",
+                        admissionNo: "ADM-GEN",
+                        school: "School of Computing & Information Technology",
+                        course: "Information Communication Technology",
+                        classId: "C1",
+                        streamId: "S1",
+                        upi: "UPI-GEN",
+                        gender: "Other",
+                        dateOfBirth: "2000-01-01",
+                        admissionDate: "2024-01-01",
+                        status: "Active",
+                        parentIds: [],
+                        feeBalance: 0,
+                      } as unknown as Student),
+                      profile: profile,
+                      feeBills: feeBills,
+                      paymentChannel: receiptDetailsModal.paymentMethod || "Lipa na M-Pesa (NCBA Paybill 888880)",
+                      payerName: receiptDetailsModal.payerName,
+                      accountNo: receiptStudent?.admissionNo,
+                      priorBalance: matchingBill ? matchingBill.balance + (receiptDetailsModal.amountPaid || 0) : undefined,
+                      newBalance: matchingBill ? matchingBill.balance : undefined,
+                      voteheadsBreakdown: voteheadsBreakdown.length > 0 ? voteheadsBreakdown : undefined,
+                      cashierName: receiptDetailsModal.receivedBy || "Accounts Desk / Safaricom Daraja API",
+                      isReversed: receiptDetailsModal.isReversed,
+                      reverseReason: receiptDetailsModal.reversalReason,
+                    });
                   }}
-                  className="flex-1 py-3 text-white rounded-xl text-xs font-black tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-98 transition-all hover:brightness-110"
-                  style={{ backgroundColor: primaryColor }}
+                  className="flex-1 py-3 text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl text-xs font-black tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-98 transition-all"
+                  title="Print on 80mm Thermal POS receipt roll without margin clipping"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Print A5 Receipt Slip</span>
+                  <span>80mm POS Slip</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const allocs = receiptAllocations[receiptDetailsModal.id] || {};
+                    const voteheadsBreakdown: Array<{ name: string; code?: string; amount: number }> = [];
+                    voteheads.forEach(vh => {
+                      const amount = allocs[vh.id] || 0;
+                      if (amount > 0) {
+                        voteheadsBreakdown.push({
+                          name: vh.name,
+                          code: vh.ipsasCode,
+                          amount: amount,
+                        });
+                      }
+                    });
+                    const matchingBill = feeBills.find(b => b.id === receiptDetailsModal.billId || b.studentId === receiptDetailsModal.studentId);
+                    printOfficialReceipt({
+                      receipt: receiptDetailsModal,
+                      student: receiptStudent || ({
+                        id: receiptDetailsModal.studentId || "STU-GEN",
+                        fullName: "General Student",
+                        admissionNo: "ADM-GEN",
+                        school: "School of Computing & Information Technology",
+                        course: "Information Communication Technology",
+                        classId: "C1",
+                        streamId: "S1",
+                        upi: "UPI-GEN",
+                        gender: "Other",
+                        dateOfBirth: "2000-01-01",
+                        admissionDate: "2024-01-01",
+                        status: "Active",
+                        parentIds: [],
+                        feeBalance: 0,
+                      } as unknown as Student),
+                      profile: profile,
+                      feeBills: feeBills,
+                      paymentChannel: receiptDetailsModal.paymentMethod || "Lipa na M-Pesa (NCBA Paybill 888880)",
+                      payerName: receiptDetailsModal.payerName,
+                      accountNo: receiptStudent?.admissionNo,
+                      priorBalance: matchingBill ? matchingBill.balance + (receiptDetailsModal.amountPaid || 0) : undefined,
+                      newBalance: matchingBill ? matchingBill.balance : undefined,
+                      voteheadsBreakdown: voteheadsBreakdown.length > 0 ? voteheadsBreakdown : undefined,
+                      cashierName: receiptDetailsModal.receivedBy || "Accounts Desk / Safaricom Daraja API",
+                      isReversed: receiptDetailsModal.isReversed,
+                      reverseReason: receiptDetailsModal.reversalReason,
+                    });
+                  }}
+                  className="flex-1 py-3 text-white bg-slate-800 hover:bg-slate-900 rounded-xl text-xs font-black tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-98 transition-all border border-slate-700"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>A4 Receipt</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDownloadReceiptPdf(receiptDetailsModal)}
-                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-98 transition-all"
+                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-98 transition-all"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download PDF Receipt</span>
+                  <span>Download PDF</span>
                 </button>
                 {!receiptDetailsModal.isReversed && canManageFinance && (
                   <button
@@ -10200,10 +10008,10 @@ export default function SchoolFinanceView({
                     onClick={() => {
                       setReceiptToReverse(receiptDetailsModal);
                     }}
-                    className="py-3 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-black tracking-wider flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 transition-all"
+                    className="py-3 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-black tracking-wider flex items-center justify-center gap-1 cursor-pointer active:scale-98 transition-all"
                   >
                     <XCircle className="w-4 h-4" />
-                    <span>Void / Reverse</span>
+                    <span>Void</span>
                   </button>
                 )}
                 <button
@@ -10223,26 +10031,31 @@ export default function SchoolFinanceView({
       {editingVotehead && (() => {
         const brand = getSchoolBrandOptions(profile);
         const primaryColor = brand.primaryBrandColor;
+        const isNew = !voteheads.some(v => v.id === editingVotehead.id);
 
         return (
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn no-print">
-            <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[92vh] animate-slideUp">
               {/* Header */}
-              <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700">
-                    <Edit className="w-4 h-4" />
+              <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-900 to-indigo-950 text-white">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <Edit className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-800">Edit Votehead Profile</h3>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Dynamic Ledger System</p>
+                    <h3 className="text-sm font-black text-white">
+                      {isNew ? "Create New College Votehead" : `Edit Votehead: ${editingVotehead.name}`}
+                    </h3>
+                    <p className="text-[10px] text-slate-300 font-bold uppercase tracking-wide">
+                      Official Eastport Ledger &amp; Priority System
+                    </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setEditingVotehead(null)}
-                  className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-all cursor-pointer"
+                  className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-all cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
@@ -10252,94 +10065,164 @@ export default function SchoolFinanceView({
                   e.preventDefault();
                   const target = e.currentTarget;
                   const name = (target.elements.namedItem("editName") as HTMLInputElement).value.trim();
+                  const code = (target.elements.namedItem("editCode") as HTMLInputElement).value.trim().toUpperCase();
                   const ipsasCode = (target.elements.namedItem("editIpsas") as HTMLInputElement).value.trim();
                   const category = (target.elements.namedItem("editCategory") as HTMLSelectElement).value as any;
                   const moeFund = (target.elements.namedItem("editFund") as HTMLSelectElement).value as any;
                   const defaultRatio = (parseFloat((target.elements.namedItem("editRatio") as HTMLInputElement).value) || 0) / 100;
                   const amount = parseFloat((target.elements.namedItem("editAmount") as HTMLInputElement).value) || 0;
+                  const priority = parseInt((target.elements.namedItem("editPriority") as HTMLInputElement).value) || editingVotehead.priority || 1;
+                  const isOneTime = (target.elements.namedItem("editIsOneTime") as HTMLInputElement).checked;
+                  const isActive = (target.elements.namedItem("editIsActive") as HTMLInputElement).checked;
+                  const applicableTo = (target.elements.namedItem("editApplicableTo") as HTMLSelectElement).value;
+                  const description = (target.elements.namedItem("editDescription") as HTMLTextAreaElement).value.trim();
 
                   if (!name) {
                     triggerToast("Votehead name is required.", "warning");
                     return;
                   }
 
-                  setVoteheads(prev => prev.map(v => v.id === editingVotehead.id ? {
-                    ...v,
+                  const updatedVotehead: Votehead = {
+                    ...editingVotehead,
                     name,
+                    code: code || undefined,
                     ipsasCode,
                     category,
                     moeFund,
                     defaultRatio,
-                    amount
-                  } : v));
+                    amount,
+                    priority,
+                    isOneTime,
+                    isActive,
+                    applicableTo,
+                    description
+                  };
 
-                  triggerToast(`Votehead '${name}' updated successfully!`, "success");
+                  if (!canEditVoteheads) {
+                    triggerToast("Access Denied: Only Top 3 System Admins, Bursar, or Principal can alter vote-heads.", "error");
+                    return;
+                  }
+                  setVoteheads(prev => {
+                    const exists = prev.some(v => v.id === editingVotehead.id);
+                    const updated = exists
+                      ? prev.map(v => v.id === editingVotehead.id ? updatedVotehead : v)
+                      : [...prev, updatedVotehead];
+                    return updated;
+                  });
+
+                  triggerToast(`Votehead '${name}' (P${priority}) saved successfully!`, "success");
                   setEditingVotehead(null);
                 }}
-                className="p-6 space-y-4 overflow-y-auto"
+                className="p-6 space-y-4 overflow-y-auto text-xs"
               >
+                {/* Priority and Short Code */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
+                      Priority Rank (1 - 10+) *
+                    </label>
+                    <input
+                      name="editPriority"
+                      type="number"
+                      min="1"
+                      max="50"
+                      defaultValue={editingVotehead.priority || 1}
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-mono font-black transition-all"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
+                      Short Code (e.g. ADM)
+                    </label>
+                    <input
+                      name="editCode"
+                      type="text"
+                      defaultValue={editingVotehead.code || ""}
+                      placeholder="e.g. ADM"
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-mono font-bold uppercase transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider block mb-1">
+                      IPSAS Account Code *
+                    </label>
+                    <input
+                      name="editIpsas"
+                      type="text"
+                      defaultValue={editingVotehead.ipsasCode}
+                      placeholder="e.g. IPSAS-09/100"
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-mono font-bold transition-all"
+                      required
+                    />
+                  </div>
+                </div>
+
                 {/* Name */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Votehead Name</label>
+                  <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Votehead Full Name *</label>
                   <input
                     name="editName"
                     type="text"
                     defaultValue={editingVotehead.name}
-                    placeholder="e.g. Computer Science Fee"
+                    placeholder="e.g. Admission Fee, Registration Fee, Tuition"
                     className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold transition-all"
                     required
                   />
                 </div>
 
-                {/* Account Code & Category */}
-                <div className="grid grid-cols-2 gap-4">
+                {/* Category & MoE Capitation Fund */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">IPSAS Account Code</label>
-                    <input
-                      name="editIpsas"
-                      type="text"
-                      defaultValue={editingVotehead.ipsasCode}
-                      placeholder="e.g. IPSAS-09/110"
-                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold transition-all"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Category</label>
+                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Votehead Category</label>
                     <select
                       name="editCategory"
                       defaultValue={editingVotehead.category}
                       className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-all"
                     >
-                      <option value="Tuition">Tuition</option>
-                      <option value="Operations">Operations</option>
-                      <option value="Boarding">Boarding</option>
-                      <option value="Activity">Activity</option>
-                      <option value="RMI">RMI</option>
-                      <option value="Other">Other</option>
+                      <option value="Admission">Admission &amp; Registration</option>
+                      <option value="Tuition">Tuition &amp; Modular Instruction</option>
+                      <option value="Operations">Operations &amp; ICT / Library</option>
+                      <option value="Boarding">Boarding &amp; Catering</option>
+                      <option value="Activity">Student Activity &amp; Projects</option>
+                      <option value="RMI">RMI &amp; Infrastructure</option>
+                      <option value="Other">Other Examination / Levies</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider">MoE Capitation Fund</label>
+                    <select
+                      name="editFund"
+                      defaultValue={editingVotehead.moeFund}
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-all"
+                    >
+                      <option value="Tuition Fund">MoE: Tuition Fund</option>
+                      <option value="Operations Fund">MoE: Operations Fund</option>
+                      <option value="School Infrastructure Fund">MoE: School Infrastructure Fund</option>
+                      <option value="Boarding/Activity Fund">MoE: Boarding/Activity Fund</option>
                     </select>
                   </div>
                 </div>
 
-                {/* MoE Capitation Fund */}
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">MoE Capitation Fund Account</label>
-                  <select
-                    name="editFund"
-                    defaultValue={editingVotehead.moeFund}
-                    className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-all"
-                  >
-                    <option value="Tuition Fund">MoE: Tuition Fund</option>
-                    <option value="Operations Fund">MoE: Operations Fund</option>
-                    <option value="School Infrastructure Fund">MoE: School Infrastructure Fund</option>
-                    <option value="Boarding/Activity Fund">MoE: Boarding/Activity Fund</option>
-                  </select>
-                </div>
-
-                {/* Allocation Ratio % & Term Amount KES */}
-                <div className="grid grid-cols-2 gap-4">
+                {/* Amount (KES) & Ratio % */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Default Ratio (%)</label>
+                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Standard Amount (KES) *</label>
+                    <input
+                      name="editAmount"
+                      type="number"
+                      min="0"
+                      defaultValue={editingVotehead.amount}
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-mono font-black text-slate-900 transition-all"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Allocation Ratio (%)</label>
                     <input
                       name="editRatio"
                       type="number"
@@ -10347,39 +10230,115 @@ export default function SchoolFinanceView({
                       max="100"
                       step="1"
                       defaultValue={Math.round(editingVotehead.defaultRatio * 100)}
-                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold transition-all"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Term Amount (KES)</label>
-                    <input
-                      name="editAmount"
-                      type="number"
-                      min="0"
-                      defaultValue={editingVotehead.amount}
-                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-mono font-bold transition-all"
                       required
                     />
                   </div>
                 </div>
 
+                {/* Applicable Audience */}
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Target Student Audience</label>
+                  <select
+                    name="editApplicableTo"
+                    defaultValue={editingVotehead.applicableTo || "All Students"}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-all"
+                  >
+                    <option value="All Students">All Students (General)</option>
+                    <option value="New Students Only">New Students Only (Admission Stage)</option>
+                    <option value="Returning Students Only">Returning Students Only</option>
+                    <option value="Final Year / Modular Only">Final Year / Modular Examination Candidates Only</option>
+                    <option value="Boarding Students Only">Boarding Students Only</option>
+                  </select>
+                </div>
+
+                {/* Checkbox Options: One-Time Fee & Active Status */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                  <label className="flex items-center gap-2.5 font-bold text-slate-800 cursor-pointer">
+                    <input
+                      name="editIsOneTime"
+                      type="checkbox"
+                      defaultChecked={editingVotehead.isOneTime}
+                      className="w-4 h-4 rounded text-amber-600 border-slate-300 focus:ring-amber-500 cursor-pointer"
+                    />
+                    <div className="text-[11px]">
+                      <span className="font-extrabold text-amber-900 block">One-Time Fee (On Admission)</span>
+                      <span className="text-[10px] text-slate-500 font-normal block">
+                        Auto-deactivates once cleared by a student so they are never charged again.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label className="flex items-center gap-2.5 font-bold text-slate-800 cursor-pointer pt-2 border-t border-slate-200/60">
+                    <input
+                      name="editIsActive"
+                      type="checkbox"
+                      defaultChecked={editingVotehead.isActive !== false}
+                      className="w-4 h-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer"
+                    />
+                    <div className="text-[11px]">
+                      <span className="font-extrabold text-emerald-900 block">Active in Billing &amp; Receipts</span>
+                      <span className="text-[10px] text-slate-500 font-normal block">
+                        Include this votehead in priority cascading and fee collections.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                {/* Description */}
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Description &amp; Institutional Notes</label>
+                  <textarea
+                    name="editDescription"
+                    rows={2}
+                    defaultValue={editingVotehead.description || ""}
+                    placeholder="Institutional explanation of this fee item..."
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl p-2.5 text-xs font-medium transition-all resize-none"
+                  />
+                </div>
+
                 {/* Action Buttons */}
-                <div className="flex gap-3 pt-4 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => setEditingVotehead(null)}
-                    className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer text-left"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 text-white rounded-xl text-xs font-black tracking-wider shadow-xs hover:brightness-110 active:scale-98 transition-all cursor-pointer"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    Save Changes
-                  </button>
+                <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                  <div>
+                    {!isNew && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!canEditVoteheads) {
+                            triggerToast("Access Denied: Only Top 3 System Admins, Bursar, or Principal can delete vote-heads.", "error");
+                            return;
+                          }
+                          if (confirm(`Remove votehead '${editingVotehead.name}'?`)) {
+                            setVoteheads(prev => prev.filter(v => v.id !== editingVotehead.id));
+                            triggerToast(`Votehead '${editingVotehead.name}' deleted.`, "info");
+                            setEditingVotehead(null);
+                          }
+                        }}
+                        className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 border border-rose-200"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                        <span>Delete</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingVotehead(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 text-white rounded-xl text-xs font-black tracking-wider shadow-md hover:brightness-110 active:scale-98 transition-all cursor-pointer flex items-center gap-1.5"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>{isNew ? "Create Votehead" : "Save Changes"}</span>
+                    </button>
+                  </div>
                 </div>
               </form>
             </div>
@@ -10406,7 +10365,7 @@ export default function SchoolFinanceView({
 
             <form onSubmit={handleConfirmReceiptReversal} className="p-6 space-y-4 text-xs">
               <div className="bg-rose-50 p-3 rounded-xl border border-rose-200 text-rose-800 space-y-1">
-                <span className="font-bold block">🚨 AUDIT WARNING:</span>
+                <span className="font-bold block">AUDIT WARNING:</span>
                 <p className="text-[11px]">Reversing this receipt will void the payment record and re-add <strong>KES {receiptToReverse.amountPaid.toLocaleString()}</strong> to the student's fee ledger balance.</p>
               </div>
 
@@ -10930,7 +10889,7 @@ Checkout Request ID: ${selectedStkDossierLog.checkoutRequestId}
 Timestamp: ${selectedStkDossierLog.timestamp}
 ==================================================`;
                     navigator.clipboard.writeText(summary);
-                    triggerToast("📋 M-Pesa STK Dossier copied to clipboard!", "success");
+                    triggerToast("M-Pesa STK Dossier copied to clipboard!", "success");
                   }}
                   className="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
                 >

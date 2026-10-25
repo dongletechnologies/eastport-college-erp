@@ -29,7 +29,8 @@ import {
   Truck,
   CheckSquare,
   ShieldCheck,
-  UserPlus
+  UserPlus,
+  Wrench
 } from "lucide-react";
 import { UserRole } from "../types";
 
@@ -70,7 +71,7 @@ export default function PortalHeaderBanner({
           { id: "hostel", label: "Hostel Space", icon: Bed },
           { id: "health", label: "Clinic History", icon: HeartPulse }
         ],
-        restrictions: "🔒 Student Account: Marks entry, financial ledger alterations, staff management, and system settings are strictly restricted."
+        restrictions: "Student Account: Marks entry, financial ledger alterations, staff management, and system settings are strictly restricted."
       };
     }
 
@@ -82,16 +83,16 @@ export default function PortalHeaderBanner({
         headerBg: "from-indigo-950 via-slate-900 to-blue-950",
         accentColor: "indigo",
         icon: Heart,
-        summary: "Monitor your child's academic progress, view current fee balance, issue direct M-Pesa fee payments, track daily attendance, view exam report cards, and message lecturers/bursar.",
+        summary: "Monitor your child's academic progress, view current fee balance, issue direct M-Pesa fee payments, track daily attendance, view official academic transcripts, and message lecturers/bursar.",
         shortcuts: [
           { id: "finance_ledger", label: "Fee Statement & M-Pesa", icon: CreditCard },
-          { id: "exams", label: "Child Report Cards", icon: Award },
-          { id: "admin_attendance", label: "Attendance Logs", icon: CheckSquare },
+          { id: "exams", label: "Academic Transcripts", icon: Award },
+          { id: "admin_attendance", label: "Attendance Register", icon: CheckSquare },
           { id: "communication", label: "Direct Messages", icon: MessageSquare },
           { id: "transport", label: "School Bus Pass", icon: Bus },
           { id: "hostel", label: "Hostel Status", icon: Bed }
         ],
-        restrictions: "🔒 Parent Account: Limited to viewing linked children's records and making fee payments. Internal administrative panels are disabled."
+        restrictions: "Parent Account: Limited to viewing linked children's records and making fee payments. Internal administrative panels are disabled."
       };
     }
 
@@ -106,13 +107,13 @@ export default function PortalHeaderBanner({
         summary: "Manage semester course delivery, upload lecture materials & assignments, mark student attendance, record CAT & semester exam scores, and compile academic performance remarks.",
         shortcuts: [
           { id: "academics", label: "My Course Units", icon: BookOpen },
-          { id: "timetabling", label: "Lecture Schedule", icon: Calendar },
+          { id: "timetabling", label: "Timetables", icon: Calendar },
           { id: "assignments", label: "LMS & Assignments", icon: ClipboardList },
           { id: "admin_attendance", label: "Attendance Register", icon: CheckSquare },
           { id: "exams", label: "Score Sheets & Transcripts", icon: Award },
           { id: "students", label: "Student Roster", icon: Users }
         ],
-        restrictions: "🔒 Lecturer Account: Financial ledgers, bursary disbursements, and server administrative configurations are restricted."
+        restrictions: "Lecturer Account: Financial ledgers, bursary disbursements, and server administrative configurations are restricted."
       };
     }
 
@@ -132,7 +133,7 @@ export default function PortalHeaderBanner({
           { id: "reports", label: "Financial Reports", icon: BarChart3 },
           { id: "data_import", label: "Excel Bulk Import", icon: FileSpreadsheet }
         ],
-        restrictions: "⚡ Financial Executive Clearance: Full read/write access to student billing, collection ledgers, supplier payments, and audit logs."
+        restrictions: "Financial Executive Clearance: Full read/write access to student billing, collection ledgers, supplier payments, and audit logs."
       };
     }
 
@@ -150,7 +151,7 @@ export default function PortalHeaderBanner({
           { id: "procurement", label: "Procurement & GRN Filing", icon: Truck },
           { id: "reports", label: "Stocktaking Reports", icon: BarChart3 }
         ],
-        restrictions: "🔒 Store Operations Scope: Payment disbursements are handled by the Bursar; GRN filing and stock updates are active."
+        restrictions: "Store Operations Scope: Payment disbursements are handled by the Bursar; GRN filing and stock updates are active."
       };
     }
 
@@ -168,7 +169,7 @@ export default function PortalHeaderBanner({
           { id: "students", label: "Student Library Cards", icon: Users },
           { id: "reports", label: "Library Usage Analytics", icon: BarChart3 }
         ],
-        restrictions: "🔒 Library Portal Scope: Full rights for book circulation, fines collection, and e-resource uploads."
+        restrictions: "Library Portal Scope: Full rights for book circulation, fines collection, and e-resource uploads."
       };
     }
 
@@ -186,25 +187,25 @@ export default function PortalHeaderBanner({
           { id: "students", label: "Transport Students", icon: Users },
           { id: "reports", label: "Fleet Maintenance Logs", icon: BarChart3 }
         ],
-        restrictions: "🔒 Fleet Portal Scope: Transport allocations, route mapping, and vehicle servicing schedules."
+        restrictions: "Fleet Portal Scope: Transport allocations, route mapping, and vehicle servicing schedules."
       };
     }
 
     if (roleLower.includes("hostel") || roleLower.includes("warden")) {
       return {
-        title: "Hostel & Boarding House Portal",
+        title: "Campus Hostels & Halls of Residence Portal",
         badge: "Hostel Warden",
         badgeBg: "bg-teal-100 text-teal-800 border-teal-200 font-bold",
         headerBg: "from-slate-950 via-teal-950 to-emerald-950",
         accentColor: "teal",
         icon: Bed,
-        summary: "Supervise student dormitories, assign room bed spaces, track evening boarding rollbooks, record discipline alerts, and issue boarding exeat permits.",
+        summary: "Supervise student campus hostels & halls of residence, assign room bed spaces, track evening residential rollbooks, record welfare alerts, and issue residential exeat permits.",
         shortcuts: [
-          { id: "hostel", label: "Dormitories & Bed Allocation", icon: Bed },
+          { id: "hostel", label: "Hostels & Bed Allocation", icon: Bed },
           { id: "discipline", label: "Hostel Exeat & Discipline", icon: Shield },
           { id: "health", label: "Sick Bay Alerts", icon: HeartPulse }
         ],
-        restrictions: "🔒 Boarding Portal Scope: Complete control over student room assignments, rollbooks, and boarding house welfare."
+        restrictions: "Residential Portal Scope: Complete control over student room assignments, rollbooks, and campus housing welfare."
       };
     }
 
@@ -222,7 +223,7 @@ export default function PortalHeaderBanner({
           { id: "students", label: "Medical Student Directory", icon: Users },
           { id: "communication", label: "Parent Emergency SMS", icon: MessageSquare }
         ],
-        restrictions: "🔒 Medical Confidentiality: Patient medical files are restricted to healthcare staff and authorized administrators."
+        restrictions: "Medical Confidentiality: Patient medical files are restricted to healthcare staff and authorized administrators."
       };
     }
 
@@ -241,7 +242,7 @@ export default function PortalHeaderBanner({
           { id: "admissions", label: "Walk-in Admissions", icon: UserPlus },
           { id: "students", label: "Student Lookups", icon: Users }
         ],
-        restrictions: "🔒 Front Office Portal Scope: Visitor logbooks, phone inquiries, and intake registration."
+        restrictions: "Front Office Portal Scope: Visitor logbooks, phone inquiries, and intake registration."
       };
     }
 
@@ -259,7 +260,7 @@ export default function PortalHeaderBanner({
           { id: "reception", label: "Gate Communication Desk", icon: PhoneCall },
           { id: "events", label: "Campus Calendar Events", icon: Calendar }
         ],
-        restrictions: "🔒 Gate Security Scope: Restricted strictly to physical campus access logs, visitor gatebook, and security clearances."
+        restrictions: "Gate Security Scope: Restricted strictly to physical campus access logs, visitor gatebook, and security clearances."
       };
     }
 
@@ -279,7 +280,7 @@ export default function PortalHeaderBanner({
           { id: "teachers", label: "Lecturers Directory", icon: Users },
           { id: "reports", label: "Academic Analytics", icon: BarChart3 }
         ],
-        restrictions: "⚡ Academic Governance: Full authority over curriculum parameters, exam marksheets, and faculty workloads."
+        restrictions: "Academic Governance: Full authority over curriculum parameters, exam marksheets, and faculty workloads."
       };
     }
 
@@ -299,22 +300,71 @@ export default function PortalHeaderBanner({
           { id: "exams", label: "Marks Modification Audit", icon: Award },
           { id: "administration", label: "System Security Logs", icon: Shield }
         ],
-        restrictions: "🔒 Read-Only Compliance Mode: Operational modifications and data edits are locked to guarantee uncompromised audit trails."
+        restrictions: "Read-Only Compliance Mode: Operational modifications and data edits are locked to guarantee uncompromised audit trails."
       };
     }
 
-    // Default: Executive Admin / Super Admin / Principal
+    if (roleLower.includes("developer")) {
+      return {
+        title: "System Developer Suite",
+        badge: "System Developer",
+        badgeBg: "bg-emerald-100 text-emerald-900 border-emerald-300 font-black",
+        headerBg: "from-slate-950 via-slate-900 to-emerald-950",
+        accentColor: "emerald",
+        icon: Wrench,
+        summary: "Master developer cockpit with direct control over real-time database schema, feature flag switches, access matrix permissions, TVETA compliance engines, and API gateway endpoints.",
+        shortcuts: [
+          { id: "dashboard", label: "Developer Cockpit", icon: BarChart3 },
+          { id: "developer_controls", label: "Developer & Feature Flags", icon: Wrench },
+          { id: "data_consistency", label: "Data Consistency Hub", icon: ShieldCheck },
+          { id: "data_import", label: "Excel Data Import", icon: FileSpreadsheet },
+          { id: "administration", label: "Admin & Access Matrix", icon: Shield },
+          { id: "reports", label: "System Telemetry & Logs", icon: BarChart3 },
+          { id: "settings", label: "College Settings", icon: Settings }
+        ],
+        restrictions: "System Developer: Full read/write, feature toggling, database maintenance, and emergency override clearance across all 32 modules."
+      };
+    }
+
+    // School Admin / Principal (Kipkoech Mutai - who is also a Senior Lecturer)
+    if (roleLower.includes("admin") || roleLower.includes("principal")) {
+      return {
+        title: "Executive Governance & Senior Lecturer Portal",
+        badge: "Principal & Senior Lecturer",
+        badgeBg: "bg-amber-100 text-amber-900 border-amber-300 font-extrabold",
+        headerBg: "from-slate-950 via-slate-900 to-indigo-950",
+        accentColor: "amber",
+        icon: Sparkles,
+        summary: "Executive institutional governance, TVETA compliance, faculty supervision, fee ledger oversight, and personal teaching lecture allocations.",
+        shortcuts: [
+          { id: "dashboard", label: "Executive & Lecturer Desk", icon: BarChart3 },
+          { id: "timetabling", label: "Teaching Timetable", icon: CalendarClock },
+          { id: "attendance", label: "Lecture & Lab Rollcall", icon: CheckSquare },
+          { id: "exams", label: "Marks & Transcripts", icon: Award },
+          { id: "academics", label: "Departments & Units", icon: BookOpen },
+          { id: "students", label: "Student Registry", icon: Users },
+          { id: "teachers", label: "Faculty Directory", icon: GraduationCap },
+          { id: "finance_ledger", label: "Fees & Finance", icon: CreditCard },
+          { id: "administration", label: "Admin & Access Matrix", icon: Shield },
+          { id: "settings", label: "College Settings", icon: Settings }
+        ],
+        restrictions: "Principal & Senior Lecturer: Supreme institutional authority over academic standards, campus finances, faculty management, and personal course unit delivery."
+      };
+    }
+
+    // Default: Executive Admin / Super Admin
     return {
       title: "Executive College Governance Portal",
-      badge: r.includes("Super Admin") ? "Principal Super Admin" : r,
+      badge: r.includes("Super Admin") ? "Super Admin" : r,
       badgeBg: "bg-amber-100 text-amber-900 border-amber-300 font-extrabold",
       headerBg: "from-slate-950 via-slate-900 to-indigo-950",
       accentColor: "amber",
       icon: Sparkles,
-      summary: "Master administrative portal with unconstrained governance authority across all 22 college management modules, security policy matrix, user role provisioning, and financial oversight.",
+      summary: "Master administrative portal with unconstrained governance authority across all 32 college management modules, security policy matrix, user role provisioning, and financial oversight.",
       shortcuts: [
         { id: "dashboard", label: "Executive Dashboard", icon: BarChart3 },
-        { id: "finance_ledger", label: "Fees & Finance Hubs", icon: CreditCard },
+        { id: "data_consistency", label: "Consistency Hub", icon: ShieldCheck },
+        { id: "finance_ledger", label: "Fees & Finance", icon: CreditCard },
         { id: "academics", label: "Academic Programs", icon: BookOpen },
         { id: "students", label: "Student Registry", icon: Users },
         { id: "teachers", label: "Staff Directory", icon: GraduationCap },
@@ -322,7 +372,7 @@ export default function PortalHeaderBanner({
         { id: "administration", label: "Admin & Access Matrix", icon: Shield },
         { id: "settings", label: "College Settings", icon: Settings }
       ],
-      restrictions: "👑 Principal Super Admin: Supreme read/write rights across all campus databases, modules, and administrative workflows."
+      restrictions: "Super Admin: Full institutional authority across all campus modules and workflows."
     };
   };
 

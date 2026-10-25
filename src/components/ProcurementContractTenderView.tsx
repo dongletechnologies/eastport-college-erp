@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { DongleScholarDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
+import { formatDate } from "../lib/dateUtils";
 import {
   ProcurementContract,
   ContractMilestone,
@@ -16,7 +17,8 @@ import {
   Plus,
   Compass,
   CheckSquare,
-  Square
+  Square,
+  Search
 } from "lucide-react";
 
 interface ContractTenderViewProps {
@@ -28,19 +30,19 @@ export default function ProcurementContractTenderView({ role, onLog }: ContractT
   const canEditContracts = ["Super Admin", "School Admin", "Principal / Director", "Accountant / Bursar"].includes(role);
   // Load local state from DB
   const [contracts, setContracts] = useState<ProcurementContract[]>(() =>
-    DongleScholarDatabase.get<ProcurementContract[]>("contracts") || []
+    EastportCollegeDatabase.get<ProcurementContract[]>("contracts") || []
   );
   const [tenders, setTenders] = useState<ProcurementTender[]>(() =>
-    DongleScholarDatabase.get<ProcurementTender[]>("tenders") || []
+    EastportCollegeDatabase.get<ProcurementTender[]>("tenders") || []
   );
   const [submissions, setSubmissions] = useState<TenderSubmission[]>(() =>
-    DongleScholarDatabase.get<TenderSubmission[]>("tender_submissions") || []
+    EastportCollegeDatabase.get<TenderSubmission[]>("tender_submissions") || []
   );
   const [evaluations, setEvaluations] = useState<TenderEvaluation[]>(() =>
-    DongleScholarDatabase.get<TenderEvaluation[]>("tender_evaluations") || []
+    EastportCollegeDatabase.get<TenderEvaluation[]>("tender_evaluations") || []
   );
   const [performances, setPerformances] = useState<SupplierPerformance[]>(() =>
-    DongleScholarDatabase.get<SupplierPerformance[]>("supplier_performance") || []
+    EastportCollegeDatabase.get<SupplierPerformance[]>("supplier_performance") || []
   );
 
   // UI View tab
@@ -87,7 +89,7 @@ export default function ProcurementContractTenderView({ role, onLog }: ContractT
 
     const updated = [newCon, ...contracts];
     setContracts(updated);
-    DongleScholarDatabase.save("contracts", updated);
+    EastportCollegeDatabase.save("contracts", updated);
 
     onLog("Created Contract", `Established supplier procurement contract [${newCon.id}] for ${conTitle}`);
     alert(`Success! Established service agreement ${newCon.id} for ${conTitle}. Renewal alerts configured.`);
@@ -317,8 +319,8 @@ export default function ProcurementContractTenderView({ role, onLog }: ContractT
                       <td className="p-3 font-bold text-slate-900">{con.id}</td>
                       <td className="p-3 font-semibold text-slate-800">{con.title}</td>
                       <td className="p-3 font-medium text-slate-600">{con.supplierName}</td>
-                      <td className="p-3 text-slate-605">{con.startDate}</td>
-                      <td className="p-3 text-slate-605">{con.endDate}</td>
+                      <td className="p-3 text-slate-605">{formatDate(con.startDate)}</td>
+                      <td className="p-3 text-slate-605">{formatDate(con.endDate)}</td>
                       <td className="p-3 text-right font-bold text-slate-900 font-mono">KES {con.contractValue.toLocaleString()}</td>
                       <td className="p-3 text-center">
                         <strong className={`font-black ${daysLeft < 30 ? "text-rose-700" : daysLeft < 90 ? "text-amber-750" : "text-slate-700"}`}>
@@ -391,8 +393,9 @@ export default function ProcurementContractTenderView({ role, onLog }: ContractT
                 <div className="bg-white border rounded-xl p-5 space-y-5 text-xs font-sans">
                   <div className="border-b pb-2 flex justify-between items-center bg-slate-50 p-2 rounded">
                     <div>
-                      <strong className="text-xs text-indigo-950 block uppercase tracking-wide">
-                        🔎 Scoreboard details for: {selectedTender.title} ({selectedTender.id})
+                      <strong className="text-xs text-indigo-950 flex items-center gap-1.5 uppercase tracking-wide">
+                        <Search className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>Scoreboard details for: {selectedTender.title} ({selectedTender.id})</span>
                       </strong>
                       <span className="text-[10px] text-slate-500">
                         Budget Line Allocation: KES {selectedTender.budgetAllocation.toLocaleString()} • Closing date: {selectedTender.submissionDeadline}

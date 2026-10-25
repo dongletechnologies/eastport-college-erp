@@ -1,6 +1,7 @@
 /**
  * Novahost VPS PostgreSQL Database Adapter
- * Configured for real-time multi-user school ledger access
+ * Configured for real-time multi-user school ledger access, auto-schema initialization,
+ * two-way sync, and M-Pesa transaction auditing.
  */
 
 import pg from 'pg';
@@ -24,7 +25,7 @@ if (connectionString || process.env.PGHOST) {
           port: parseInt(process.env.PGPORT || '5432', 10),
           user: process.env.PGUSER || 'postgres',
           password: process.env.PGPASSWORD || '',
-          database: process.env.PGDATABASE || 'dongle_scholar_db',
+          database: process.env.PGDATABASE || 'eastport_international_college_db',
           max: 20, // Max concurrent database connections
           idleTimeoutMillis: 30000,
           connectionTimeoutMillis: 5000,
@@ -34,6 +35,236 @@ if (connectionString || process.env.PGHOST) {
   pool.on('error', (err) => {
     console.error('Unexpected error on idle PostgreSQL client on Novahost VPS:', err);
   });
+}
+
+/**
+ * Initializes the PostgreSQL schema required for full ERP operation.
+ * Creates `app_data_stores`, `mpesa_transactions`, and `system_audit_logs` tables and indexes.
+ */
+export async function initVpsPostgresSchema(): Promise<{ success: boolean; message: string }> {
+  if (!pool) {
+    return {
+      success: false,
+      message: 'PostgreSQL pool not active (running in in-memory mode).'
+    };
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Generic Key-Value Document Store for College Collections
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS app_data_stores (
+        key VARCHAR(255) PRIMARY KEY,
+        value JSONB NOT NULL,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+    `);
+
+    // 2. High-Performance Dedicated M-Pesa C2B / STK Transactions Ledger
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS mpesa_transactions (
+        id VARCHAR(255) PRIMARY KEY,
+        mpesa_receipt VARCHAR(100),
+        phone VARCHAR(50),
+        amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        student_adm_no VARCHAR(100),
+        student_id VARCHAR(100),
+        student_name VARCHAR(255),
+        raw_payload JSONB,
+        status VARCHAR(50) DEFAULT 'PROCESSED',
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+    `);
+
+    // 3. Security and Transaction Audit Trail
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS system_audit_logs (
+        id VARCHAR(255) PRIMARY KEY,
+        action VARCHAR(255) NOT NULL,
+        user_name VARCHAR(255),
+        role VARCHAR(100),
+        details TEXT,
+        module VARCHAR(100),
+        ip_address VARCHAR(50),
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+    `);
+
+    // Create Indexes
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_mpesa_receipt ON mpesa_transactions (mpesa_receipt);
+      CREATE INDEX IF NOT EXISTS idx_mpesa_student_adm ON mpesa_transactions (student_adm_no);
+      CREATE INDEX IF NOT EXISTS idx_mpesa_status ON mpesa_transactions (status);
+      CREATE INDEX IF NOT EXISTS idx_audit_created ON system_audit_logs (created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_app_data_stores_updated ON app_data_stores (updated_at DESC);
+    `);
+
+    await client.query('COMMIT');
+    console.log('[PostgreSQL VPS] Database schema tables and indexes successfully verified and initialized.');
+    return {
+      success: true,
+      message: 'PostgreSQL VPS schema initialized successfully.'
+    };
+  } catch (err: any) {
+    await client.query('ROLLBACK');
+    console.error('[PostgreSQL VPS Error] Schema initialization error:', err.message);
+    return {
+      success: false,
+      message: `Failed to initialize PostgreSQL schema: ${err.message}`
+    };
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Saves or updates a JSON document in `app_data_stores`
+ */
+export async function saveToVpsPostgres(key: string, data: any): Promise<boolean> {
+  if (!pool) return false;
+  try {
+    const jsonStr = JSON.stringify(data);
+    await pool.query(
+      `INSERT INTO app_data_stores (key, value, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (key)
+       DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [key, jsonStr]
+    );
+    return true;
+  } catch (err: any) {
+    console.error(`[PostgreSQL VPS Error] Failed to save key '${key}':`, err.message);
+    return false;
+  }
+}
+
+/**
+ * Retrieves a single store by key from `app_data_stores`
+ */
+export async function getFromVpsPostgres<T>(key: string): Promise<T | null> {
+  if (!pool) return null;
+  try {
+    const res = await pool.query('SELECT value FROM app_data_stores WHERE key = $1', [key]);
+    if (res.rows.length > 0) {
+      return res.rows[0].value as T;
+    }
+    return null;
+  } catch (err: any) {
+    console.error(`[PostgreSQL VPS Error] Failed to fetch key '${key}':`, err.message);
+    return null;
+  }
+}
+
+/**
+ * Retrieves all stored documents from `app_data_stores`
+ */
+export async function getAllVpsPostgresStores(): Promise<Record<string, any>> {
+  if (!pool) return {};
+  try {
+    const res = await pool.query('SELECT key, value FROM app_data_stores');
+    const result: Record<string, any> = {};
+    for (const row of res.rows) {
+      result[row.key] = row.value;
+    }
+    return result;
+  } catch (err: any) {
+    console.error('[PostgreSQL VPS Error] Failed to fetch all stores:', err.message);
+    return {};
+  }
+}
+
+/**
+ * Records an M-Pesa payment transaction into the dedicated `mpesa_transactions` table
+ */
+export async function recordMpesaTransaction(tx: {
+  id: string;
+  mpesaReceipt: string;
+  phone: string;
+  amount: number;
+  studentAdmNo?: string;
+  studentId?: string;
+  studentName?: string;
+  rawPayload?: any;
+  status?: string;
+}): Promise<boolean> {
+  if (!pool) return false;
+  try {
+    await pool.query(
+      `INSERT INTO mpesa_transactions (id, mpesa_receipt, phone, amount, student_adm_no, student_id, student_name, raw_payload, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, NOW())
+       ON CONFLICT (id)
+       DO UPDATE SET
+         status = EXCLUDED.status,
+         student_adm_no = EXCLUDED.student_adm_no,
+         student_id = EXCLUDED.student_id,
+         student_name = EXCLUDED.student_name`,
+      [
+        tx.id,
+        tx.mpesaReceipt,
+        tx.phone,
+        tx.amount,
+        tx.studentAdmNo || null,
+        tx.studentId || null,
+        tx.studentName || null,
+        JSON.stringify(tx.rawPayload || {}),
+        tx.status || 'PROCESSED'
+      ]
+    );
+    return true;
+  } catch (err: any) {
+    console.error('[PostgreSQL VPS Error] Failed to record M-Pesa transaction:', err.message);
+    return false;
+  }
+}
+
+/**
+ * Retrieves M-Pesa transactions from PostgreSQL
+ */
+export async function getVpsMpesaTransactions(limit: number = 100): Promise<any[]> {
+  if (!pool) return [];
+  try {
+    const res = await pool.query('SELECT * FROM mpesa_transactions ORDER BY created_at DESC LIMIT $1', [limit]);
+    return res.rows;
+  } catch (err: any) {
+    console.error('[PostgreSQL VPS Error] Failed to fetch M-Pesa transactions:', err.message);
+    return [];
+  }
+}
+
+/**
+ * Inserts a security audit record into `system_audit_logs`
+ */
+export async function logVpsAudit(log: {
+  id: string;
+  action: string;
+  user: string;
+  role?: string;
+  details: string;
+  module?: string;
+  ipAddress?: string;
+}): Promise<boolean> {
+  if (!pool) return false;
+  try {
+    await pool.query(
+      `INSERT INTO system_audit_logs (id, action, user_name, role, details, module, ip_address, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+      [
+        log.id,
+        log.action,
+        log.user,
+        log.role || 'Admin',
+        log.details,
+        log.module || 'System',
+        log.ipAddress || '127.0.0.1'
+      ]
+    );
+    return true;
+  } catch (err: any) {
+    console.error('[PostgreSQL VPS Error] Failed to record audit log:', err.message);
+    return false;
+  }
 }
 
 export async function testVpsDatabaseConnection(): Promise<{ connected: boolean; message: string; timestamp: string }> {

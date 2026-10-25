@@ -78,7 +78,7 @@ export const ALL_SUBMODULES: SubmoduleDef[] = [
     securityPolicy: "Confidential academic ranking records. Access disabled for non-academic operational staff.",
     recommendedRoles: ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor"],
     actions: [
-      { id: "view_merit", name: "View Form Merit Rankings", desc: "Read class and stream position lists", defaultAllowed: true },
+      { id: "view_merit", name: "View Form Merit Rankings", desc: "Read class and mode of study position lists", defaultAllowed: true },
       { id: "print_merit", name: "Print Form Merit Roll", desc: "Generate official printable merit ledger", defaultAllowed: true }
     ]
   },
@@ -183,7 +183,7 @@ export const ALL_SUBMODULES: SubmoduleDef[] = [
     parentModuleId: "students",
     parentModuleName: "Student Dossier Directory",
     category: "Core Registries & Admin",
-    description: "Complete student master file containing admission number, course stream, sponsor link, TVET/KUCCPS ID, and medical notes.",
+    description: "Complete student master file containing admission number, course mode of study, sponsor link, TVET/KUCCPS ID, and medical notes.",
     securityPolicy: "Central student repository accessible to Academic Staff, Clinic Officers, and School Administrators.",
     recommendedRoles: ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Nurse / Clinic Officer", "System Auditor"],
     actions: [
@@ -365,6 +365,22 @@ export const ALL_SUBMODULES: SubmoduleDef[] = [
       { id: "view_audit_log", name: "Inspect Override Audit Log", desc: "Audit historical mark modification entries", defaultAllowed: true }
     ]
   },
+  {
+    id: "exam_access_cards",
+    code: "SUB-EX-03",
+    name: "Exam Access ID Cards & Hall Permits",
+    parentModuleId: "exam_access_cards",
+    parentModuleName: "Exam Access ID Cards",
+    category: "Academic Systems",
+    description: "Issuance of student hall access cards, fee clearance and 75% attendance criteria checks, QR gatekeeper verification, and admin dean waivers.",
+    securityPolicy: "Restricted to Executive Administrators, Academic Leadership, System Auditors, Students, and Parents/Guardians. Teachers and non-academic support staff are excluded.",
+    recommendedRoles: ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "System Auditor", "Student", "Parent / Guardian"],
+    actions: [
+      { id: "issue_cards", name: "Issue / Re-issue Exam Cards", desc: "Generate CR80 PVC card layouts with 8-12 course units and QR code", defaultAllowed: true },
+      { id: "toggle_waiver", name: "Grant / Revoke Dean Waiver", desc: "Override fee clearance or attendance criteria for student exam access", defaultAllowed: true },
+      { id: "scan_qr", name: "Gatekeeper QR Verification", desc: "Scan and verify hall entrance eligibility in real time", defaultAllowed: true }
+    ]
+  },
 
   // Financials & Assets
   {
@@ -374,7 +390,7 @@ export const ALL_SUBMODULES: SubmoduleDef[] = [
     parentModuleId: "fees",
     parentModuleName: "Fees Ledgers & Receipts",
     category: "Financials & Assets",
-    description: "Automatic termly fee billing by class/stream, vote-head breakdown (Tuition, Boarding, Activity, Exam), and discounts.",
+    description: "Automatic termly fee billing by course/mode of study, vote-head breakdown (Tuition, Boarding, Activity, Exam), and discounts.",
     securityPolicy: "Financial billing module restricted to Accountants, Bursars, and School Leadership.",
     recommendedRoles: ["Super Admin", "School Admin", "Principal / Director", "Accountant / Bursar", "System Auditor"],
     actions: [
@@ -398,13 +414,31 @@ export const ALL_SUBMODULES: SubmoduleDef[] = [
     ]
   },
   {
+    id: "fees_mpesa_outbound",
+    code: "SUB-FE-02B",
+    name: "M-Pesa B2C & B2B Outbound Gateways",
+    parentModuleId: "fees",
+    parentModuleName: "Fees Ledgers & Receipts",
+    category: "Financials & Assets",
+    description: "Safaricom Daraja B2C disbursements (staff stipend, student refunds) and B2B supplier settlements. Exclusively provisioned and controlled by Super Administrator.",
+    securityPolicy: "Strict high-security outbound fund treasury. Exclusively managed and activated by Super Administrator.",
+    recommendedRoles: ["Super Admin"],
+    actions: [
+      { id: "configure_b2c_b2b", name: "Configure B2C/B2B Initiator Credentials", desc: "Set Daraja initiator certificates and passwords", defaultAllowed: false },
+      { id: "toggle_b2c", name: "Enable / Disable B2C Disbursements", desc: "Master switch for B2C payouts and refunds", defaultAllowed: false },
+      { id: "toggle_b2b", name: "Enable / Disable B2B Settlements", desc: "Master switch for B2B vendor payments", defaultAllowed: false },
+      { id: "dispatch_b2c", name: "Execute B2C Payout", desc: "Trigger live mobile money disbursement to recipient", defaultAllowed: false },
+      { id: "dispatch_b2b", name: "Execute B2B Settlement", desc: "Trigger live business settlement to vendor paybill/till", defaultAllowed: false }
+    ]
+  },
+  {
     id: "fees_defaulters",
     code: "SUB-FE-03",
     name: "Fee Defaulters Index & Statement SMS",
     parentModuleId: "fees",
     parentModuleName: "Fees Ledgers & Receipts",
     category: "Financials & Assets",
-    description: "Outstanding balance lists, fee clearance threshold checks, parent fee statement exports, and reminder SMS dispatch.",
+    description: "Outstanding balance lists, fee clearance threshold checks, student fee statement exports, and reminder SMS dispatch.",
     securityPolicy: "Confidential fee arrears data restricted to Finance Officers and School Executives.",
     recommendedRoles: ["Super Admin", "School Admin", "Principal / Director", "Accountant / Bursar", "Parent / Guardian", "Student", "System Auditor"],
     actions: [
@@ -497,16 +531,16 @@ export const ALL_SUBMODULES: SubmoduleDef[] = [
   {
     id: "hostel_dorms",
     code: "SUB-HS-01",
-    name: "Dormitory Bed Allocation & Evening Rollbook",
+    name: "Campus Hostel & Halls of Residence Allocation",
     parentModuleId: "hostel",
-    parentModuleName: "Hostel Warden & Bed Allocation",
+    parentModuleName: "Campus Hostels & Halls of Residence",
     category: "Student Services",
-    description: "Boarding house wings, bed space allocation per student, house captain logs, and nightly bed check rollbook.",
-    securityPolicy: "Boarding house management operated by Hostel Wardens and School Administrators.",
+    description: "Campus residence halls, student room and bed allocation, hostel warden logs, and residential rollbook.",
+    securityPolicy: "Campus hostel management operated by Hostel Wardens, Dean of Students, and Administrators.",
     recommendedRoles: ["Super Admin", "School Admin", "Hostel Warden", "Parent / Guardian", "Student", "System Auditor"],
     actions: [
-      { id: "allocate_bed", name: "Assign Dormitory Bed Space", desc: "Allocate room and bed number to student", defaultAllowed: true },
-      { id: "nightly_rollbook", name: "Conduct Night Rollbook", desc: "Mark boarding house presence during curfew", defaultAllowed: true }
+      { id: "allocate_bed", name: "Assign Hostel Room & Bed Space", desc: "Allocate room and bed number to student", defaultAllowed: true },
+      { id: "nightly_rollbook", name: "Conduct Resident Rollbook", desc: "Mark hostel residence presence and check-in", defaultAllowed: true }
     ]
   },
 
@@ -581,7 +615,7 @@ export const ALL_SUBMODULES: SubmoduleDef[] = [
     parentModuleId: "communication",
     parentModuleName: "Announcements & Messaging",
     category: "Welfare & Communications",
-    description: "Bulk SMS messaging gateway, targeted broadcast by class/stream/fee status, official memo dispatch, and SMS delivery logs.",
+    description: "Bulk SMS messaging gateway, targeted broadcast by course/mode of study/fee status, official memo dispatch, and SMS delivery logs.",
     securityPolicy: "Institutional communication gateway restricted to Administrative Officers and Leadership.",
     recommendedRoles: ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"],
     actions: [

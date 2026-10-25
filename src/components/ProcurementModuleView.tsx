@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { DongleScholarDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
 import { SchoolExpense, SchoolAsset, ProcurementAuditLog, SchoolProfile } from "../types";
 import { ClipboardList, Truck, Award, FileSpreadsheet } from "lucide-react";
 import ProcurementRequisitionView from "./ProcurementRequisitionView";
@@ -32,7 +32,7 @@ export default function ProcurementModuleView({
   // Log audit trail
   const handleLogAction = (action: string, details: string) => {
     try {
-      const logs = DongleScholarDatabase.get<ProcurementAuditLog[]>("procurement_audit_logs") || [];
+      const logs = EastportCollegeDatabase.get<ProcurementAuditLog[]>("procurement_audit_logs") || [];
       const newLog: ProcurementAuditLog = {
         id: "AUD-LOG-" + Math.floor(Math.random() * 1000000),
         timestamp: new Date().toISOString().replace("T", " ").substring(0, 19),
@@ -42,7 +42,7 @@ export default function ProcurementModuleView({
         module: "Procurement & Supply Chain",
         details: details
       };
-      DongleScholarDatabase.save("procurement_audit_logs", [newLog, ...logs]);
+      EastportCollegeDatabase.save("procurement_audit_logs", [newLog, ...logs]);
     } catch (e) {
       console.error(e);
     }

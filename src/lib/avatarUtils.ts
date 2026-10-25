@@ -1,47 +1,11 @@
-// High Quality Professional Profile Photo Avatar Utility for Dossiers & User Accounts
+import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "./eastportLogoBase64";
 
-const MALE_PORTRAITS = [
-  "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&auto=format&fit=crop&q=80"
-];
-
-const FEMALE_PORTRAITS = [
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=400&auto=format&fit=crop&q=80"
-];
-
-const EXECUTIVE_PORTRAITS = [
-  "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=400&auto=format&fit=crop&q=80"
-];
-
-function stringHash(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
-  }
-  return Math.abs(hash);
-}
+export const DEFAULT_INSTITUTIONAL_LOGO = "/eastport_logo.png";
 
 /**
- * Returns a high quality portrait photo URL for dossiers and profile cards.
+ * Returns a high quality portrait photo URL for dossiers, ID cards, and user accounts.
  * If photoUrl is present and non-empty, returns photoUrl.
- * Otherwise, deterministically selects a realistic portrait based on name, gender, and role/category.
+ * Otherwise, defaults strictly to the official Eastport International College school logo.
  */
 export function getProfilePhotoUrl(
   name?: string,
@@ -50,23 +14,92 @@ export function getProfilePhotoUrl(
   photoUrl?: string
 ): string {
   if (photoUrl && photoUrl.trim().length > 5) {
-    return photoUrl;
+    return photoUrl.trim();
   }
 
-  const cleanName = (name || "Dossier Profile").trim();
-  const hash = stringHash(cleanName);
-
-  const isFemaleName =
-    (gender && (gender.toLowerCase().includes("female") || gender === "F")) ||
-    /Mrs|Miss|Ms|Sister|Jane|Mary|Sarah|Grace|Purity|Faith|Joyce|Lucy|Esther|Anne|Mercy|Eunice|Alice|Rose|Nancy|Agnes|Judith|Lilian|Cynthia/i.test(cleanName);
-
-  if (roleOrType && (roleOrType.includes("Super Admin") || roleOrType.includes("Executive"))) {
-    return EXECUTIVE_PORTRAITS[hash % EXECUTIVE_PORTRAITS.length];
-  }
-
-  if (isFemaleName) {
-    return FEMALE_PORTRAITS[hash % FEMALE_PORTRAITS.length];
-  } else {
-    return MALE_PORTRAITS[hash % MALE_PORTRAITS.length];
-  }
+  // Institutional default is always the official Eastport International College school logo
+  return DEFAULT_INSTITUTIONAL_LOGO;
 }
+
+/**
+ * Asynchronously converts any image URL (relative path, remote HTTP/HTTPS, or blob)
+ * to a base64 Data URL. If conversion is prevented by browser CORS or network issues,
+ * gracefully falls back to the embedded institutional base64 logo so SVG rendering
+ * to canvas never throws a SecurityError or taint the canvas.
+ */
+export async function resolveImageToDataUrl(url?: string): Promise<string> {
+  if (!url || typeof url !== "string") {
+    return EASTPORT_OFFICIAL_LOGO_BASE64;
+  }
+
+  const trimmed = url.trim();
+  if (trimmed.startsWith("data:image")) {
+    return trimmed;
+  }
+
+  return new Promise<string>((resolve) => {
+    let resolved = false;
+    const safeResolve = (dataUri: string) => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        resolve(dataUri || EASTPORT_OFFICIAL_LOGO_BASE64);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      safeResolve(EASTPORT_OFFICIAL_LOGO_BASE64);
+    }, 3500);
+
+    const tryBlobFetch = () => {
+      fetch(trimmed, { mode: "cors" })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.blob();
+        })
+        .then((blob) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (typeof reader.result === "string" && reader.result.startsWith("data:image")) {
+              safeResolve(reader.result);
+            } else {
+              safeResolve(EASTPORT_OFFICIAL_LOGO_BASE64);
+            }
+          };
+          reader.onerror = () => safeResolve(EASTPORT_OFFICIAL_LOGO_BASE64);
+          reader.readAsDataURL(blob);
+        })
+        .catch(() => safeResolve(EASTPORT_OFFICIAL_LOGO_BASE64));
+    };
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width || 120;
+        canvas.height = img.naturalHeight || img.height || 150;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          const dataUrl = canvas.toDataURL("image/png");
+          if (dataUrl && dataUrl.startsWith("data:image")) {
+            safeResolve(dataUrl);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("Canvas toDataURL failed, attempting blob fetch:", err);
+      }
+      tryBlobFetch();
+    };
+
+    img.onerror = () => {
+      tryBlobFetch();
+    };
+
+    img.src = trimmed;
+  });
+}
+

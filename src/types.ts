@@ -9,8 +9,10 @@
 
 export enum UserRole {
   SUPER_ADMIN = "Super Admin",
+  SYSTEM_DEVELOPER = "System Developer",
   ADMIN = "School Admin",
-  PRINCIPAL = "Principal / Director",
+  DIRECTOR = "School Director",
+  PRINCIPAL = "Principal",
   DEPUTY_PRINCIPAL = "Deputy Principal",
   ACADEMIC_DEAN = "Academic Dean",
   ACCOUNTANT = "Accountant / Bursar",
@@ -25,6 +27,7 @@ export enum UserRole {
   HOSTEL_WARDEN = "Hostel Warden",
   NURSE = "Nurse / Clinic Officer",
   RECEPTIONIST = "Receptionist",
+  MARKETER = "Marketer",
   SECURITY_GUARD = "Security Guard",
   SYSTEM_AUDITOR = "System Auditor"
 }
@@ -50,6 +53,8 @@ export interface UserAccount {
   fullName: string;
   email: string; // e.g. admin@scholarly.sc.ke
   role: UserRole;
+  title?: string;
+  organization?: string;
   password?: string;
   passwordHash?: string; // default "1234"
   status?: "Active" | "Inactive" | "Suspended" | "Pending Deletion Approval";
@@ -58,12 +63,23 @@ export interface UserAccount {
   tscNo?: string;
   admissionNo?: string;
   employeeNo?: string;
+  nationalId?: string;
   phone?: string;
+  isPhoneVerified?: boolean;
+  phoneLinkedAt?: string;
   photoUrl?: string;
   gender?: Gender | string;
+  mustChangePassword?: boolean;
+  isFirstLogin?: boolean;
+  rawPasswordHint?: string;
   deletionRequestedBy?: string;
   deletionReason?: string;
   deletionRequestedAt?: string;
+  staffId?: string;
+  secondaryRoles?: (UserRole | string)[];
+  isTeachingFaculty?: boolean;
+  isReadOnly?: boolean; // System-wide View-Only / Read-Only flag (e.g., Director Moses Terer)
+  financeAccess?: "none" | "read_only" | "full"; // Finance module explicit permission level
 }
 
 export interface PendingDeletionRequest {
@@ -79,6 +95,56 @@ export interface PendingDeletionRequest {
   status: "Pending Admin Approval" | "Approved" | "Rejected";
   schoolId?: string;
 }
+
+export interface ProfileFieldEditPolicy {
+  // Student Profile Editing Restrictions
+  allowStudentNameEdit: boolean; // Default: false (Protected legal name)
+  allowStudentPhoneEdit: boolean; // Default: false (Admin controllable for SMS OTP)
+  allowStudentEmailEdit: boolean; // Default: false
+  allowStudentPhotoEdit: boolean; // Default: true
+  allowStudentBioEdit: boolean; // Default: true
+  allowStudentEmergencyContactEdit: boolean; // Default: true
+  allowStudentNationalIdEdit: boolean; // Default: false
+
+  // Staff & Faculty Profile Editing Restrictions
+  allowStaffNameEdit: boolean; // Default: false
+  allowStaffPhoneEdit: boolean; // Default: true
+  allowStaffEmailEdit: boolean; // Default: false
+  allowStaffPhotoEdit: boolean; // Default: true
+  allowStaffBioEdit: boolean; // Default: true
+
+  // Parent Profile Editing Restrictions
+  allowParentNameEdit: boolean; // Default: false
+  allowParentPhoneEdit: boolean; // Default: true
+  allowParentEmailEdit: boolean; // Default: true
+
+  // Metadata
+  lastUpdated?: string;
+  updatedBy?: string;
+}
+
+export const DEFAULT_PROFILE_FIELD_EDIT_POLICY: ProfileFieldEditPolicy = {
+  allowStudentNameEdit: false, // Strictly locked by Registry
+  allowStudentPhoneEdit: false, // Protected by Admin for SMS OTP security
+  allowStudentEmailEdit: false, // Locked by Registry
+  allowStudentPhotoEdit: false, // Locked by Registry for official biometric ID
+  allowStudentBioEdit: true,
+  allowStudentEmergencyContactEdit: true,
+  allowStudentNationalIdEdit: false, // Locked by Registry for KNEC/TVETA compliance
+
+  allowStaffNameEdit: false,
+  allowStaffPhoneEdit: true,
+  allowStaffEmailEdit: true, // Allowed: Staff can update their chosen personal or official email
+  allowStaffPhotoEdit: true,
+  allowStaffBioEdit: true,
+
+  allowParentNameEdit: false,
+  allowParentPhoneEdit: true,
+  allowParentEmailEdit: true,
+
+  lastUpdated: new Date().toISOString(),
+  updatedBy: "System Default Security Policy"
+};
 
 // ==========================================
 // 1. ADMISSIONS
@@ -168,6 +234,9 @@ export interface Student {
   guardianName?: string;
   guardianPhone?: string;
   guardianEmail?: string;
+  phone?: string; // Student Mobile Phone (for SMS OTP login & direct alerts)
+  email?: string; // Student Email Address
+  nationalId?: string; // Student National ID / NEMIS ID
   upi?: string; // KUCCPS / TVETA Student ID
   knecNo?: string; // KNEC Assessment Code
   medicalInfo?: {
@@ -183,6 +252,13 @@ export interface Student {
   photoUrl?: string;
   balance?: number;
   prepaid?: number;
+  isExamDebarred?: boolean;
+  examDebarReason?: string;
+  totalFeesCharged?: number; // Total billed / charged fee amount
+  totalPaid?: number; // Total amount paid to date
+  feeStanding?: "Paid" | "Partial" | "Unpaid" | string;
+  enrolledSubjectIds?: string[];
+  enrolledUnitCodes?: string[];
 }
 
 // ==========================================
@@ -199,6 +275,9 @@ export interface Parent {
   parentPortalLogin: string;
   photoUrl?: string;
   gender?: Gender | string;
+  credentialsSent?: boolean;
+  credentialsSentAt?: string;
+  inviteSmsCount?: number;
 }
 
 // ==========================================
@@ -211,6 +290,7 @@ export enum StaffType {
 
 export interface Staff {
   id: string;
+  staffId?: string;
   employeeNo: string;
   fullName: string;
   email: string;
@@ -225,6 +305,43 @@ export interface Staff {
   salary: number; // base salary
   photoUrl?: string;
   tscNo?: string; // TVETA Trainer / Faculty Registration number
+  isTeachingStaff?: boolean;
+  secondaryRoles?: (UserRole | string)[];
+  assignedUnitCodes?: string[];
+  specializations?: string[];
+  isReadOnly?: boolean;
+  financeAccess?: "none" | "read_only" | "full";
+}
+
+export type StaffLeaveType =
+  | "Annual Leave"
+  | "Sick Leave"
+  | "Maternity Leave"
+  | "Paternity Leave"
+  | "Compassionate Leave"
+  | "Study Leave";
+
+export interface StaffLeaveRequest {
+  id: string;
+  staffId: string;
+  staffName: string;
+  staffRole: string;
+  departmentId: string;
+  leaveType: StaffLeaveType;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  requestedDays: number;
+  reason: string;
+  relieverStaffId?: string;
+  relieverStaffName?: string;
+  supportingDocUrl?: string;
+  sickSheetSubmitted?: boolean; // Medical sick sheet presented upon return
+  sickSheetRefNo?: string; // Hospital / Medical clearance reference
+  status: "Pending Approval" | "Approved" | "Rejected";
+  appliedDate: string;
+  reviewedBy?: string;
+  reviewedDate?: string;
+  adminNotes?: string;
 }
 
 export interface StaffAttendance {
@@ -266,14 +383,34 @@ export interface SchoolClass {
 export interface ClassStream {
   id: string;
   classId: string;
-  name: string; // e.g., "North", "West", "East"
+  name: string; // e.g., "Full Time / Regular", "Part Time / Evening", "Weekend / Distance"
 }
+
+// College / TVETA Standard Aliases
+export type StudyMode = ClassStream;
+export type CourseStudyMode = ClassStream;
 
 export interface Subject {
   id: string;
   name: string; // e.g., "Software Engineering", "Financial Accounting", "Supply Chain"
   code: string; // e.g., "DICT-101", "DBM-201"
-  curriculumType: "TVET" | "KNEC" | "CDACC" | "Tertiary" | "College" | "CBC" | "8-4-4" | "Cambridge" | "IGCSE";
+  curriculumType: "TVET" | "KNEC" | "CDACC" | "Tertiary" | "College" | "Cambridge" | string;
+  units?: number;
+  hours?: number;
+  schoolDepartment?: string;
+  qualificationLevel?: string;
+  examiningBody?: string;
+  kcsePrerequisite?: string;
+  duration?: string;
+  assessmentScheme?: string;
+  school?: string;
+  // Admin-Only Special Fee & Offer Discount Settings
+  courseFeeAmount?: number;
+  hasSpecialOffer?: boolean;
+  offerTitle?: string;
+  discountAmount?: number;
+  discountPercentage?: number;
+  offerExpiryDate?: string;
 }
 
 export interface TeacherSubjectAllocation {
@@ -287,7 +424,16 @@ export interface TeacherSubjectAllocation {
 export interface Classroom {
   id: string;
   name: string; // e.g., "Grade 8 West Room", "Science Lab 1"
+  code?: string;
   capacity: number;
+  examCapacity?: number;
+  type?: string;
+  building?: string;
+  floor?: string;
+  status?: string;
+  equipment?: string[] | string;
+  availableForTeaching?: boolean;
+  availableForExams?: boolean;
 }
 
 // ==========================================
@@ -331,39 +477,43 @@ export interface TimetableEntry {
 export interface TeacherAvailability {
   id: string;
   staffId: string;
-  dayId: string;
-  periodId: string; // Available slots
-  isAvailable: boolean;
+  unavailableSlotIds: string[];
 }
 
 export interface TeacherWorkload {
   id: string;
   staffId: string;
-  maxLessonsPerWeek: number;
-  currentAppliedLessons: number;
+  assignedLessonsCount?: number;
+  maxWeeklyLessons?: number;
+  maxLessonsPerWeek?: number;
+  currentAppliedLessons?: number;
 }
 
 export interface RoomAllocation {
   id: string;
+  classId: string;
+  streamId: string;
   roomId: string;
-  dayId: string;
-  periodId: string;
-  timetableEntryId: string;
 }
 
 export interface SubjectLessonRequirement {
   id: string;
   classId: string;
+  streamId?: string;
   subjectId: string;
-  lessonsPerWeek: number; // standard
-  isDoubleLesson?: boolean; // double lesson flag
+  lessonsPerWeek: number;
+  doublePeriodsPerWeek?: number;
+  isDoubleLesson?: boolean;
+  preferredRoomType?: string;
 }
 
 export interface TimetableConflict {
   id: string;
-  type: "Teacher_Double_Booking" | "Room_Double_Booking" | "Class_Double_Booking" | "Workload_Exceeded";
-  message: string;
-  affectedEntries: string[]; // Array of TimetableEntry IDs involved
+  type: "Teacher Clash" | "Room Clash" | "Class Clash" | "Workload Overflow" | "Availability Conflict" | "Teacher_Double_Booking" | "Room_Double_Booking" | "Class_Double_Booking" | "Workload_Exceeded" | string;
+  description?: string;
+  message?: string;
+  affectedIds?: string[];
+  affectedEntries?: string[];
   severity: "High" | "Warning";
 }
 
@@ -396,19 +546,25 @@ export interface StudentClassAttendance {
   classId: string;
   streamId: string;
   date: string;
-  status: "Present" | "Absent" | "Late" | "Sick";
-  lessonId?: string; // Optional if tracking per lesson or general daily
+  status: "Present" | "Absent" | "Late" | "Half Day" | "Excused" | "Sick" | string;
+  markedByStaffId?: string;
+  markedByTeacherName?: string;
+  subjectId?: string; // Course Unit ID
+  periodId?: string; // Timetable Period
+  lessonTime?: string; // e.g. "08:00 AM - 10:00 AM"
+  remarks?: string;
+  attendanceSource?: "Rollbook Manual" | "Biometric Fingerprint Gate" | "RFID Smart Card Reader";
+  biometricDeviceId?: string;
   timeIn?: string;
   timeOut?: string;
-  remarks?: string;
-  smsSent: boolean;
-  isSaved?: boolean; // Indicates if attendance register has been saved/locked and cannot be edited
+  smsSent?: boolean;
+  isSaved?: boolean;
   savedAt?: string;
   savedBy?: string;
 }
 
 // ==========================================
-// 8. EXAMS & RESULTS
+// 8. EXAMS & MARKS
 // ==========================================
 export interface Exam {
   id: string; // e.g., "Term1-Mid"
@@ -416,7 +572,7 @@ export interface Exam {
   termId: string;
   academicYearId: string;
   examDate: string;
-  gradingType: "TVET" | "KNEC" | "CDACC" | "Tertiary" | "College" | "CBC" | "8-4-4" | "Cambridge" | "IGCSE";
+  gradingType: "TVET" | "KNEC" | "CDACC" | "Tertiary" | "College" | "Cambridge" | "CBC" | string;
 }
 
 export interface ExamMark {
@@ -424,16 +580,81 @@ export interface ExamMark {
   examId: string;
   studentId: string;
   subjectId: string;
-  marksObtained: number; // 0-100 for 8-4-4, or 1-4 for CBC
-  rubricValue?: "Exceeding Expectation" | "Meeting Expectation" | "Approaching Expectation" | "Emerging Expectation"; // CBC
+  marksObtained: number; // 0-100 percentage marks
+  catScore?: number; // 0-30 CAT marks breakdown
+  examScore?: number; // 0-70 End of Term/Semester exam breakdown
+  rubricValue?: "Distinction" | "Credit" | "Pass" | "Referral" | "Exceeding Expectation" | "Meeting Expectation" | "Approaching Expectation" | "Emerging Expectation" | string; // CBC / TVET
   remarks?: string;
   approvalStatus?: "Approved" | "Pending Dean Approval" | "Rejected";
   submittedByRole?: string;
   submittedByTeacherId?: string;
   submittedByTeacherName?: string;
+  recordedAt?: string;
   pendingMarksObtained?: number;
-  pendingRubricValue?: "Exceeding Expectation" | "Meeting Expectation" | "Approaching Expectation" | "Emerging Expectation";
+  pendingRubricValue?: "Exceeding Expectation" | "Meeting Expectation" | "Approaching Expectation" | "Emerging Expectation" | string;
   deanApprovalNote?: string;
+  // Retake & Supplementary Examination Extensions
+  isRetake?: boolean;
+  attemptNumber?: number; // 1 = Initial Sitting, 2 = 1st Retake / Supplementary, 3 = 2nd Retake
+  originalScore?: number;
+  retakeStatus?: "Normal" | "Retake Required" | "Retake Registered" | "Scheduled" | "Cleared" | "Failed Retake";
+  retakeIncidentId?: string;
+  retakeExamDate?: string;
+  clearedDate?: string;
+}
+
+export type TranscriptScope = "termly" | "cumulative" | "final_award";
+
+export interface RetakeIncident {
+  id: string;
+  studentId: string;
+  studentName: string;
+  admissionNo: string;
+  classId: string;
+  courseName?: string;
+  subjectId: string;
+  unitCode: string;
+  unitTitle: string;
+  originalExamId: string;
+  originalExamName: string;
+  originalScore: number; // Score < 40%
+  originalGrade: string;
+  originalLecturerId?: string;
+  originalLecturerName?: string;
+  incidentDate: string;
+  termId: string;
+  academicYear: string;
+  status: "Retake Required" | "Retake Registered" | "Scheduled" | "Cleared" | "Failed Retake";
+  retakeExamDate?: string;
+  retakeVenue?: string;
+  retakeScore?: number;
+  retakeGrade?: string;
+  retakeRecordedBy?: string;
+  retakeRecordedAt?: string;
+  attemptNumber: number; // 1, 2, 3
+  retakeFeeAmount?: number;
+  retakeFeePaid?: boolean;
+  remarks?: string;
+}
+
+export interface StudentCourseEnrollmentRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  admissionNo: string;
+  courseId: string;
+  courseCode: string;
+  courseName: string;
+  schoolDepartment: string;
+  academicYear: string;
+  termEnrolled: string;
+  assignedByRole: "Admin" | "Academic Dean" | "Registrar" | "Student Portal Self-Service" | string;
+  assignedByUserId?: string;
+  assignedByName?: string;
+  enrollmentDate: string;
+  status: "Active" | "Completed" | "Transferred" | "Deferred" | "Graduated";
+  enrolledUnitCodes: string[];
+  notes?: string;
 }
 
 export interface GradeScale {
@@ -445,24 +666,84 @@ export interface GradeScale {
   remarks: string;
 }
 
+export interface ExamSessionConfig {
+  id: string; // e.g. "MORNING", "SECOND", "AFTERNOON", "OPTIONAL"
+  name: string; // e.g. "Morning Session (8:00 AM - 10:00 AM)"
+  startTime: string; // "08:00"
+  endTime: string; // "10:00"
+  defaultDurationHours: number; // 2
+  isBreak?: boolean;
+  isLunch?: boolean;
+}
+
 export interface ExamTimetableEntry {
   id: string;
-  examName: string; // e.g. "Term 2 Mid-Term Exams"
+  examName: string; // e.g. "Term 2 End of Term Evaluation 2026"
   term: string; // e.g. "Term 2 2026"
   date: string; // "YYYY-MM-DD"
-  startTime: string; // "08:30"
-  endTime: string; // "10:30"
-  sessionName: string; // "Morning Session" | "Mid-Day Session" | "Afternoon Session"
+  startTime: string; // "08:00"
+  endTime: string; // "10:00"
+  durationHours?: number; // 1, 1.5, 2, 2.5, 3, or custom
+  sessionName: string; // "Morning Session" | "Second Session" | "Afternoon Session" | "Optional Session"
   subjectId: string;
   paperCode?: string; // e.g. "121/1 - Paper 1"
   classId: string;
   streamId?: string; // "All Streams" or stream ID
   roomId: string; // Exam Venue
+  examCapacityOverride?: number;
+  requiresComputerLab?: boolean;
   invigilatorId: string; // Primary Invigilator
   assistantInvigilatorId?: string; // Assistant Invigilator
   maxMarks?: number; // e.g. 100
   instructions?: string; // e.g. "Geometrical set & non-programmable calculators required"
-  status: "Scheduled" | "In Progress" | "Completed" | "Postponed";
+  status: "Draft" | "Scheduled" | "Reviewed" | "Approved" | "Published" | "Completed" | "Rescheduled" | "Cancelled";
+  changeReason?: string;
+  lastModifiedBy?: string;
+  lastModifiedAt?: string;
+}
+
+export interface ExamChangeLog {
+  id: string;
+  examEntryId: string;
+  paperCode: string;
+  subjectName: string;
+  previousDate: string;
+  newDate: string;
+  previousTime: string;
+  newTime: string;
+  previousRoomId: string;
+  newRoomId: string;
+  previousInvigilatorId: string;
+  newInvigilatorId: string;
+  changedBy: string;
+  timestamp: string;
+  reason: string;
+}
+
+export interface ExamValidationReport {
+  totalExams: number;
+  scheduledExams: number;
+  unscheduledExams: number;
+  studentClashes: number;
+  classClashes: number;
+  roomClashes: number;
+  invigilatorClashes: number;
+  capacityIssues: number;
+  computerLabIssues: number;
+  missingInvigilators: number;
+  teachingRoomConflicts: number;
+  status: "READY FOR PUBLICATION" | "NOT READY FOR PUBLICATION";
+  issues: string[];
+}
+
+export interface ExamVersion {
+  id: string;
+  term: string;
+  versionName: string;
+  status: string;
+  createdAt: string;
+  createdBy: string;
+  entriesCount: number;
 }
 
 // ==========================================
@@ -474,12 +755,57 @@ export interface FeeCategory {
   defaultAmount: number;
 }
 
+export interface FeeStructureVoteHeadItem {
+  id: string;
+  voteheadCode: string; // e.g. "TUI", "EXM", "PRAC", "LIB", "ACT", "MED", "REG", "CAU", "HOST", "MEAL", "ATT"
+  name: string; // "Tuition Fee", "TVET CDACC Assessment Levy", etc.
+  term1Amount: number;
+  term2Amount: number;
+  term3Amount: number;
+  totalAnnualAmount: number;
+  isMandatory: boolean;
+  category: "Tuition" | "Statutory / Assessment" | "Practical & Consumables" | "Student Welfare & Amenities" | "Accommodation & Meals" | "Other";
+}
+
+export interface FeeStructureInstallmentMilestone {
+  installmentNumber: number; // 1, 2, 3
+  title: string; // "Installment 1 (Upon Reporting / Registration)"
+  percentage: number; // 50
+  dueDateDescription: string; // "Within 14 days of term opening"
+  minAmountRequired?: number;
+}
+
 export interface FeeStructure {
   id: string;
+  code?: string; // e.g. "FS-DIT-2026"
+  title?: string; // e.g. "Diploma in Information Communication Technology (Level 6)"
+  courseId?: string; // Links to EastportCourse id
+  courseCode?: string;
   classId: string;
-  termId: string;
+  academicYear?: string; // "2026"
+  termId: string; // "Y2026-T1" or "Full Academic Year"
+  modeOfStudy?: "Regular Full-Time (Day)" | "Boarding Resident" | "Weekend / Evening" | "Distance / Virtual";
+  facultyDepartment?: string;
+  level?: "Artisan" | "Certificate" | "Diploma" | "Higher Diploma" | "Short Course";
+  entryRequirement?: string; // e.g. "KCSE C- & Above", "KCSE D- & Below", "Open"
+  durationTerms?: string; // e.g. "8 Terms (2.5 - 3 Years)", "6 Terms", "3 Terms", "3 Months"
+  examBody?: string; // e.g. "KNEC / TVET CDACC", "KASNEB", "ABMA / ICM / ABE"
+  perSubjectRate?: number; // for modular exams (e.g. KES 5,000 / subject for CAMS, 7,000 for CPA Int)
+  practicalFeePerTerm?: number; // Standardized practical fee (KES 5,000/term)
+  practicalRequirements?: string[]; // Prescribed tools, textbooks, instruments
+  uniformRequirements?: string[]; // Prescribed attire, dustcoats, chef jackets
   categoryAmounts: { categoryId: string; amount: number }[];
+  voteheadItems?: FeeStructureVoteHeadItem[];
+  installments?: FeeStructureInstallmentMilestone[];
+  term1Total?: number;
+  term2Total?: number;
+  term3Total?: number;
   totalAmount: number;
+  notes?: string[];
+  status?: "Draft" | "Approved" | "Active" | "Archived";
+  approvedBy?: string;
+  approvedDate?: string;
+  lastUpdated?: string;
 }
 
 export interface StudentFeeBill {
@@ -496,6 +822,7 @@ export interface StudentFeeBill {
   balance: number;
   status?: string;
   createdDate?: string;
+  items?: any[];
 }
 
 export interface FeeReceipt {
@@ -503,7 +830,8 @@ export interface FeeReceipt {
   studentId: string;
   billId: string;
   amountPaid: number;
-  paymentMethod: "Cash" | "Bank Transfer" | "M-Pesa" | "Cheque";
+  paymentMethod: "Cash" | "Bank Transfer" | "M-Pesa" | "Cheque" | string;
+  manualReceiptNumber?: string;
   referenceNo: string; // M-Pesa receipt code, deposit slip number etc.
   date: string;
   receivedBy: string;
@@ -514,6 +842,11 @@ export interface FeeReceipt {
   accountPaidTo?: string;
   payerName?: string;
   notes?: string;
+  paymentReason?: string; // e.g. "Tuition Fee", "Examination & Assessment Levy", "Admission & Registration", etc.
+  voteheadAccount?: string;
+  feeItemId?: string;
+  receiptNumber?: string; // Manual physical receipt number (e.g. REC-2025-001, 0492)
+  term?: string; // Term / Semester (e.g. "Term 1 2026", "Term 2 2025")
 }
 
 export interface SchoolExpense {
@@ -775,6 +1108,7 @@ export interface SchoolProfile {
   themeFont?: string;
   badgeStyle?: string;
   reportCardDesign?: string;
+  transcriptDesign?: string;
   primaryColor?: string;
   secondaryColor?: string;
   educationSystem?: string;
@@ -782,6 +1116,7 @@ export interface SchoolProfile {
   schoolCategory?: string;
   nemisCode?: string;
   moeRegNumber?: string;
+  knecCode?: string;
   kraPin?: string;
   kraEtimsDeviceId?: string;
   kraEtimsBranchCode?: string;
@@ -793,6 +1128,12 @@ export interface SchoolProfile {
   schoolType?: string;
   genderType?: string;
   smsSenderId?: string;
+  mpesaPaybill?: string;
+  mpesaAccountFormat?: string;
+  bankName?: string;
+  bankAccountNo?: string;
+  bankBranch?: string;
+  bankAccountName?: string;
   isOnboarded?: boolean;
 }
 
@@ -840,7 +1181,7 @@ export interface SchoolEvent {
   endTime: string;
   location: string;
   category: "Academic" | "Sports" | "Holiday" | "Meeting" | "Exam" | "Co-curricular";
-  audience: "All" | "Students" | "Teachers" | "Parents";
+  audience: "All" | "Students" | "Teachers" | "Parents" | "Staff" | string;
   organizer: string;
 }
 
@@ -1124,10 +1465,53 @@ export interface EastportCourse {
   code: string;
   name: string;
   school: string;
-  level: "Diploma" | "Certificate" | "Artisan" | "Professional" | "Short Course";
+  level: "Diploma" | "Certificate" | "Certificate / Diploma" | "Artisan" | "Professional" | "Professional Certification" | "International Diploma" | "International Certification" | "International Certificate" | "Short Course" | string;
   duration: string;
+  durationTerms?: string; // e.g. "8 Terms", "6 Terms", "3 Terms", "1 Term (3 Months)"
   examBody: string;
   kcsePrerequisite: string;
+  tuitionFee?: number;
+  practicalFeePerTerm?: number; // Standardized practical fee (KES 5,000/term)
+  perSubjectRate?: number; // for modular exams (e.g. KES 5,000 / subject)
+  practicalRequirements?: string[];
+  uniformRequirements?: string[];
+  hasSpecialDiscount?: boolean;
+  discountType?: "percentage" | "fixed";
+  discountValue?: number;
+  discountTitle?: string;
+  discountExpiryDate?: string;
+  isPopularOffer?: boolean;
+  units?: CourseUnit[];
+}
+
+export interface CourseUnit {
+  id: string;
+  courseId: string;
+  courseCode?: string;
+  unitCode: string;
+  unitTitle: string;
+  unitType: "Core Competency" | "Basic Competency" | "Common Unit" | "Workshop Practical" | "Industrial Attachment" | "Elective" | "Theory & Lab";
+  creditHours?: number;
+  termOffered?: string;
+  examType?: string;
+  passingScore?: number;
+  trainerLecturer?: string;
+  description?: string;
+}
+
+export interface StandardFeeItem {
+  id: string;
+  name: string;
+  code: string;
+  category: "One-Time (On Admission)" | "Recurring (Annual)" | "Recurring (Per Term/Semester)" | "Recurring (Monthly / Add-on)";
+  amount: number;
+  priority?: number;
+  isOneTime?: boolean;
+  isActive?: boolean;
+  isMandatory: boolean;
+  applicableTo: "All Students" | "New Students Only" | "Returning Students Only" | "Boarding Students Only" | "Final Year / Modular Only" | string;
+  description?: string;
+  voteheadAccount?: string;
 }
 
 // Helper to format teacher names to avoid long names
@@ -1157,4 +1541,221 @@ export function formatTeacherName(fullName: string, gender: string): string {
   return `${title} ${capitalizedLastName}`;
 }
 
+export interface ZKTecoDevice {
+  id: string;
+  serialNumber: string;
+  deviceName: string;
+  ipAddress: string;
+  location: string;
+  status: "Online" | "Offline" | "Syncing";
+  lastPing: string;
+  firmwareVersion: string;
+  enrolledUsers: number;
+  totalLogsToday: number;
+  connectionProtocol: "ADMS Push HTTP" | "ZKAccess TCP/IP" | "WebAPI Relay";
+}
+
+export interface BiometricGateLog {
+  id: string;
+  userType: "Student" | "Staff" | "Visitor";
+  userId: string;
+  userName: string;
+  userCode: string;
+  deviceSn: string;
+  terminalLocation: string;
+  timestamp: string;
+  direction: "IN" | "OUT";
+  authMode: "Fingerprint" | "Face Recognition" | "RFID Card" | "Palm Print";
+  verificationStatus: "Access Granted" | "Access Denied" | "Expired ID" | "Flagged Fee Balance";
+  photoUrl?: string;
+}
+
+// ==========================================
+// 27. ALUMNI & GRADUATION CLEARANCE (EITC e-CLEARANCE)
+// ==========================================
+
+export type ClearanceDepartmentKey = 
+  | "finance" 
+  | "library" 
+  | "academicDept" 
+  | "hostel" 
+  | "exams" 
+  | "registry";
+
+export interface DepartmentClearanceStatus {
+  departmentKey: ClearanceDepartmentKey;
+  departmentName: string;
+  status: "Cleared" | "Pending" | "Attention Required" | "Waived";
+  clearedBy?: string;
+  clearedAt?: string;
+  remarks?: string;
+  outstandingAmount?: number; // e.g. Fee balance or lost book cost in KES
+  unreturnedItems?: string[]; // e.g. ["Pathology Textbook Vol 1", "Laboratory Coat"]
+}
+
+export interface StudentClearanceRecord {
+  id: string;
+  studentId: string;
+  admissionNo: string;
+  fullName: string;
+  gender: Gender | string;
+  phone: string;
+  email: string;
+  courseId: string;
+  courseName: string;
+  departmentId: string;
+  departmentName: string;
+  cohort: string;
+  graduationYear: number;
+  overallStatus: "Cleared" | "In Progress" | "Blocked" | "Pending Submission";
+  initiatedAt: string;
+  completedAt?: string;
+  departments: {
+    finance: DepartmentClearanceStatus;
+    library: DepartmentClearanceStatus;
+    academicDept: DepartmentClearanceStatus;
+    hostel: DepartmentClearanceStatus;
+    exams: DepartmentClearanceStatus;
+    registry: DepartmentClearanceStatus;
+  };
+  gownReturned: boolean;
+  gownSerialNo?: string;
+  certificateReleaseApproved: boolean;
+  finalApprovedBy?: string;
+  qrVerificationCode: string;
+}
+
+export interface AlumniRecord {
+  id: string;
+  studentId: string;
+  admissionNo: string;
+  fullName: string;
+  gender: Gender | string;
+  nationalId?: string;
+  phone: string;
+  email: string;
+  photoUrl?: string;
+  courseId: string;
+  courseName: string;
+  departmentId: string;
+  departmentName: string;
+  enrollmentYear: number;
+  graduationYear: number;
+  graduationDate: string;
+  cohort: string; // e.g. "Class of 2024", "Class of 2025"
+  awardLevel: "Artisan" | "Craft Certificate" | "Diploma" | "Higher Diploma" | "Professional (KASNEB/CDACC)" | "Short Course";
+  finalGrade?: "Distinction" | "Credit" | "Pass" | string;
+  gpa?: number;
+  clearanceId?: string;
+  clearanceStatus: "Fully Cleared" | "Pending Clearance" | "Conditional Release";
+  certificateStatus: "Not Issued" | "Ready for Collection" | "Collected / Dispatched" | "Archived";
+  certificateSerialNo?: string;
+  certificateCollectedAt?: string;
+  collectedBy?: string;
+  employmentStatus: "Employed" | "Self-Employed / Entrepreneur" | "Freelancing / Contract" | "Further Studies" | "Seeking Employment";
+  currentEmployer?: string;
+  jobTitle?: string;
+  industry?: string;
+  linkedInUrl?: string;
+  notes?: string;
+  isRegisteredAlumniMember?: boolean;
+}
+
+export interface GraduationCohort {
+  id: string;
+  cohortName: string; // e.g. "Class of 2025 - December Congregation"
+  graduationYear: number;
+  graduationDate: string;
+  venue: string;
+  theme?: string;
+  chiefGuest?: string;
+  totalGraduands: number;
+  fullyClearedCount: number;
+  status: "Upcoming" | "Active Clearance" | "Completed" | "Archived";
+}
+
+// ==========================================
+// 28. STUDENT AUTHENTICATION & LOGIN GOVERNANCE POLICY
+// ==========================================
+
+export interface StudentLoginPolicy {
+  allowAdmissionNo: boolean;       // Default: true (Mandatory primary identifier)
+  allowPhoneNumber: boolean;       // Default: false (Strictly disabled now; toggleable for future enabling)
+  allowEmail: boolean;             // Default: false (Strictly disabled now; toggleable for future enabling)
+  requirePassword: boolean;        // Default: true
+  allowSmsOtpFastLogin: boolean;   // Default: false
+  requireSubsequentLoginOtp: boolean; // Default: false (Administrator toggle: When true, forces SMS OTP on every subsequent student login; when false, subsequent student login only requires password)
+  lastUpdated?: string;
+  updatedBy?: string;
+  notes?: string;
+}
+
+export const DEFAULT_STUDENT_LOGIN_POLICY: StudentLoginPolicy = {
+  allowAdmissionNo: true,
+  allowPhoneNumber: false,
+  allowEmail: false,
+  requirePassword: true,
+  allowSmsOtpFastLogin: false,
+  requireSubsequentLoginOtp: false,
+  lastUpdated: new Date().toISOString(),
+  updatedBy: "Academic Registry & System Governance",
+  notes: "Student portal login is strictly governed by official Admission Number (ADM No). Mobile phone number and email logins for students are currently disabled and can be toggled by the Academic Registrar or Super Administrator. Subsequent login OTP can be toggled on/off by administrators."
+};
+
+// ==========================================
+// 29. STAFF AUTHENTICATION & LOGIN GOVERNANCE POLICY
+// ==========================================
+
+export interface StaffLoginPolicy {
+  allowStaffId: boolean;          // Default: true (Mandatory primary identifier: Employee No, Staff ID, TSC No)
+  allowPhoneNumber: boolean;      // Default: false (Strictly disabled now; toggleable for future enabling)
+  allowEmail: boolean;            // Default: false (Strictly disabled now; toggleable for future enabling)
+  requirePassword: boolean;       // Default: true
+  allowSmsOtpFastLogin: boolean;  // Default: false
+  lastUpdated?: string;
+  updatedBy?: string;
+  notes?: string;
+}
+
+export const DEFAULT_STAFF_LOGIN_POLICY: StaffLoginPolicy = {
+  allowStaffId: true,
+  allowPhoneNumber: false,
+  allowEmail: false,
+  requirePassword: true,
+  allowSmsOtpFastLogin: false,
+  lastUpdated: new Date().toISOString(),
+  updatedBy: "HR & System Governance",
+  notes: "Staff portal login is strictly governed by official Staff ID / Employee Number. Mobile phone number and email logins for regular staff are currently disabled and can be toggled by the Super Administrator or Human Resources. Super Admin (Developer) retains unrestricted multi-identifier access (ID, Phone, Email)."
+};
+
+export interface SystemDeveloperConfig {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  employeeNo?: string;
+  organization?: string;
+  title?: string;
+  role?: UserRole | string;
+  status?: "Active" | "Suspended";
+  passwordHash?: string;
+  photoUrl?: string;
+  lastUpdated?: string;
+  notes?: string;
+}
+
+export const DEFAULT_DEVELOPER_CONFIG: SystemDeveloperConfig = {
+  id: "USR-SUPERADMIN",
+  fullName: "Kevin Nyabuto",
+  email: "nyabuto@eastportcollege.ac.ke",
+  phone: "0704247729",
+  employeeNo: "DEV-001",
+  organization: "Dongle Technologies Limited",
+  title: "Lead System Administrator",
+  role: UserRole.SYSTEM_DEVELOPER,
+  status: "Active",
+  passwordHash: "Dongle2026!",
+  lastUpdated: new Date().toISOString(),
+  notes: "System Developer & Lead System Administrator from Dongle Technologies Limited with full autonomy, unrestricted master engineering access across all portal modules, security governance, and RBAC matrix authority."
+};
 

@@ -14,11 +14,11 @@ export function getRealtimeSocket(): Socket {
     });
 
     socket.on("connect", () => {
-      console.log("🟢 [Socket.io Client] Connected to real-time server with ID:", socket?.id);
+      console.log("[Socket.io Client] Connected to real-time server with ID:", socket?.id);
     });
 
     socket.on("disconnect", (reason) => {
-      console.warn("🟡 [Socket.io Client] Disconnected:", reason);
+      console.warn("[Socket.io Client] Disconnected:", reason);
     });
   }
 

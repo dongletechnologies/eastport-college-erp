@@ -1,0 +1,380 @@
+/**
+ * Eastport International Training College - Website CMS Service
+ * 
+ * Provides centralized storage, photo management, presets, and updates
+ * for the public college web portal.
+ */
+
+import { EastportCollegeDatabase } from "../db";
+
+export interface WebsiteCmsContent {
+  // Page Hero Background Photos
+  homeHeroBg: string;
+  aboutHeroBg: string;
+  admissionsHeroBg: string;
+  feesHeroBg: string;
+  contactHeroBg: string;
+
+  // Campus Facilities & Department Photos
+  facilityHealthBg: string;
+  facilityIctBg: string;
+  facilityHospitalityBg: string;
+
+  // Intake & Hero Announcement Copy
+  intakeBadgeText: string;
+  heroHeadline: string;
+  heroSubtitle: string;
+  directorMessage: string;
+
+  // Institutional Identity & Philosophy (About Us)
+  visionText: string;
+  missionText: string;
+  coreValuesText: string;
+  campusProfileIntro: string;
+  accreditationMandateText: string;
+
+  // Key Institutional Stats
+  statCoursesCount: string;
+  statCertificationRate: string;
+  statFacultiesCount: string;
+  statAttachmentPlacementRate: string;
+
+  // Admissions 4-Step Roadmap & Entry Criteria
+  admissionStep1Title: string;
+  admissionStep1Desc: string;
+  admissionStep2Title: string;
+  admissionStep2Desc: string;
+  admissionStep3Title: string;
+  admissionStep3Desc: string;
+  admissionStep4Title: string;
+  admissionStep4Desc: string;
+  reqDiplomaText: string;
+  reqCertificateText: string;
+  reqArtisanText: string;
+
+  // Fees Policy & Finance
+  paybillBusinessNumber: string;
+  paybillAccountExample: string;
+  feeMilestone1Title: string;
+  feeMilestone1Desc: string;
+  feeMilestone1Pct: string;
+  feeMilestone2Title: string;
+  feeMilestone2Desc: string;
+  feeMilestone2Pct: string;
+  feeMilestone3Title: string;
+  feeMilestone3Desc: string;
+  feeMilestone3Pct: string;
+  bursaryAcceptedInfo: string;
+
+  // Contact Details, Working Hours & Location
+  hotline1: string;
+  hotline2: string;
+  whatsappNumber: string;
+  admissionsEmail: string;
+  campusAddress: string;
+  officeHoursWeekday: string;
+  officeHoursSaturday: string;
+
+  // Social Links
+  facebookUrl?: string;
+  twitterUrl?: string;
+  instagramUrl?: string;
+  linkedinUrl?: string;
+
+  // Last Updated Telemetry
+  lastUpdated?: string;
+  updatedBy?: string;
+}
+
+export interface PhotoPreset {
+  id: string;
+  title: string;
+  category: "Campus & Exterior" | "Health & Clinical" | "ICT & Computing" | "Hospitality & Culinary" | "Students & Graduation" | "Finance & Admin";
+  url: string;
+  description: string;
+}
+
+export const COLLEGE_PHOTO_PRESETS: PhotoPreset[] = [
+  // Campus & Exterior
+  {
+    id: "preset-campus-1",
+    title: "Chai Plaza Campus Exterior",
+    category: "Campus & Exterior",
+    url: "/eastport_campus_bg.jpg",
+    description: "Main campus building at Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD."
+  },
+  {
+    id: "preset-campus-2",
+    title: "Collegiate Campus Quad",
+    category: "Campus & Exterior",
+    url: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1600&auto=format&fit=crop",
+    description: "Historic college architecture and student quadrangle."
+  },
+  {
+    id: "preset-campus-3",
+    title: "Modern Tertiary Education Facility",
+    category: "Campus & Exterior",
+    url: "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=1600&auto=format&fit=crop",
+    description: "Modern academic lecture halls and training complex."
+  },
+
+  // Health & Clinical Sciences
+  {
+    id: "preset-health-1",
+    title: "Clinical Simulation & Phlebotomy Lab",
+    category: "Health & Clinical",
+    url: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=1200&auto=format&fit=crop",
+    description: "Centrifuges, sterile draw stations, and simulation mannequins."
+  },
+  {
+    id: "preset-health-2",
+    title: "Nursing & Patient Care Ward",
+    category: "Health & Clinical",
+    url: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?q=80&w=1200&auto=format&fit=crop",
+    description: "Clinical patient care beds, diagnostics, and sterile instruments."
+  },
+  {
+    id: "preset-health-3",
+    title: "Biochemical & Pharmaceutical Prep",
+    category: "Health & Clinical",
+    url: "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?q=80&w=1200&auto=format&fit=crop",
+    description: "Microscopes, reagents, and analytical laboratory apparatus."
+  },
+
+  // ICT & Computing
+  {
+    id: "preset-ict-1",
+    title: "Advanced ICT & Software Suite",
+    category: "ICT & Computing",
+    url: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=1200&auto=format&fit=crop",
+    description: "Workstations with high-speed fiber connectivity and programming suites."
+  },
+  {
+    id: "preset-ict-2",
+    title: "Modern Network & Hardware Testbed",
+    category: "ICT & Computing",
+    url: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1200&auto=format&fit=crop",
+    description: "Coding lab with dual displays and development environments."
+  },
+  {
+    id: "preset-ict-3",
+    title: "Cybersecurity & Data Center Lab",
+    category: "ICT & Computing",
+    url: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?q=80&w=1200&auto=format&fit=crop",
+    description: "Rack servers, networking patch panels, and infrastructure testbeds."
+  },
+
+  // Hospitality & Culinary Arts
+  {
+    id: "preset-hosp-1",
+    title: "Commercial Stainless Culinary Kitchen",
+    category: "Hospitality & Culinary",
+    url: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=1200&auto=format&fit=crop",
+    description: "Professional gas burners, stainless counters, and pastry ovens."
+  },
+  {
+    id: "preset-hosp-2",
+    title: "Pastry & Baking Production Centre",
+    category: "Hospitality & Culinary",
+    url: "https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=1200&auto=format&fit=crop",
+    description: "Commercial bakery mixers, artisan loaves, and confectionery tables."
+  },
+  {
+    id: "preset-hosp-3",
+    title: "Hotel Front Office & Dining Simulation",
+    category: "Hospitality & Culinary",
+    url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200&auto=format&fit=crop",
+    description: "Fine dining banqueting tables and hospitality service setups."
+  },
+
+  // Students & Graduation
+  {
+    id: "preset-stud-1",
+    title: "Admissions & Campus Registration",
+    category: "Students & Graduation",
+    url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1600&auto=format&fit=crop",
+    description: "Newly admitted students reviewing academic qualification guides."
+  },
+  {
+    id: "preset-stud-2",
+    title: "Library Reading & Research Commons",
+    category: "Students & Graduation",
+    url: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=1600&auto=format&fit=crop",
+    description: "Quiet study carrels and reference text collections."
+  },
+  {
+    id: "preset-stud-3",
+    title: "Annual Graduation & Valedictory",
+    category: "Students & Graduation",
+    url: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1600&auto=format&fit=crop",
+    description: "Celebrating graduates receiving accredited diplomas and certificates."
+  },
+
+  // Finance & Admin
+  {
+    id: "preset-admin-1",
+    title: "Finance & Accounts Administration",
+    category: "Finance & Admin",
+    url: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1600&auto=format&fit=crop",
+    description: "Financial calculators, ledgers, and institutional receipts."
+  },
+  {
+    id: "preset-admin-2",
+    title: "Campus Reception & Executive Suite",
+    category: "Finance & Admin",
+    url: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1600&auto=format&fit=crop",
+    description: "Professional administration desk and visitor conference area."
+  }
+];
+
+export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
+  homeHeroBg: "/eastport_campus_bg.jpg",
+  aboutHeroBg: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1600&auto=format&fit=crop",
+  admissionsHeroBg: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1600&auto=format&fit=crop",
+  feesHeroBg: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1600&auto=format&fit=crop",
+  contactHeroBg: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1600&auto=format&fit=crop",
+
+  facilityHealthBg: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800&auto=format&fit=crop",
+  facilityIctBg: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=800&auto=format&fit=crop",
+  facilityHospitalityBg: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=800&auto=format&fit=crop",
+
+  intakeBadgeText: "NOW ENROLLING: MAY 2026 INTAKE",
+  heroHeadline: "Empowering Careers through Practical Skills & Innovation.",
+  heroSubtitle: "Eastport International Training College is an accredited TVETA institution and official KNEC Examination Centre (401002) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications.",
+  directorMessage: "At Eastport College, our curriculum is shaped around what industry leaders demand. We ensure every learner completes intensive laboratory simulations and verified attachments with hospitals, financial institutions, and corporate employers before graduation.",
+
+  // Institutional Identity & Philosophy
+  visionText: "To be the leading tertiary centre of excellence in practical technical training, applied health sciences, digital innovation, and ethical entrepreneurship across East Africa.",
+  missionText: "To deliver market-responsive, hands-on competencies through modern clinical and computer simulation, skilled instruction, and holistic mentoring for global employability.",
+  coreValuesText: "Integrity & Discipline: Uncompromising ethical conduct. | Innovation: Contemporary tools and digital methods. | Practical Competence: 70% hands-on training. | Inclusivity: Accessible education for all backgrounds.",
+  campusProfileIntro: "Eastport International Training College (EITC) was founded on the conviction that practical technical expertise is the cornerstone of economic empowerment and industrial transformation. Headquartered on the 2nd Floor of Chai Plaza along Kenyatta Street in Kericho CBD, the institution operates under the regulatory mandate of the Technical and Vocational Education and Training Authority (TVETA/REG/COLLEGE/00341).",
+  accreditationMandateText: "As an official KNEC Examination Centre (Centre No. 401002), Eastport prepares candidates for national KNEC diploma and certificate examinations, TVET-CDACC competency assessments, KASNEB professional credentials, and international certifications.",
+
+  // Key Institutional Stats
+  statCoursesCount: "253+",
+  statCertificationRate: "100%",
+  statFacultiesCount: "11",
+  statAttachmentPlacementRate: "98%",
+
+  // Admissions 4-Step Roadmap & Entry Criteria
+  admissionStep1Title: "Select Qualification",
+  admissionStep1Desc: "Review our approved courses and verify the minimum KCSE entry grades (Diploma: C-, Certificate: D, Artisan: D- or KCPE).",
+  admissionStep2Title: "Complete Application",
+  admissionStep2Desc: "Submit the online application form with your KCSE index number, bio-data, and sponsor contacts.",
+  admissionStep3Title: "Official Letter",
+  admissionStep3Desc: "Receive your admission slip and tracking reference code (e.g. EITC/2026/APP-4821) with itemized fee schedules.",
+  admissionStep4Title: "Campus Orientation",
+  admissionStep4Desc: "Report to Chai Plaza 2nd Floor in Kericho CBD for orientation, student ID issuance, and lab allocation.",
+  reqDiplomaText: "KCSE Mean Grade C- (Minus) or Certificate qualification in relevant field. Duration: 2 to 3 Years.",
+  reqCertificateText: "KCSE Mean Grade D (Plain) or Artisan Certificate from an accredited centre. Duration: 1 to 2 Years.",
+  reqArtisanText: "KCSE Mean Grade D- or KCPE. Open to all learners desiring hands-on technical or beauty skills.",
+
+  // Fees Policy & Finance
+  paybillBusinessNumber: "Contact Finance Desk",
+  paybillAccountExample: "EITC-[AdmissionNo or RefNo]",
+  feeMilestone1Title: "Milestone 1: Reporting & Registration",
+  feeMilestone1Desc: "Paid upon reporting for the new academic term",
+  feeMilestone1Pct: "50%",
+  feeMilestone2Title: "Milestone 2: Mid-Term Assessments",
+  feeMilestone2Desc: "Paid prior to continuous assessment tests (CATs)",
+  feeMilestone2Pct: "30%",
+  feeMilestone3Title: "Milestone 3: Final Examination Clearance",
+  feeMilestone3Desc: "Paid before issuance of KNEC / CDACC exam card",
+  feeMilestone3Pct: "20%",
+  bursaryAcceptedInfo: "Kericho County Bursary Fund official county cheques & NG-CDF bursaries across South Rift and nationwide accepted.",
+
+  // Contact Details & Office Hours
+  hotline1: "0757 478 077",
+  hotline2: "0787 185 959",
+  whatsappNumber: "254757478077",
+  admissionsEmail: "admissions@eastportinternationalcollege.ac.ke",
+  campusAddress: "Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD",
+  officeHoursWeekday: "8:00 AM – 5:00 PM",
+  officeHoursSaturday: "8:30 AM – 1:00 PM",
+
+  // Social Links
+  facebookUrl: "https://facebook.com/EastportCollegeKericho",
+  twitterUrl: "https://twitter.com/EastportCollege",
+  instagramUrl: "https://instagram.com/eastportcollege",
+  linkedinUrl: "https://linkedin.com/company/eastport-college",
+
+  lastUpdated: new Date().toISOString(),
+  updatedBy: "System Default"
+};
+
+const STORAGE_KEY = "eastport_website_cms";
+
+/**
+ * Retrieve current website CMS settings from localStorage or DB
+ */
+export function getWebsiteCmsContent(): WebsiteCmsContent {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { ...DEFAULT_WEBSITE_CMS, ...parsed };
+    }
+    const dbVal = EastportCollegeDatabase.get<WebsiteCmsContent>("website_cms");
+    if (dbVal) {
+      return { ...DEFAULT_WEBSITE_CMS, ...dbVal };
+    }
+  } catch (err) {
+    console.warn("Could not load website CMS settings:", err);
+  }
+  return DEFAULT_WEBSITE_CMS;
+}
+
+/**
+ * Save updated website CMS settings to localStorage and database
+ */
+export function saveWebsiteCmsContent(content: Partial<WebsiteCmsContent>, user = "Administrator"): WebsiteCmsContent {
+  const current = getWebsiteCmsContent();
+  const updated: WebsiteCmsContent = {
+    ...current,
+    ...content,
+    lastUpdated: new Date().toISOString(),
+    updatedBy: user
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    EastportCollegeDatabase.set("website_cms", updated);
+    EastportCollegeDatabase.logAction(
+      "Website CMS Updated",
+      user,
+      "Updated public website photography, intake banners, and institutional copy.",
+      "Website Administration"
+    );
+
+    // Dispatch global event so any active view (e.g. PublicWebsiteView) syncs immediately
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("eastport_website_cms_updated", { detail: updated }));
+    }
+  } catch (err) {
+    console.error("Failed to save website CMS content:", err);
+  }
+
+  return updated;
+}
+
+/**
+ * Reset website CMS to factory defaults
+ */
+export function resetWebsiteCmsContent(user = "Administrator"): WebsiteCmsContent {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    EastportCollegeDatabase.set("website_cms", DEFAULT_WEBSITE_CMS);
+    EastportCollegeDatabase.logAction(
+      "Website CMS Reset",
+      user,
+      "Reset public website photography and copy to system defaults.",
+      "Website Administration"
+    );
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("eastport_website_cms_updated", { detail: DEFAULT_WEBSITE_CMS }));
+    }
+  } catch (err) {
+    console.error("Failed to reset website CMS content:", err);
+  }
+  return DEFAULT_WEBSITE_CMS;
+}

@@ -121,7 +121,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (schErr) {
         details.push(`Registered Schools Table Notice: ${schErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedSchools.length} Registered Schools to Supabase Database`);
+        details.push(`Saved ${formattedSchools.length} Registered Schools to Supabase Database`);
       }
     }
 
@@ -143,7 +143,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (stuErr) {
         details.push(`Students Table Notice: ${stuErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedStudents.length} Students to Supabase`);
+        details.push(`Saved ${formattedStudents.length} Students to Supabase`);
       }
     }
 
@@ -165,7 +165,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (staffErr) {
         details.push(`Staff Table Notice: ${staffErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedStaff.length} Staff members to Supabase`);
+        details.push(`Saved ${formattedStaff.length} Staff members to Supabase`);
       }
     }
 
@@ -188,7 +188,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (recErr) {
         details.push(`Fee Receipts Table Notice: ${recErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedReceipts.length} Fee Receipts to Supabase`);
+        details.push(`Saved ${formattedReceipts.length} Fee Receipts to Supabase`);
       }
     }
 
@@ -209,7 +209,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (reqErr) {
         details.push(`Requisitions Table Notice: ${reqErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedReqs.length} Procurement Requisitions to Supabase`);
+        details.push(`Saved ${formattedReqs.length} Procurement Requisitions to Supabase`);
       }
     }
 
@@ -231,7 +231,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (invErr) {
         details.push(`Supplier Invoices Table Notice: ${invErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedInvoices.length} Supplier Invoices to Supabase`);
+        details.push(`Saved ${formattedInvoices.length} Supplier Invoices to Supabase`);
       }
     }
 
@@ -251,7 +251,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (parErr) {
         details.push(`Parents Table Notice: ${parErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedParents.length} Parents to Supabase`);
+        details.push(`Saved ${formattedParents.length} Parents to Supabase`);
       }
     }
 
@@ -273,7 +273,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (billErr) {
         details.push(`Fee Bills Table Notice: ${billErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedBills.length} Fee Bills to Supabase`);
+        details.push(`Saved ${formattedBills.length} Fee Bills to Supabase`);
       }
     }
 
@@ -295,7 +295,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       if (mpesaErr) {
         details.push(`M-Pesa Table Notice: ${mpesaErr.message}`);
       } else {
-        details.push(`✓ Saved ${formattedMpesa.length} M-Pesa Transactions to Supabase`);
+        details.push(`Saved ${formattedMpesa.length} M-Pesa Transactions to Supabase`);
       }
     }
 
@@ -313,7 +313,7 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
   }
 }
 
-export const SUPABASE_SQL_SCHEMA = `-- Dongle Analytics Scholar Supabase Database Setup Script
+export const SUPABASE_SQL_SCHEMA = `-- Eastport International Training College ERP Supabase Database Setup Script
 -- Paste and run this script in your Supabase SQL Editor:
 -- https://supabase.com/dashboard/project/_/sql
 

@@ -1,0 +1,3072 @@
+[
+  {
+    "id": "USR-STU-001",
+    "fullName": "PHILLIS CHEPKOECH",
+    "email": "phillis.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700000137",
+    "admissionNo": "EITC/CG/001/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-002",
+    "fullName": "BRENDA CHEPNGETICH",
+    "email": "brenda.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700000274",
+    "admissionNo": "EITC/CG/002/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-003",
+    "fullName": "CHARLES CHUMBA",
+    "email": "charles.chumba@eastportcollege.ac.ke",
+    "phone": "0700000411",
+    "admissionNo": "EITC/EF/003/25",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-004",
+    "fullName": "PATRICK ROTICH",
+    "email": "patrick.rotich@eastportcollege.ac.ke",
+    "phone": "0700000548",
+    "admissionNo": "EITC/CSM/004/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-005",
+    "fullName": "SALAMBA MARK WILLIAMSON",
+    "email": "salamba.mark.williamson@eastportcollege.ac.ke",
+    "phone": "0700000685",
+    "admissionNo": "EITC/DBM/005/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-006",
+    "fullName": "EDISON KIPTOO",
+    "email": "edison.kiptoo@eastportcollege.ac.ke",
+    "phone": "0700000822",
+    "admissionNo": "EITC/CPA/006/25",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-007",
+    "fullName": "LIDWIN CHEPKOECH",
+    "email": "lidwin.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700000959",
+    "admissionNo": "EITC/DND/007/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-008",
+    "fullName": "WYCLIFFE KIPYEGON",
+    "email": "wycliffe.kipyegon@eastportcollege.ac.ke",
+    "phone": "0700001096",
+    "admissionNo": "EITC/CG/008/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-009",
+    "fullName": "FAITH CHEPKOECH",
+    "email": "faith.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700001233",
+    "admissionNo": "EITC/CG/009/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-010",
+    "fullName": "BRILLIANT PRAISE",
+    "email": "brilliant.praise@eastportcollege.ac.ke",
+    "phone": "0700001370",
+    "admissionNo": "EITC/AJM/010/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-011",
+    "fullName": "DORCAS NYAIGENDIA",
+    "email": "dorcas.nyaigendia@eastportcollege.ac.ke",
+    "phone": "0700001507",
+    "admissionNo": "EITC/CG/011/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-012",
+    "fullName": "FAITH CHEPKIRUI ROTICH",
+    "email": "faith.chepkirui.rotich@eastportcollege.ac.ke",
+    "phone": "0700001644",
+    "admissionNo": "EITC/ME/012/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-013",
+    "fullName": "ANASTACIA CHELANGAT",
+    "email": "anastacia.chelangat@eastportcollege.ac.ke",
+    "phone": "0700001781",
+    "admissionNo": "EITC/CG/013/2025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-014",
+    "fullName": "CHEPKOECH SHARON",
+    "email": "chepkoech.sharon@eastportcollege.ac.ke",
+    "phone": "0700001918",
+    "admissionNo": "EITC/CG/014/2025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-015",
+    "fullName": "WILTER CHEPKOECH",
+    "email": "wilter.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700002055",
+    "admissionNo": "EITC/SG/015/2025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-016",
+    "fullName": "ANGELA CHEPCHIRCHIR",
+    "email": "angela.chepchirchir@eastportcollege.ac.ke",
+    "phone": "0700002192",
+    "admissionNo": "EITC/CG/016/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-017",
+    "fullName": "PRISCILLAR CHUMBIN CHEPNGOKO",
+    "email": "priscillar.chumbin.chepngoko@eastportcollege.ac.ke",
+    "phone": "0700002329",
+    "admissionNo": "EITC/DICT/017/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-018",
+    "fullName": "FELIX KIPRUTO",
+    "email": "felix.kipruto@eastportcollege.ac.ke",
+    "phone": "0700002466",
+    "admissionNo": "EITC/CG/018/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-019",
+    "fullName": "HILLARY KIPTOO KOSGEI",
+    "email": "hillary.kiptoo.kosgei@eastportcollege.ac.ke",
+    "phone": "0700002603",
+    "admissionNo": "EITC/CG/019/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-020",
+    "fullName": "ANDREW KIPKOECH",
+    "email": "andrew.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700002740",
+    "admissionNo": "EITC/CPA/020/25",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-021",
+    "fullName": "HELLEN CHELANGAT",
+    "email": "hellen.chelangat@eastportcollege.ac.ke",
+    "phone": "0700002877",
+    "admissionNo": "EITC/CG/021/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-022",
+    "fullName": "GLADYS NATASHA",
+    "email": "gladys.natasha@eastportcollege.ac.ke",
+    "phone": "0700003014",
+    "admissionNo": "EITC/SG/022/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-023",
+    "fullName": "SHARON CHELANGAT",
+    "email": "sharon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700003151",
+    "admissionNo": "EITC/CG/023/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-024",
+    "fullName": "SHYNIS CHERUTO",
+    "email": "shynis.cheruto@eastportcollege.ac.ke",
+    "phone": "0700003288",
+    "admissionNo": "EITC/CG/024/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-025",
+    "fullName": "VICODY CHEPNGETICH",
+    "email": "vicody.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700003425",
+    "admissionNo": "EITC/CG/025/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-026",
+    "fullName": "SHARON CHEPKEMOI",
+    "email": "sharon.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700003562",
+    "admissionNo": "EITC/CG/026/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-027",
+    "fullName": "PRISCAH CHEMUTAI",
+    "email": "priscah.chemutai@eastportcollege.ac.ke",
+    "phone": "0700003699",
+    "admissionNo": "EITC/CG/027/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-028",
+    "fullName": "DUNCAN KOSKEI",
+    "email": "duncan.koskei@eastportcollege.ac.ke",
+    "phone": "0700003836",
+    "admissionNo": "EITC/CG/028/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-029",
+    "fullName": "ALLAN KIPKOECH",
+    "email": "allan.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700003973",
+    "admissionNo": "EITC/AICT/029/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-030",
+    "fullName": "ABIGAEL CHEPKOECH",
+    "email": "abigael.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700004110",
+    "admissionNo": "EITC/CBM/030/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-031",
+    "fullName": "MAUREEN CHEPKIRUI",
+    "email": "maureen.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700004247",
+    "admissionNo": "EITC/CG/031/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-032",
+    "fullName": "BRIAN KIPRUTO NGENO",
+    "email": "brian.kipruto.ngeno@eastportcollege.ac.ke",
+    "phone": "0700004384",
+    "admissionNo": "EITC/CG/032/25",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-033",
+    "fullName": "MERCY CHEPKEMOI",
+    "email": "mercy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700004521",
+    "admissionNo": "EITC/CG/033/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-034",
+    "fullName": "DAMARIS DALI AKHONYA",
+    "email": "damaris.dali.akhonya@eastportcollege.ac.ke",
+    "phone": "0700004658",
+    "admissionNo": "EITC/CHRM/034/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-035",
+    "fullName": "EVANS KIBET",
+    "email": "evans.kibet@eastportcollege.ac.ke",
+    "phone": "0700004795",
+    "admissionNo": "EITC/CBM/035/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-036",
+    "fullName": "VICKY CHEROTICH BORE",
+    "email": "vicky.cherotich.bore@eastportcollege.ac.ke",
+    "phone": "0700004932",
+    "admissionNo": "EITC/CBM/036/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-037",
+    "fullName": "ELIAS KIPKORIR",
+    "email": "elias.kipkorir@eastportcollege.ac.ke",
+    "phone": "0700005069",
+    "admissionNo": "EITC/CG/037/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-038",
+    "fullName": "JOSEAH KOECH",
+    "email": "joseah.koech@eastportcollege.ac.ke",
+    "phone": "0700005206",
+    "admissionNo": "EITC/DIS/038/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-039",
+    "fullName": "SHEILA CHEPKIRUI",
+    "email": "sheila.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700005343",
+    "admissionNo": "EITC/CG/039/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-040",
+    "fullName": "CYNTHIA SHALOM",
+    "email": "cynthia.shalom@eastportcollege.ac.ke",
+    "phone": "0700005480",
+    "admissionNo": "EITC/CG/040/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-041",
+    "fullName": "KIPROTICH SIMION NGENO",
+    "email": "kiprotich.simion.ngeno@eastportcollege.ac.ke",
+    "phone": "0700005617",
+    "admissionNo": "EITC/CG/041/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-042",
+    "fullName": "JOYLINE CHELANGAT",
+    "email": "joyline.chelangat@eastportcollege.ac.ke",
+    "phone": "0700005754",
+    "admissionNo": "EITC/CG/042/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-043",
+    "fullName": "IVYN CHEPNGETICH",
+    "email": "ivyn.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700005891",
+    "admissionNo": "EITC/AHSS/043/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-044",
+    "fullName": "TABITHA CHEPKEMOI",
+    "email": "tabitha.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700006028",
+    "admissionNo": "EITC/CHR/044/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-045",
+    "fullName": "EMMANUEL KIPKIRUI",
+    "email": "emmanuel.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700006165",
+    "admissionNo": "EITC/SWD/045/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-046",
+    "fullName": "BRENDA CHEPKOECH",
+    "email": "brenda.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700006302",
+    "admissionNo": "EITC/ACAM/046/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-047",
+    "fullName": "ABIGAEL CHEPKORIR",
+    "email": "abigael.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700006439",
+    "admissionNo": "EITC/CPTT/047/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-048",
+    "fullName": "SALOME CHEPKEMOI",
+    "email": "salome.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700006576",
+    "admissionNo": "EITC/CG/048/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-049",
+    "fullName": "RODNEY KIPRONO",
+    "email": "rodney.kiprono@eastportcollege.ac.ke",
+    "phone": "0700006713",
+    "admissionNo": "EITC/CPTT/049/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-050",
+    "fullName": "IVY CHEPKEMOI",
+    "email": "ivy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700006850",
+    "admissionNo": "EITC/SG/050/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-051",
+    "fullName": "NOELA CHELANGAT",
+    "email": "noela.chelangat@eastportcollege.ac.ke",
+    "phone": "0700006987",
+    "admissionNo": "EITC/BT/051/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-052",
+    "fullName": "FAITH CHEROTICH",
+    "email": "faith.cherotich@eastportcollege.ac.ke",
+    "phone": "0700007124",
+    "admissionNo": "EITC/CG/052/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-053",
+    "fullName": "IVINE CHEPKORIR",
+    "email": "ivine.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700007261",
+    "admissionNo": "EITC/CG/053/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-054",
+    "fullName": "MOSES LERIONKA KORINKO",
+    "email": "moses.lerionka.korinko@eastportcollege.ac.ke",
+    "phone": "0700007398",
+    "admissionNo": "EITC/ATG/054/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-055",
+    "fullName": "NICHOLAS KIPNGETICH KOECH",
+    "email": "nicholas.kipngetich.koech@eastportcollege.ac.ke",
+    "phone": "0700007535",
+    "admissionNo": "EITC/DTG/055/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-056",
+    "fullName": "AMOS CHERUIYOT KEMBOI",
+    "email": "amos.cheruiyot.kemboi@eastportcollege.ac.ke",
+    "phone": "0700007672",
+    "admissionNo": "EITC/CJM/056/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-057",
+    "fullName": "FAITH CHEMUTAI",
+    "email": "faith.chemutai@eastportcollege.ac.ke",
+    "phone": "0700007809",
+    "admissionNo": "EITC/SG/057/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-058",
+    "fullName": "CHEPKORIR SHARON",
+    "email": "chepkorir.sharon@eastportcollege.ac.ke",
+    "phone": "0700007946",
+    "admissionNo": "EITC/CG/058/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-059",
+    "fullName": "NELSON KEMBOI",
+    "email": "nelson.kemboi@eastportcollege.ac.ke",
+    "phone": "0700008083",
+    "admissionNo": "EITC/CPA/059/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-060",
+    "fullName": "JACKSON LEMASHERIA",
+    "email": "jackson.lemasheria@eastportcollege.ac.ke",
+    "phone": "0700008220",
+    "admissionNo": "EITC/CG/060/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-061",
+    "fullName": "VIOLA CHELANGAT",
+    "email": "viola.chelangat@eastportcollege.ac.ke",
+    "phone": "0700008357",
+    "admissionNo": "EITC/DHRM/061/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-062",
+    "fullName": "DUNCAN TONGOYO",
+    "email": "duncan.tongoyo@eastportcollege.ac.ke",
+    "phone": "0700008494",
+    "admissionNo": "EITC/CG/062/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-063",
+    "fullName": "SHANTEL CHELANGAT",
+    "email": "shantel.chelangat@eastportcollege.ac.ke",
+    "phone": "0700008631",
+    "admissionNo": "EITC/CG/063/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-064",
+    "fullName": "ECLINE CHELANGAT",
+    "email": "ecline.chelangat@eastportcollege.ac.ke",
+    "phone": "0700008768",
+    "admissionNo": "EITC/CG/064/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-065",
+    "fullName": "BRIAN NYAKUNDI ONDIEK",
+    "email": "brian.nyakundi.ondiek@eastportcollege.ac.ke",
+    "phone": "0700008905",
+    "admissionNo": "EITC/DHSS/065/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-066",
+    "fullName": "VELMA CHEPNGENO",
+    "email": "velma.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700009042",
+    "admissionNo": "EITC/CG/066/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-067",
+    "fullName": "ANDREW ADAGALA",
+    "email": "andrew.adagala@eastportcollege.ac.ke",
+    "phone": "0700009179",
+    "admissionNo": "EITC/CPA/067/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-068",
+    "fullName": "CAREN CHESANG",
+    "email": "caren.chesang@eastportcollege.ac.ke",
+    "phone": "0700009316",
+    "admissionNo": "EITC/CPA/068/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-069",
+    "fullName": "ANN MUTHONI",
+    "email": "ann.muthoni@eastportcollege.ac.ke",
+    "phone": "0700009453",
+    "admissionNo": "EITC/DPTT/069/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-070",
+    "fullName": "CHELANGAT NELLY",
+    "email": "chelangat.nelly@eastportcollege.ac.ke",
+    "phone": "0700009590",
+    "admissionNo": "EITC/CG/070/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-071",
+    "fullName": "FAITH CHEPKORIR",
+    "email": "faith.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700009727",
+    "admissionNo": "EITC/CPTT/071/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-072",
+    "fullName": "MARTIN KIPNGENO",
+    "email": "martin.kipngeno@eastportcollege.ac.ke",
+    "phone": "0700009864",
+    "admissionNo": "EITC/CPSP/072/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-073",
+    "fullName": "EMMY CHEPKOECH",
+    "email": "emmy.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700010001",
+    "admissionNo": "EITC/CG/073/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-074",
+    "fullName": "VICKY CHEPKEMOI",
+    "email": "vicky.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700010138",
+    "admissionNo": "EITC/CG/074/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-075",
+    "fullName": "JOY CHEPNGETICH",
+    "email": "joy.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700010275",
+    "admissionNo": "EITC/DND/075/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-076",
+    "fullName": "JOSEPH CHERUIYOT",
+    "email": "joseph.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700010412",
+    "admissionNo": "EITC/CG/076/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-077",
+    "fullName": "KENNEDY SHAKEI",
+    "email": "kennedy.shakei@eastportcollege.ac.ke",
+    "phone": "0700010549",
+    "admissionNo": "EITC/CTG/077/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-078",
+    "fullName": "BEVARLINE CHEBET",
+    "email": "bevarline.chebet@eastportcollege.ac.ke",
+    "phone": "0700010686",
+    "admissionNo": "EITC/CCHD/078/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-079",
+    "fullName": "CYNTHIA CHEROTICH MITEI",
+    "email": "cynthia.cherotich.mitei@eastportcollege.ac.ke",
+    "phone": "0700010823",
+    "admissionNo": "EITC/CG/079/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-080",
+    "fullName": "DAISY CHEBET",
+    "email": "daisy.chebet@eastportcollege.ac.ke",
+    "phone": "0700010960",
+    "admissionNo": "EITC/DND/080/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-081",
+    "fullName": "COSMAS KIBET",
+    "email": "cosmas.kibet@eastportcollege.ac.ke",
+    "phone": "0700011097",
+    "admissionNo": "EITC/CEI/081/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-082",
+    "fullName": "MERCY CHELANGAT",
+    "email": "mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700011234",
+    "admissionNo": "EITC/CPTT/082/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-083",
+    "fullName": "JUNE CHERONO",
+    "email": "june.cherono@eastportcollege.ac.ke",
+    "phone": "0700011371",
+    "admissionNo": "EITC/CG/083/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-084",
+    "fullName": "NIXON KIPRONO ROTICH",
+    "email": "nixon.kiprono.rotich@eastportcollege.ac.ke",
+    "phone": "0700011508",
+    "admissionNo": "EITC/CPTT/084/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-085",
+    "fullName": "JUNE WAMBOI KOIGE",
+    "email": "june.wamboi.koige@eastportcollege.ac.ke",
+    "phone": "0700011645",
+    "admissionNo": "EITC/SG/085/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-086",
+    "fullName": "EDWIN MARIDANY",
+    "email": "edwin.maridany@eastportcollege.ac.ke",
+    "phone": "0700011782",
+    "admissionNo": "EITC/CSE/086/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-087",
+    "fullName": "EMMANUEL KIPKIRUI",
+    "email": "emmanuel.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700011919",
+    "admissionNo": "EITC/AEI/087/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-088",
+    "fullName": "VICTOR KIPROP",
+    "email": "victor.kiprop@eastportcollege.ac.ke",
+    "phone": "0700012056",
+    "admissionNo": "EITC/IELTS/088/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-089",
+    "fullName": "SHARON CHEPKORIR LANGAT",
+    "email": "sharon.chepkorir.langat@eastportcollege.ac.ke",
+    "phone": "0700012193",
+    "admissionNo": "EITC/CPTT/089/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-090",
+    "fullName": "MAXIMILLA ANDEO OKANDA",
+    "email": "maximilla.andeo.okanda@eastportcollege.ac.ke",
+    "phone": "0700012330",
+    "admissionNo": "EITC/BT/090/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-091",
+    "fullName": "VLLARINE CHEPKOSGEI",
+    "email": "vllarine.chepkosgei@eastportcollege.ac.ke",
+    "phone": "0700012467",
+    "admissionNo": "EITC/DICT/091/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-092",
+    "fullName": "JUDY AYUMA",
+    "email": "judy.ayuma@eastportcollege.ac.ke",
+    "phone": "0700012604",
+    "admissionNo": "EITC/CPA/092/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-093",
+    "fullName": "MESHACK KIPROTICH BYEGON",
+    "email": "meshack.kiprotich.byegon@eastportcollege.ac.ke",
+    "phone": "0700012741",
+    "admissionNo": "EITC/AICT/093/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-094",
+    "fullName": "CLAUDIA CHERONO",
+    "email": "claudia.cherono@eastportcollege.ac.ke",
+    "phone": "0700012878",
+    "admissionNo": "EITC/CHSS/094/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-095",
+    "fullName": "CHELANGAT CYNTHIA",
+    "email": "chelangat.cynthia@eastportcollege.ac.ke",
+    "phone": "0700013015",
+    "admissionNo": "EITC/CG/095/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-096",
+    "fullName": "BENSON KIPRONO LANGAT",
+    "email": "benson.kiprono.langat@eastportcollege.ac.ke",
+    "phone": "0700013152",
+    "admissionNo": "EITC/CJM/096/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-097",
+    "fullName": "FAITH CHEPKOECH TABOINO",
+    "email": "faith.chepkoech.taboino@eastportcollege.ac.ke",
+    "phone": "0700013289",
+    "admissionNo": "EITC/DICT/097/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-098",
+    "fullName": "VICTOR KIPKOECH KIRUI",
+    "email": "victor.kipkoech.kirui@eastportcollege.ac.ke",
+    "phone": "0700013426",
+    "admissionNo": "EITC/DPTT/098/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-099",
+    "fullName": "EVANS KIBET",
+    "email": "evans.kibet@eastportcollege.ac.ke",
+    "phone": "0700013563",
+    "admissionNo": "EITC/CEI/099/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-100",
+    "fullName": "VICKY CHEBET",
+    "email": "vicky.chebet@eastportcollege.ac.ke",
+    "phone": "0700013700",
+    "admissionNo": "EITC/CG/100/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-101",
+    "fullName": "FAITH CHERONO",
+    "email": "faith.cherono@eastportcollege.ac.ke",
+    "phone": "0700013837",
+    "admissionNo": "EITC/CHSS/101/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-102",
+    "fullName": "DENNIS KIPRONO",
+    "email": "dennis.kiprono@eastportcollege.ac.ke",
+    "phone": "0700013974",
+    "admissionNo": "EITC/CG/102/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-103",
+    "fullName": "EZRA KIPLIMO",
+    "email": "ezra.kiplimo@eastportcollege.ac.ke",
+    "phone": "0700014111",
+    "admissionNo": "EITC/CHSS/103/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-104",
+    "fullName": "BRAYSON KIPNGENO MUTAI",
+    "email": "brayson.kipngeno.mutai@eastportcollege.ac.ke",
+    "phone": "0700014248",
+    "admissionNo": "EITC/DBM/104/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-105",
+    "fullName": "ROBERT KIMUTAI",
+    "email": "robert.kimutai@eastportcollege.ac.ke",
+    "phone": "0700014385",
+    "admissionNo": "EITC/CPTT/105/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-106",
+    "fullName": "DORCAS CHEPKIRUI",
+    "email": "dorcas.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700014522",
+    "admissionNo": "EITC/CG/106/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-107",
+    "fullName": "CHEPKWONY KIPRONOH ISAAC",
+    "email": "chepkwony.kipronoh.isaac@eastportcollege.ac.ke",
+    "phone": "0700014659",
+    "admissionNo": "EITC/DICT/107/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-108",
+    "fullName": "KIPKEMOI CALEB KOECH",
+    "email": "kipkemoi.caleb.koech@eastportcollege.ac.ke",
+    "phone": "0700014796",
+    "admissionNo": "EITC/ACP/108/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-109",
+    "fullName": "BRIAN KIPROP",
+    "email": "brian.kiprop@eastportcollege.ac.ke",
+    "phone": "0700014933",
+    "admissionNo": "EITC/CPA/109/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-110",
+    "fullName": "LEPERES CELESTINE PAANOI",
+    "email": "leperes.celestine.paanoi@eastportcollege.ac.ke",
+    "phone": "0700015070",
+    "admissionNo": "EITC/CG/110/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-111",
+    "fullName": "YOLLAN CHEPKEMOI",
+    "email": "yollan.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700015207",
+    "admissionNo": "EITC/CG/111/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-112",
+    "fullName": "ROSEMARY MUENI",
+    "email": "rosemary.mueni@eastportcollege.ac.ke",
+    "phone": "0700015344",
+    "admissionNo": "EITC/CPA/112/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-113",
+    "fullName": "LINET CHERONO",
+    "email": "linet.cherono@eastportcollege.ac.ke",
+    "phone": "0700015481",
+    "admissionNo": "EITC/DPTT/113/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-114",
+    "fullName": "JOHN C. SAWE",
+    "email": "john.c..sawe@eastportcollege.ac.ke",
+    "phone": "0700015618",
+    "admissionNo": "EITC/CG/114/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-115",
+    "fullName": "AGNES OSORO",
+    "email": "agnes.osoro@eastportcollege.ac.ke",
+    "phone": "0700015755",
+    "admissionNo": "EITC/CG/115/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-116",
+    "fullName": "JEPKOECH JOAN",
+    "email": "jepkoech.joan@eastportcollege.ac.ke",
+    "phone": "0700015892",
+    "admissionNo": "EITC/SG/116/2025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-117",
+    "fullName": "LINET CHEBET SANG",
+    "email": "linet.chebet.sang@eastportcollege.ac.ke",
+    "phone": "0700016029",
+    "admissionNo": "EITC/CG/117/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-118",
+    "fullName": "JUDITH CHEMUTAI",
+    "email": "judith.chemutai@eastportcollege.ac.ke",
+    "phone": "0700016166",
+    "admissionNo": "EITC/CG/118/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-119",
+    "fullName": "DOAN KIRUI",
+    "email": "doan.kirui@eastportcollege.ac.ke",
+    "phone": "0700016303",
+    "admissionNo": "EITC/CPA/119/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-120",
+    "fullName": "GLADYS CHEPNGENO",
+    "email": "gladys.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700016440",
+    "admissionNo": "EITC/CHSS/120/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-121",
+    "fullName": "MERCY CHELANGAT",
+    "email": "mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700016577",
+    "admissionNo": "EITC/CHSS/121/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-122",
+    "fullName": "JOAN CHEROTICH",
+    "email": "joan.cherotich@eastportcollege.ac.ke",
+    "phone": "0700016714",
+    "admissionNo": "EITC/CHSS/122/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-123",
+    "fullName": "JOSPHAT KIBET NGETICH",
+    "email": "josphat.kibet.ngetich@eastportcollege.ac.ke",
+    "phone": "0700016851",
+    "admissionNo": "EITC/AEI/123/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-124",
+    "fullName": "ANNET CHEPKOECH",
+    "email": "annet.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700016988",
+    "admissionNo": "EITC/CHSS/124/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-125",
+    "fullName": "DOROTHY CHEPKEMOI",
+    "email": "dorothy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700017125",
+    "admissionNo": "EITC/CHSS/125/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-126",
+    "fullName": "OWINO EVERLINE",
+    "email": "owino.everline@eastportcollege.ac.ke",
+    "phone": "0700017262",
+    "admissionNo": "EITC/CHSS/126/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-127",
+    "fullName": "MIRIAM CHERONO",
+    "email": "miriam.cherono@eastportcollege.ac.ke",
+    "phone": "0700017399",
+    "admissionNo": "EITC/DSCM/127/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-128",
+    "fullName": "FAITH CHEPKEMOI",
+    "email": "faith.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700017536",
+    "admissionNo": "EITC/CHSS/128/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-129",
+    "fullName": "CHEROTICH DAISY",
+    "email": "cherotich.daisy@eastportcollege.ac.ke",
+    "phone": "0700017673",
+    "admissionNo": "EITC/CHSS/129/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-130",
+    "fullName": "EVANS KIPNGETICH MUTAI",
+    "email": "evans.kipngetich.mutai@eastportcollege.ac.ke",
+    "phone": "0700017810",
+    "admissionNo": "EITC/CG/130/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-131",
+    "fullName": "MERCY CHELANGAT",
+    "email": "mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700017947",
+    "admissionNo": "EITC/CG/131/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-132",
+    "fullName": "ABIGAEL CHEROTICH",
+    "email": "abigael.cherotich@eastportcollege.ac.ke",
+    "phone": "0700018084",
+    "admissionNo": "EITC/CG/132/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-133",
+    "fullName": "MERCY CHEPNGENO",
+    "email": "mercy.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700018221",
+    "admissionNo": "EITC/DND/133/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-134",
+    "fullName": "SHARON CHEPKIRUI",
+    "email": "sharon.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700018358",
+    "admissionNo": "EITC/DND/134/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-135",
+    "fullName": "CHELANGAT LINETH",
+    "email": "chelangat.lineth@eastportcollege.ac.ke",
+    "phone": "0700018495",
+    "admissionNo": "EITC/CG/135/025",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-136",
+    "fullName": "CHELANGAT NAOMY",
+    "email": "chelangat.naomy@eastportcollege.ac.ke",
+    "phone": "0700018632",
+    "admissionNo": "EITC/CG/136/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-137",
+    "fullName": "DENNIS KIPTOO",
+    "email": "dennis.kiptoo@eastportcollege.ac.ke",
+    "phone": "0700018769",
+    "admissionNo": "EITC/PB/137/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-138",
+    "fullName": "FLOSSY CHEPKIRUI",
+    "email": "flossy.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700018906",
+    "admissionNo": "EITC/CG/138/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-139",
+    "fullName": "KORIR NICHOLAS",
+    "email": "korir.nicholas@eastportcollege.ac.ke",
+    "phone": "0700019043",
+    "admissionNo": "EITC/CG/139/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-140",
+    "fullName": "IVON CHELANGAT",
+    "email": "ivon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700019180",
+    "admissionNo": "EITC/CPTT/140/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-141",
+    "fullName": "BETTY CHEBWOGEN",
+    "email": "betty.chebwogen@eastportcollege.ac.ke",
+    "phone": "0700019317",
+    "admissionNo": "EITC/CG/141/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-142",
+    "fullName": "CHEBET WINNY",
+    "email": "chebet.winny@eastportcollege.ac.ke",
+    "phone": "0700019454",
+    "admissionNo": "EITC/DPTT/142/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-143",
+    "fullName": "BRIAN KIBET",
+    "email": "brian.kibet@eastportcollege.ac.ke",
+    "phone": "0700019591",
+    "admissionNo": "EITC/SWD/143/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-144",
+    "fullName": "EMMANUELA JEPKOECH",
+    "email": "emmanuela.jepkoech@eastportcollege.ac.ke",
+    "phone": "0700019728",
+    "admissionNo": "EITC/CG/144/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-145",
+    "fullName": "JANET CHEPKOECH",
+    "email": "janet.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700019865",
+    "admissionNo": "EITC/CHSS/145/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-146",
+    "fullName": "FAITH CHERONO",
+    "email": "faith.cherono@eastportcollege.ac.ke",
+    "phone": "0700020002",
+    "admissionNo": "EITC/CG/146/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-147",
+    "fullName": "MERYLINE CHEBET",
+    "email": "meryline.chebet@eastportcollege.ac.ke",
+    "phone": "0700020139",
+    "admissionNo": "EITC/ASM/147/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-148",
+    "fullName": "KIPLANGAT MARK RAYMOND",
+    "email": "kiplangat.mark.raymond@eastportcollege.ac.ke",
+    "phone": "0700020276",
+    "admissionNo": "EITC/IELTS/148/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-149",
+    "fullName": "HILLARY KIPCHIRCHIR CHERUIYOT",
+    "email": "hillary.kipchirchir.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700020413",
+    "admissionNo": "EITC/CPTT/149/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-150",
+    "fullName": "DENNIS KIBET",
+    "email": "dennis.kibet@eastportcollege.ac.ke",
+    "phone": "0700020550",
+    "admissionNo": "EITC/CPTT/150/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-151",
+    "fullName": "CHERONO SHEILA",
+    "email": "cherono.sheila@eastportcollege.ac.ke",
+    "phone": "0700020687",
+    "admissionNo": "EITC/CG/151/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-152",
+    "fullName": "MERCY CHELANGAT",
+    "email": "mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700020824",
+    "admissionNo": "EITC/CG/152/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-153",
+    "fullName": "LORINE ATIENO AMINA",
+    "email": "lorine.atieno.amina@eastportcollege.ac.ke",
+    "phone": "0700020961",
+    "admissionNo": "EITC/CG/153/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-154",
+    "fullName": "IVYONNE CHEPTOO",
+    "email": "ivyonne.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700021098",
+    "admissionNo": "EITC/CAMS/154/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-155",
+    "fullName": "MERCY CHEPKOECH",
+    "email": "mercy.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700021235",
+    "admissionNo": "EITC/CG/155/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-156",
+    "fullName": "MERCY YEGO",
+    "email": "mercy.yego@eastportcollege.ac.ke",
+    "phone": "0700021372",
+    "admissionNo": "EITC/CG/156/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-157",
+    "fullName": "CAROLINE CHERONO",
+    "email": "caroline.cherono@eastportcollege.ac.ke",
+    "phone": "0700021509",
+    "admissionNo": "EITC/CICT/157/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-158",
+    "fullName": "FLOSSY CHEPTOO",
+    "email": "flossy.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700021646",
+    "admissionNo": "EITC/CG/158/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-159",
+    "fullName": "JOYCE WAIRIMU",
+    "email": "joyce.wairimu@eastportcollege.ac.ke",
+    "phone": "0700021783",
+    "admissionNo": "EITC/CG/159/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-160",
+    "fullName": "BENARD KIPKORIR",
+    "email": "benard.kipkorir@eastportcollege.ac.ke",
+    "phone": "0700021920",
+    "admissionNo": "EITC/CG/160/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-161",
+    "fullName": "CHEPKOECH JOYCE",
+    "email": "chepkoech.joyce@eastportcollege.ac.ke",
+    "phone": "0700022057",
+    "admissionNo": "EITC/HDSG/161/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-162",
+    "fullName": "NOBERT MUTAI",
+    "email": "nobert.mutai@eastportcollege.ac.ke",
+    "phone": "0700022194",
+    "admissionNo": "EITC/CICT/162/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-163",
+    "fullName": "DAIZY CHEPKOECH",
+    "email": "daizy.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700022331",
+    "admissionNo": "EITC/DSWCD/163/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-164",
+    "fullName": "CHEPNGENO ABIGAEL",
+    "email": "chepngeno.abigael@eastportcollege.ac.ke",
+    "phone": "0700022468",
+    "admissionNo": "EITC/CPTT/164/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-165",
+    "fullName": "NJOKI MONICAH",
+    "email": "njoki.monicah@eastportcollege.ac.ke",
+    "phone": "0700022605",
+    "admissionNo": "EITC/CJM/165/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-166",
+    "fullName": "EDWIN KIPTOO KIRUI",
+    "email": "edwin.kiptoo.kirui@eastportcollege.ac.ke",
+    "phone": "0700022742",
+    "admissionNo": "EITC/CPP/166/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-167",
+    "fullName": "DIANA CHEPNGETICH",
+    "email": "diana.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700022879",
+    "admissionNo": "EITC/CPTT/167/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-168",
+    "fullName": "JUDITH CHEPKEMOI",
+    "email": "judith.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700023016",
+    "admissionNo": "EITC/HDBA/168/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-169",
+    "fullName": "CHELANGAT SHARON",
+    "email": "chelangat.sharon@eastportcollege.ac.ke",
+    "phone": "0700023153",
+    "admissionNo": "EITC/CPA/169/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-170",
+    "fullName": "SHARON CHEPKIRUI ROTICH",
+    "email": "sharon.chepkirui.rotich@eastportcollege.ac.ke",
+    "phone": "0700023290",
+    "admissionNo": "EITC/DHSS/170/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-171",
+    "fullName": "JUDITH CHEPKOECH",
+    "email": "judith.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700023427",
+    "admissionNo": "EITC/CCHD/171/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-172",
+    "fullName": "DIANA CHERONO SANG",
+    "email": "diana.cherono.sang@eastportcollege.ac.ke",
+    "phone": "0700023564",
+    "admissionNo": "EITC/CG/172/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-173",
+    "fullName": "MIRIAM CHERONO",
+    "email": "miriam.cherono@eastportcollege.ac.ke",
+    "phone": "0700023701",
+    "admissionNo": "EITC/CG/173/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-174",
+    "fullName": "NASHON MWALUMBI",
+    "email": "nashon.mwalumbi@eastportcollege.ac.ke",
+    "phone": "0700023838",
+    "admissionNo": "EITC/CPA/174/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-175",
+    "fullName": "CHEPKOECH MIRIAM MUGE",
+    "email": "chepkoech.miriam.muge@eastportcollege.ac.ke",
+    "phone": "0700023975",
+    "admissionNo": "EITC/CG/175/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-176",
+    "fullName": "NAOMI CHEROTICH",
+    "email": "naomi.cherotich@eastportcollege.ac.ke",
+    "phone": "0700024112",
+    "admissionNo": "EITC/CPTT/176/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-177",
+    "fullName": "SHARON CHEPYEGON",
+    "email": "sharon.chepyegon@eastportcollege.ac.ke",
+    "phone": "0700024249",
+    "admissionNo": "EITC/CG/177/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-178",
+    "fullName": "COLLINS KIPKIRUI",
+    "email": "collins.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700024386",
+    "admissionNo": "EITC/IELTS/178/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-179",
+    "fullName": "KOECH K. NATHAN",
+    "email": "koech.k..nathan@eastportcollege.ac.ke",
+    "phone": "0700024523",
+    "admissionNo": "EITC/DBC/179/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-180",
+    "fullName": "THOMAS KIPRONO",
+    "email": "thomas.kiprono@eastportcollege.ac.ke",
+    "phone": "0700024660",
+    "admissionNo": "EITC/CJM/180/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-181",
+    "fullName": "SHEILA CHEPTOO",
+    "email": "sheila.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700024797",
+    "admissionNo": "EITC/IELTS/181/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-182",
+    "fullName": "JOAN CHEPKOECH",
+    "email": "joan.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700024934",
+    "admissionNo": "EITC/CG/182/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-183",
+    "fullName": "IVYINE CHEPKOECH",
+    "email": "ivyine.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700025071",
+    "admissionNo": "EITC/CG/183/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-184",
+    "fullName": "SHARON CHEPNGETICH",
+    "email": "sharon.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700025208",
+    "admissionNo": "EITC/CG/184/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-185",
+    "fullName": "EDWARD GISHUKI MUCHIRI",
+    "email": "edward.gishuki.muchiri@eastportcollege.ac.ke",
+    "phone": "0700025345",
+    "admissionNo": "EITC/DICT/185/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-186",
+    "fullName": "NAOMI CHEPKEMOI",
+    "email": "naomi.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700025482",
+    "admissionNo": "EITC/CG/186/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-187",
+    "fullName": "LENNY KIPROP CHERUIYOT",
+    "email": "lenny.kiprop.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700025619",
+    "admissionNo": "EITC/DSCM/187/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-188",
+    "fullName": "VALENTINE CHELANGAT",
+    "email": "valentine.chelangat@eastportcollege.ac.ke",
+    "phone": "0700025756",
+    "admissionNo": "EITC/CG/188/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-189",
+    "fullName": "CALEB ESHIHULA",
+    "email": "caleb.eshihula@eastportcollege.ac.ke",
+    "phone": "0700025893",
+    "admissionNo": "EITC/CG/189/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-190",
+    "fullName": "MERCY CHEROTICH LANGAT",
+    "email": "mercy.cherotich.langat@eastportcollege.ac.ke",
+    "phone": "0700026030",
+    "admissionNo": "EITC/CG/190/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-191",
+    "fullName": "IVYNE CHEPKORIR",
+    "email": "ivyne.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700026167",
+    "admissionNo": "EITC/CHSS/191/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-192",
+    "fullName": "MERCY CHELANGAT ROTICH",
+    "email": "mercy.chelangat.rotich@eastportcollege.ac.ke",
+    "phone": "0700026304",
+    "admissionNo": "EITC/CPTT/192/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-193",
+    "fullName": "ECCRA HOINNE",
+    "email": "eccra.hoinne@eastportcollege.ac.ke",
+    "phone": "0700026441",
+    "admissionNo": "EITC/DM/193/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-194",
+    "fullName": "SUDI KIPCHIRCHIR NGETICH",
+    "email": "sudi.kipchirchir.ngetich@eastportcollege.ac.ke",
+    "phone": "0700026578",
+    "admissionNo": "EITC/CG/194/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-195",
+    "fullName": "VICTOR KIPROTICH KOECH",
+    "email": "victor.kiprotich.koech@eastportcollege.ac.ke",
+    "phone": "0700026715",
+    "admissionNo": "EITC/CG/195/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-196",
+    "fullName": "MERCY CHEPKEMOI",
+    "email": "mercy.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700026852",
+    "admissionNo": "EITC/CG/196/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-197",
+    "fullName": "VICTOR KIRWA",
+    "email": "victor.kirwa@eastportcollege.ac.ke",
+    "phone": "0700026989",
+    "admissionNo": "EITC/CPTT/197/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-198",
+    "fullName": "KENNET KIPKIRUI",
+    "email": "kennet.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700027126",
+    "admissionNo": "EITC/CG/198/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-199",
+    "fullName": "FAITH CHERONO",
+    "email": "faith.cherono@eastportcollege.ac.ke",
+    "phone": "0700027263",
+    "admissionNo": "EITC/CG/199/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-200",
+    "fullName": "PETROLINE CHEBWOGEN",
+    "email": "petroline.chebwogen@eastportcollege.ac.ke",
+    "phone": "0700027400",
+    "admissionNo": "EITC/CHSS/200/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-201",
+    "fullName": "SHEILLAH CHEPKORIR",
+    "email": "sheillah.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700027537",
+    "admissionNo": "EITC/CG/201/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-202",
+    "fullName": "APIGAEL CHEPKOECH",
+    "email": "apigael.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700027674",
+    "admissionNo": "EITC/CEI/202/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-203",
+    "fullName": "MARYLINE CHELIMO",
+    "email": "maryline.chelimo@eastportcollege.ac.ke",
+    "phone": "0700027811",
+    "admissionNo": "EITC/CHSS/203/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-204",
+    "fullName": "DOMINIC KIPRUTO KIPKIRUI",
+    "email": "dominic.kipruto.kipkirui@eastportcollege.ac.ke",
+    "phone": "0700027948",
+    "admissionNo": "EITC/CHSS/204/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-205",
+    "fullName": "SHARON CHEMUTAI",
+    "email": "sharon.chemutai@eastportcollege.ac.ke",
+    "phone": "0700028085",
+    "admissionNo": "EITC/CG/205/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-206",
+    "fullName": "DIANA JEPKEMBOI",
+    "email": "diana.jepkemboi@eastportcollege.ac.ke",
+    "phone": "0700028222",
+    "admissionNo": "EITC/CG/206/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-207",
+    "fullName": "JUNE CHEBET",
+    "email": "june.chebet@eastportcollege.ac.ke",
+    "phone": "0700028359",
+    "admissionNo": "EITC/ACAM/207/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-208",
+    "fullName": "DOMINIC KIPTOO",
+    "email": "dominic.kiptoo@eastportcollege.ac.ke",
+    "phone": "0700028496",
+    "admissionNo": "EITC/DDMA/208/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-209",
+    "fullName": "WINNY CHEPKORIR",
+    "email": "winny.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700028633",
+    "admissionNo": "EITC/CG/209/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-210",
+    "fullName": "FAITH CHEPTOO",
+    "email": "faith.cheptoo@eastportcollege.ac.ke",
+    "phone": "0700028770",
+    "admissionNo": "EITC/PB/210/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-211",
+    "fullName": "JOAN CHEROTICH",
+    "email": "joan.cherotich@eastportcollege.ac.ke",
+    "phone": "0700028907",
+    "admissionNo": "EITC/CG/211/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-212",
+    "fullName": "JAPHET OYOO CHANN",
+    "email": "japhet.oyoo.chann@eastportcollege.ac.ke",
+    "phone": "0700029044",
+    "admissionNo": "EITC/CG/212/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-213",
+    "fullName": "FAITH CHEPKIRUI",
+    "email": "faith.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700029181",
+    "admissionNo": "EITC/CG/213/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-214",
+    "fullName": "CYNTHIA CHEPKIRUI",
+    "email": "cynthia.chepkirui@eastportcollege.ac.ke",
+    "phone": "0700029318",
+    "admissionNo": "EITC/CG/214/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-215",
+    "fullName": "BONIFACE KIMUTAI",
+    "email": "boniface.kimutai@eastportcollege.ac.ke",
+    "phone": "0700029455",
+    "admissionNo": "EITC/CEI/215/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-216",
+    "fullName": "DIANA CHERONO",
+    "email": "diana.cherono@eastportcollege.ac.ke",
+    "phone": "0700029592",
+    "admissionNo": "EITC/CHSS/216/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-217",
+    "fullName": "MERCY CHELANGAT",
+    "email": "mercy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700029729",
+    "admissionNo": "EITC/CG/217/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-218",
+    "fullName": "SLYVESTER CHEPKWONY",
+    "email": "slyvester.chepkwony@eastportcollege.ac.ke",
+    "phone": "0700029866",
+    "admissionNo": "EITC/IS/218/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-219",
+    "fullName": "NANCY CHEPKOECH CHERUIYOT",
+    "email": "nancy.chepkoech.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700030003",
+    "admissionNo": "EITC/DHRM/219/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-220",
+    "fullName": "CHEPKORIR STACY WANGOI",
+    "email": "chepkorir.stacy.wangoi@eastportcollege.ac.ke",
+    "phone": "0700030140",
+    "admissionNo": "EITC/CG/220/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-221",
+    "fullName": "SHEILA CHERONO",
+    "email": "sheila.cherono@eastportcollege.ac.ke",
+    "phone": "0700030277",
+    "admissionNo": "EITC/CCHD/221/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-222",
+    "fullName": "MIRRIAM CHEPKORIR",
+    "email": "mirriam.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700030414",
+    "admissionNo": "EITC/CG/222/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-223",
+    "fullName": "MERCY CHEBET",
+    "email": "mercy.chebet@eastportcollege.ac.ke",
+    "phone": "0700030551",
+    "admissionNo": "EITC/DM/223/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-224",
+    "fullName": "DAIZY CHELANGAT",
+    "email": "daizy.chelangat@eastportcollege.ac.ke",
+    "phone": "0700030688",
+    "admissionNo": "EITC/CPTT/224/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-225",
+    "fullName": "GIDEON CHERUIYOT",
+    "email": "gideon.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700030825",
+    "admissionNo": "EITC/DPPT/225/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-226",
+    "fullName": "PRINCES CHERONO",
+    "email": "princes.cherono@eastportcollege.ac.ke",
+    "phone": "0700030962",
+    "admissionNo": "EITC/CG/226/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-227",
+    "fullName": "MERCY CHEPNGENO BII",
+    "email": "mercy.chepngeno.bii@eastportcollege.ac.ke",
+    "phone": "0700031099",
+    "admissionNo": "EITC/CG/227/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-228",
+    "fullName": "SHADRACK KIPLANGAT",
+    "email": "shadrack.kiplangat@eastportcollege.ac.ke",
+    "phone": "0700031236",
+    "admissionNo": "EITC/CG/228/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-229",
+    "fullName": "DENNIS KIPROTICH",
+    "email": "dennis.kiprotich@eastportcollege.ac.ke",
+    "phone": "0700031373",
+    "admissionNo": "EITC/CPA/229/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-230",
+    "fullName": "BRANICE CHEROTICH",
+    "email": "branice.cherotich@eastportcollege.ac.ke",
+    "phone": "0700031510",
+    "admissionNo": "EITC/CG/230/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-231",
+    "fullName": "MAUREEN CHEPKEMOI",
+    "email": "maureen.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700031647",
+    "admissionNo": "EITC/CG/231/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-232",
+    "fullName": "SHEILA CHEBET",
+    "email": "sheila.chebet@eastportcollege.ac.ke",
+    "phone": "0700031784",
+    "admissionNo": "EITC/SG/232/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-233",
+    "fullName": "TERRY LYNN",
+    "email": "terry.lynn@eastportcollege.ac.ke",
+    "phone": "0700031921",
+    "admissionNo": "EITC/CHSS/233/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-234",
+    "fullName": "DIANA CHEPKEMOI",
+    "email": "diana.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700032058",
+    "admissionNo": "EITC/CHSS/234/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-235",
+    "fullName": "FAITH CHEBBT BIEGON",
+    "email": "faith.chebbt.biegon@eastportcollege.ac.ke",
+    "phone": "0700032195",
+    "admissionNo": "EITC/CG/235/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-236",
+    "fullName": "MIRIAM CHERONO",
+    "email": "miriam.cherono@eastportcollege.ac.ke",
+    "phone": "0700032332",
+    "admissionNo": "EITC/CHSS/236/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-237",
+    "fullName": "MERCY CHELANGAT ROTICH",
+    "email": "mercy.chelangat.rotich@eastportcollege.ac.ke",
+    "phone": "0700032469",
+    "admissionNo": "EITC/DPTT/237/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-238",
+    "fullName": "ONESMUS KIPKOECH",
+    "email": "onesmus.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700032606",
+    "admissionNo": "EITC/CG/238/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-239",
+    "fullName": "DORCAS CHEPNGENO",
+    "email": "dorcas.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700032743",
+    "admissionNo": "EITC/CHSS/239/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-240",
+    "fullName": "KIPRONO HARRY",
+    "email": "kiprono.harry@eastportcollege.ac.ke",
+    "phone": "0700032880",
+    "admissionNo": "EITC/CHSS/240/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-241",
+    "fullName": "CHEROP FAITH",
+    "email": "cherop.faith@eastportcollege.ac.ke",
+    "phone": "0700033017",
+    "admissionNo": "EITC/CG/241/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-242",
+    "fullName": "BRENDA CHEROTICH SANG",
+    "email": "brenda.cherotich.sang@eastportcollege.ac.ke",
+    "phone": "0700033154",
+    "admissionNo": "EITC/DPTT/242/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-243",
+    "fullName": "MERCY CHEROTICH BOWEN",
+    "email": "mercy.cherotich.bowen@eastportcollege.ac.ke",
+    "phone": "0700033291",
+    "admissionNo": "EITC/DSG/243/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-244",
+    "fullName": "SHYNIS CHEPKORIR",
+    "email": "shynis.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700033428",
+    "admissionNo": "EITC/CG/244/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-245",
+    "fullName": "FAITH CHEPKEMOI",
+    "email": "faith.chepkemoi@eastportcollege.ac.ke",
+    "phone": "0700033565",
+    "admissionNo": "EITC/CHSS/245/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-246",
+    "fullName": "SHARON CHELANGAT",
+    "email": "sharon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700033702",
+    "admissionNo": "EITC/CG/246/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-247",
+    "fullName": "SUSINEX NKORIKA",
+    "email": "susinex.nkorika@eastportcollege.ac.ke",
+    "phone": "0700033839",
+    "admissionNo": "EITC/DTM/247/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-248",
+    "fullName": "SANDRA CGEROTICH",
+    "email": "sandra.cgerotich@eastportcollege.ac.ke",
+    "phone": "0700033976",
+    "admissionNo": "EITC/CHSS/248/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-249",
+    "fullName": "MIRIAM CHEMUTAI",
+    "email": "miriam.chemutai@eastportcollege.ac.ke",
+    "phone": "0700034113",
+    "admissionNo": "EITC/CHSS/249/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-250",
+    "fullName": "CHERONO SALAEK",
+    "email": "cherono.salaek@eastportcollege.ac.ke",
+    "phone": "0700034250",
+    "admissionNo": "EITC/GD/250/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-251",
+    "fullName": "VANESA KAVETSA",
+    "email": "vanesa.kavetsa@eastportcollege.ac.ke",
+    "phone": "0700034387",
+    "admissionNo": "EITC/DM/251/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-252",
+    "fullName": "NOAH CHERUIYOT",
+    "email": "noah.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700034524",
+    "admissionNo": "EITC/DEI/252/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-253",
+    "fullName": "ALEX KALELI",
+    "email": "alex.kaleli@eastportcollege.ac.ke",
+    "phone": "0700034661",
+    "admissionNo": "EITC/AEI/253/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-254",
+    "fullName": "CHEBET SHARLEEN",
+    "email": "chebet.sharleen@eastportcollege.ac.ke",
+    "phone": "0700034798",
+    "admissionNo": "EITC/CG/254/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-255",
+    "fullName": "ALVINE KIPKOECH CHERUIYOT",
+    "email": "alvine.kipkoech.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700034935",
+    "admissionNo": "EITC/CEI/255/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-256",
+    "fullName": "JOEL BIRIR",
+    "email": "joel.birir@eastportcollege.ac.ke",
+    "phone": "0700035072",
+    "admissionNo": "EITC/IELTS/256/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-257",
+    "fullName": "SHAKILLAH CHELELGO",
+    "email": "shakillah.chelelgo@eastportcollege.ac.ke",
+    "phone": "0700035209",
+    "admissionNo": "EITC/SG/257/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-258",
+    "fullName": "COLLINS KIPKOECH",
+    "email": "collins.kipkoech@eastportcollege.ac.ke",
+    "phone": "0700035346",
+    "admissionNo": "EITC/CG/258/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-259",
+    "fullName": "VICTOR KIPKIRUI LANGAT",
+    "email": "victor.kipkirui.langat@eastportcollege.ac.ke",
+    "phone": "0700035483",
+    "admissionNo": "EITC/AIE/259/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-260",
+    "fullName": "GLORIA CHEBET BII",
+    "email": "gloria.chebet.bii@eastportcollege.ac.ke",
+    "phone": "0700035620",
+    "admissionNo": "EITC/ATM/260/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-261",
+    "fullName": "ANGELA CHELANGAT",
+    "email": "angela.chelangat@eastportcollege.ac.ke",
+    "phone": "0700035757",
+    "admissionNo": "EITC/DCA/261/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-262",
+    "fullName": "ARIETH CHEBET",
+    "email": "arieth.chebet@eastportcollege.ac.ke",
+    "phone": "0700035894",
+    "admissionNo": "EITC/HBT/262/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-263",
+    "fullName": "MERCY CHEROTICH",
+    "email": "mercy.cherotich@eastportcollege.ac.ke",
+    "phone": "0700036031",
+    "admissionNo": "EITC/CPPT/263/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-264",
+    "fullName": "BRIAN CHERUIYOT TOO",
+    "email": "brian.cheruiyot.too@eastportcollege.ac.ke",
+    "phone": "0700036168",
+    "admissionNo": "EITC/CICT/264/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-265",
+    "fullName": "KEVIN KIPNGETICH",
+    "email": "kevin.kipngetich@eastportcollege.ac.ke",
+    "phone": "0700036305",
+    "admissionNo": "EITC/CG/265/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-266",
+    "fullName": "BRIAN KIPRUTO",
+    "email": "brian.kipruto@eastportcollege.ac.ke",
+    "phone": "0700036442",
+    "admissionNo": "EITC/CEI/266/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-267",
+    "fullName": "BRIAN CHERYOT",
+    "email": "brian.cheryot@eastportcollege.ac.ke",
+    "phone": "0700036579",
+    "admissionNo": "EITC/CG/267/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-268",
+    "fullName": "JOHN SHIKOLI",
+    "email": "john.shikoli@eastportcollege.ac.ke",
+    "phone": "0700036716",
+    "admissionNo": "EITC/DHRM/268/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-269",
+    "fullName": "MAKAU MUNYAO",
+    "email": "makau.munyao@eastportcollege.ac.ke",
+    "phone": "0700036853",
+    "admissionNo": "EITC/DICT/269/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-270",
+    "fullName": "FAITH CHEPNGETICH",
+    "email": "faith.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700036990",
+    "admissionNo": "EITC/CHSS/270/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-271",
+    "fullName": "MERCY CHEPKOECH SERONEI",
+    "email": "mercy.chepkoech.seronei@eastportcollege.ac.ke",
+    "phone": "0700037127",
+    "admissionNo": "EITC/HBT/271/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-272",
+    "fullName": "MERCY CHEBET",
+    "email": "mercy.chebet@eastportcollege.ac.ke",
+    "phone": "0700037264",
+    "admissionNo": "EITC/CG/272/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-273",
+    "fullName": "BEATRICE BOCHABERI",
+    "email": "beatrice.bochaberi@eastportcollege.ac.ke",
+    "phone": "0700037401",
+    "admissionNo": "EITC/CG/273/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-274",
+    "fullName": "EMMANUEL KIPLANGAT",
+    "email": "emmanuel.kiplangat@eastportcollege.ac.ke",
+    "phone": "0700037538",
+    "admissionNo": "EITC/DICT/274/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-275",
+    "fullName": "ABIGAEL CHELANGAT",
+    "email": "abigael.chelangat@eastportcollege.ac.ke",
+    "phone": "0700037675",
+    "admissionNo": "EITC/CG/275/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-276",
+    "fullName": "CAREN CHEPKORIR",
+    "email": "caren.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700037812",
+    "admissionNo": "EITC/CSS/276/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-277",
+    "fullName": "SHEILA CHEPCHUMBA",
+    "email": "sheila.chepchumba@eastportcollege.ac.ke",
+    "phone": "0700037949",
+    "admissionNo": "EITC/CHSS/277/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-278",
+    "fullName": "MERCY NGENO",
+    "email": "mercy.ngeno@eastportcollege.ac.ke",
+    "phone": "0700038086",
+    "admissionNo": "EITC/DPPT/278/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-279",
+    "fullName": "LOICE WAMBOI",
+    "email": "loice.wamboi@eastportcollege.ac.ke",
+    "phone": "0700038223",
+    "admissionNo": "EITC/CG/279/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-280",
+    "fullName": "LAWRENCE KIGEN",
+    "email": "lawrence.kigen@eastportcollege.ac.ke",
+    "phone": "0700038360",
+    "admissionNo": "EITC/DCA/280/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-281",
+    "fullName": "MERCY ROTICH",
+    "email": "mercy.rotich@eastportcollege.ac.ke",
+    "phone": "0700038497",
+    "admissionNo": "EITC/PPT/281/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-282",
+    "fullName": "SHARON CHERONO",
+    "email": "sharon.cherono@eastportcollege.ac.ke",
+    "phone": "0700038634",
+    "admissionNo": "EITC/CG/282/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-283",
+    "fullName": "SALOME TOWETT",
+    "email": "salome.towett@eastportcollege.ac.ke",
+    "phone": "0700038771",
+    "admissionNo": "EITC/AJM/283/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-284",
+    "fullName": "SYMBROSE CHELANGAT TONUI",
+    "email": "symbrose.chelangat.tonui@eastportcollege.ac.ke",
+    "phone": "0700038908",
+    "admissionNo": "EITC/CHSS/284/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-285",
+    "fullName": "DIANA CHERONO",
+    "email": "diana.cherono@eastportcollege.ac.ke",
+    "phone": "0700039045",
+    "admissionNo": "EITC/CHSS/285/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-286",
+    "fullName": "SHARON CHELANGAT",
+    "email": "sharon.chelangat@eastportcollege.ac.ke",
+    "phone": "0700039182",
+    "admissionNo": "EITC/CG/286/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-287",
+    "fullName": "MARY CHEROTICH",
+    "email": "mary.cherotich@eastportcollege.ac.ke",
+    "phone": "0700039319",
+    "admissionNo": "EITC/DDMA/287/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-288",
+    "fullName": "CHRISPINE NYAKWEPA",
+    "email": "chrispine.nyakwepa@eastportcollege.ac.ke",
+    "phone": "0700039456",
+    "admissionNo": "EITC/CPA/288/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-289",
+    "fullName": "JOY CHEPNGENO",
+    "email": "joy.chepngeno@eastportcollege.ac.ke",
+    "phone": "0700039593",
+    "admissionNo": "EITC/CHSS/289/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-290",
+    "fullName": "MOLLY AUMA",
+    "email": "molly.auma@eastportcollege.ac.ke",
+    "phone": "0700039730",
+    "admissionNo": "EITC/CG/290/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-291",
+    "fullName": "AVRIL CHERONO SANG",
+    "email": "avril.cherono.sang@eastportcollege.ac.ke",
+    "phone": "0700039867",
+    "admissionNo": "EITC/HBT/291/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-292",
+    "fullName": "VICODY CHEBET",
+    "email": "vicody.chebet@eastportcollege.ac.ke",
+    "phone": "0700040004",
+    "admissionNo": "EITC/CPA/292/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-293",
+    "fullName": "JOYCE CHEMUTAI",
+    "email": "joyce.chemutai@eastportcollege.ac.ke",
+    "phone": "0700040141",
+    "admissionNo": "EITC/CG/293/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-294",
+    "fullName": "MICHAEL OMONDI OBONYO",
+    "email": "michael.omondi.obonyo@eastportcollege.ac.ke",
+    "phone": "0700040278",
+    "admissionNo": "EITC/CBM/294/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-295",
+    "fullName": "JOAN CHEROTICH MARITIM",
+    "email": "joan.cherotich.maritim@eastportcollege.ac.ke",
+    "phone": "0700040415",
+    "admissionNo": "EITC/DSS/295/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-296",
+    "fullName": "MERCY CHEPNGETICH",
+    "email": "mercy.chepngetich@eastportcollege.ac.ke",
+    "phone": "0700040552",
+    "admissionNo": "EITC/CG/296/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-297",
+    "fullName": "ENOCK BETT",
+    "email": "enock.bett@eastportcollege.ac.ke",
+    "phone": "0700040689",
+    "admissionNo": "EITC/CEI/297/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-298",
+    "fullName": "SHARON CHEROTICH",
+    "email": "sharon.cherotich@eastportcollege.ac.ke",
+    "phone": "0700040826",
+    "admissionNo": "EITC/CG/298/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-299",
+    "fullName": "GLORIA CHEROTICH",
+    "email": "gloria.cherotich@eastportcollege.ac.ke",
+    "phone": "0700040963",
+    "admissionNo": "EITC/DPTT/299/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-300",
+    "fullName": "FANCY ACHIENG",
+    "email": "fancy.achieng@eastportcollege.ac.ke",
+    "phone": "0700041100",
+    "admissionNo": "EITC/DCA/300/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-301",
+    "fullName": "CINDY AWOUR ODHIAMBO",
+    "email": "cindy.awour.odhiambo@eastportcollege.ac.ke",
+    "phone": "0700041237",
+    "admissionNo": "EITC/CCA/301/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-302",
+    "fullName": "ANITA CHEPKORIR",
+    "email": "anita.chepkorir@eastportcollege.ac.ke",
+    "phone": "0700041374",
+    "admissionNo": "EITC/CG/302/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-303",
+    "fullName": "NANCY CHEPKOECH CHERUIYOT",
+    "email": "nancy.chepkoech.cheruiyot@eastportcollege.ac.ke",
+    "phone": "0700041511",
+    "admissionNo": "EITC/DHRM/303/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-304",
+    "fullName": "BRENDA JEPCHIRCHIR",
+    "email": "brenda.jepchirchir@eastportcollege.ac.ke",
+    "phone": "0700041648",
+    "admissionNo": "EITC/CSCM/304/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-305",
+    "fullName": "GODWIN MUTAI",
+    "email": "godwin.mutai@eastportcollege.ac.ke",
+    "phone": "0700041785",
+    "admissionNo": "EITC/DPPT/305/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-306",
+    "fullName": "JOYMAX CHEPKOECH",
+    "email": "joymax.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700041922",
+    "admissionNo": "EITC/CG/306/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  },
+  {
+    "id": "USR-STU-307",
+    "fullName": "FAITH CHEPKOECH",
+    "email": "faith.chepkoech@eastportcollege.ac.ke",
+    "phone": "0700042059",
+    "admissionNo": "EITC/CCC/307/026",
+    "role": "Student",
+    "status": "Active",
+    "rawPasswordHint": "1234"
+  }
+]

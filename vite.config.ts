@@ -13,7 +13,20 @@ export default defineConfig(() => {
     },
     build: {
       outDir: 'dist',
-      emptyOutDir: false,
+      emptyOutDir: true,
+      chunkSizeWarningLimit: 2000,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('lucide-react')) return 'vendor-icons';
+              if (id.includes('jspdf') || id.includes('qrcode') || id.includes('html2canvas')) return 'vendor-pdf';
+              if (id.includes('recharts')) return 'vendor-charts';
+              if (id.includes('xlsx')) return 'vendor-excel';
+            }
+          },
+        },
+      },
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

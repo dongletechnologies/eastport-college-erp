@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { DongleScholarDatabase } from "../db";
+import { EastportCollegeDatabase } from "../db";
 import { formatDate } from "../lib/dateUtils";
 import {
   PurchaseOrder,
@@ -29,10 +29,21 @@ import {
   FileText,
   Calendar,
   Search,
-  History,
+  History as HistoryIcon,
   X,
-  Building2
+  Building2,
+  Lock,
+  Receipt,
+  CreditCard,
+  Check,
+  Download
 } from "lucide-react";
+import {
+  generateOfficialGrnPDF,
+  generateOfficialPaymentVoucherPDF,
+  generateOfficialVendorStatementPDF
+} from "../lib/generateProcurementDocsPDF";
+
 
 interface DeliveryViewProps {
   role: string;
@@ -57,22 +68,22 @@ export default function ProcurementDeliveryView({
 
   // Load local state from DB
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(() =>
-    DongleScholarDatabase.get<PurchaseOrder[]>("purchase_orders") || []
+    EastportCollegeDatabase.get<PurchaseOrder[]>("purchase_orders") || []
   );
   const [purchaseOrderItems, setPurchaseOrderItems] = useState<PurchaseOrderItem[]>(() =>
-    DongleScholarDatabase.get<PurchaseOrderItem[]>("purchase_order_items") || []
+    EastportCollegeDatabase.get<PurchaseOrderItem[]>("purchase_order_items") || []
   );
   const [grns, setGrns] = useState<GoodsReceivedNote[]>(() =>
-    DongleScholarDatabase.get<GoodsReceivedNote[]>("goods_received_notes") || []
+    EastportCollegeDatabase.get<GoodsReceivedNote[]>("goods_received_notes") || []
   );
   const [grnItems, setGrnItems] = useState<GRNItem[]>(() =>
-    DongleScholarDatabase.get<GRNItem[]>("grn_items") || []
+    EastportCollegeDatabase.get<GRNItem[]>("grn_items") || []
   );
   const [supplierInvoices, setSupplierInvoices] = useState<SupplierInvoice[]>(() =>
-    DongleScholarDatabase.get<SupplierInvoice[]>("supplier_invoices") || []
+    EastportCollegeDatabase.get<SupplierInvoice[]>("supplier_invoices") || []
   );
   const [paymentVouchers, setPaymentVouchers] = useState<ProcurementPaymentVoucher[]>(() =>
-    DongleScholarDatabase.get<ProcurementPaymentVoucher[]>("payment_vouchers") || []
+    EastportCollegeDatabase.get<ProcurementPaymentVoucher[]>("payment_vouchers") || []
   );
 
   // Automatically inject rich mock data for better viewing if there are very few records
@@ -108,8 +119,8 @@ export default function ProcurementDeliveryView({
     if (changed) {
       setSupplierInvoices(updatedInvoices);
       setPaymentVouchers(updatedPVs);
-      DongleScholarDatabase.save("supplier_invoices", updatedInvoices);
-      DongleScholarDatabase.save("payment_vouchers", updatedPVs);
+      EastportCollegeDatabase.save("supplier_invoices", updatedInvoices);
+      EastportCollegeDatabase.save("payment_vouchers", updatedPVs);
     }
   }, []);
 
@@ -142,6 +153,79 @@ export default function ProcurementDeliveryView({
   const [selectedLedgerSupplierId, setSelectedLedgerSupplierId] = useState("");
   const [vendorSearchTerm, setVendorSearchTerm] = useState("");
   const [vendorHistoryModalSupplierId, setVendorHistoryModalSupplierId] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
+
+  const handleDownloadGrnPdf = async (grn: GoodsReceivedNote) => {
+    try {
+      setDownloadingPdf(`grn-${grn.id}`);
+      const matchedPo = purchaseOrders.find((p) => p.id === grn.purchaseOrderId);
+      const matchedItems = grnItems.filter((item) => item.grnId === grn.id);
+      const poFallbackItems = purchaseOrderItems.filter((item) => item.purchaseOrderId === grn.purchaseOrderId);
+      await generateOfficialGrnPDF({
+        grn,
+        po: matchedPo,
+        items: matchedItems.length > 0 ? matchedItems : poFallbackItems,
+        saveAtEnd: true
+      });
+      onLog("DOWNLOAD_GRN_PDF", `Downloaded official GRN PDF: ${grn.id}`);
+    } catch (err) {
+      console.error("Failed to generate GRN PDF:", err);
+    } finally {
+      setDownloadingPdf(null);
+    }
+  };
+
+  const handleDownloadPvPdf = async (pv: ProcurementPaymentVoucher) => {
+    try {
+      setDownloadingPdf(`pv-${pv.id}`);
+      const matchedInvoice = supplierInvoices.find((inv) => inv.id === pv.invoiceId);
+      await generateOfficialPaymentVoucherPDF({
+        pv,
+        invoice: matchedInvoice,
+        saveAtEnd: true
+      });
+      onLog("DOWNLOAD_PV_PDF", `Downloaded official Payment Voucher PDF: ${pv.id}`);
+    } catch (err) {
+      console.error("Failed to generate PV PDF:", err);
+    } finally {
+      setDownloadingPdf(null);
+    }
+  };
+
+  const handleDownloadVendorStatementPdf = async (
+    supplier: {
+      id: string;
+      name: string;
+      contact?: string;
+      lposCount: number;
+      totalBilled: number;
+      totalPaid: number;
+      totalOutstanding: number;
+    },
+    timeline: Array<{
+      id: string;
+      date: string;
+      title: string;
+      description: string;
+      type: "LPO" | "Invoice" | "Payment";
+      amount: number;
+      status: string;
+    }>
+  ) => {
+    try {
+      setDownloadingPdf(`vendor-${supplier.id}`);
+      await generateOfficialVendorStatementPDF({
+        supplier,
+        timeline,
+        saveAtEnd: true
+      });
+      onLog("DOWNLOAD_VENDOR_STATEMENT_PDF", `Downloaded official Statement PDF for vendor: ${supplier.name}`);
+    } catch (err) {
+      console.error("Failed to generate Vendor Statement PDF:", err);
+    } finally {
+      setDownloadingPdf(null);
+    }
+  };
 
   // Auto-fill payment amount with outstanding balance when selectedInvoice changes
   useEffect(() => {
@@ -187,11 +271,11 @@ export default function ProcurementDeliveryView({
 
       // Automatically post stock upgrade to central inventory databases
       try {
-        const inventoryStock = DongleScholarDatabase.get<any[]>("inventory") || [];
+        const inventoryStock = EastportCollegeDatabase.get<any[]>("inventory") || [];
         const matchedStock = inventoryStock.find((i) => i.name?.toLowerCase() === item.description.toLowerCase());
         if (matchedStock) {
           matchedStock.quantityLevel = (matchedStock.quantityLevel || 0) + inputs.recv;
-          DongleScholarDatabase.save("inventory", inventoryStock);
+          EastportCollegeDatabase.save("inventory", inventoryStock);
         } else {
           // or create a generic ledger inventory item
           const newInvItem = {
@@ -203,7 +287,7 @@ export default function ProcurementDeliveryView({
             status: "Sufficient",
             lastRestocked: new Date().toISOString().substring(0, 10)
           };
-          DongleScholarDatabase.save("inventory", [newInvItem, ...inventoryStock]);
+          EastportCollegeDatabase.save("inventory", [newInvItem, ...inventoryStock]);
         }
       } catch (err) {
         console.error("Failed to sync inventory: ", err);
@@ -287,13 +371,13 @@ export default function ProcurementDeliveryView({
     const updatedGrnItems = [...grnItems, ...nextGrnItems];
 
     setPurchaseOrders(updatedPos);
-    DongleScholarDatabase.save("purchase_orders", updatedPos);
+    EastportCollegeDatabase.save("purchase_orders", updatedPos);
 
     setGrns(updatedGrns);
-    DongleScholarDatabase.save("goods_received_notes", updatedGrns);
+    EastportCollegeDatabase.save("goods_received_notes", updatedGrns);
 
     setGrnItems(updatedGrnItems);
-    DongleScholarDatabase.save("grn_items", updatedGrnItems);
+    EastportCollegeDatabase.save("grn_items", updatedGrnItems);
 
     onLog("GRN Created", `Recorded delivery dispatch ${newGrnNo} against purchase order ${selectedLpo.id}`);
     alert(`Success! Goods Received Note (${newGrnNo}) registered. Central inventory pools and school asset collections upgraded.`);
@@ -352,7 +436,7 @@ export default function ProcurementDeliveryView({
 
     const updatedInvoices = [newInvoice, ...supplierInvoices];
     setSupplierInvoices(updatedInvoices);
-    DongleScholarDatabase.save("supplier_invoices", updatedInvoices);
+    EastportCollegeDatabase.save("supplier_invoices", updatedInvoices);
 
     onLog("Supplier Invoice Registered", `Registered accounts payable invoice ${newInvoice.id} (${invoiceVatTreatment}) from supplier ${parentPO.supplierName}`);
     alert(`Accounts Payable Posted! Invoice [${newInvoice.id}] for KES ${totalInvoiceVal.toLocaleString()} (${invoiceVatTreatment}, VAT: KES ${vatVal.toLocaleString()}) registered in supplier ledgers.`);
@@ -422,12 +506,12 @@ export default function ProcurementDeliveryView({
         : inv
     );
     setSupplierInvoices(updatedInvoices);
-    DongleScholarDatabase.save("supplier_invoices", updatedInvoices);
+    EastportCollegeDatabase.save("supplier_invoices", updatedInvoices);
 
     // 2. Append to payment vouchers
     const updatedPvs = [newPv, ...paymentVouchers];
     setPaymentVouchers(updatedPvs);
-    DongleScholarDatabase.save("payment_vouchers", updatedPvs);
+    EastportCollegeDatabase.save("payment_vouchers", updatedPvs);
 
     // 3. Post automatically to School finances (append into props.expenses ledger!)
     const matchedPO = purchaseOrders.find((p) => p.id === selectedInvoice.purchaseOrderId);
@@ -861,10 +945,10 @@ export default function ProcurementDeliveryView({
                       onChange={(e) => setQualityCheck(e.target.value as any)}
                       className="w-full bg-slate-50 p-2 border rounded-lg text-slate-800"
                     >
-                      <option value="Excellent">⭐ Excellent (Perfect compliant)</option>
-                      <option value="Good">⭐ Good (Adequate compliance)</option>
-                      <option value="Fair">⭐ Fair (Includes minor damages)</option>
-                      <option value="Poor">⭐ Poor (Severe discrepancies)</option>
+                      <option value="Excellent">Excellent (Perfect compliant)</option>
+                      <option value="Good">Good (Adequate compliance)</option>
+                      <option value="Fair">Fair (Includes minor damages)</option>
+                      <option value="Poor">Poor (Severe discrepancies)</option>
                     </select>
                   </div>
 
@@ -889,8 +973,8 @@ export default function ProcurementDeliveryView({
                       File Goods Received Note (GRN)
                     </button>
                   ) : (
-                    <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 italic">
-                      🔒 Read-Only: Role (&ldquo;{role}&rdquo;) cannot file GRN records
+                    <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 italic inline-flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-slate-400" /> Read-Only: Role (&ldquo;{role}&rdquo;) cannot file GRN records
                     </span>
                   )}
                 </div>
@@ -912,6 +996,7 @@ export default function ProcurementDeliveryView({
                   <th className="p-2.5 text-center">Consignment</th>
                   <th className="p-2.5 text-center">Quality score</th>
                   <th className="p-2.5">Damage Ledger Comments</th>
+                  <th className="p-2.5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -932,6 +1017,18 @@ export default function ProcurementDeliveryView({
                     </td>
                     <td className="p-2.5 text-center font-bold text-slate-800">{g.qualityCheck}</td>
                     <td className="p-2.5 text-slate-500 italic max-w-xs truncate">{g.damageNotes || "No discrepancy recorded."}</td>
+                    <td className="p-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadGrnPdf(g)}
+                        disabled={downloadingPdf === `grn-${g.id}`}
+                        className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1 rounded-lg border border-indigo-200 transition-colors inline-flex items-center gap-1 text-[10px]"
+                        title="Download Official Goods Received Note PDF"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>{downloadingPdf === `grn-${g.id}` ? "Generating..." : "PDF"}</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1055,9 +1152,9 @@ export default function ProcurementDeliveryView({
                         onChange={(e) => setInvoiceVatTreatment(e.target.value as any)}
                         className="w-full bg-slate-50 p-2 border border-slate-300 rounded-lg text-slate-800 font-bold"
                       >
-                        <option value="Standard 16%">🔴 Standard 16% VAT (Taxable Goods / Services)</option>
-                        <option value="Zero Rated 0%">🟢 0% Zero-Rated Goods (Exports / Designated Supplies)</option>
-                        <option value="Exempt / Non-Taxable">⚪ Exempt / Non-Taxable (Grains, Milk, Books, Non-VATable)</option>
+                        <option value="Standard 16%">Standard 16% VAT (Taxable Goods / Services)</option>
+                        <option value="Zero Rated 0%">0% Zero-Rated Goods (Exports / Designated Supplies)</option>
+                        <option value="Exempt / Non-Taxable">Exempt / Non-Taxable (Grains, Milk, Books, Non-VATable)</option>
                       </select>
                     </div>
 
@@ -1068,9 +1165,9 @@ export default function ProcurementDeliveryView({
                         onChange={(e) => setInvoiceDueIn(parseInt(e.target.value) || 30)}
                         className="w-full bg-slate-50 p-2 border border-slate-300 rounded-lg text-slate-800 font-semibold"
                       >
-                        <option value="15">📆 Net 15 Days (Short Term)</option>
-                        <option value="30">📆 Net 30 Days (Standard Corporate)</option>
-                        <option value="60">📆 Net 60 Days (Agreement Deferred)</option>
+                        <option value="15">Net 15 Days (Short Term)</option>
+                        <option value="30">Net 30 Days (Standard Corporate)</option>
+                        <option value="60">Net 60 Days (Agreement Deferred)</option>
                       </select>
                     </div>
                   </div>
@@ -1154,8 +1251,8 @@ export default function ProcurementDeliveryView({
                         Register Invoice & Debt Credit
                       </button>
                     ) : (
-                      <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 italic">
-                        🔒 Read-Only: Role (&ldquo;{role}&rdquo;) cannot register invoices
+                      <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 italic inline-flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 text-slate-400" /> Read-Only: Role (&ldquo;{role}&rdquo;) cannot register invoices
                       </span>
                     )}
                   </div>
@@ -1170,8 +1267,8 @@ export default function ProcurementDeliveryView({
 
           {/* Historic invoices */}
           <div className="bg-white border rounded-xl shadow-3xs overflow-hidden">
-            <span className="p-3 font-extrabold text-slate-705 block uppercase text-[10px] bg-slate-100 border-b">
-              🧾 INTEGRATED SUPPLIER INVOICES (CREDIT AGING SUMMARY):
+            <span className="p-3 font-extrabold text-slate-705 block uppercase text-[10px] bg-slate-100 border-b flex items-center gap-1.5">
+              <Receipt className="w-3.5 h-3.5 text-slate-500" /> INTEGRATED SUPPLIER INVOICES (CREDIT AGING SUMMARY):
             </span>
             <table className="w-full text-left font-sans text-xs">
               <thead>
@@ -1283,12 +1380,12 @@ export default function ProcurementDeliveryView({
 
           {/* Interactive Invoices List (Clickable to pay) */}
           <div className="bg-white border rounded-xl shadow-3xs overflow-hidden">
-            <span className="p-3 font-extrabold text-slate-705 block uppercase text-[10px] bg-slate-100 border-b">
-              💳 AWAITING DISBURSEMENT (PENDING & PARTIALLY PAID INVOICES):
+            <span className="p-3 font-extrabold text-slate-705 block uppercase text-[10px] bg-slate-100 border-b flex items-center gap-1.5">
+              <CreditCard className="w-3.5 h-3.5 text-indigo-600" /> AWAITING DISBURSEMENT (PENDING & PARTIALLY PAID INVOICES):
             </span>
             {supplierInvoices.filter((inv) => inv.status === "Pending" || inv.status === "Partially Paid").length === 0 ? (
               <div className="p-10 text-center space-y-2">
-                <p className="text-emerald-700 font-bold text-sm">✓ All Invoices Cleared!</p>
+                <p className="text-emerald-700 font-bold text-sm flex items-center justify-center gap-1.5"><CheckCircle className="w-4 h-4 text-emerald-600" /> All Invoices Cleared!</p>
                 <p className="text-slate-400 italic text-xs">No accounts payable balances are outstanding currently.</p>
               </div>
             ) : (
@@ -1355,7 +1452,7 @@ export default function ProcurementDeliveryView({
                                 </button>
                               ) : (
                                 <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-500 font-bold px-2 py-1 rounded text-[9px] uppercase border border-slate-200" title="Only the Bursar / Accountant can make payments">
-                                  🔒 Bursar Only
+                                  <Lock className="w-3 h-3 text-slate-400" /> Bursar Only
                                 </span>
                               )}
                             </td>
@@ -1387,7 +1484,7 @@ export default function ProcurementDeliveryView({
                     onClick={() => setSelectedInvoice(null)} 
                     className="text-slate-400 hover:text-white font-bold text-sm bg-slate-700/50 hover:bg-slate-700 h-7 w-7 rounded-full flex items-center justify-center transition-colors"
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -1516,7 +1613,7 @@ export default function ProcurementDeliveryView({
                           <div className="sm:col-span-2 bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-2">
                             <div className="flex items-center justify-between">
                               <label className="block text-slate-800 font-bold uppercase tracking-wide text-[10px]">
-                                🇰🇪 KRA Withholding Tax (WHT) Retained Agent Deduction
+                                KRA Withholding Tax (WHT) Retained Agent Deduction
                               </label>
                               <span className="text-[10px] text-slate-500 font-mono">
                                 School Withholding Tax Agent
@@ -1528,10 +1625,10 @@ export default function ProcurementDeliveryView({
                                 onChange={(e) => setPayWhtRate(parseFloat(e.target.value) || 0)}
                                 className="w-full bg-white p-2 border border-slate-300 rounded-lg text-slate-800 font-bold text-xs"
                               >
-                                <option value="0">⚪ No Withholding Tax Deduction (0%)</option>
-                                <option value="2">🔴 2% Withholding VAT (KRA WHT Agent)</option>
-                                <option value="3">🟡 3% Withholding Income Tax (Goods & Supplies)</option>
-                                <option value="5">🔵 5% Withholding Tax (Professional Services / Repairs)</option>
+                                <option value="0">No Withholding Tax Deduction (0%)</option>
+                                <option value="2">2% Withholding VAT (KRA WHT Agent)</option>
+                                <option value="3">3% Withholding Income Tax (Goods & Supplies)</option>
+                                <option value="5">5% Withholding Tax (Professional Services / Repairs)</option>
                               </select>
 
                               {(() => {
@@ -1579,9 +1676,9 @@ export default function ProcurementDeliveryView({
                       <button
                         type="button"
                         disabled
-                        className="bg-slate-200 text-slate-400 font-bold py-2.5 px-6 rounded-lg leading-none cursor-not-allowed"
+                        className="bg-slate-200 text-slate-400 font-bold py-2.5 px-6 rounded-lg leading-none cursor-not-allowed inline-flex items-center gap-1.5"
                       >
-                        🔒 Payment Restricted (Bursar Only)
+                        <Lock className="w-3.5 h-3.5 text-slate-400" /> Payment Restricted (Bursar Only)
                       </button>
                     )}
                   </div>
@@ -1593,8 +1690,8 @@ export default function ProcurementDeliveryView({
 
           {/* Historic Paid Vouchers registry */}
           <div className="bg-white border rounded-xl shadow-3xs overflow-hidden">
-            <span className="p-3 font-extrabold text-slate-705 block uppercase text-[10px] bg-slate-100 border-b">
-              📜 HISTORIC PAID VOUCHERS DISBURSEMENT REGISTRY:
+            <span className="p-3 font-extrabold text-slate-705 block uppercase text-[10px] bg-slate-100 border-b flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-slate-500" /> HISTORIC PAID VOUCHERS DISBURSEMENT REGISTRY:
             </span>
             <table className="w-full text-left font-sans text-xs">
               <thead>
@@ -1606,7 +1703,8 @@ export default function ProcurementDeliveryView({
                   <th className="p-2.5">Cleared Date</th>
                   <th className="p-2.5">Payment Method</th>
                   <th className="p-2.5">Cheque / M-Pesa reference</th>
-                  <th className="p-2.5 text-right">Cleared Amount</th>
+                  <th className="p-2.5 text-right font-mono">Cleared Amount</th>
+                  <th className="p-2.5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -1622,6 +1720,18 @@ export default function ProcurementDeliveryView({
                     <td className="p-2.5 text-indigo-750 font-bold">{p.paymentMethod}</td>
                     <td className="p-2.5 text-slate-600 font-mono italic">{p.referenceNo}</td>
                     <td className="p-2.5 text-right font-bold text-slate-900 font-mono">KES {p.amount.toLocaleString()}</td>
+                    <td className="p-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPvPdf(p)}
+                        disabled={downloadingPdf === `pv-${p.id}`}
+                        className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors inline-flex items-center gap-1 text-[10px]"
+                        title="Download Official Payment Voucher PDF"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>{downloadingPdf === `pv-${p.id}` ? "Generating..." : "PDF"}</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1748,7 +1858,7 @@ export default function ProcurementDeliveryView({
                                 className="bg-slate-800 hover:bg-slate-900 text-white font-bold px-2.5 py-1 rounded text-[10px] uppercase flex items-center gap-1 transition-all shadow-2xs"
                                 title="Open full vendor transaction history popup"
                               >
-                                <History className="w-3 h-3 text-indigo-300" />
+                                <HistoryIcon className="w-3 h-3 text-indigo-300" />
                                 <span>History</span>
                               </button>
                             </div>
@@ -1776,10 +1886,19 @@ export default function ProcurementDeliveryView({
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
+                        onClick={() => handleDownloadVendorStatementPdf(activeLedgerSupplier, supplierLedgerTimeline)}
+                        disabled={downloadingPdf === `vendor-${activeLedgerSupplier.id}`}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{downloadingPdf === `vendor-${activeLedgerSupplier.id}` ? "Generating..." : "Download PDF Statement"}</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setVendorHistoryModalSupplierId(activeLedgerSupplier.id)}
                         className="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors"
                       >
-                        <History className="w-3.5 h-3.5 text-indigo-300" />
+                        <HistoryIcon className="w-3.5 h-3.5 text-indigo-300" />
                         <span>Pop-up Full Statement</span>
                       </button>
                       <div className="text-right">
@@ -1970,7 +2089,7 @@ export default function ProcurementDeliveryView({
             <div className="p-5 flex-1 overflow-y-auto space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
-                  <History className="w-4 h-4 text-indigo-600" />
+                  <HistoryIcon className="w-4 h-4 text-indigo-600" />
                   Vendor Transaction History Log ({vendorModalTimeline.length} Record{vendorModalTimeline.length !== 1 ? "s" : ""})
                 </h4>
                 <span className="text-[10px] text-slate-400 font-medium">Sorted chronologically</span>
@@ -2046,10 +2165,19 @@ export default function ProcurementDeliveryView({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => handleDownloadVendorStatementPdf(vendorHistoryModalSupplier, vendorModalTimeline)}
+                  disabled={downloadingPdf === `vendor-${vendorHistoryModalSupplier.id}`}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{downloadingPdf === `vendor-${vendorHistoryModalSupplier.id}` ? "Generating PDF..." : "Download PDF Statement"}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => window.print()}
                   className="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors"
                 >
-                  <Printer className="w-3.5 h-3.5" /> Print Statement
+                  <Printer className="w-3.5 h-3.5" /> Print
                 </button>
                 <button
                   type="button"
