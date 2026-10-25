@@ -40,12 +40,14 @@ The system is configured to run with **100% real production data** (307 enrolled
 
 The system features distinct roles for systems engineering, institutional super administration, and academic governance:
 
-| User Account | Official Role | Primary Identifier | Contact | Access Scope & Capabilities |
+| User Account | Official Role | Primary Identifier | Contact | Access Scope & CMS Clearance |
 | :--- | :--- | :--- | :--- | :--- |
-| **Kevin Nyabuto** | **System Developer & Lead Architect** | `DEV-001` / `USR-SUPERADMIN` | `0704247729` / `0757478077`<br>`dongletechnologies@gmail.com` | **Complete Unrestricted Autonomy:** Engineering Cockpit, Data Consistency Hub, Feature Flags, Access Matrix Governance, Database Migrations, Schema Healing, multi-identifier login clearance. |
-| **Kevin Obiye** | **Super Admin** | `ADM-OBIYE-001` / `USR-ADMIN-OBIYE` | `0701863116`<br>`kevin.obiye@eastportcollege.ac.ke` | **Executive Super Administration:** Control other administrators, allocate roles & permissions, manage user accounts roster, full read/write across all 33+ portal modules. |
-| **Kipkoech Mutai** | **Principal & School Admin • Senior Lecturer** | `EITC/001/ST/025` / `ST-PRIN` | `0728723453`<br>`benjamin.mutai3@gmail.com` | **Institutional Governance + Faculty Desk:** Executive approvals, student admissions, plus 3 weekly Senior Lecturer teaching slots (Monday LH1 `BUS-ACC`, Wednesday LH2 `PROF-CPA`, Friday LH3 `PROF-AML`). |
-| **Real Students (307 Enrolled)** | **Student** | Sequential TVETA Adm No (e.g., `EITC/CG/001/025`) | Student Phone / Guardian Contact | **Student Portal:** Attendance, coursework LMS, exam cards, fee balance statements. Initial PIN `1234` leads to mandatory phone linking, parent verification, and personal PIN change. |
+| **Kevin Nyabuto** | **System Developer & Lead Architect** | `DEV-001` / `USR-SUPERADMIN` | `0704247729` / `0757478077`<br>`dongletechnologies@gmail.com` | **Complete Autonomy & CMS Editor:** Engineering Cockpit, Data Consistency Hub, Schema Healing, Website Visual CMS Editor. |
+| **Kevin Obiye** | **Super Admin** | `ADM-OBIYE-001` / `USR-ADMIN-OBIYE` | `0701863116`<br>`kevin.obiye@eastportcollege.ac.ke` | **Executive Super Administration & CMS Editor:** Role allocation, staff roster management, Website Visual CMS Editor. |
+| **Purity Wanjiru** | **Super Admin** | `DNG-ADM-002` / `USR-ADMIN-PURITY` | `0795227216`<br>`purity.wanjiru@dongletechnologies.co.ke` | **Institutional Super Administration & CMS Editor:** Full administrative authority and Website Visual CMS Editor. |
+| **Moses Terer** | **School Director & Founder** | `EITC/STF/ADM/006/026` / `USR-DIR-TERER` | `0728242208`<br>`mosestere@gmail.com` | **Institutional Patronage & Governance:** Executive college leadership (*Strictly excluded from Website CMS access*). |
+| **Kipkoech Mutai** | **Principal & Senior Lecturer** | `EITC/001/ST/025` / `USR-ADMIN-MUTAI` | `0728723453`<br>`benjamin.mutai3@gmail.com` | **Academic Governance & Teaching Desk:** Academic approvals, student admissions (*Strictly excluded from Website CMS access*). |
+| **Real Students (307 Enrolled)** | **Student** | Sequential TVETA Adm No (e.g., `EITC/CG/001/025`) | Student Phone / Guardian Contact | **Student Portal:** Attendance, coursework LMS, exam cards, fee balance statements. Initial PIN `1234`. |
 
 ---
 
@@ -68,11 +70,18 @@ ssh root@YOUR_VPS_PUBLIC_IP
 
 Choose one of the following methods to transfer the project files to `/var/www/eastport-erp`:
 
-**Option 1: Via Git (Recommended):**
+**Option 1: Via GitHub (Recommended):**
 ```bash
 sudo mkdir -p /var/www/eastport-erp
 sudo chown -R $USER:$USER /var/www/eastport-erp
-git clone <YOUR_GIT_REPOSITORY_URL> /var/www/eastport-erp
+
+# For private GitHub repos, generate an SSH deploy key and add to GitHub Repo Settings:
+# ssh-keygen -t ed25519 -C "vps@eastportinternationalcollege.ac.ke" -f ~/.ssh/id_ed25519 -N ""
+# cat ~/.ssh/id_ed25519.pub
+
+git clone git@github.com:YOUR_GITHUB_USERNAME/eastport-college-erp.git /var/www/eastport-erp
+# (Or via HTTPS: git clone https://github.com/YOUR_GITHUB_USERNAME/eastport-college-erp.git /var/www/eastport-erp)
+
 cd /var/www/eastport-erp
 ```
 
