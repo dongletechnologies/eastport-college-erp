@@ -1732,12 +1732,13 @@ async function startServer() {
   // ============================================================================
 
   interface ServerOtpSettings {
-    provider: "AfricasTalking" | "AdvantaAfrica" | "OnfonMedia" | "CelcomAfrica" | "Twilio" | "LocalSimulator";
+    provider: "AfricasTalking" | "AdvantaAfrica" | "OnfonMedia" | "CelcomAfrica" | "Mobilesasa" | "Twilio" | "GenericHttp" | "LocalSimulator";
     senderId: string;
     apiKey: string;
     username: string;
     partnerId: string;
     clientId: string;
+    customUrl?: string;
     codeLength: number;
     expiryMinutes: number;
     resendCooldownSeconds: number;
@@ -1747,20 +1748,46 @@ async function startServer() {
     otpTemplate: string;
   }
 
+  const OTP_SETTINGS_FILE = path.join(process.cwd(), "system", "database", "otp_settings.json");
+
+  function loadPersistedOtpSettings(): Partial<ServerOtpSettings> {
+    try {
+      if (fs.existsSync(OTP_SETTINGS_FILE)) {
+        const raw = fs.readFileSync(OTP_SETTINGS_FILE, "utf-8");
+        return JSON.parse(raw);
+      }
+    } catch (e: any) {
+      console.warn("[OTP Settings Load Warning]:", e.message);
+    }
+    return {};
+  }
+
+  function persistOtpSettings(settings: ServerOtpSettings): void {
+    try {
+      const dir = path.dirname(OTP_SETTINGS_FILE);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(OTP_SETTINGS_FILE, JSON.stringify(settings, null, 2), "utf-8");
+    } catch (e: any) {
+      console.warn("[OTP Settings Persist Warning]:", e.message);
+    }
+  }
+
   let serverOtpSettings: ServerOtpSettings = {
-    provider: (process.env.SMS_PROVIDER as any) || "AfricasTalking",
+    provider: (process.env.SMS_PROVIDER as any) || (process.env.SMS_GATEWAY_PROVIDER as any) || "AfricasTalking",
     senderId: process.env.SMS_SENDER_ID || "EASTPORTINT",
-    apiKey: process.env.AT_API_KEY || "atsk_live_sec_8849201948",
-    username: process.env.AT_USERNAME || process.env.SMS_USERNAME || "EASTPORTINT",
-    partnerId: process.env.ADVANTA_PARTNER_ID || "10042",
-    clientId: process.env.ONFON_CLIENT_ID || "ONFON_EITC_01",
+    apiKey: process.env.SMS_API_KEY || process.env.AT_API_KEY || "atsk_live_sec_8849201948",
+    username: process.env.SMS_USERNAME || process.env.AT_USERNAME || "EASTPORTINT",
+    partnerId: process.env.SMS_PARTNER_ID || process.env.ADVANTA_PARTNER_ID || "10042",
+    clientId: process.env.SMS_CLIENT_ID || process.env.ONFON_CLIENT_ID || "ONFON_EITC_01",
+    customUrl: process.env.SMS_CUSTOM_URL || "",
     codeLength: 6,
     expiryMinutes: 5,
     resendCooldownSeconds: 60,
     maxAttempts: 5,
     enableDeveloperBypass: true,
     bypassCode: "123456",
-    otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone."
+    otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone.",
+    ...loadPersistedOtpSettings()
   };
 
   const activeOtpStore = new Map<string, {
@@ -1793,16 +1820,16 @@ async function startServer() {
     return { normalized, formatted, masked, isValid };
   }
 
-  // Dispatch SMS via configured Provider API (Africa's Talking, Advanta, Onfon, Twilio, or Local Simulator)
-  async function dispatchSmsThroughProvider(targetPhone: string, messageText: string, customSettings?: Partial<ServerOtpSettings>): Promise<{ success: boolean; providerUsed: string; response?: any }> {
+  // Dispatch SMS via configured Provider API (Africa's Talking, Advanta, Onfon, Celcom, Mobilesasa, Twilio, GenericHttp, or Local Simulator)
+  async function dispatchSmsThroughProvider(targetPhone: string, messageText: string, customSettings?: Partial<ServerOtpSettings>): Promise<{ success: boolean; providerUsed: string; response?: any; details?: string }> {
     const cfg = { ...serverOtpSettings, ...(customSettings || {}) };
     const { normalized, formatted } = normalizeKenyanPhone(targetPhone);
     const cleanDigits = normalized.replace("+", "");
 
     try {
-      if (cfg.provider === "AfricasTalking" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 10) {
+      if (cfg.provider === "AfricasTalking" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
         // Africa's Talking SMS API
-        const isSandbox = cfg.username.toLowerCase() === "sandbox";
+        const isSandbox = cfg.username.toLowerCase() === "sandbox" || cfg.apiKey.toLowerCase().startsWith("atsk_sandbox_");
         const atUrl = isSandbox
           ? "https://api.sandbox.africastalking.com/version1/messaging"
           : "https://api.africastalking.com/version1/messaging";
@@ -1825,10 +1852,19 @@ async function startServer() {
           body: formBody.toString()
         });
 
-        const atData = await atResp.json();
+        const rawText = await atResp.text();
+        let atData: any;
+        try { atData = JSON.parse(rawText); } catch { atData = { rawText }; }
         console.log(`[Africa's Talking SMS Response] to ${normalized}:`, atData);
-        return { success: atResp.ok, providerUsed: "Africa's Talking", response: atData };
-      } else if (cfg.provider === "AdvantaAfrica" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 8) {
+        const recipient = atData?.SMSMessageData?.Recipients?.[0];
+        const isAtSuccess = atResp.ok && recipient && (recipient.status === "Success" || recipient.statusCode === 101);
+        return {
+          success: Boolean(isAtSuccess),
+          providerUsed: isSandbox ? "Africa's Talking (Sandbox)" : "Africa's Talking (Live)",
+          response: atData,
+          details: recipient ? `${recipient.status} (Cost: ${recipient.cost})` : (atData?.SMSMessageData?.Message || atData?.rawText || "Dispatched")
+        };
+      } else if (cfg.provider === "AdvantaAfrica" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
         // Advanta Africa QuickSMS API
         const advantaUrl = "https://quicksms.advantasms.com/api/services/sendsms/";
         const advResp = await fetch(advantaUrl, {
@@ -1845,10 +1881,19 @@ async function startServer() {
           })
         });
 
-        const advData = await advResp.json();
+        const rawText = await advResp.text();
+        let advData: any;
+        try { advData = JSON.parse(rawText); } catch { advData = { rawText }; }
         console.log(`[Advanta Africa SMS Response] to ${normalized}:`, advData);
-        return { success: advResp.ok, providerUsed: "Advanta Africa", response: advData };
-      } else if (cfg.provider === "OnfonMedia" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 8) {
+        const firstResp = Array.isArray(advData?.responses) ? advData.responses[0] : advData;
+        const isAdvSuccess = advResp.ok && (firstResp?.["response-code"] === 200 || firstResp?.response_code === 200 || advData?.success);
+        return {
+          success: Boolean(isAdvSuccess),
+          providerUsed: "Advanta Africa (QuickSMS)",
+          response: advData,
+          details: firstResp?.["response-description"] || firstResp?.message || advData?.rawText || "Dispatched"
+        };
+      } else if (cfg.provider === "OnfonMedia" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
         // Onfon Media Gateway
         const onfonUrl = "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS";
         const onfonResp = await fetch(onfonUrl, {
@@ -1865,19 +1910,146 @@ async function startServer() {
           })
         });
 
-        const onfonData = await onfonResp.json();
+        const rawText = await onfonResp.text();
+        let onfonData: any;
+        try { onfonData = JSON.parse(rawText); } catch { onfonData = { rawText }; }
         console.log(`[Onfon Media SMS Response] to ${normalized}:`, onfonData);
-        return { success: onfonResp.ok, providerUsed: "Onfon Media", response: onfonData };
+        const isOnfonSuccess = onfonResp.ok && (onfonData?.ErrorCode === 0 || onfonData?.StatusCode === "1701" || onfonData?.Status === "Success");
+        return {
+          success: Boolean(isOnfonSuccess),
+          providerUsed: "Onfon Media Bulk SMS",
+          response: onfonData,
+          details: onfonData?.ErrorMessage || onfonData?.Description || onfonData?.rawText || "Dispatched"
+        };
+      } else if (cfg.provider === "CelcomAfrica" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
+        // Celcom Africa QuickSMS API
+        const celcomUrl = "https://isms.celcomafrica.com/api/services/sendsms/";
+        const celcomResp = await fetch(celcomUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            partnerID: cfg.partnerId || "10042",
+            apikey: cfg.apiKey,
+            message: messageText,
+            shortcode: cfg.senderId || "EASTPORTINT",
+            mobile: cleanDigits
+          })
+        });
+
+        const rawText = await celcomResp.text();
+        let celcomData: any;
+        try { celcomData = JSON.parse(rawText); } catch { celcomData = { rawText }; }
+        console.log(`[Celcom Africa SMS Response] to ${normalized}:`, celcomData);
+        const isCelcomSuccess = celcomResp.ok && (celcomData?.success || celcomData?.["response-code"] === 200);
+        return {
+          success: Boolean(isCelcomSuccess),
+          providerUsed: "Celcom Africa",
+          response: celcomData,
+          details: celcomData?.message || celcomData?.["response-description"] || celcomData?.rawText || "Dispatched"
+        };
+      } else if (cfg.provider === "Mobilesasa" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
+        // Mobilesasa Bulk SMS API
+        const msasaUrl = "https://api.mobilesasa.com/v1/send/message";
+        const msasaResp = await fetch(msasaUrl, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${cfg.apiKey}`,
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            sender: cfg.senderId || "EASTPORT",
+            message: messageText,
+            recipient: cleanDigits
+          })
+        });
+
+        const rawText = await msasaResp.text();
+        let msasaData: any;
+        try { msasaData = JSON.parse(rawText); } catch { msasaData = { rawText }; }
+        console.log(`[Mobilesasa SMS Response] to ${normalized}:`, msasaData);
+        const isMsasaSuccess = msasaResp.ok && (msasaData?.status === "success" || msasaData?.responseCode === "0000");
+        return {
+          success: Boolean(isMsasaSuccess),
+          providerUsed: "Mobilesasa",
+          response: msasaData,
+          details: msasaData?.message || msasaData?.rawText || "Dispatched"
+        };
+      } else if (cfg.provider === "Twilio" && cfg.apiKey && cfg.username && !cfg.apiKey.includes("mock")) {
+        // Twilio Global Messaging API (username = Account SID, apiKey = Auth Token)
+        const accountSid = cfg.username.trim();
+        const authToken = cfg.apiKey.trim();
+        const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
+
+        const formBody = new URLSearchParams();
+        formBody.append("To", normalized);
+        formBody.append("From", cfg.senderId || "EASTPORT");
+        formBody.append("Body", messageText);
+
+        const twilioResp = await fetch(twilioUrl, {
+          method: "POST",
+          headers: {
+            "Authorization": "Basic " + Buffer.from(`${accountSid}:${authToken}`).toString("base64"),
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          body: formBody.toString()
+        });
+
+        const rawText = await twilioResp.text();
+        let twilioData: any;
+        try { twilioData = JSON.parse(rawText); } catch { twilioData = { rawText }; }
+        console.log(`[Twilio SMS Response] to ${normalized}:`, twilioData);
+        const isTwilioSuccess = twilioResp.ok && (twilioData?.status === "queued" || twilioData?.status === "sent");
+        return {
+          success: Boolean(isTwilioSuccess),
+          providerUsed: "Twilio Global SMS",
+          response: twilioData,
+          details: twilioData?.status || twilioData?.message || twilioData?.rawText || "Dispatched"
+        };
+      } else if ((cfg.provider === "GenericHttp" || cfg.customUrl) && (cfg.customUrl || "").startsWith("http")) {
+        // Generic Custom SMS Gateway
+        const targetUrl = cfg.customUrl!;
+        const genericResp = await fetch(targetUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(cfg.apiKey ? { "Authorization": `Bearer ${cfg.apiKey}`, "X-Api-Key": cfg.apiKey } : {})
+          },
+          body: JSON.stringify({
+            to: normalized,
+            phone: cleanDigits,
+            message: messageText,
+            sender: cfg.senderId,
+            apiKey: cfg.apiKey,
+            partnerId: cfg.partnerId,
+            username: cfg.username
+          })
+        });
+        const genericData = await genericResp.json().catch(() => ({ status: genericResp.status }));
+        console.log(`[Generic SMS Gateway Response] to ${normalized}:`, genericData);
+        return {
+          success: genericResp.ok,
+          providerUsed: "Custom HTTP Gateway",
+          response: genericData,
+          details: `Status ${genericResp.status}`
+        };
       }
     } catch (e: any) {
       console.warn(`[SMS Provider Exception] (${cfg.provider}):`, e.message);
+      return {
+        success: false,
+        providerUsed: cfg.provider,
+        response: { error: e.message },
+        details: e.message
+      };
     }
 
     // Default Local Simulator / Carrier Gateway
     return {
       success: true,
       providerUsed: `${cfg.provider} (Local Simulator Gateway)`,
-      response: { simulated: true, timestamp: new Date().toISOString() }
+      response: { simulated: true, timestamp: new Date().toISOString() },
+      details: "Simulated handshake complete. OTP ready for instant verification."
     };
   }
 
@@ -1894,8 +2066,9 @@ async function startServer() {
         ...serverOtpSettings,
         ...updates
       };
-      console.log("[OTP Settings Updated]:", serverOtpSettings);
-      return res.json({ success: true, message: "OTP Gateway Settings updated successfully.", settings: serverOtpSettings });
+      persistOtpSettings(serverOtpSettings);
+      console.log("[OTP Settings Updated & Persisted]:", serverOtpSettings);
+      return res.json({ success: true, message: "OTP Gateway Settings updated & persisted successfully.", settings: serverOtpSettings });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }
@@ -1993,14 +2166,18 @@ async function startServer() {
       console.log(`[SMS OTP AUTH] Dispatched via ${dispatchOutcome.providerUsed} to ${masked}: Code = ${otp}`);
 
       return res.json({
-        success: true,
-        message: `Verification code sent via SMS to ${masked}`,
+        success: dispatchOutcome.success || serverOtpSettings.enableDeveloperBypass,
+        message: dispatchOutcome.success
+          ? `Verification code sent via SMS to ${masked}`
+          : `SMS Gateway (${dispatchOutcome.providerUsed}) response: ${dispatchOutcome.details || "Carrier connection test"}. Code: ${otp}`,
         phone: masked,
         normalizedPhone: normalized,
         expiresInSeconds: expiryMinutes * 60,
         resendAfterSeconds: serverOtpSettings.resendCooldownSeconds || 60,
         code: otp,
-        providerUsed: dispatchOutcome.providerUsed
+        providerUsed: dispatchOutcome.providerUsed,
+        details: dispatchOutcome.details,
+        carrierResponse: dispatchOutcome.response
       });
     } catch (err: any) {
       console.error("Error sending SMS OTP:", err);
@@ -2094,7 +2271,7 @@ async function startServer() {
   // 5. Test Live SMS Gateway Dispatch (POST /api/auth/test-sms-gateway)
   app.post("/api/auth/test-sms-gateway", async (req, res) => {
     try {
-      const { phone, message, provider, apiKey, username, senderId, partnerId, clientId } = req.body;
+      const { phone, message, provider, apiKey, username, senderId, partnerId, clientId, customUrl } = req.body;
       if (!phone || !message) {
         return res.status(400).json({ success: false, error: "Phone number and test message are required." });
       }
@@ -2105,14 +2282,18 @@ async function startServer() {
         username: username || serverOtpSettings.username,
         senderId: senderId || serverOtpSettings.senderId,
         partnerId: partnerId || serverOtpSettings.partnerId,
-        clientId: clientId || serverOtpSettings.clientId
+        clientId: clientId || serverOtpSettings.clientId,
+        customUrl: customUrl || serverOtpSettings.customUrl
       });
 
       return res.json({
         success: outcome.success,
         providerUsed: outcome.providerUsed,
         response: outcome.response,
-        message: `Test SMS dispatched via ${outcome.providerUsed}.`
+        details: outcome.details || "",
+        message: outcome.success
+          ? `Test SMS dispatched successfully via ${outcome.providerUsed}.`
+          : `Test SMS via ${outcome.providerUsed} returned: ${outcome.details || "Failed"}.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });

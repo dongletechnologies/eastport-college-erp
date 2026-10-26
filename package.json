@@ -22,6 +22,7 @@
     "pm2:stop": "pm2 stop ecosystem.config.cjs",
     "pm2:logs": "pm2 logs eastport-erp",
     "pm2:status": "pm2 status",
+    "test:sms": "node scripts/test_sms_otp.cjs",
     "pack:vps": "node scripts/pack_vps_bundle.js",
     "deploy": "bash deploy/deploy.sh",
     "system:db:init": "node system/database/init_db.js",

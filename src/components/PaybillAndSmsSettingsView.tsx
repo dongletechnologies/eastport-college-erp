@@ -3062,7 +3062,9 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                       <option value="AdvantaAfrica">Advanta Africa (QuickSMS Partner)</option>
                       <option value="OnfonMedia">Onfon Media Direct Route</option>
                       <option value="CelcomAfrica">Celcom Africa Gateway</option>
+                      <option value="Mobilesasa">Mobilesasa Bulk SMS</option>
                       <option value="Twilio">Twilio Global Messaging</option>
+                      <option value="GenericHttp">Custom HTTP REST Gateway</option>
                       <option value="LocalSimulator">Local Zero-Cost Simulator (Testing)</option>
                     </select>
                   </div>
@@ -3120,6 +3122,22 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-xs font-bold text-slate-900 focus:bg-white"
                   />
                 </div>
+
+                {otpSettings.provider === "GenericHttp" && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Custom Gateway API Endpoint URL *
+                    </label>
+                    <input
+                      type="text"
+                      value={otpSettings.customUrl || ""}
+                      onChange={e => setOtpSettings({ ...otpSettings, customUrl: e.target.value })}
+                      placeholder="https://api.your-sms-provider.com/v1/send"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-xs font-bold text-slate-900 focus:bg-white"
+                    />
+                    <p className="text-[10.5px] text-slate-400 mt-1">Full HTTP endpoint that receives JSON payload with recipient, message, and sender ID.</p>
+                  </div>
+                )}
 
                 {/* OTP Policies */}
                 <div className="pt-2 border-t border-slate-100 space-y-4">
@@ -3265,17 +3283,38 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                   </button>
 
                   {otpTestResult && (
-                    <div className={`p-3 rounded-xl text-xs space-y-1 ${
+                    <div className={`p-3 rounded-xl text-xs space-y-1.5 ${
                       otpTestResult.success ? "bg-blue-950/80 border border-blue-500/40 text-blue-200" : "bg-rose-950/80 border border-rose-500/40 text-rose-200"
                     }`}>
                       <div className="font-bold flex items-center gap-1.5">
                         {otpTestResult.success ? <CheckCircle2 className="w-4 h-4 text-blue-400" /> : <AlertCircle className="w-4 h-4 text-rose-400" />}
                         <span>{otpTestResult.message}</span>
                       </div>
-                      {otpTestResult.code && (
-                        <div className="font-mono text-[11px] text-amber-300">
-                          Dispatched Code: <strong>{otpTestResult.code}</strong> (Expires in {otpTestResult.expiresInSeconds}s)
+                      {otpTestResult.providerUsed && (
+                        <div className="text-[11px] text-indigo-300 font-mono">
+                          Gateway Route: <strong>{otpTestResult.providerUsed}</strong>
+                          {otpTestResult.details && <span className="text-slate-300"> • {otpTestResult.details}</span>}
                         </div>
+                      )}
+                      {otpTestResult.code && (
+                        <div className="font-mono text-[11px] text-amber-300 bg-black/30 p-1.5 rounded-lg border border-amber-500/20 flex items-center justify-between">
+                          <span>Dispatched Code: <strong>{otpTestResult.code}</strong> (Expires in {otpTestResult.expiresInSeconds}s)</span>
+                          <button
+                            type="button"
+                            onClick={() => setOtpVerifyCode(otpTestResult.code || "")}
+                            className="px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded text-[10px] font-bold"
+                          >
+                            Copy Code
+                          </button>
+                        </div>
+                      )}
+                      {Boolean((otpTestResult as any).carrierResponse) && (
+                        <details className="text-[10px] text-slate-400 pt-1">
+                          <summary className="cursor-pointer text-blue-300 hover:underline">View Raw Carrier Response Payload</summary>
+                          <pre className="mt-1 p-2 bg-black/60 rounded text-[9.5px] font-mono overflow-x-auto text-emerald-400">
+                            {JSON.stringify((otpTestResult as any).carrierResponse, null, 2)}
+                          </pre>
+                        </details>
                       )}
                     </div>
                   )}

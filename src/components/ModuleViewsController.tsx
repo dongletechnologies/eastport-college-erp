@@ -1473,7 +1473,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
   // 5b. Bulk SMS Composer & Communication states
   const [commSubTab, setCommSubTab] = useState<"group_broadcast" | "sms_automation" | "bulk_composer" | "direct_messages" | "outbox_console">("group_broadcast");
-  const [settingsSubTab, setSettingsSubTab] = useState<"profile" | "paybill_api" | "kra_etims" | "db_cloud" | "schools_dir" | "website_cms">("profile");
+  const [settingsSubTab, setSettingsSubTab] = useState<"profile" | "paybill_api" | "sms_otp" | "kra_etims" | "db_cloud" | "schools_dir" | "website_cms">("profile");
   const [portalCmsModalOpen, setPortalCmsModalOpen] = useState(false);
   const [portalCmsContent, setPortalCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
   const [smsGateway, setSmsGateway] = useState<"school_messages" | "eastport_gateway" | "dongle_tech" | "">("");
@@ -30792,7 +30792,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 parents={props.parents || []}
                 classes={props.classes || []}
                 defaultTab="triggers"
-                allowedTabs={["triggers", "broadcast", "sms", "logs"]}
+                allowedTabs={["triggers", "broadcast", "otp_config", "sms", "logs"]}
                 onRefreshFinance={() => {
                   if (props.onUpdateStudents && props.students) {
                     props.onUpdateStudents(EastportCollegeDatabase.get<Student[]>("students") || []);
@@ -37427,6 +37427,19 @@ export default function ModuleViewsController(props: ControllerProps) {
 
               <button
                 type="button"
+                onClick={() => setSettingsSubTab("sms_otp")}
+                className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
+                  settingsSubTab === "sms_otp"
+                    ? "border-blue-600 text-blue-700 bg-blue-50/80 font-extrabold"
+                    : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+                }`}
+              >
+                <Lock className="w-4 h-4 text-blue-600" />
+                <span>SMS OTP &amp; 2FA Gateways</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setSettingsSubTab("kra_etims")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
                   settingsSubTab === "kra_etims"
@@ -38187,7 +38200,33 @@ export default function ModuleViewsController(props: ControllerProps) {
                 parents={props.parents || []}
                 classes={props.classes || []}
                 defaultTab="paybill"
-                allowedTabs={["paybill", "sms", "logs"]}
+                allowedTabs={["paybill", "sms", "otp_config", "daraja_stk", "ncba_pooling", "b2c_b2b", "logs"]}
+                onRefreshFinance={() => {
+                  if (props.onUpdateStudents && props.students) {
+                    props.onUpdateStudents(EastportCollegeDatabase.get<Student[]>("students") || []);
+                  }
+                  if (props.onUpdateFeeBills && props.feeBills) {
+                    props.onUpdateFeeBills(EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || []);
+                  }
+                  if (props.onUpdateFeeReceipts && props.feeReceipts) {
+                    props.onUpdateFeeReceipts(EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || []);
+                  }
+                }}
+              />
+            </div>
+          )}
+
+          {/* Sub Tab: SMS OTP Multi-Factor Gateway & Verification Hub */}
+          {settingsSubTab === "sms_otp" && (
+            <div className="space-y-4 animate-fadeIn">
+              <PaybillAndSmsSettingsView
+                students={props.students || []}
+                feeBills={props.feeBills || []}
+                feeReceipts={props.feeReceipts || []}
+                parents={props.parents || []}
+                classes={props.classes || []}
+                defaultTab="otp_config"
+                allowedTabs={["otp_config", "sms", "paybill", "logs"]}
                 onRefreshFinance={() => {
                   if (props.onUpdateStudents && props.students) {
                     props.onUpdateStudents(EastportCollegeDatabase.get<Student[]>("students") || []);

@@ -111,12 +111,13 @@ export interface InstitutionalSmsSettings {
 }
 
 export interface InstitutionalOtpSettings {
-  provider: "AfricasTalking" | "AdvantaAfrica" | "OnfonMedia" | "CelcomAfrica" | "Twilio" | "LocalSimulator";
+  provider: "AfricasTalking" | "AdvantaAfrica" | "OnfonMedia" | "CelcomAfrica" | "Mobilesasa" | "Twilio" | "GenericHttp" | "LocalSimulator";
   senderId: string;
   apiKey: string;
   username: string;
   partnerId?: string;
   clientId?: string;
+  customUrl?: string;
   codeLength: number;
   expiryMinutes: number;
   resendCooldownSeconds: number;
@@ -423,6 +424,7 @@ export const DEFAULT_OTP_SETTINGS: InstitutionalOtpSettings = {
   username: "EASTPORTINT",
   partnerId: "10042",
   clientId: "ONFON_EITC_01",
+  customUrl: "",
   codeLength: 6,
   expiryMinutes: 5,
   resendCooldownSeconds: 60,
@@ -2089,6 +2091,38 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
       return await resp.json();
     } catch (e: any) {
       return { success: false, message: e.message, error: e.message };
+    }
+  }
+
+  /**
+   * Tests Live SMS Gateway Dispatch via backend /api/auth/test-sms-gateway endpoint
+   */
+  public static async testSmsGatewayViaApi(params: {
+    phone: string;
+    message: string;
+    provider?: string;
+    apiKey?: string;
+    username?: string;
+    senderId?: string;
+    partnerId?: string;
+    clientId?: string;
+    customUrl?: string;
+  }): Promise<{
+    success: boolean;
+    providerUsed: string;
+    response?: any;
+    details?: string;
+    message: string;
+  }> {
+    try {
+      const resp = await fetch("/api/auth/test-sms-gateway", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params)
+      });
+      return await resp.json();
+    } catch (e: any) {
+      return { success: false, providerUsed: "Error", message: e.message };
     }
   }
 
