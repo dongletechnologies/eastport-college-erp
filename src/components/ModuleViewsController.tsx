@@ -32868,7 +32868,20 @@ export default function ModuleViewsController(props: ControllerProps) {
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-200 bg-white">
-                                {props.dorms.map((dm) => {
+                                {props.dorms.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={6} className="py-12 text-center text-slate-500">
+                                      <div className="flex flex-col items-center justify-center gap-2">
+                                        <Building className="w-8 h-8 text-slate-300" />
+                                        <div className="font-bold text-slate-700">No Residence Halls or Hostels Configured</div>
+                                        <p className="text-[11px] text-slate-400 max-w-md">
+                                          No hostel wings or dormitories have been set up yet. When students register for boarding, click &quot;+ Add Residence Wing&quot; to configure campus accommodation.
+                                        </p>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  props.dorms.map((dm) => {
                                   const bedsInDorm = props.beds.filter((b) => b.dormId === dm.id);
                                   const dormCapacity = dm.capacity && dm.capacity > 0 ? dm.capacity : Math.max(20, bedsInDorm.length);
                                   const dOccupiedCount = bedsInDorm.filter((b) => b.isOccupied).length;
@@ -32914,7 +32927,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                       </td>
                                     </tr>
                                   );
-                                })}
+                                }))}
                               </tbody>
                             </table>
                           </div>
@@ -34312,6 +34325,17 @@ export default function ModuleViewsController(props: ControllerProps) {
 
           {/* VIEW MODE 1: DAY CARDS */}
           {mealSubTab === "cards" && (
+            props.meals.length === 0 ? (
+              <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col items-center justify-center">
+                <Utensils className="w-10 h-10 text-slate-300 mb-2" />
+                <p className="text-sm font-bold text-slate-700">
+                  No Daily Meal Plans Configured
+                </p>
+                <p className="text-xs text-slate-400 mt-0.5 max-w-md">
+                  No dining schedules have been created yet. Click "+ Add Meal Day Plan" above to create daily menus for breakfast, lunch, and dinner.
+                </p>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {props.meals.map((item) => {
                 const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
@@ -34398,6 +34422,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 );
               })}
             </div>
+            )
           )}
 
           {/* VIEW MODE 2: TIMETABLE GRID */}
@@ -34421,7 +34446,20 @@ export default function ModuleViewsController(props: ControllerProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs">
-                    {props.meals.map((m) => {
+                    {props.meals.length === 0 ? (
+                      <tr>
+                        <td colSpan={canManageMeals ? 5 : 4} className="py-12 text-center text-slate-500">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                            <Utensils className="w-8 h-8 text-slate-300" />
+                            <div className="font-bold text-slate-700">No Weekly Timetable Configured</div>
+                            <p className="text-[11px] text-slate-400 max-w-md">
+                              Dining rosters and menus have not been added yet. Click &quot;+ Add Meal Day Plan&quot; to begin.
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      props.meals.map((m) => {
                       const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
                       const isToday = m.dayOfWeek.toLowerCase() === todayName.toLowerCase();
 
@@ -34452,7 +34490,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           )}
                         </tr>
                       );
-                    })}
+                    }))}
                   </tbody>
                 </table>
               </div>

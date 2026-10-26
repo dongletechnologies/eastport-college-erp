@@ -134,31 +134,7 @@ export default function App() {
   const [studentAttendance, setStudentAttendance] = useState<StudentClassAttendance[]>(() => EastportCollegeDatabase.get<StudentClassAttendance[]>("student_attendance"));
   const [exams, setExams] = useState<Exam[]>(() => EastportCollegeDatabase.get<Exam[]>("exams"));
   const [examMarks, setExamMarks] = useState<ExamMark[]>(() => {
-    const existing = EastportCollegeDatabase.get<ExamMark[]>("exam_marks");
-    if (!existing || existing.length <= 4) {
-      const fullMockMarks: ExamMark[] = [
-        // S-001 (Phillis Chepkoech) - EX-01 (JAN-JUNE 2026 SEMESTER OFFICIAL TRANSCRIPT)
-        { id: "M-S001-EX01-MED100", examId: "EX-01", studentId: "S-001", subjectId: "MED100", marksObtained: 72, remarks: "CREDIT" },
-        { id: "M-S001-EX01-MED102", examId: "EX-01", studentId: "S-001", subjectId: "MED102", marksObtained: 68, remarks: "CREDIT" },
-        { id: "M-S001-EX01-MED103", examId: "EX-01", studentId: "S-001", subjectId: "MED103", marksObtained: 71, remarks: "CREDIT" },
-        { id: "M-S001-EX01-UCU100", examId: "EX-01", studentId: "S-001", subjectId: "UCU100", marksObtained: 73, remarks: "CREDIT" },
-        { id: "M-S001-EX01-MED104", examId: "EX-01", studentId: "S-001", subjectId: "MED104", marksObtained: 80, remarks: "DISTINCTION" },
-        { id: "M-S001-EX01-UCU102", examId: "EX-01", studentId: "S-001", subjectId: "UCU102", marksObtained: 66, remarks: "CREDIT" },
-        { id: "M-S001-EX01-MED105", examId: "EX-01", studentId: "S-001", subjectId: "MED105", marksObtained: 72, remarks: "CREDIT" },
-        { id: "M-S001-EX01-MED106", examId: "EX-01", studentId: "S-001", subjectId: "MED106", marksObtained: 70, remarks: "CREDIT" },
-        { id: "M-S001-EX01-MED107", examId: "EX-01", studentId: "S-001", subjectId: "MED107", marksObtained: 81, remarks: "DISTINCTION" },
-
-        // S-001 (Phillis Chepkoech) - EX-02 (Term 1 End-Term Assessment)
-        { id: "M-S001-EX02-CBM101", examId: "EX-02", studentId: "S-001", subjectId: "CBM101", marksObtained: 84, remarks: "DISTINCTION - Excellent grasp of management principles." },
-        { id: "M-S001-EX02-CBM102", examId: "EX-02", studentId: "S-001", subjectId: "CBM102", marksObtained: 78, remarks: "CREDIT - Strong accounting balance sheet entries." },
-        { id: "M-S001-EX02-CBM103", examId: "EX-02", studentId: "S-001", subjectId: "CBM103", marksObtained: 81, remarks: "DISTINCTION - Eloquent professional presentation." },
-        { id: "M-S001-EX02-CBM104", examId: "EX-02", studentId: "S-001", subjectId: "CBM104", marksObtained: 85, remarks: "DISTINCTION - High proficiency in computer practicals." },
-        { id: "M-S001-EX02-CBM105", examId: "EX-02", studentId: "S-001", subjectId: "CBM105", marksObtained: 79, remarks: "CREDIT - Well structured business plan proposal." }
-      ];
-      EastportCollegeDatabase.save("exam_marks", fullMockMarks);
-      return fullMockMarks;
-    }
-    return existing;
+    return EastportCollegeDatabase.get<ExamMark[]>("exam_marks") || [];
   });
   const [gradingScales, setGradingScales] = useState<GradeScale[]>(() => EastportCollegeDatabase.get<GradeScale[]>("grading_scales"));
   const [feeCategories, setFeeCategories] = useState<FeeCategory[]>(() => EastportCollegeDatabase.get<FeeCategory[]>("fee_categories"));

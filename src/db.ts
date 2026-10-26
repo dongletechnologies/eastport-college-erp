@@ -83028,168 +83028,7 @@ export const INITIAL_GRADING_SCALES: GradeScale[] = [
   { id: "G-REF", grade: "Referred", minMark: 0, maxMark: 49, points: 1, remarks: "Module Supplementary Required" }
 ];
 
-export const INITIAL_EXAM_MARKS: ExamMark[] = [
-  {
-    "id": "M-S001-EX01-HLTH-CNA",
-    "examId": "EX-01",
-    "studentId": "S-001",
-    "subjectId": "HLTH-CNA",
-    "marksObtained": 86,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S001-EX01-CU-COMM",
-    "examId": "EX-01",
-    "studentId": "S-001",
-    "subjectId": "CU-COMM-101",
-    "marksObtained": 82,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S001-EX01-CU-ICT",
-    "examId": "EX-01",
-    "studentId": "S-001",
-    "subjectId": "CU-ICT-101",
-    "marksObtained": 78,
-    "remarks": "Credit"
-  },
-  {
-    "id": "M-S001-EX01-CU-FA",
-    "examId": "EX-01",
-    "studentId": "S-001",
-    "subjectId": "CU-FIRSTAID",
-    "marksObtained": 92,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S001-EX01-HLTH-HSS",
-    "examId": "EX-01",
-    "studentId": "S-001",
-    "subjectId": "HLTH-HSS",
-    "marksObtained": 84,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S001-EX02-HLTH-CNA",
-    "examId": "EX-02",
-    "studentId": "S-001",
-    "subjectId": "HLTH-CNA",
-    "marksObtained": 88,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S001-EX02-CU-FA",
-    "examId": "EX-02",
-    "studentId": "S-001",
-    "subjectId": "CU-FIRSTAID",
-    "marksObtained": 94,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S002-EX01-HLTH-CNA",
-    "examId": "EX-01",
-    "studentId": "S-002",
-    "subjectId": "HLTH-CNA",
-    "marksObtained": 85,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S002-EX01-CU-COMM",
-    "examId": "EX-01",
-    "studentId": "S-002",
-    "subjectId": "CU-COMM-101",
-    "marksObtained": 80,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S002-EX01-CU-FA",
-    "examId": "EX-01",
-    "studentId": "S-002",
-    "subjectId": "CU-FIRSTAID",
-    "marksObtained": 88,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S003-EX01-CU-COMM",
-    "examId": "EX-01",
-    "studentId": "S-003",
-    "subjectId": "CU-COMM-101",
-    "marksObtained": 94,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S004-EX01-BUS-BM",
-    "examId": "EX-01",
-    "studentId": "S-004",
-    "subjectId": "BUS-BM",
-    "marksObtained": 81,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S004-EX01-CU-ENTR",
-    "examId": "EX-01",
-    "studentId": "S-004",
-    "subjectId": "CU-ENTR-101",
-    "marksObtained": 79,
-    "remarks": "Credit"
-  },
-  {
-    "id": "M-S005-EX01-BUS-BM",
-    "examId": "EX-01",
-    "studentId": "S-005",
-    "subjectId": "BUS-BM",
-    "marksObtained": 87,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S005-EX01-BUS-ACC",
-    "examId": "EX-01",
-    "studentId": "S-005",
-    "subjectId": "BUS-ACC",
-    "marksObtained": 83,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S005-EX01-CU-NUM",
-    "examId": "EX-01",
-    "studentId": "S-005",
-    "subjectId": "CU-NUM-101",
-    "marksObtained": 91,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S006-EX01-BUS-ACC",
-    "examId": "EX-01",
-    "studentId": "S-006",
-    "subjectId": "BUS-ACC",
-    "marksObtained": 95,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S007-EX01-HLTH-HSS",
-    "examId": "EX-01",
-    "studentId": "S-007",
-    "subjectId": "HLTH-HSS",
-    "marksObtained": 88,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S017-EX01-ICT-CORE",
-    "examId": "EX-01",
-    "studentId": "S-017",
-    "subjectId": "ICT-CORE",
-    "marksObtained": 89,
-    "remarks": "Distinction"
-  },
-  {
-    "id": "M-S017-EX01-ICT-SOFT",
-    "examId": "EX-01",
-    "studentId": "S-017",
-    "subjectId": "ICT-SOFT",
-    "marksObtained": 84,
-    "remarks": "Distinction"
-  }
-];
+export const INITIAL_EXAM_MARKS: ExamMark[] = [];
 
 // ==========================================
 // FEES & FINANCE DATA
@@ -111511,121 +111350,17 @@ const INITIAL_STUDENT_TRANSPORT: StudentTransportAssignment[] = [
   }
 ];
 
-const INITIAL_DORMS: Dormitory[] = [
-  { id: "DM-B1", name: "Chemosit Men's Hall of Residence", genderAllowed: "Boys", wardenName: "Mr. David Kiprop", capacity: 30 },
-  { id: "DM-G1", name: "Tulwet Women's Hall of Residence", genderAllowed: "Girls", wardenName: "Mrs. Jackline Cherotich", capacity: 30 }
-];
+const INITIAL_DORMS: Dormitory[] = [];
 
-const INITIAL_BEDS: DormBed[] = [
-  {
-    "id": "BD-01",
-    "dormId": "DM-G1",
-    "roomNumber": "Room 101",
-    "bedNumber": "Bed A1 (Lower)",
-    "isOccupied": true,
-    "occupiedByStudentId": "S-001"
-  },
-  {
-    "id": "BD-02",
-    "dormId": "DM-B1",
-    "roomNumber": "Room 201",
-    "bedNumber": "Bed B1 (Lower)",
-    "isOccupied": true,
-    "occupiedByStudentId": "S-003"
-  },
-  {
-    "id": "BD-03",
-    "dormId": "DM-G1",
-    "roomNumber": "Room 102",
-    "bedNumber": "Bed A2 (Lower)",
-    "isOccupied": true,
-    "occupiedByStudentId": "S-002"
-  },
-  {
-    "id": "BD-04",
-    "dormId": "DM-B1",
-    "roomNumber": "Room 202",
-    "bedNumber": "Bed B2 (Lower)",
-    "isOccupied": true,
-    "occupiedByStudentId": "S-005"
-  }
-];
+const INITIAL_BEDS: DormBed[] = [];
 
-const INITIAL_DISCIPLINE: DisciplineIncident[] = [
-  {
-    "id": "DI-01",
-    "studentId": "S-003",
-    "date": "2026-02-04",
-    "severity": "Low",
-    "incidentDescription": "Arrived 15 minutes late for morning communication lab session.",
-    "actionTaken": "Given official verbal caution and made up missed lab practical hours after 5 PM.",
-    "parentNotified": false,
-    "status": "Resolved"
-  }
-];
+const INITIAL_DISCIPLINE: DisciplineIncident[] = [];
 
-const INITIAL_CLINIC: ClinicVisit[] = [
-  {
-    "id": "CV-01",
-    "studentId": "S-002",
-    "visitDate": "2026-02-10",
-    "symptoms": "Mild allergic wheezing & dust reaction",
-    "diagnosis": "Exercise/dust induced mild bronchospasm",
-    "treatment": "Administered Salbutamol inhaler nebulization and rested for 30 minutes. Full recovery.",
-    "temperature": "36.6 C",
-    "emergencyContactNotified": false,
-    "referredToHospital": false
-  },
-  {
-    "id": "CV-02",
-    "studentId": "S-001",
-    "visitDate": "2026-02-12",
-    "symptoms": "Tension headache after prolonged clinical night ward simulation",
-    "diagnosis": "Mild fatigue & dehydration",
-    "treatment": "Provided Paracetamol 1000mg with 500ml oral rehydration fluid.",
-    "temperature": "36.8 C",
-    "emergencyContactNotified": false,
-    "referredToHospital": false
-  }
-];
+const INITIAL_CLINIC: ClinicVisit[] = [];
 
-export const INITIAL_MEALS: MealPlan[] = [
-  { id: "MP-1", dayOfWeek: "Monday", breakfast: "Kericho Highland Tea & Sweet Potatoes", lunch: "Githeri (Maize & Beans) with Steamed Spinach", dinner: "Ugali, Braised Beef & Traditional Sukuma Wiki" },
-  { id: "MP-2", dayOfWeek: "Tuesday", breakfast: "Millet Uji Porridge & Boiled Farm Eggs", lunch: "Steamed Rice & Yellow Beans with Cabbage Salad", dinner: "Steamed Rice, Yellow Ndengu Stew & Vegetables" },
-  { id: "MP-3", dayOfWeek: "Wednesday", breakfast: "Spiced Milk Tea & Toast Bread with Blueband", lunch: "Ugali & Sukuma Wiki with Scrambled Eggs", dinner: "Ugali, Free-Range Chicken Stew & Greens" },
-  { id: "MP-4", dayOfWeek: "Thursday", breakfast: "Highland Tea & Freshly Baked Mandazi", lunch: "Mashed Potatoes (Mukimo) with Green Peas & Stew", dinner: "Ugali, Beef Stew & Braised Cabbage" },
-  { id: "MP-5", dayOfWeek: "Friday", breakfast: "Hot Drinking Chocolate & Boiled Nduma (Arrowroot)", lunch: "Swahili Beef Pilau with Fresh Tomato Kachumbari", dinner: "Soft Layered Chapati & Green Grams (Ndengu) Stew" },
-  { id: "MP-6", dayOfWeek: "Saturday", breakfast: "Milk Tea, Fried Eggs & Fluffy Pancakes", lunch: "Githeri Special with Diced Carrots & Ripe Avocado", dinner: "Ugali, Crispy Fried Lake Fish & Steamed Greens" },
-  { id: "MP-7", dayOfWeek: "Sunday", breakfast: "Cardamom Spiced Tea & Golden Brown Mandazi", lunch: "Chicken Biryani / Vegetable Fried Rice & Fruit Juice", dinner: "Layered Chapati, Tender Beef Stew & Mixed Greens" }
-];
+export const INITIAL_MEALS: MealPlan[] = [];
 
-const INITIAL_MEAL_SUBS: StudentMealSubscription[] = [
-  {
-    "id": "MSUB-01",
-    "studentId": "S-001",
-    "planType": "Full Boarding",
-    "hasAllergies": false
-  },
-  {
-    "id": "MSUB-02",
-    "studentId": "S-002",
-    "planType": "Full Boarding",
-    "hasAllergies": true,
-    "allergyDetails": "Penicillin (Non-food related)"
-  },
-  {
-    "id": "MSUB-03",
-    "studentId": "S-003",
-    "planType": "Lunch Only",
-    "hasAllergies": false
-  },
-  {
-    "id": "MSUB-04",
-    "studentId": "S-004",
-    "planType": "Full Boarding",
-    "hasAllergies": false
-  }
-];
+const INITIAL_MEAL_SUBS: StudentMealSubscription[] = [];
 
 const INITIAL_FILES: SchoolFile[] = [
   { id: "F-01", name: "Eastport_Academic_Calendar_2026_2027.pdf", type: "Academic Transcript", relatedToType: "General", uploadDate: "2026-01-05", fileSize: "1.4 MB", uploaderName: "Dean of Studies (Jackline Cherotich)" },
@@ -111647,97 +111382,13 @@ const INITIAL_AUDIT_LOGS: SystemAuditLog[] = [
   { id: "LOG-07", timestamp: "2026-09-28 18:30:00", user: "KEVIN NYABUTO", role: "Super Admin", action: "Initialized Additive Schema Scalability Engine with One-Click Full Database Backup / Restore & Live Hot Snapshots Hub", module: "Database Continuity", ipAddress: "192.168.1.1" }
 ];
 
-const INITIAL_ASSIGNMENTS: Assignment[] = [
-  {
-    id: "ASM-01",
-    title: "Healthcare Assessment: Patient Vital Signs & Aseptic Wound Care",
-    description: "Submit a 5-page clinical case study detailing standard infection control procedures, surgical asepsis, and patient monitoring logs. Attach ward observation checklist in PDF.",
-    subjectId: "HLTH-CNA",
-    subjectName: "Certified Nurse Assistant / Caregiver",
-    classId: "HLTH-C-CNA",
-    className: "Certificate in Nurse Assistant / Caregiver",
-    dueDate: "2026-02-28",
-    maxPoints: 30,
-    assignedByStaffId: "ST-DEAN",
-    assignedByStaffName: "JACKLINE CHEROTICH",
-    dateCreated: "2026-02-10",
-    submissionsCount: 1
-  },
-  {
-    id: "ASM-02",
-    title: "Software Engineering: Relational Database Normalization (1NF to 3NF)",
-    description: "Design a PostgreSQL schema for a hospital management dispensary system. Include SQL DDL script and ERD diagram showing foreign keys and indexes.",
-    subjectId: "ICT-SOFT",
-    subjectName: "Software Engineering & Application Programming",
-    classId: "ICT-S-SWD",
-    className: "Software & Web Development (Full Stack / Apps)",
-    dueDate: "2026-03-05",
-    maxPoints: 40,
-    assignedByStaffId: "ST-DK",
-    assignedByStaffName: "DAVID KIPROP",
-    dateCreated: "2026-02-12",
-    submissionsCount: 1
-  }
-];
+const INITIAL_ASSIGNMENTS: Assignment[] = [];
 
-const INITIAL_SUBMISSIONS: AssignmentSubmission[] = [
-  {
-    "id": "SUBM-01",
-    "assignmentId": "ASM-01",
-    "studentId": "S-001",
-    "studentName": "PHILLIS CHEPKOECH",
-    "submissionDate": "2026-02-20 16:30",
-    "content": "Patient Vital Signs & Infection Control Analysis Case Study",
-    "grade": "28/30",
-    "pointsAwarded": 28,
-    "feedback": "Exceptional clinical reasoning and thorough documentation of sterilization protocols.",
-    "status": "Graded"
-  },
-  {
-    "id": "SUBM-02",
-    "assignmentId": "ASM-02",
-    "studentId": "S-045",
-    "studentName": "EMMANUEL KIPKIRUI",
-    "submissionDate": "2026-02-22 18:00",
-    "content": "Hospital Database Normalization & ERD Schema",
-    "grade": "38/40",
-    "pointsAwarded": 38,
-    "feedback": "Superb schema architecture, clean foreign key cascading, and well-commented constraints.",
-    "status": "Graded"
-  }
-];
+const INITIAL_SUBMISSIONS: AssignmentSubmission[] = [];
 
-const INITIAL_EVENTS: SchoolEvent[] = [
-  { id: "EVT-01", title: "Eastport TVETA Skills & Career Expo 2026", description: "Annual career exhibition hosting Kericho hospitals, IT firms, banks, and engineering contractors for student internships.", date: "2026-03-20", startTime: "09:00", endTime: "16:00", location: "Chai Plaza Grand Auditorium", category: "Co-curricular", audience: "All", organizer: "Office of the Principal & Dean of Studies" },
-  { id: "EVT-02", title: "TVETA / KNEC Modular Examinations Assessment Session", description: "Mandatory theory & practical modular assessments for Engineering, Business Studies, Health, and ICT Scholars.", date: "2026-04-14", startTime: "08:00", endTime: "17:00", location: "Main Examination Hall (Chai Plaza 2nd Floor)", category: "Exam", audience: "Students", organizer: "Academic Registrar & Examination Council" },
-  { id: "EVT-03", title: "Faculty Curriculum & Continuous Assessment Moderation Workshop", description: "Semester 1 scorebook reviews, pedagogical strategies, and TVETA CBC syllabus alignment workshop for all faculty members.", date: "2026-04-10", startTime: "09:30", endTime: "13:00", location: "Faculty Staff Lounge & Conference Room", category: "Academic", audience: "Teachers", organizer: "Academic Dean & Quality Assurance" },
-  { id: "EVT-04", title: "Annual Parents & Guardians Academic Consultative Conference (AGM)", description: "Termly stakeholder consultative conference on student progress, fee schedules, hostel amenities, and career progression pathways.", date: "2026-04-17", startTime: "08:30", endTime: "15:30", location: "College Main Auditorium", category: "Meeting", audience: "Parents", organizer: "Office of the Principal & Board of Governance" },
-  { id: "EVT-05", title: "Inter-College TVET Athletics & Technical Innovations Fair", description: "County TVET Games, robotics demonstrations, and sports tournament fixtures across all college departments.", date: "2026-04-24", startTime: "08:00", endTime: "17:00", location: "Kericho Green Stadium", category: "Sports", audience: "Students", organizer: "Dean of Students & Sports Council" },
-  { id: "EVT-06", title: "All-Staff Institutional Governance & Accreditation Briefing", description: "Briefing for teaching and non-teaching staff on TVETA audit readiness, institutional safety, and staff welfare.", date: "2026-05-08", startTime: "14:00", endTime: "16:30", location: "Executive Boardroom", category: "Meeting", audience: "Staff", organizer: "Human Resources & Administration" }
-];
+const INITIAL_EVENTS: SchoolEvent[] = [];
 
-const INITIAL_EVENT_PARTICIPANTS: EventParticipant[] = [
-  {
-    "id": "EVP-01",
-    "eventId": "EVT-01",
-    "studentId": "S-001",
-    "roleOrAward": "Excellence - Healthcare Lead",
-    "certificateNo": "CERT-2026-EVT01-S001",
-    "issueDate": "2026-03-20",
-    "certificateType": "Excellence",
-    "remarks": "Demonstrated clinical bedside care"
-  },
-  {
-    "id": "EVP-02",
-    "eventId": "EVT-01",
-    "studentId": "S-045",
-    "roleOrAward": "Best Presenter - Software Demo",
-    "certificateNo": "CERT-2026-EVT01-S045",
-    "issueDate": "2026-03-20",
-    "certificateType": "Achievement",
-    "remarks": "Presented cloud ERP app"
-  }
-];
+const INITIAL_EVENT_PARTICIPANTS: EventParticipant[] = [];
 
 const INITIAL_PRINCIPAL_TODOS: PrincipalTodo[] = [
   { id: "TODO-01", task: "Review and approve TVETA modular accreditation renewal submission for Health Sciences", priority: "High", dueDate: "2026-02-28", completed: false, category: "Academic", createdAt: "2026-02-10" },
@@ -120576,6 +120227,29 @@ export class EastportCollegeDatabase {
 
     // 1. Purge legacy, obsolete, and duplicate keys to maximize available storage quota
     this.purgeObsoleteStorageKeys();
+
+    // 1a. Purge unrealistic mock data (hostels, meal schedules, fake events, mock exam marks/transcripts)
+    const MOCK_DATA_PURGE_KEY = "eastport_purged_unrealistic_mock_data_v3";
+    if (!localStorage.getItem(MOCK_DATA_PURGE_KEY)) {
+      try {
+        const mockKeys = [
+          "dorms", "beds", "meals", "meal_subs", "events", "event_participants",
+          "exam_marks", "discipline", "clinic", "assignments", "assignment_submissions"
+        ];
+        const activeSchoolId = this.getActiveSchoolId();
+        mockKeys.forEach(mk => {
+          localStorage.removeItem(`${this.STORAGE_PREFIX}${activeSchoolId}_${mk}`);
+          localStorage.removeItem(`${this.STORAGE_PREFIX}${mk}`);
+          localStorage.removeItem(`eitc_${activeSchoolId}_${mk}`);
+          localStorage.removeItem(`eitc_${mk}`);
+          localStorage.removeItem(`dongle_scholar_${mk}`);
+        });
+        localStorage.setItem(MOCK_DATA_PURGE_KEY, "true");
+        console.log("[Eastport Database] Cleared unrealistic mock data (hostels, meals, events, fake transcripts).");
+      } catch (e) {
+        console.warn("[Purge Notice]:", e);
+      }
+    }
 
     // 1b. NON-DESTRUCTIVE STAFF PRESERVATION & CONSOLIDATION
     // Ensure all staff members previously entered/stored by the user are 100%
