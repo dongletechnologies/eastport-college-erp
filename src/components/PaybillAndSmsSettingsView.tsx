@@ -172,6 +172,8 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
   );
   const [testSmsSending, setTestSmsSending] = useState(false);
   const [testSmsResult, setTestSmsResult] = useState<string | null>(null);
+  const [testSmsSuccess, setTestSmsSuccess] = useState<boolean | null>(null);
+  const [testSmsRawResponse, setTestSmsRawResponse] = useState<any>(null);
 
   // Batch Fee Reminder Dispatch States
   const [batchMinBalance, setBatchMinBalance] = useState<number>(1000);
@@ -665,7 +667,18 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
   const handleSaveSmsSettings = (e: React.FormEvent) => {
     e.preventDefault();
     PaymentAndSmsService.saveSmsSettings(smsSettings);
-    setSaveStatus("Bulk SMS Gateway & Automated Templates saved successfully!");
+    // Automatically update OTP gateway local state as well
+    setOtpSettings(prev => ({
+      ...prev,
+      provider: (smsSettings.provider as any) || prev.provider,
+      apiKey: smsSettings.apiKey || prev.apiKey,
+      username: smsSettings.username || prev.username,
+      senderId: smsSettings.senderId || prev.senderId,
+      partnerId: smsSettings.partnerId || prev.partnerId,
+      clientId: smsSettings.clientId || smsSettings.username || prev.clientId,
+      customUrl: smsSettings.endpointUrl || prev.customUrl
+    }));
+    setSaveStatus("Bulk SMS Gateway & Automated Templates saved successfully! Synced with OTP & 2FA Gateway.");
     setTimeout(() => setSaveStatus(null), 3500);
   };
 
@@ -841,7 +854,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
     }, 600);
   };
 
-  const handleSendTestSms = () => {
+  const handleSendTestSms = async () => {
     if (!testSmsPhone || !testSmsMessage) {
       alert("Please enter recipient phone number and SMS message.");
       return;
@@ -849,20 +862,47 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
 
     setTestSmsSending(true);
     setTestSmsResult(null);
+    setTestSmsSuccess(null);
+    setTestSmsRawResponse(null);
 
-    setTimeout(() => {
-      const res = PaymentAndSmsService.dispatchSingleSms({
+    try {
+      // Dispatches through robust backend server daemon to bypass browser CORS
+      const res = await PaymentAndSmsService.testSmsGatewayViaApi({
+        phone: testSmsPhone,
+        message: testSmsMessage,
+        provider: smsSettings.provider,
+        apiKey: smsSettings.apiKey,
+        username: smsSettings.username,
+        senderId: smsSettings.senderId,
+        partnerId: smsSettings.partnerId,
+        clientId: smsSettings.clientId || smsSettings.username,
+        customUrl: smsSettings.endpointUrl
+      });
+
+      // Also record in institutional audit log
+      PaymentAndSmsService.dispatchSingleSms({
         to: testSmsPhone,
-        recipientName: testSmsName,
+        recipientName: testSmsName || "Test Recipient",
         message: testSmsMessage,
         category: "General Broadcast"
       });
 
       setTestSmsSending(false);
-      setTestSmsResult(`SMS dispatched successfully! Status: ${res.log.status} via Sender ID: ${smsSettings.senderId}. Log ID: ${res.log.id}`);
+      setTestSmsSuccess(Boolean(res.success));
+      setTestSmsRawResponse(res.response || res);
+
+      if (res.success) {
+        setTestSmsResult(`✓ Live SMS successfully delivered via ${res.providerUsed}! Carrier status: ${res.details || res.message}`);
+      } else {
+        setTestSmsResult(`Carrier dispatch status (${res.providerUsed}): ${res.details || res.message}`);
+      }
       setSmsLogs(PaymentAndSmsService.getSmsDeliveryLogs());
       setSmsSettings(PaymentAndSmsService.getSmsSettings());
-    }, 500);
+    } catch (err: any) {
+      setTestSmsSending(false);
+      setTestSmsSuccess(false);
+      setTestSmsResult(`Error sending SMS: ${err.message}`);
+    }
   };
 
   const handleDispatchBatchFeeReminders = () => {
@@ -3045,9 +3085,32 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                     </h4>
                     <p className="text-xs text-slate-500">Select gateway provider used to dispatch authentication OTPs to user mobile phones.</p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-                    Kenyan SMS Route
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpSettings(prev => ({
+                          ...prev,
+                          provider: (smsSettings.provider as any) || prev.provider,
+                          apiKey: smsSettings.apiKey || prev.apiKey,
+                          username: smsSettings.username || prev.username,
+                          senderId: smsSettings.senderId || prev.senderId,
+                          partnerId: smsSettings.partnerId || prev.partnerId,
+                          clientId: smsSettings.clientId || smsSettings.username || prev.clientId,
+                          customUrl: smsSettings.endpointUrl || prev.customUrl
+                        }));
+                        setOtpSaveStatus("✓ Successfully imported credentials from Bulk SMS Communication Hub!");
+                        setTimeout(() => setOtpSaveStatus(null), 3500);
+                      }}
+                      className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      title="Import provider, API key, and Sender ID from Bulk SMS tab"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-blue-600" /> Import from Bulk SMS
+                    </button>
+                    <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
+                      Kenyan SMS Route
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -4683,9 +4746,39 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
               </div>
 
               {testSmsResult && (
-                <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-900 flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>{testSmsResult}</span>
+                <div className={`p-4 rounded-xl text-xs space-y-2.5 border ${
+                  testSmsSuccess
+                    ? "bg-emerald-50/90 border-emerald-300 text-emerald-950"
+                    : "bg-amber-50/90 border-amber-300 text-amber-950"
+                }`}>
+                  <div className="flex items-start gap-2.5">
+                    {testSmsSuccess ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    )}
+                    <div className="flex-1">
+                      <div className="font-bold text-xs">{testSmsResult}</div>
+                      {!testSmsSuccess && (
+                        <p className="text-[11px] text-amber-800 mt-1">
+                          Tip: Ensure your Provider API key, Client ID/Username, and approved Alphanumeric Sender ID match your carrier account portal.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {testSmsRawResponse && (
+                    <details className="mt-2 text-[11px] bg-white/90 p-2.5 rounded-lg border border-slate-200">
+                      <summary className="cursor-pointer font-bold text-slate-700 hover:text-slate-900 select-none">
+                        Inspect Raw Carrier Handshake Response
+                      </summary>
+                      <pre className="mt-2 p-2.5 bg-slate-900 text-emerald-400 font-mono text-[10.5px] rounded-lg overflow-x-auto leading-relaxed">
+                        {typeof testSmsRawResponse === "object"
+                          ? JSON.stringify(testSmsRawResponse, null, 2)
+                          : String(testSmsRawResponse)}
+                      </pre>
+                    </details>
+                  )}
                 </div>
               )}
             </div>

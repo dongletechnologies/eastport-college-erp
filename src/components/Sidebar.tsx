@@ -45,7 +45,8 @@ import {
   FileSpreadsheet,
   Wrench,
   ShieldCheck,
-  Smartphone
+  Smartphone,
+  Lock
 } from "lucide-react";
 import EastportLogo from "./EastportLogo";
 import { EastportCollegeDatabase } from "../db";
@@ -168,6 +169,7 @@ export default function Sidebar({
         { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["System Developer"] },
         { id: "reports", name: "Telemetry & System Reports", icon: BarChart3, rolesAllowed: ["System Developer"] },
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["System Developer"] },
+        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["System Developer"] },
         { id: "settings", name: "College Engine Settings", icon: Settings, rolesAllowed: ["System Developer"] }
       ]
     },
@@ -293,6 +295,7 @@ export default function Sidebar({
         { id: "reports", name: "Reports & TVETA Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["School Admin", "Principal / Director"] },
+        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["School Admin", "Principal / Director"] }
       ]
     }
@@ -367,6 +370,7 @@ export default function Sidebar({
         { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor"] },
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "System Auditor"] },
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
+        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] },
         { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] }
       ]
     }

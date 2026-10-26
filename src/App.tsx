@@ -1359,6 +1359,7 @@ export default function App() {
       case "expenses": return "Budget & Expenses";
       case "events": return "School Events Calendar";
       case "settings": return "System Settings";
+      case "sms_otp": return "SMS OTP & 2FA Gateways";
       default: {
         const cleanTab = activeTab.replace(/_/g, " ");
         return cleanTab.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");

@@ -86,6 +86,7 @@ export interface InstitutionalSmsSettings {
   senderId: string; // e.g. "ONFON_MEDIA", "EASTPORT", "EITC"
   apiKey: string;
   username: string;
+  partnerId?: string; // Advanta Africa / Celcom Partner ID
   clientId?: string; // Onfon Media Client ID / Account ID
   endpointUrl?: string;
   smsBalance: number; // e.g. 15420 credits
@@ -689,6 +690,41 @@ export class PaymentAndSmsService {
       `Configured Bulk SMS Provider: ${settings.provider}, Sender ID: ${settings.senderId}, Active Credits: ${settings.smsBalance}.`,
       "Communication Settings"
     );
+
+    // Auto-sync with OTP Gateway in client database
+    try {
+      const currentOtp = this.getOtpSettings();
+      const updatedOtp: InstitutionalOtpSettings = {
+        ...currentOtp,
+        provider: (settings.provider as any) || currentOtp.provider,
+        apiKey: settings.apiKey || currentOtp.apiKey,
+        username: settings.username || currentOtp.username,
+        senderId: settings.senderId || currentOtp.senderId,
+        partnerId: settings.partnerId || currentOtp.partnerId,
+        clientId: settings.clientId || settings.username || currentOtp.clientId,
+        customUrl: settings.endpointUrl || currentOtp.customUrl
+      };
+      EastportCollegeDatabase.save("institutional_otp_settings", updatedOtp);
+    } catch (e) {
+      console.warn("Could not auto-sync OTP settings in database:", e);
+    }
+
+    // Synchronize directly with backend server daemon
+    if (typeof window !== "undefined" && window.fetch) {
+      fetch("/api/auth/otp-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: settings.provider,
+          apiKey: settings.apiKey,
+          username: settings.username,
+          senderId: settings.senderId,
+          partnerId: settings.partnerId,
+          clientId: settings.clientId || settings.username,
+          customUrl: settings.endpointUrl
+        })
+      }).catch(err => console.warn("Failed to sync SMS settings to backend daemon:", err));
+    }
   }
 
   /**

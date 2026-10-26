@@ -38227,6 +38227,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 classes={props.classes || []}
                 defaultTab="otp_config"
                 allowedTabs={["otp_config", "sms", "paybill", "logs"]}
+                hideHeader={true}
                 onRefreshFinance={() => {
                   if (props.onUpdateStudents && props.students) {
                     props.onUpdateStudents(EastportCollegeDatabase.get<Student[]>("students") || []);
@@ -39780,8 +39781,32 @@ export default function ModuleViewsController(props: ControllerProps) {
         />
       )}
 
+      {currentTab === "sms_otp" && (
+        <PaybillAndSmsSettingsView
+          students={props.students || []}
+          feeBills={props.feeBills || []}
+          feeReceipts={props.feeReceipts || []}
+          parents={props.parents || []}
+          classes={props.classes || []}
+          defaultTab="otp_config"
+          allowedTabs={["otp_config", "sms", "paybill", "logs"]}
+          hideHeader={true}
+          onRefreshFinance={() => {
+            if (props.onUpdateStudents && props.students) {
+              props.onUpdateStudents(EastportCollegeDatabase.get<Student[]>("students") || []);
+            }
+            if (props.onUpdateFeeBills && props.feeBills) {
+              props.onUpdateFeeBills(EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || []);
+            }
+            if (props.onUpdateFeeReceipts && props.feeReceipts) {
+              props.onUpdateFeeReceipts(EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || []);
+            }
+          }}
+        />
+      )}
+
       {/* Fallback View: Module Navigation Directory (Prevents Blank Screen) */}
-      {!["admissions", "students", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "academics", "timetabling", "auto_scheduler", "auto-scheduler", "attendance", "exams", "assignments", "events", "fees", "finance_ledger", "procurement", "communication", "library", "inventory", "transport", "hostel", "discipline", "health", "meals", "documents", "reports", "administration", "user_accounts", "access_matrix", "users", "settings", "reception", "visitor_gate_book", "data_import", "developer_controls", "exam_access_cards", "data_consistency", "paybill_sms", "paybill"].includes(currentTab) && (
+      {!["admissions", "students", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "academics", "timetabling", "auto_scheduler", "auto-scheduler", "attendance", "exams", "assignments", "events", "fees", "finance_ledger", "procurement", "communication", "library", "inventory", "transport", "hostel", "discipline", "health", "meals", "documents", "reports", "administration", "user_accounts", "access_matrix", "users", "settings", "reception", "visitor_gate_book", "data_import", "developer_controls", "exam_access_cards", "data_consistency", "paybill_sms", "paybill", "sms_otp"].includes(currentTab) && (
         <div className="space-y-3.5">
           <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
