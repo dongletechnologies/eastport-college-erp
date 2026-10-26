@@ -122,7 +122,8 @@ const INITIAL_PROFILE: SchoolProfile = {
   schoolCategory: "private",
   nemisCode: "TVET-COL-10023",
   moeRegNumber: "TVETA/REG/COLLEGE/00341",
-  knecCode: "401002",
+  knecCode: "518112",
+  cdaccCode: "0350007",
   kraPin: "P051892341Z",
   kraEtimsDeviceId: "KRA-ETIMS-2026-001",
   kraEtimsBranchCode: "00",
@@ -120881,6 +120882,14 @@ export class EastportCollegeDatabase {
         }
         if (mergedProfile.bankAccountName === "EASTPORT INTERNATIONAL COLLEGE - MAIN TUITION COLLECTION") {
           mergedProfile.bankAccountName = "EASTPORT INTERNATIONAL TRAINING COLLEGE - MAIN TUITION COLLECTION";
+          profileUpdated = true;
+        }
+        if (!mergedProfile.knecCode || mergedProfile.knecCode === "401002") {
+          mergedProfile.knecCode = "518112";
+          profileUpdated = true;
+        }
+        if (!mergedProfile.cdaccCode || mergedProfile.cdaccCode !== "0350007") {
+          mergedProfile.cdaccCode = "0350007";
           profileUpdated = true;
         }
         if (profileUpdated) {

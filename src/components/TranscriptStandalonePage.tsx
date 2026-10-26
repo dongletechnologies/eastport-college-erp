@@ -599,7 +599,7 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
             <div className="flex flex-col items-center shrink-0 justify-center">
               <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-xl overflow-hidden border-2 border-slate-300 bg-white shadow-xs relative group shrink-0 flex items-center justify-center p-1">
                 <img
-                  src={getProfilePhotoUrl(currentStudent.fullName, currentStudent.gender, "student", (currentStudent as any)?.photoUrl)}
+                  src={getProfilePhotoUrl(currentStudent.fullName, currentStudent.gender, "student", currentStudent.photoUrl || (currentStudent as any)?.passportPhoto)}
                   alt={currentStudent.fullName}
                   className="w-full h-full object-contain rounded-lg"
                   referrerPolicy="no-referrer"

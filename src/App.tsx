@@ -1706,37 +1706,6 @@ export default function App() {
               <span className="max-w-[120px] sm:max-w-[160px] truncate font-extrabold">{profile.name}</span>
             </div>
 
-            {/* Top 3 System Administrator Universal User Portal Gateway Button */}
-            {(isTopSystemAdmin(currentUser) || isTopSystemAdmin(impersonatedSession?.originalUser) || simulatedRole === UserRole.SYSTEM_DEVELOPER || simulatedRole === UserRole.SUPER_ADMIN || simulatedRole === UserRole.ADMIN) && (
-              <button
-                type="button"
-                onClick={() => setIsDirectPortalModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 hover:from-indigo-800 hover:to-slate-800 text-amber-300 hover:text-white border border-amber-500/40 rounded-xl text-xs font-black shadow-3xs transition-all cursor-pointer shrink-0"
-                title="Universal User Portal Gateway (Top 3 Admin Provision) - Access any learner or staff member's live portal by Adm No or Staff ID"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span className="hidden sm:inline">User Portal Gateway</span>
-                <span className="sm:hidden">Gateway</span>
-              </button>
-            )}
-
-            {/* Top 3 Technical Administrators Only: Edit Photos & Copy (Website CMS) */}
-            {(isTopSystemAdmin(currentUser) || isTopSystemAdmin(impersonatedSession?.originalUser)) && (
-              <button
-                type="button"
-                onClick={() => setIsCmsModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-600 hover:to-amber-800 text-slate-950 font-black rounded-xl text-xs shadow-3xs transition-all cursor-pointer shrink-0 border border-amber-400 hover:scale-105 active:scale-95 group"
-                title="Edit Public Website Photos & Copy (Top 3 Admins Only) — Update hero banners, lab facility photography, intake announcements, and promotional copy"
-              >
-                <Camera className="w-3.5 h-3.5 text-slate-950 group-hover:rotate-12 transition-transform shrink-0" />
-                <span className="hidden sm:inline">Edit Photos &amp; Copy</span>
-                <span className="sm:hidden">Photos &amp; Copy</span>
-                <span className="bg-slate-950 text-amber-300 text-[9px] font-mono px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-                  CMS
-                </span>
-              </button>
-            )}
-
             {/* Public College Website Link Button */}
             <button
               type="button"
@@ -2138,6 +2107,7 @@ export default function App() {
                 onUpdateDisableReason={handleUpdateDisableReason}
                 onSwitchRole={(r) => setSimulatedRole(r)}
                 onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
+                onAccessUserPortal={handleAccessUserPortal}
               />
             )}
             </ErrorBoundary>

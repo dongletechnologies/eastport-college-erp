@@ -419,7 +419,7 @@ export const DEFAULT_SMS_SETTINGS: InstitutionalSmsSettings = {
 };
 
 export const DEFAULT_OTP_SETTINGS: InstitutionalOtpSettings = {
-  provider: "AfricasTalking",
+  provider: "OnfonMedia",
   senderId: "EASTPORTINT",
   apiKey: "atsk_live_sec_8849201948",
   username: "EASTPORTINT",
@@ -1959,7 +1959,14 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
    */
   public static getOtpSettings(): InstitutionalOtpSettings {
     const saved = EastportCollegeDatabase.get<InstitutionalOtpSettings>("institutional_otp_settings");
-    return saved ? { ...DEFAULT_OTP_SETTINGS, ...saved } : DEFAULT_OTP_SETTINGS;
+    const merged = saved ? { ...DEFAULT_OTP_SETTINGS, ...saved } : { ...DEFAULT_OTP_SETTINGS };
+    if (!merged.provider || merged.provider === "AfricasTalking") {
+      merged.provider = "OnfonMedia";
+    }
+    if (!merged.partnerId) {
+      merged.partnerId = "10042";
+    }
+    return merged;
   }
 
   /**

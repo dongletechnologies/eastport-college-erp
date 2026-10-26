@@ -1117,6 +1117,7 @@ export interface SchoolProfile {
   nemisCode?: string;
   moeRegNumber?: string;
   knecCode?: string;
+  cdaccCode?: string;
   kraPin?: string;
   kraEtimsDeviceId?: string;
   kraEtimsBranchCode?: string;

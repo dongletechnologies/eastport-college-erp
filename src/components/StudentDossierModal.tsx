@@ -796,7 +796,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
     try {
       const studentDesign = getCardDesignColors(profile.cardTheme || "navy");
       const schoolName = profile.name || "EASTPORT INTERNATIONAL TRAINING COLLEGE";
-      const rawPhotoUrl = getProfilePhotoUrl(student.fullName, student.gender, "student", student.photoUrl);
+      const rawPhotoUrl = getProfilePhotoUrl(student.fullName, student.gender, "student", student.photoUrl || (student as any).passportPhoto);
       const safePhotoDataUrl = await resolveImageToDataUrl(rawPhotoUrl);
       const safeLogoDataUrl = await resolveImageToDataUrl(profile.logoUrl || EASTPORT_OFFICIAL_LOGO_BASE64);
       const cleanAddress = profile.address || "Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD";
@@ -1009,7 +1009,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <text x="0" y="20" font-family="sans-serif" font-size="7.5" font-weight="900" fill="#ffffff">TEL: ${phone}</text>
             <text x="0" y="34" font-family="sans-serif" font-size="6.8" font-weight="bold" fill="#3b82f6">${email}</text>
             <text x="0" y="47" font-family="sans-serif" font-size="6.5" font-weight="bold" fill="#cbd5e1">${schoolName} • ${tvetaReg}</text>
-            <text x="0" y="58" font-family="sans-serif" font-size="5.2" font-weight="medium" fill="#94a3b8">KNEC Centre ${profile.knecCode || "401002"} • Powered by Dongle Technologies Ltd.</text>
+            <text x="0" y="58" font-family="sans-serif" font-size="5.2" font-weight="medium" fill="#94a3b8">KNEC: ${profile.knecCode || "518112"} • CDACC: ${profile.cdaccCode || "0350007"} • Powered by Dongle Technologies Ltd.</text>
           </g>
         </g>
       `;
@@ -1617,7 +1617,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                   title={canManagePassportPhoto ? "Manage Biometric Passport Photo (Registrar & Admin)" : "Official Biometric Photo (Governed by Academic Registry)"}
                 >
                   <img
-                    src={getProfilePhotoUrl(student.fullName, student.gender, "student", student.photoUrl)}
+                    src={getProfilePhotoUrl(student.fullName, student.gender, "student", student.photoUrl || (student as any).passportPhoto)}
                     alt={student.fullName}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:opacity-90 transition-opacity"
@@ -2456,7 +2456,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                                 <div className="flex items-center gap-3 py-1">
                                   <div className="w-16 h-20 rounded-lg overflow-hidden border-2 border-amber-500 bg-slate-800 shrink-0 shadow-sm relative">
                                     <img
-                                      src={getProfilePhotoUrl(student.fullName, student.gender, "student", student.photoUrl)}
+                                      src={getProfilePhotoUrl(student.fullName, student.gender, "student", student.photoUrl || (student as any).passportPhoto)}
                                       alt={student.fullName}
                                       referrerPolicy="no-referrer"
                                       className="w-full h-full object-cover"
@@ -2563,7 +2563,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                                     <p className="font-bold text-amber-400 text-[6.5px] uppercase tracking-wider">REGISTRY HELPLINE:</p>
                                     <p className="font-black text-white text-[7px]">TEL: {profile.phone || "0757 478 077 / 0787 185 959"}</p>
                                     <p className="text-blue-400 font-medium truncate">{profile.email || "info@eastportinternationalcollege.ac.ke"}</p>
-                                    <p className="text-slate-400 text-[5.2px] font-medium">KNEC Centre: {profile.knecCode || "401002"} • Powered by Dongle Technologies Ltd.</p>
+                                    <p className="text-slate-400 text-[5.2px] font-medium">KNEC: {profile.knecCode || "518112"} • CDACC: ${profile.cdaccCode || "0350007"} • Powered by Dongle Technologies Ltd.</p>
                                   </div>
                                 </div>
                               </div>

@@ -164,6 +164,7 @@ export default function Sidebar({
       name: "System Architecture & Engineering",
       modules: [
         { id: "dashboard", name: "System Developer Cockpit", icon: LayoutDashboard, rolesAllowed: ["System Developer"] },
+        { id: "user_portal_gateway", name: "User Portal Gateway", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] },
         { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["System Developer", "Super Admin"] },
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
         { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["System Developer"] },
@@ -171,7 +172,7 @@ export default function Sidebar({
         { id: "reports", name: "Telemetry & System Reports", icon: BarChart3, rolesAllowed: ["System Developer"] },
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["System Developer"] },
         { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["System Developer"] },
-        { id: "website_cms", name: "Edit Photos & Copy (CMS)", icon: Camera, rolesAllowed: ["System Developer"] },
+        { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["System Developer", "Super Admin"] },
         { id: "settings", name: "College Engine Settings", icon: Settings, rolesAllowed: ["System Developer"] }
       ]
     },
@@ -366,6 +367,7 @@ export default function Sidebar({
     {
       name: "System Reports & Control",
       modules: [
+        { id: "user_portal_gateway", name: "User Portal Gateway", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer"] },
         { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] },
         { id: "reports", name: "Reports & Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor", "System Developer"] },
         { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal / Director", "System Auditor"] },
@@ -373,7 +375,7 @@ export default function Sidebar({
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "System Auditor"] },
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
         { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] },
-        { id: "website_cms", name: "Edit Photos & Copy (CMS)", icon: Camera, rolesAllowed: ["Super Admin", "System Developer", "School Admin"] },
+        { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["Super Admin", "System Developer"] },
         { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] }
       ]
     }
@@ -402,14 +404,14 @@ export default function Sidebar({
         if (!canViewFinance) return false;
       }
 
-      // Explicit website CMS security: Strictly restricted to the Top 3 Admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru)
+      // Explicit website CMS and User Portal Gateway security: Strictly restricted to the Top 3 Admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru)
       // Director Moses Terer and Principal Kipkoech Mutai MUST NOT SEE IT
-      if (mod.id === "website_cms") {
-        const isCmsAdmin = isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role });
-        if (!isCmsAdmin) return false;
+      if (mod.id === "website_cms" || mod.id === "user_portal_gateway") {
+        const isTopAdmin = isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role });
+        if (!isTopAdmin) return false;
       }
 
-      const matchRole = isSystemDeveloper || isDirector || allowedRoles.includes(role);
+      const matchRole = isSystemDeveloper || allowedRoles.includes(role);
       const isTurnedOffByDev = disabledModules.includes(mod.id);
 
       // Hide disabled modules for regular users, but show to Developer / Super Admin with disabled indicator

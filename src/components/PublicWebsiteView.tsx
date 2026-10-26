@@ -4,7 +4,7 @@
  * 
  * Eastport International Training College (EITC) - Official Institutional Public Website
  * TVETA Accredited Institution | Reg: TVETA/REG/COLLEGE/00341
- * Official KNEC Examination Centre: 401002
+ * Official KNEC Examination Centre: 518112 | CDACC Assessment Centre: 0350007
  * Location: Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD, Kenya
  * 
  * Multi-Page Academic Web Portal:
@@ -61,13 +61,17 @@ import {
   ArrowLeft,
   AlertCircle,
   Camera,
-  Key
+  Key,
+  Maximize2,
+  Navigation,
+  Newspaper
 } from "lucide-react";
 import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS, EastportCollegeDatabase } from "../db";
 import { EastportCourse, SchoolEvent, SchoolProfile, UserAccount, UserRole } from "../types";
 import { PublicOnlineApplicationPortal } from "./PublicOnlineApplicationPortal";
 import { getWebsiteCmsContent, WebsiteCmsContent } from "../services/websiteCmsService";
 import { WebsiteCmsModal } from "./WebsiteCmsModal";
+import { EASTPORT_BLOG_POSTS, EastportBlogPost } from "../data/eastportBlogData";
 
 export type WebsitePageTab =
   | "home"
@@ -77,7 +81,8 @@ export type WebsitePageTab =
   | "fees"
   | "campus"
   | "contact"
-  | "apply";
+  | "apply"
+  | "blog";
 
 interface PublicWebsiteViewProps {
   onOpenPortalLogin: () => void;
@@ -215,7 +220,7 @@ const DEFAULT_COLLEGE_EVENTS: WebsiteEventItem[] = [
     title: "KNEC July 2026 Series Examination Candidate Registration Closes",
     category: "Examinations",
     badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-    location: "KNEC Examination Desk, Centre 401002",
+    location: "KNEC Examination Desk, Centre 518112",
     description: "Strict national deadline for candidate entry registration, index number verification, and assessment clearance for national KNEC examinations."
   },
   {
@@ -235,7 +240,7 @@ const DEFAULT_COLLEGE_EVENTS: WebsiteEventItem[] = [
     title: "KNEC National Diploma & Certificate Examinations",
     category: "Examinations",
     badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-    location: "KNEC Examination Centre 401002 Halls",
+    location: "KNEC Examination Centre 518112 Halls",
     description: "Administration of national theory and practical examinations under official KNEC invigilators and security personnel."
   },
   {
@@ -413,7 +418,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       return;
     }
     const code = adminPasscode.trim();
-    if (code === "Dongle2026!" || code === "1234" || code.toLowerCase() === "eastport2026" || code === "401002") {
+    if (code === "Dongle2026!" || code === "1234" || code.toLowerCase() === "eastport2026" || code === "518112" || code === "0350007" || code === "401002") {
       if (typeof window !== "undefined") {
         sessionStorage.setItem("eastport_cms_authorized_authenticated", "true");
       }
@@ -435,6 +440,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       if (h.includes("admission") || h.includes("apply-guide")) return "admissions";
       if (h.includes("fee") || h.includes("aid")) return "fees";
       if (h.includes("campus") || h.includes("life")) return "campus";
+      if (h.includes("blog") || h.includes("news") || h.includes("gazette")) return "blog";
       if (h.includes("contact")) return "contact";
       if (h.includes("apply") && !h.includes("guide")) return "apply";
     }
@@ -490,6 +496,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       }
       else if (h.includes("admission")) setActivePage("admissions");
       else if (h.includes("fee") || h.includes("aid")) setActivePage("fees");
+      else if (h.includes("blog") || h.includes("news") || h.includes("gazette")) setActivePage("blog");
       else if (h.includes("contact")) setActivePage("contact");
       else if (h.includes("apply")) setActivePage("apply");
       else if (h.includes("home") || h.includes("website") || h === "" || h === "#/") setActivePage("home");
@@ -529,6 +536,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(0);
 
+  // Blog & Gazette States
+  const [selectedBlogPost, setSelectedBlogPost] = useState<EastportBlogPost | null>(null);
+  const [blogCategoryFilter, setBlogCategoryFilter] = useState<string>("All");
+  const [blogSearchQuery, setBlogSearchQuery] = useState<string>("");
+
   // Website Dynamic CMS Content & Photos State
   const [cmsContent, setCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
   const [cmsModalOpen, setCmsModalOpen] = useState(false);
@@ -555,6 +567,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterRole, setNewsletterRole] = useState("Prospective Student");
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [isGazetteFullScreen, setIsGazetteFullScreen] = useState(false);
 
   // Dynamic College Academic Calendar (Synchronized live from Eastport ERP events database)
   const [websiteEvents, setWebsiteEvents] = useState<WebsiteEventItem[]>(() => loadWebsiteEvents());
@@ -709,11 +722,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const faqItems = [
     {
       q: "Can I apply with my KCSE result slip if my certificate is not yet issued?",
-      a: "Yes! Eastport accepts official KCSE Result Slips certified by your secondary school principal for immediate provisional admission and registration into our May 2026 and September 2026 cohorts."
+      a: "Yes! Eastport accepts official KCSE Result Slips certified by your secondary school principal for immediate provisional admission and registration into our January 2027 and May 2027 cohorts."
     },
     {
       q: "Is Eastport International Training College fully accredited by TVETA and KNEC?",
-      a: "Yes. Eastport is legally registered and licensed under the TVET Act by the Technical and Vocational Education and Training Authority (TVETA/REG/COLLEGE/00341) and serves as an official KNEC Examination Centre (Centre No. 401002)."
+      a: "Yes. Eastport is legally registered and licensed under the TVET Act by the Technical and Vocational Education and Training Authority (TVETA/REG/COLLEGE/00341), serves as an official KNEC Examination Centre (Centre No. 518112), and an accredited TVET-CDACC Assessment Centre (Centre No. 0350007)."
     },
     {
       q: "Can I pay my tuition fees in monthly or termly installments?",
@@ -743,7 +756,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <span className="text-slate-300 hidden sm:inline">&bull;</span>
             <span className="flex items-center gap-1 text-emerald-900 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shadow-3xs">
               <Award className="w-3 h-3 text-emerald-600 shrink-0" />
-              <span>KNEC CENTRE NO: 401002</span>
+              <span>KNEC: 518112 | CDACC: 0350007</span>
             </span>
             <span className="text-slate-300 hidden md:inline">&bull;</span>
             <span className="text-slate-600 hidden md:flex items-center gap-1 font-medium">
@@ -767,6 +780,12 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </a>
               <a href={cmsContent.linkedinUrl || "https://linkedin.com/company/eastport-college"} target="_blank" rel="noopener noreferrer" className="hover:text-blue-700 transition-colors p-1" title="LinkedIn" aria-label="LinkedIn">
                 <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+              </a>
+              <a href={cmsContent.youtubeUrl || "https://youtube.com/@EastportCollege"} target="_blank" rel="noopener noreferrer" className="hover:text-rose-600 transition-colors p-1" title="YouTube" aria-label="YouTube">
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+              </a>
+              <a href={cmsContent.tiktokUrl || "https://tiktok.com/@eastportcollege"} target="_blank" rel="noopener noreferrer" className="hover:text-slate-950 transition-colors p-1" title="TikTok" aria-label="TikTok">
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
               </a>
             </div>
 
@@ -850,7 +869,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </span>
               </div>
               <p className="text-[10px] sm:text-xs font-semibold text-slate-500 tracking-wide mt-0.5 line-clamp-1">
-                Technical Training Institute &amp; KNEC Centre 401002
+                Technical Training Institute &bull; KNEC 518112 &bull; CDACC 0350007
               </p>
             </div>
           </button>
@@ -909,7 +928,20 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <span className="font-bold">Fees &amp; Aid</span>
             </button>
 
-            {/* 5. Contact Us */}
+            {/* 5. News & Blog */}
+            <button
+              type="button"
+              onClick={() => navigateToPage("blog")}
+              className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
+                activePage === "blog"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
+              }`}
+            >
+              <span className="font-bold">News &amp; Blog</span>
+            </button>
+
+            {/* 6. Contact Us */}
             <button
               type="button"
               onClick={() => navigateToPage("contact")}
@@ -1025,6 +1057,17 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
               <button
                 type="button"
+                onClick={() => navigateToPage("blog")}
+                className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  activePage === "blog" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                }`}
+              >
+                <span className="font-bold">News &amp; Blog</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => navigateToPage("contact")}
                 className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
                   activePage === "contact" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
@@ -1100,7 +1143,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
                     <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-amber-50/95 border border-amber-300 rounded-full text-amber-900 text-xs font-mono font-black tracking-wide shadow-xs backdrop-blur-sm">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>{cmsContent.intakeBadgeText || "NOW ENROLLING: MAY 2026 INTAKE"}</span>
+                      <span>{cmsContent.intakeBadgeText || "NOW ENROLLING: JANUARY 2027 INTAKE"}</span>
                     </div>
 
                     <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight font-serif text-slate-950">
@@ -1108,7 +1151,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     </h1>
 
                     <p className="text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl mx-auto lg:mx-0 font-medium">
-                      {cmsContent.heroSubtitle || "Eastport International Training College is an accredited TVETA institution and official KNEC Examination Centre (401002) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications."}
+                      {cmsContent.heroSubtitle || "Eastport International Training College is an accredited TVETA institution, official KNEC Examination Centre (518112), and CDACC Assessment Centre (0350007) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications."}
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2">
@@ -1118,7 +1161,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 w-full sm:w-auto hover-lift"
                       >
                         <GraduationCap className="w-4 h-4" />
-                        <span>Apply for May 2026 Intake</span>
+                        <span>Apply for January 2027 Intake</span>
                       </button>
 
                       <button
@@ -1161,7 +1204,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             Quick Programme Finder
                           </span>
                           <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                            May 2026 Cohort
+                            January 2027 Cohort
                           </span>
                         </div>
                         <h3 className="text-lg font-black text-slate-900">Find Your Ideal Career Qualification</h3>
@@ -1233,7 +1276,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <span className="font-bold text-[11px]">Chai Plaza 2nd Floor, Kenyatta St, Kericho CBD</span>
                       </div>
                       <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                        KNEC 401002
+                        KNEC 518112 &bull; CDACC 0350007
                       </span>
                     </div>
                   </div>
@@ -1428,7 +1471,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     Institutional Profile &amp; Academic Catalog
                   </span>
                   <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                    TVETA / KNEC Centre No. 401002
+                    TVETA / KNEC Centre No. 518112 / CDACC 0350007
                   </span>
                   <span className="text-xs font-mono font-bold text-indigo-800 uppercase tracking-widest bg-indigo-50/90 border border-indigo-300 px-3 py-1 rounded-full backdrop-blur-xs">
                     Chai Plaza 2nd Flr, Kericho CBD
@@ -1440,7 +1483,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     About Eastport International Training College
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                    Eastport International Training College (EITC) is an accredited TVETA tertiary institution and official KNEC Examination Centre (401002) situated on the 2nd Floor of Chai Plaza, Kenyatta Street, Kericho CBD. We empower individuals through {allCourses.length} approved competency-based technical and vocational qualifications across 11 faculties.
+                    Eastport International Training College (EITC) is an accredited TVETA tertiary institution, official KNEC Examination Centre (518112), and CDACC Assessment Centre (0350007) situated on the 2nd Floor of Chai Plaza, Kenyatta Street, Kericho CBD. We empower individuals through {allCourses.length} approved competency-based technical and vocational qualifications across 11 faculties.
                   </p>
                 </div>
 
@@ -1459,7 +1502,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <span className="text-slate-700 text-[11px] font-bold">Statutory TVET License</span>
                   </div>
                   <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-2xs">
-                    <span className="text-amber-600 font-mono text-xl sm:text-2xl font-black block">401002</span>
+                    <span className="text-amber-600 font-mono text-xl sm:text-2xl font-black block">518112</span>
                     <span className="text-slate-700 text-[11px] font-bold">KNEC National Centre</span>
                   </div>
                 </div>
@@ -1582,7 +1625,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       {cmsContent.campusProfileIntro || "Eastport International Training College (EITC) was founded on the conviction that practical technical expertise is the cornerstone of economic empowerment and industrial transformation. Headquartered on the 2nd Floor of Chai Plaza along Kenyatta Street in Kericho CBD, the institution operates under the regulatory mandate of the Technical and Vocational Education and Training Authority (TVETA/REG/COLLEGE/00341)."}
                     </p>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {cmsContent.accreditationMandateText || "As an official KNEC Examination Centre (Centre No. 401002), Eastport prepares candidates for national KNEC diploma and certificate examinations, TVET-CDACC competency assessments, KASNEB professional credentials, and international certifications."}
+                      {cmsContent.accreditationMandateText || "As an official KNEC Examination Centre (Centre No. 518112) and CDACC Assessment Centre (Centre No. 0350007), Eastport prepares candidates for national KNEC diploma and certificate examinations, TVET-CDACC competency assessments, KASNEB professional credentials, and international certifications."}
                     </p>
                     <div className="pt-2">
                       <a
@@ -1611,12 +1654,12 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                         <span className="text-slate-500 block text-[10px] uppercase font-bold">National Examination Centre</span>
                         <strong className="text-slate-900 text-xs">Kenya National Examinations Council (KNEC)</strong>
-                        <span className="text-amber-700 text-[11px] font-mono block mt-0.5 font-bold">Centre Code: 401002</span>
+                        <span className="text-amber-700 text-[11px] font-mono block mt-0.5 font-bold">Centre Code: 518112</span>
                       </div>
 
                       <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                         <span className="text-slate-500 block text-[10px] uppercase font-bold">Curriculum &amp; Certification Partners</span>
-                        <strong className="text-slate-900 text-xs">TVET-CDACC, KASNEB &amp; NITA</strong>
+                        <strong className="text-slate-900 text-xs">TVET-CDACC Assessment Centre (0350007), KASNEB &amp; NITA</strong>
                         <span className="text-slate-600 text-[11px] block mt-0.5">Competency-Based Education &amp; Training (CBET)</span>
                       </div>
 
@@ -2121,7 +2164,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   Admissions &amp; Enrolment Guide
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-700 max-w-3xl leading-relaxed font-medium">
-                  Join our upcoming cohort. Follow our clear 4-step admissions roadmap to enroll in May 2026, September 2026, or January 2027 intakes. Direct qualification from KCSE Mean Grade C-, D plain, D minus, or KCPE.
+                  Join our upcoming cohort. Follow our clear 4-step admissions roadmap to enroll in January 2027, May 2027, or September 2027 intakes. Direct qualification from KCSE Mean Grade C-, D plain, D minus, or KCPE.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
@@ -2618,6 +2661,82 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </div>
               </div>
 
+              {/* Exact Campus Location Interactive Google Maps Section */}
+              <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm space-y-6 overflow-hidden animate-fadeIn">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-indigo-700 text-xs font-bold uppercase tracking-widest font-mono">
+                      <MapPin className="w-4 h-4 text-indigo-600" />
+                      <span>Exact Campus Location &amp; Directions</span>
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-950 font-serif mt-1">
+                      Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Located in the heart of Kericho Central Business District (Kipchimatt Building), directly accessible via stairs and elevator.
+                    </p>
+                  </div>
+
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=Chai+Plaza+Kericho+Kenya"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors shrink-0"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open in Google Maps</span>
+                  </a>
+                </div>
+
+                {/* Google Maps Responsive Embed */}
+                <div className="w-full h-80 sm:h-96 rounded-2xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100 relative">
+                  <iframe
+                    title="Eastport International Training College Campus Location Map"
+                    src="https://maps.google.com/maps?q=Chai+Plaza,+Kenyatta+Street,+Kericho,+Kenya&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0 }}
+                    allowFullScreen={false}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="w-full h-full"
+                  />
+                </div>
+
+                {/* Directions & Building Landmarks */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <span className="font-extrabold text-slate-900 block flex items-center gap-1.5">
+                      <Navigation className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>By Public Transit (Matatu)</span>
+                    </span>
+                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                      Alight at the Kericho CBD Main Stage. Chai Plaza is a 2-minute walk along Kenyatta Street.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <span className="font-extrabold text-slate-900 block flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Building Landmark</span>
+                    </span>
+                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                      Chai Plaza houses Kipchimatt Supermarket. Take the main lobby stairs or elevator directly to the 2nd Floor.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <span className="font-extrabold text-slate-900 block flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Admissions Desk Hours</span>
+                    </span>
+                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                      Open Monday to Friday: 8:00 AM &ndash; 5:00 PM | Saturday: 8:30 AM &ndash; 1:00 PM.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* FAQ Accordion */}
               <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-6">
                 <div>
@@ -2662,6 +2781,337 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         )}
 
         {/* ========================================================================= */}
+        {/* PAGE 7: TVET ACADEMIC GAZETTE & NEWS BLOG */}
+        {/* ========================================================================= */}
+        {activePage === "blog" && (
+          <div className="animate-fadeIn">
+            {/* Blog Hero Banner */}
+            <section className="relative py-16 sm:py-24 overflow-hidden border-b border-slate-200">
+              <div
+                className="absolute inset-0 bg-cover bg-center transition-all duration-700"
+                style={{
+                  backgroundImage: `url('${cmsContent.aboutHeroBg || "/eastport_campus_bg.jpg"}')`
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/90 to-indigo-950/85 backdrop-blur-[2px] pointer-events-none" />
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10 text-white">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-mono font-bold text-amber-300 uppercase tracking-widest bg-amber-500/20 border border-amber-400/30 px-3 py-1 rounded-full backdrop-blur-xs flex items-center gap-1.5">
+                    <Newspaper className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Official TVET Academic Gazette &amp; News Blog</span>
+                  </span>
+                  <span className="text-xs font-mono font-bold text-emerald-300 uppercase tracking-widest bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 rounded-full backdrop-blur-xs">
+                    KNEC: 518112 &bull; CDACC: 0350007
+                  </span>
+                </div>
+
+                <h1 className="text-3xl sm:text-5xl font-black font-serif text-white tracking-tight leading-tight max-w-4xl">
+                  Eastport Academic Gazette &amp; Campus Dispatch
+                </h1>
+
+                <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed font-medium">
+                  Authoritative circulars, KNEC examination timetables, CDACC assessment guidelines, Kericho County &amp; NG-CDF bursary application schedules, clinical lab innovations, and TVET career placement insights straight from our Chai Plaza 2nd Floor campus.
+                </p>
+              </div>
+            </section>
+
+            {/* Blog Main Content & Filters */}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+              {/* Category Filter Pills & Search */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 border border-slate-200 p-4 rounded-3xl shadow-3xs">
+                {/* Categories */}
+                <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                  {["All", "Examinations & KNEC", "Admissions & Intakes", "Bursaries & Aid", "Labs & Clinical", "Career & Placement"].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setBlogCategoryFilter(cat)}
+                      className={`px-3.5 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                        blogCategoryFilter === cat
+                          ? "bg-indigo-600 text-white shadow-3xs"
+                          : "bg-white text-slate-700 hover:bg-slate-200/80 border border-slate-200"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Search Input */}
+                <div className="relative min-w-[260px]">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={blogSearchQuery}
+                    onChange={(e) => setBlogSearchQuery(e.target.value)}
+                    placeholder="Search circulars, bursaries, exams..."
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 shadow-3xs font-medium"
+                  />
+                  {blogSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setBlogSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                    >
+                      &times;
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Blog Articles Grid */}
+              {(() => {
+                const filteredPosts = EASTPORT_BLOG_POSTS.filter((post) => {
+                  const matchCategory = blogCategoryFilter === "All" || post.category === blogCategoryFilter;
+                  const query = blogSearchQuery.toLowerCase().trim();
+                  const matchQuery =
+                    !query ||
+                    post.title.toLowerCase().includes(query) ||
+                    post.summary.toLowerCase().includes(query) ||
+                    post.tags.some((t) => t.toLowerCase().includes(query));
+                  return matchCategory && matchQuery;
+                });
+
+                if (filteredPosts.length === 0) {
+                  return (
+                    <div className="text-center py-16 bg-slate-50 border border-slate-200 rounded-3xl p-8 space-y-3">
+                      <Newspaper className="w-10 h-10 text-slate-400 mx-auto" />
+                      <h4 className="font-extrabold text-slate-800 text-sm">No Bulletins Found</h4>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto">
+                        No articles match &ldquo;{blogSearchQuery}&rdquo; in {blogCategoryFilter}. Try resetting filters or searching with another keyword.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBlogCategoryFilter("All");
+                          setBlogSearchQuery("");
+                        }}
+                        className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                      >
+                        Reset All Filters
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {filteredPosts.map((post) => (
+                      <article
+                        key={post.id}
+                        className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
+                      >
+                        <div>
+                          {/* Image & Category Badge */}
+                          <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                            <img
+                              src={post.featuredImage}
+                              alt={post.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = "/eastport_campus_bg.jpg";
+                              }}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                            <div className="absolute top-3 left-3">
+                              <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-white/95 text-indigo-900 shadow-sm backdrop-blur-xs">
+                                {post.category}
+                              </span>
+                            </div>
+                            <div className="absolute bottom-2.5 right-3 text-[10px] font-mono text-white/90">
+                              {post.readTime}
+                            </div>
+                          </div>
+
+                          {/* Content */}
+                          <div className="p-6 space-y-3">
+                            <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
+                              <Calendar className="w-3 h-3 text-slate-400" />
+                              <span>{post.publishDate}</span>
+                              <span>&bull;</span>
+                              <span className="truncate">{post.author}</span>
+                            </div>
+
+                            <h3 className="text-base sm:text-lg font-black text-slate-950 font-serif leading-snug group-hover:text-indigo-600 transition-colors">
+                              {post.title}
+                            </h3>
+
+                            <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                              {post.summary}
+                            </p>
+
+                            {/* Tags */}
+                            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                              {post.tags.slice(0, 3).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="text-[10px] font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md"
+                                >
+                                  #{tag}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Footer */}
+                        <div className="p-6 pt-0 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBlogPost(post)}
+                            className="font-black text-indigo-600 hover:text-indigo-800 transition-colors flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>Read Full Article</span>
+                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          </button>
+
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(`${post.title} — Read on Eastport College Gazette: https://eastportinternationalcollege.ac.ke/#/blog`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
+                            title="Share on WhatsApp"
+                          >
+                            <Share2 className="w-4 h-4" />
+                          </a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Read Single Blog Post Modal */}
+            {selectedBlogPost && (
+              <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+                <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+                  {/* Modal Header */}
+                  <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        {selectedBlogPost.category}
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">
+                        {selectedBlogPost.publishDate} &bull; {selectedBlogPost.readTime}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBlogPost(null)}
+                      className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition-colors cursor-pointer text-base font-bold"
+                    >
+                      &times;
+                    </button>
+                  </div>
+
+                  {/* Modal Content */}
+                  <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
+                    {/* Header Details */}
+                    <div className="space-y-2">
+                      <h2 className="text-xl sm:text-2xl font-black font-serif text-slate-950 leading-tight">
+                        {selectedBlogPost.title}
+                      </h2>
+                      <div className="text-xs text-slate-600 flex items-center gap-2 font-medium">
+                        <strong>By {selectedBlogPost.author}</strong>
+                        <span>&bull;</span>
+                        <span className="text-slate-500">{selectedBlogPost.authorRole}</span>
+                      </div>
+                    </div>
+
+                    {/* Featured Image */}
+                    <div className="aspect-video w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-inner">
+                      <img
+                        src={selectedBlogPost.featuredImage}
+                        alt={selectedBlogPost.title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src = "/eastport_campus_bg.jpg";
+                        }}
+                      />
+                    </div>
+
+                    {/* Key Highlights Banner */}
+                    <div className="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-5 space-y-2.5">
+                      <h4 className="text-xs font-black text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-amber-600" />
+                        <span>Key Directive Highlights &amp; Takeaways</span>
+                      </h4>
+                      <ul className="space-y-1.5 text-xs text-amber-900 leading-relaxed font-medium">
+                        {selectedBlogPost.keyHighlights.map((hl, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                            <span>{hl}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Article Paragraphs */}
+                    <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                      {selectedBlogPost.content.map((paragraph, idx) => (
+                        <p key={idx} className="leading-relaxed">
+                          {paragraph}
+                        </p>
+                      ))}
+                    </div>
+
+                    {/* Campus Location Attribution */}
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <span className="font-bold text-slate-800">
+                          Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD
+                        </span>
+                      </div>
+                      <span className="font-mono text-[11px] text-slate-500">
+                        KNEC: 518112 &bull; CDACC: 0350007
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Modal Footer Actions */}
+                  <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedBlogPost(null);
+                        navigateToPage("apply");
+                      }}
+                      className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+                    >
+                      Apply for January 2027 Intake &rarr;
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(`${selectedBlogPost.title} — Read on Eastport College: https://eastportinternationalcollege.ac.ke/#/blog`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-3xs"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        <span>Share Article</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBlogPost(null)}
+                        className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ========================================================================= */}
         {/* PAGE 8: EMBEDDED ONLINE APPLICATION FORM */}
         {/* ========================================================================= */}
         {activePage === "apply" && (
@@ -2691,11 +3141,20 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </p>
             </div>
 
-            <div className="shrink-0 flex items-center gap-2">
+            <div className="shrink-0 flex items-center gap-2 flex-wrap">
               <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
               <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
                 Bi-Weekly Updates
               </span>
+              <button
+                type="button"
+                onClick={() => setIsGazetteFullScreen(true)}
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ml-1 shadow-3xs"
+                title="Expand Eastport Admissions & Academic Gazette to Full Screen"
+              >
+                <Maximize2 className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Full Screen Gazette</span>
+              </button>
             </div>
           </div>
 
@@ -2766,7 +3225,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </span>
               </div>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                Registered by TVETA (TVETA/REG/COLLEGE/00341). KNEC Examination Centre No. 401002. Offering practical competency-based qualifications in Kericho CBD.
+                Registered by TVETA (TVETA/REG/COLLEGE/00341). KNEC Examination Centre No. 518112. CDACC Assessment Centre No. 0350007. Offering practical competency-based qualifications in Kericho CBD.
               </p>
               <div className="text-[11px] text-amber-700 font-mono font-bold bg-amber-50 border border-amber-200/80 p-2.5 rounded-xl">
                 Chai Plaza 2nd Floor, Kenyatta Street, Kericho
@@ -2804,6 +3263,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 <li>
                   <button type="button" onClick={() => navigateToPage("fees")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
                     Fees &amp; M-Pesa Paybill
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigateToPage("blog")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                    News &amp; Academic Gazette
                   </button>
                 </li>
                 <li>
@@ -2895,6 +3359,24 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
               </a>
               <a
+                href={cmsContent.youtubeUrl || "https://youtube.com/@EastportCollege"}
+                target="_blank"
+                rel="noreferrer"
+                title="Eastport on YouTube"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+              >
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+              </a>
+              <a
+                href={cmsContent.tiktokUrl || "https://tiktok.com/@eastportcollege"}
+                target="_blank"
+                rel="noreferrer"
+                title="Eastport on TikTok"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 hover:text-slate-950 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+              >
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+              </a>
+              <a
                 href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Eastport%20College`}
                 target="_blank"
                 rel="noreferrer"
@@ -2910,8 +3392,27 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <div>
               &copy; {new Date().getFullYear()} Eastport International Training College (EITC). All Rights Reserved.
             </div>
-            <div className="font-mono text-slate-600">
-              Technical Infrastructure: Dongle Technologies &amp; Eastport College ERP Suite
+            <div className="font-mono text-slate-600 flex items-center gap-2 flex-wrap">
+              <span>{cmsContent.footerPoweredByText || "Powered by Dongle Technologies Limited"}</span>
+              <span>•</span>
+              <a
+                href={cmsContent.footerPoweredByUrl || "https://dongletechnologies.co.ke"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-indigo-600 hover:text-indigo-800 underline decoration-indigo-400 font-bold transition-colors inline-flex items-center gap-1"
+              >
+                <span>dongletechnologies.co.ke</span>
+                <ExternalLink className="w-3 h-3 inline-block" />
+              </a>
+              {isCmsEditorActive && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenCmsModal()}
+                  className="ml-2 text-[10px] text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2 py-0.5 rounded font-sans font-bold cursor-pointer transition-colors"
+                >
+                  Edit Footer
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -3124,7 +3625,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
               <span className="text-[11px] text-slate-500 font-mono">
-                KNEC Centre Code: 401002 | TVETA/REG/COLLEGE/00341
+                KNEC: 518112 | CDACC: 0350007 | TVETA/REG/COLLEGE/00341
               </span>
               <button
                 type="button"
@@ -3138,9 +3639,218 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         </div>
       )}
 
+      {/* 7b. FULL SCREEN ACADEMIC GAZETTE & BULLETIN MODAL */}
+      {isGazetteFullScreen && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsGazetteFullScreen(false);
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-6 animate-fadeIn cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-5xl w-full text-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[95vh] border border-slate-200 cursor-default"
+          >
+            {/* Modal Top Header */}
+            <div className="p-6 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-start justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-mono font-black uppercase text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                    Official Institutional Gazette
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                    KNEC: 518112 • CDACC: 0350007
+                  </span>
+                  <span className="text-[10px] font-mono text-indigo-300">
+                    Bi-Weekly Circular No. 24/2026
+                  </span>
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black font-serif text-white tracking-tight">
+                  Eastport Admissions &amp; Academic Gazette
+                </h3>
+                <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
+                  Authoritative announcements on January 2027 intake deadlines, TVETA-CDACC competencies, KNEC modular timetables, and Kericho County bursary application frameworks.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsGazetteFullScreen(false)}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                title="Close Full Screen"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="p-6 overflow-y-auto space-y-6 flex-1 scrollbar-thin">
+              {/* Subscription Bar inside Full Screen */}
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">Subscribe for Instant Gazette Dispatch</h4>
+                    <p className="text-xs text-slate-600">Get bulletins automatically delivered to your inbox upon publication.</p>
+                  </div>
+                  {newsletterSubscribed && (
+                    <span className="text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-3 py-1 rounded-full flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Subscribed &amp; Active</span>
+                    </span>
+                  )}
+                </div>
+
+                {!newsletterSubscribed && (
+                  <form onSubmit={handleNewsletterSubmit} className="space-y-3">
+                    <div className="flex items-center gap-2 flex-wrap text-xs">
+                      <span className="text-[11px] font-bold text-slate-500 uppercase mr-1">I am a:</span>
+                      {["Prospective Student", "Current Student", "Guardian / Parent", "Alumni / Employer"].map((role) => (
+                        <button
+                          key={role}
+                          type="button"
+                          onClick={() => setNewsletterRole(role)}
+                          className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            newsletterRole === role
+                              ? "bg-indigo-600 text-white shadow-2xs"
+                              : "bg-white hover:bg-slate-200 text-slate-700 border border-slate-200"
+                          }`}
+                        >
+                          {role}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center gap-3">
+                      <input
+                        type="email"
+                        required
+                        placeholder="Enter your personal or official email address..."
+                        value={newsletterEmail}
+                        onChange={(e) => setNewsletterEmail(e.target.value)}
+                        className="w-full flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                      />
+                      <button
+                        type="submit"
+                        className="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                      >
+                        <span>Subscribe to Newsletter</span>
+                        <Send className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+              {/* Published Gazette Circulars Grid */}
+              <div className="space-y-4">
+                <h4 className="text-xs font-mono font-bold uppercase text-slate-500 tracking-wider">
+                  Latest Gazette Releases &amp; Academic Directives
+                </h4>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Bulletin 1 */}
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                        ADMISSIONS NOTICE
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400">Oct 2026</span>
+                    </div>
+                    <h5 className="text-sm font-bold text-slate-900 leading-snug">
+                      January 2027 Main Intake Admissions &amp; Enrolment Directive
+                    </h5>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Official portal registration is now active for diploma and certificate qualifications across 11 faculties. Certified KCSE result slips accepted for provisional placement. Early orientation begins January 4, 2027.
+                    </p>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                      <span className="text-emerald-700 font-bold">Status: Open &amp; Accepting</span>
+                      <span className="font-mono text-slate-500">Chai Plaza 2nd Flr</span>
+                    </div>
+                  </div>
+
+                  {/* Bulletin 2 */}
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                        EXAMINATIONS DESK
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400">KNEC 518112</span>
+                    </div>
+                    <h5 className="text-sm font-bold text-slate-900 leading-snug">
+                      KNEC Centre 518112 &amp; CDACC Centre 0350007 Assessment Guidelines
+                    </h5>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      National theory and practical examination series rules released. Candidates must maintain 100% financial clearance to unlock tamper-proof digital Examination Access Cards before sitting modular series.
+                    </p>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                      <span className="text-indigo-700 font-bold">Exam Centre: 518112</span>
+                      <span className="font-mono text-slate-500">CDACC: 0350007</span>
+                    </div>
+                  </div>
+
+                  {/* Bulletin 3 */}
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                        FINANCE &amp; AID
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400">BURSARIES</span>
+                    </div>
+                    <h5 className="text-sm font-bold text-slate-900 leading-snug">
+                      Kericho County &amp; NG-CDF Bursary Application Framework
+                    </h5>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Eastport accepts verified constituency CDF, County Government bursary cheques, and Kuccps TVET funding allocations. Flexible 3-stage termly installment schedule (50% on reporting, 30% mid-term, 20% finals).
+                    </p>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                      <span className="text-emerald-700 font-bold">Paybill: 888880</span>
+                      <span className="font-mono text-slate-500">NCBA Main Tuition</span>
+                    </div>
+                  </div>
+
+                  {/* Bulletin 4 */}
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded">
+                        CAMPUS INNOVATIONS
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400">LAB SIMULATION</span>
+                    </div>
+                    <h5 className="text-sm font-bold text-slate-900 leading-snug">
+                      Campus Modernization: Simulation Labs &amp; Clinical Mannequins
+                    </h5>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Upgrade of Chai Plaza 2nd Floor technical laboratories complete. Includes 60-seat dual-display computer programming terminal, high-frequency ECG clinical simulators, and commercial baking convection ovens.
+                    </p>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                      <span className="text-purple-700 font-bold">70% Practical Ratio</span>
+                      <span className="font-mono text-slate-500">Kericho CBD Campus</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Bottom Strip */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+              <span className="text-slate-500 font-mono text-[11px]">
+                Eastport International Training College Gazette • Chai Plaza, Kericho CBD
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsGazetteFullScreen(false)}
+                className="px-5 py-2 bg-slate-900 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                Close Gazette
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 8. FLOATING WHATSAPP ADMISSIONS HOTLINE BUTTON */}
       <a
-        href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Eastport%20Admissions%2C%20I%20would%20like%20inquiries%20about%20May%202026%20intake%20courses`}
+        href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Eastport%20Admissions%2C%20I%20would%20like%20inquiries%20about%20January%202027%20intake%20courses`}
         target="_blank"
         rel="noreferrer"
         title="Chat with Admissions on WhatsApp"

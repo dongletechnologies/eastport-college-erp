@@ -80,6 +80,12 @@ export interface WebsiteCmsContent {
   twitterUrl?: string;
   instagramUrl?: string;
   linkedinUrl?: string;
+  youtubeUrl?: string;
+  tiktokUrl?: string;
+
+  // Website Footer Attribution
+  footerPoweredByText?: string;
+  footerPoweredByUrl?: string;
 
   // Last Updated Telemetry
   lastUpdated?: string;
@@ -238,9 +244,9 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
   facilityIctBg: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=800&auto=format&fit=crop",
   facilityHospitalityBg: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=800&auto=format&fit=crop",
 
-  intakeBadgeText: "NOW ENROLLING: MAY 2026 INTAKE",
+  intakeBadgeText: "NOW ENROLLING: JANUARY 2027 INTAKE",
   heroHeadline: "Empowering Careers through Practical Skills & Innovation.",
-  heroSubtitle: "Eastport International Training College is an accredited TVETA institution and official KNEC Examination Centre (401002) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications.",
+  heroSubtitle: "Eastport International Training College is an accredited TVETA institution, official KNEC Examination Centre (518112), and CDACC Assessment Centre (0350007) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications.",
   directorMessage: "At Eastport College, our curriculum is shaped around what industry leaders demand. We ensure every learner completes intensive laboratory simulations and verified attachments with hospitals, financial institutions, and corporate employers before graduation.",
 
   // Institutional Identity & Philosophy
@@ -248,7 +254,7 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
   missionText: "To deliver market-responsive, hands-on competencies through modern clinical and computer simulation, skilled instruction, and holistic mentoring for global employability.",
   coreValuesText: "Integrity & Discipline: Uncompromising ethical conduct. | Innovation: Contemporary tools and digital methods. | Practical Competence: 70% hands-on training. | Inclusivity: Accessible education for all backgrounds.",
   campusProfileIntro: "Eastport International Training College (EITC) was founded on the conviction that practical technical expertise is the cornerstone of economic empowerment and industrial transformation. Headquartered on the 2nd Floor of Chai Plaza along Kenyatta Street in Kericho CBD, the institution operates under the regulatory mandate of the Technical and Vocational Education and Training Authority (TVETA/REG/COLLEGE/00341).",
-  accreditationMandateText: "As an official KNEC Examination Centre (Centre No. 401002), Eastport prepares candidates for national KNEC diploma and certificate examinations, TVET-CDACC competency assessments, KASNEB professional credentials, and international certifications.",
+  accreditationMandateText: "As an official KNEC Examination Centre (Centre No. 518112) and CDACC Assessment Centre (Centre No. 0350007), Eastport prepares candidates for national KNEC diploma and certificate examinations, TVET-CDACC competency assessments, KASNEB professional credentials, and international certifications.",
 
   // Key Institutional Stats
   statCoursesCount: "253+",
@@ -297,6 +303,12 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
   twitterUrl: "https://twitter.com/EastportCollege",
   instagramUrl: "https://instagram.com/eastportcollege",
   linkedinUrl: "https://linkedin.com/company/eastport-college",
+  youtubeUrl: "https://youtube.com/@EastportCollege",
+  tiktokUrl: "https://tiktok.com/@eastportcollege",
+
+  // Website Footer Attribution
+  footerPoweredByText: "Powered by Dongle Technologies Limited",
+  footerPoweredByUrl: "https://dongletechnologies.co.ke",
 
   lastUpdated: new Date().toISOString(),
   updatedBy: "System Default"
@@ -310,14 +322,21 @@ const STORAGE_KEY = "eastport_website_cms";
 export function getWebsiteCmsContent(): WebsiteCmsContent {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+    let result: WebsiteCmsContent = DEFAULT_WEBSITE_CMS;
     if (raw) {
       const parsed = JSON.parse(raw);
-      return { ...DEFAULT_WEBSITE_CMS, ...parsed };
+      result = { ...DEFAULT_WEBSITE_CMS, ...parsed };
+    } else {
+      const dbVal = EastportCollegeDatabase.get<WebsiteCmsContent>("website_cms");
+      if (dbVal) {
+        result = { ...DEFAULT_WEBSITE_CMS, ...dbVal };
+      }
     }
-    const dbVal = EastportCollegeDatabase.get<WebsiteCmsContent>("website_cms");
-    if (dbVal) {
-      return { ...DEFAULT_WEBSITE_CMS, ...dbVal };
+    // Auto-migrate outdated intake text if it still references May 2026
+    if (result.intakeBadgeText && result.intakeBadgeText.includes("MAY 2026")) {
+      result.intakeBadgeText = "NOW ENROLLING: JANUARY 2027 INTAKE";
     }
+    return result;
   } catch (err) {
     console.warn("Could not load website CMS settings:", err);
   }

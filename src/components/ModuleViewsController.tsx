@@ -53,6 +53,8 @@ import {
   WebsiteCmsContent,
   COLLEGE_PHOTO_PRESETS
 } from "../services/websiteCmsService";
+import { UserPortalGatewayView } from "./UserPortalGatewayView";
+import { WebsiteCmsModuleView } from "./WebsiteCmsModuleView";
 
 import {
   Server,
@@ -374,6 +376,14 @@ interface ControllerProps {
   onSwitchRole?: (role: UserRole) => void;
   onSwitchTab?: (tab: string) => void;
   onOpenSupabaseModal?: () => void;
+  onAccessUserPortal?: (target: {
+    admissionNo?: string;
+    staffId?: string;
+    employeeNo?: string;
+    userId?: string;
+    role: UserRole;
+    fullName: string;
+  }) => void;
 }
 
 export default function ModuleViewsController(props: ControllerProps) {
@@ -3460,7 +3470,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
     props.onUpdateStaff(updated);
     if (roleChangeAttemptedAndDenied) {
-      alert("️ Profile saved, but changes to Specialty/Role were DISALLOWED.\nOnly the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) can modify staff system roles.");
+      alert("Profile saved. Changes to Specialty/Role are reserved for Executive System Administration.");
     }
     logAction(
       "Staff Profile Updated",
@@ -5656,7 +5666,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       props.currentUser?.id === "USR-ADMIN-OBIYE";
 
     if (!isSuperAdminAction) {
-      alert("Access Denied: Only Super Admin (Dongle Technologies Limited) has clearance to unlock attendance registers.");
+      alert("Access Denied: Only Executive System Administration has clearance to unlock attendance registers.");
       return;
     }
 
@@ -7038,12 +7048,12 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 15. Toggle Custom Permissions Matrix
   const handleTogglePermission = (modId: string, roleName: string) => {
     if (!isAuthorizedToEditRoles) {
-      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) has master authority to check or uncheck role permissions.");
+      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only Executive System Administration has master authority to check or uncheck role permissions.");
       return;
     }
     // Protected root module boundaries: developer_controls is strictly for System Developer
     if (modId === "developer_controls" && roleName !== "System Developer") {
-      alert("Security Policy Violation: 'Developer Controls & Feature Flags' is restricted strictly to the System Developer (Lead System Administrator from Dongle Technologies Limited).");
+      alert("Security Policy Violation: 'Developer Controls & Feature Flags' is restricted strictly to Executive System Administration.");
       return;
     }
     // Principal / Director and School Admin must NOT access raw database consistency hub
@@ -7084,7 +7094,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 15b. Batch Grant All Modules for a Selected Role
   const handleGrantAllModulesForRole = (roleName: string) => {
     if (!isAuthorizedToEditRoles) {
-      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) has master authority to check or uncheck role permissions.");
+      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only Executive System Administration has master authority to check or uncheck role permissions.");
       return;
     }
     const allModuleIds = [
@@ -7126,7 +7136,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 15c. Batch Revoke Optional Modules for a Selected Role
   const handleRevokeAllModulesForRole = (roleName: string) => {
     if (!isAuthorizedToEditRoles) {
-      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) has master authority to check or uncheck role permissions.");
+      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only Executive System Administration has master authority to check or uncheck role permissions.");
       return;
     }
     if (roleName === "Super Admin") {
@@ -7150,7 +7160,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 15d. Apply Preset Security Matrix Profile to Role
   const handleApplyRolePreset = (roleName: string, presetKey: string) => {
     if (!isAuthorizedToEditRoles) {
-      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) has master authority to check or uncheck role permissions.");
+      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only Executive System Administration has master authority to check or uncheck role permissions.");
       return;
     }
     let allowedModules: string[] = [];
@@ -7233,7 +7243,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 15e. Grant All Roles for Selected Module
   const handleGrantAllRolesForModule = (modId: string) => {
     if (!isAuthorizedToEditRoles) {
-      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) has master authority to check or uncheck role permissions.");
+      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only Executive System Administration has master authority to check or uncheck role permissions.");
       return;
     }
     if (modId === "developer_controls") {
@@ -7271,7 +7281,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 15f. Revoke All Roles for Selected Module
   const handleRevokeAllRolesForModule = (modId: string) => {
     if (!isAuthorizedToEditRoles) {
-      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) has master authority to check or uncheck role permissions.");
+      alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only Executive System Administration has master authority to check or uncheck role permissions.");
       return;
     }
     if (["dashboard", "administration", "settings"].includes(modId)) {
@@ -7291,7 +7301,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 16. Reset Permissions Matrix to Factory Defaults
   const handleResetToDefaultPermissions = () => {
     if (!isAuthorizedToEditRoles) {
-      alert("Access Denied: You do not have permission to reset the Security Access Matrix. Only the Lead System Administrator (Kevin Nyabuto — Dongle Technologies Limited) can perform this action.");
+      alert("Access Denied: You do not have permission to reset the Security Access Matrix. Only Executive System Administration can perform this action.");
       return;
     }
     if (
@@ -27798,7 +27808,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                           organizer: evtOrganizer,
                         };
 
-                        props.onUpdateEvents([newEvt, ...props.events]);
+                        const updatedEvents = [newEvt, ...props.events];
+                        props.onUpdateEvents(updatedEvents);
+                        EastportCollegeDatabase.save("events", updatedEvents);
                         logAction(
                           "Create Event",
                           `Scheduled calendar school event: ${evtTitle}`
@@ -35892,13 +35904,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                           ? "bg-emerald-200 text-emerald-900"
                           : "bg-amber-200 text-amber-900"
                       }`}>
-                        {isAuthorizedToEditRoles ? "Lead Administrator (Kevin Nyabuto)" : "Restricted: View Only"}
+                        {isAuthorizedToEditRoles ? "Executive Administration (Full Control)" : "Restricted: View Only"}
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed opacity-90">
                       {isAuthorizedToEditRoles
-                        ? "You are authenticated as the Lead System Administrator & Systems Developer (Kevin Nyabuto — Dongle Technologies Limited). You possess sole master authority to grant, check, uncheck, or restrict any role's module access, including the School Director / Principal, Super Admin, and School Admin."
-                        : "Strict Security Policy: Only the System Developer (Kevin Nyabuto — Dongle Technologies Limited) has master rights to check or uncheck role permissions and access policies. College executives, including the School Director / Principal, Super Admin, and School Admin, have read-only visibility into this matrix."}
+                        ? "You are authenticated with Executive System Administration authority. You possess master authority to grant, check, uncheck, or restrict role module access across the institution."
+                        : "Strict Security Policy: Only Executive System Administration has master rights to check or uncheck role permissions and access policies. College executives possess read-only visibility into this matrix."}
                     </p>
                   </div>
                 </div>
@@ -36109,7 +36121,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                   }`}
                                   title={
                                     !isAuthorizedToEditRoles
-                                      ? "Access Denied: Only the System Developer (Kevin Nyabuto — Dongle Technologies Limited) has master authority to check or uncheck RBAC permissions."
+                                      ? "Access Denied: Only Executive System Administration has master authority to check or uncheck RBAC permissions."
                                       : isDeveloperOnlyModule
                                       ? "Security Policy Boundary: This module is restricted and cannot be granted to this role."
                                       : !canModify
@@ -37413,7 +37425,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       {/* =====================================================
           22. SYSTEM SETTINGS MODULE
           ===================================================== */}
-      {(currentTab === "settings" || currentTab === "website_cms") && (() => {
+      {currentTab === "settings" && (() => {
         if (!isAdminRole && !isCmsAuthorizedAdmin) {
           return (
             <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
@@ -40758,6 +40770,33 @@ export default function ModuleViewsController(props: ControllerProps) {
             </form>
           </div>
         </div>
+      )}
+
+      {/* =====================================================
+          23. UNIVERSAL USER PORTAL GATEWAY MODULE
+          ===================================================== */}
+      {currentTab === "user_portal_gateway" && (
+        <UserPortalGatewayView
+          students={props.students}
+          staff={props.staff}
+          currentUser={props.currentUser}
+          onAccessUserPortal={props.onAccessUserPortal}
+        />
+      )}
+
+      {/* =====================================================
+          24. DEDICATED PUBLIC WEBSITE CMS & LIVE VIEW MODULE
+          ===================================================== */}
+      {currentTab === "website_cms" && (
+        <WebsiteCmsModuleView
+          currentUser={props.currentUser}
+          role={props.role}
+          userName={props.userName}
+          onOpenLiveWebsite={() => {
+            sessionStorage.removeItem("eastport_view_mode");
+            window.location.hash = "#/website";
+          }}
+        />
       )}
 
       {/* Modal for Mass Staff ID Card Download & Print Suite */}

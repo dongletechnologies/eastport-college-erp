@@ -1928,7 +1928,7 @@ export default function LoginView({
               </a>
             </div>
 
-            {/* Direct Link to College Website & 253 Courses */}
+            {/* Direct Link to College Website */}
             <div className="pt-2">
               <button
                 type="button"
@@ -1938,7 +1938,7 @@ export default function LoginView({
                 }}
                 className="w-full py-2 px-3 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 hover:text-white border border-amber-500/40 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
               >
-                <span>Visit College Website &amp; Courses &rarr;</span>
+                <span>Visit College Website</span>
               </button>
             </div>
           </div>
@@ -1957,11 +1957,8 @@ export default function LoginView({
               }}
               className="text-[11px] text-amber-300 hover:text-white flex items-center gap-1 font-bold transition-colors cursor-pointer group"
             >
-              <span>&larr; College Website &amp; 253 Courses</span>
+              <span>&larr; College Website</span>
             </button>
-            <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-              ERP Portal
-            </span>
           </div>
 
           {/* Top Header */}

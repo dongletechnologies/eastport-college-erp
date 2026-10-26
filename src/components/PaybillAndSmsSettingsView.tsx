@@ -775,7 +775,12 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
   // OTP Settings Save Handler
   const handleSaveOtpSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    PaymentAndSmsService.saveOtpSettings(otpSettings, { role: simulatedRole, fullName: activeAdmin.fullName });
+    const settingsToSave = {
+      ...otpSettings,
+      provider: otpSettings.provider || "OnfonMedia",
+      partnerId: otpSettings.partnerId || "10042"
+    };
+    PaymentAndSmsService.saveOtpSettings(settingsToSave, { role: simulatedRole, fullName: activeAdmin.fullName });
     setOtpSaveStatus("SMS OTP Multi-Factor Authentication Policies & Gateway Settings saved successfully!");
     setTimeout(() => setOtpSaveStatus(null), 3500);
   };
@@ -1042,26 +1047,24 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
     }, 600);
   };
 
-  const allTabs: { id: PaybillTabType; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: "triggers", label: `Automation Switches (${activeTriggersCount} Active)`, icon: <Zap className="w-4 h-4 text-amber-500" /> },
-    { id: "broadcast", label: "Group Broadcasts (Staff, Students, Parents)", icon: <Megaphone className="w-4 h-4 text-indigo-600" /> },
-    { id: "paybill", label: "Paybill & Account No Setup", icon: <CreditCard className="w-4 h-4 text-emerald-600" /> },
-    { id: "daraja_stk", label: "Safaricom Daraja 2.0 & STK Push", icon: <Smartphone className="w-4 h-4 text-emerald-600" /> },
-    { id: "ncba_pooling", label: "NCBA Bank Payment Pooling", icon: <Building className="w-4 h-4 text-emerald-600" /> },
-    { id: "otp_config", label: "SMS OTP Multi-Factor Gateways", icon: <Lock className="w-4 h-4 text-blue-600" /> },
-    {
-      id: "b2c_b2b",
-      label: `M-Pesa B2C & B2B Gateways ${isSuperAdmin ? (paymentSettings.enableB2C || paymentSettings.enableB2B ? "(Active)" : "(Ready)") : "(Locked)"}`,
-      icon: <ShieldAlert className="w-4 h-4 text-purple-600" />
-    },
+  const allTabs: { id: PaybillTabType; label: string; badge?: number }[] = [
+    { id: "triggers", label: `Automation Switches (${activeTriggersCount} Active)` },
+    { id: "broadcast", label: "Group Broadcasts (Staff, Students, Parents)" },
+    { id: "paybill", label: "Paybill & Account No Setup" },
+    { id: "daraja_stk", label: "Safaricom Daraja 2.0 & STK Push" },
+    { id: "ncba_pooling", label: "NCBA Bank Payment Pooling" },
+    { id: "otp_config", label: "SMS OTP Multi-Factor Gateways" },
+    ...(isSuperAdmin ? [{
+      id: "b2c_b2b" as PaybillTabType,
+      label: `M-Pesa B2C & B2B Gateways ${paymentSettings.enableB2C || paymentSettings.enableB2B ? "(Active)" : "(Ready)"}`
+    }] : []),
     {
       id: "suspense",
       label: `Suspense & Wrong Account Resolution ${unresolvedSuspenseCount > 0 ? `(${unresolvedSuspenseCount} Unresolved)` : "(0)"}`,
-      icon: <AlertTriangle className="w-4 h-4 text-amber-500" />,
       badge: unresolvedSuspenseCount
     },
-    { id: "sms", label: "Gateway Provider & Credits", icon: <MessageSquare className="w-4 h-4 text-indigo-600" /> },
-    { id: "logs", label: `Delivery Logs (${smsLogs.length})`, icon: <FileText className="w-4 h-4 text-slate-600" /> },
+    { id: "sms", label: "Gateway Provider & Credits" },
+    { id: "logs", label: `Delivery Logs (${smsLogs.length})` },
   ];
 
   const visibleTabs = allowedTabs ? allTabs.filter(t => allowedTabs.includes(t.id)) : allTabs;
@@ -1139,7 +1142,6 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              {tab.icon}
               <span>{tab.label}</span>
             </button>
           ))}
@@ -1272,30 +1274,23 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                 >
                   {/* Card Header & Switch Button */}
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                        isTriggerOn ? "bg-indigo-50/80 border-indigo-100" : "bg-slate-200/70 border-slate-300"
-                      }`}>
-                        {trigger.icon}
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                          {trigger.category}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                          isTriggerOn
+                            ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                            : "bg-slate-200 text-slate-600 border border-slate-300"
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${isTriggerOn ? "bg-emerald-600 animate-pulse" : "bg-slate-400"}`} />
+                          {isTriggerOn ? "ON / ACTIVE" : "OFF / PAUSED"}
+                        </span>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                            {trigger.category}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
-                            isTriggerOn
-                              ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                              : "bg-slate-200 text-slate-600 border border-slate-300"
-                          }`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${isTriggerOn ? "bg-emerald-600 animate-pulse" : "bg-slate-400"}`} />
-                            {isTriggerOn ? "ON / ACTIVE" : "OFF / PAUSED"}
-                          </span>
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-900 mt-1">
-                          {trigger.title}
-                        </h4>
-                      </div>
+                      <h4 className="text-sm font-bold text-slate-900 mt-1">
+                        {trigger.title}
+                      </h4>
                     </div>
 
                     {/* Dedicated Interactive ON/OFF Switch Button */}
@@ -1407,30 +1402,27 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                   <label className="block text-xs font-bold text-slate-700">1. Select Target Recipient Group *</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
                     {[
-                      { id: "ALL_STAFF", label: "All Staff & Faculty", icon: <Briefcase className="w-4 h-4 text-indigo-600" /> },
-                      { id: "TEACHING_FACULTY", label: "Tutors / Lecturers", icon: <GraduationCap className="w-4 h-4 text-blue-600" /> },
-                      { id: "NON_TEACHING_STAFF", label: "Non-Teaching Staff", icon: <Building className="w-4 h-4 text-slate-600" /> },
-                      { id: "ADMINISTRATORS", label: "Administrators & HODs", icon: <ShieldCheck className="w-4 h-4 text-purple-600" /> },
-                      { id: "ALL_STUDENTS", label: "All Registered Students", icon: <Users className="w-4 h-4 text-emerald-600" /> },
-                      { id: "STUDENT_CLASS", label: "Specific Class / Course", icon: <Layers className="w-4 h-4 text-teal-600" /> },
-                      { id: "STUDENT_DEBTORS", label: "Students in Arrears", icon: <AlertTriangle className="w-4 h-4 text-amber-600" /> },
-                      { id: "ALL_PARENTS", label: "Parents & Guardians", icon: <HeartHandshake className="w-4 h-4 text-rose-600" /> },
-                      { id: "CUSTOM_NUMBERS", label: "Custom Phone Numbers", icon: <Smartphone className="w-4 h-4 text-sky-600" /> }
+                      { id: "ALL_STAFF", label: "All Staff & Faculty" },
+                      { id: "TEACHING_FACULTY", label: "Tutors / Lecturers" },
+                      { id: "NON_TEACHING_STAFF", label: "Non-Teaching Staff" },
+                      { id: "ADMINISTRATORS", label: "Administrators & HODs" },
+                      { id: "ALL_STUDENTS", label: "All Registered Students" },
+                      { id: "STUDENT_CLASS", label: "Specific Class / Course" },
+                      { id: "STUDENT_DEBTORS", label: "Students in Arrears" },
+                      { id: "ALL_PARENTS", label: "Parents & Guardians" },
+                      { id: "CUSTOM_NUMBERS", label: "Custom Phone Numbers" }
                     ].map(g => (
                       <button
                         key={g.id}
                         type="button"
                         onClick={() => setBroadcastGroup(g.id as BroadcastTargetGroup)}
-                        className={`p-3 rounded-xl border text-left font-bold transition-all flex items-center gap-2.5 cursor-pointer ${
+                        className={`p-3 rounded-xl border text-left font-bold transition-all cursor-pointer ${
                           broadcastGroup === g.id
-                            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                            ? "bg-slate-900 text-white border-slate-900 shadow-sm"
                             : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
                         }`}
                       >
-                        <div className={`shrink-0 ${broadcastGroup === g.id ? "text-white" : ""}`}>
-                          {g.icon}
-                        </div>
-                        <span className="text-[11.5px] leading-tight font-semibold">{g.label}</span>
+                        <span className="text-[12px] leading-tight font-semibold block">{g.label}</span>
                       </button>
                     ))}
                   </div>
@@ -3208,15 +3200,18 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Partner ID / Client ID (Advanta / Onfon)
+                      Carrier Partner Routing
                     </label>
-                    <input
-                      type="text"
-                      value={otpSettings.partnerId || ""}
-                      onChange={e => setOtpSettings({ ...otpSettings, partnerId: e.target.value })}
-                      placeholder="10042"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-xs font-bold text-slate-900 focus:bg-white"
-                    />
+                    <div className="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 flex items-center justify-between">
+                      <span className="font-mono font-bold text-indigo-700">
+                        {otpSettings.provider === "OnfonMedia"
+                          ? `Onfon Media (Partner ID: ${otpSettings.partnerId || "10042"})`
+                          : `${otpSettings.provider} (Auto-Managed)`}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                        Auto-Managed
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -4645,9 +4640,9 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                   <button
                     type="button"
                     onClick={() => topUpSmsCredits(5000)}
-                    className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-600" /> +5,000
+                    <span>+5,000 Units</span>
                   </button>
                 </div>
               </div>

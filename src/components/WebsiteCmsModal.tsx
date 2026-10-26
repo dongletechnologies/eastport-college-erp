@@ -523,7 +523,7 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
                       type="text"
                       value={cms.intakeBadgeText}
                       onChange={(e) => setCms({ ...cms, intakeBadgeText: e.target.value })}
-                      placeholder="e.g. NOW ENROLLING: MAY 2026 INTAKE"
+                      placeholder="e.g. NOW ENROLLING: JANUARY 2027 INTAKE"
                       className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-indigo-500 font-mono"
                     />
                   </div>
@@ -689,7 +689,7 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
                       rows={2}
                       value={cms.accreditationMandateText}
                       onChange={(e) => setCms({ ...cms, accreditationMandateText: e.target.value })}
-                      placeholder="As an official KNEC Examination Centre (Centre No. 401002)..."
+                      placeholder="As an official KNEC Examination Centre (Centre No. 518112) and CDACC Assessment Centre (Centre No. 0350007)..."
                       className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-900 leading-relaxed focus:outline-none focus:border-indigo-500"
                     />
                   </div>
@@ -1104,6 +1104,64 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
                       onChange={(e) => setCms({ ...cms, linkedinUrl: e.target.value })}
                       placeholder="https://linkedin.com/company/eastport-college"
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">YouTube Channel URL</label>
+                    <input
+                      type="url"
+                      value={cms.youtubeUrl || ""}
+                      onChange={(e) => setCms({ ...cms, youtubeUrl: e.target.value })}
+                      placeholder="https://youtube.com/@EastportCollege"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">TikTok Profile URL</label>
+                    <input
+                      type="url"
+                      value={cms.tiktokUrl || ""}
+                      onChange={(e) => setCms({ ...cms, tiktokUrl: e.target.value })}
+                      placeholder="https://tiktok.com/@eastportcollege"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Website Footer & Attribution */}
+              <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 space-y-4">
+                <h4 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                  <span>Website Footer &amp; Infrastructure Attribution</span>
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Footer Powered By Text *
+                    </label>
+                    <input
+                      type="text"
+                      value={cms.footerPoweredByText || "Powered by Dongle Technologies Limited"}
+                      onChange={(e) => setCms({ ...cms, footerPoweredByText: e.target.value })}
+                      placeholder="Powered by Dongle Technologies Limited"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Powered By Website Link *
+                    </label>
+                    <input
+                      type="url"
+                      value={cms.footerPoweredByUrl || "https://dongletechnologies.co.ke"}
+                      onChange={(e) => setCms({ ...cms, footerPoweredByUrl: e.target.value })}
+                      placeholder="https://dongletechnologies.co.ke"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-mono font-bold focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                 </div>

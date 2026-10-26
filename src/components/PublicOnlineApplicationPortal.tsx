@@ -120,7 +120,7 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
     }
   }, [initialCourseId]);
   const [studyMode, setStudyMode] = useState<string>("Full-Time Regular (Day)");
-  const [intakeSession, setIntakeSession] = useState<string>("May 2026 Intake");
+  const [intakeSession, setIntakeSession] = useState<string>("January 2027 Intake");
 
   // Personal Info (Step 2)
   const [fullName, setFullName] = useState<string>("");
@@ -848,7 +848,7 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                   <button
                     type="button"
                     onClick={() => {
-                      const text = `Apply online for May 2026 / September 2026 Intake at Eastport International Training College! Courses available in ICT, Business, Hospitality, Technical Studies & Health Sciences. Apply now: https://eastportinternationalcollege.ac.ke/#/apply or call 0757 478 077.`;
+                      const text = `Apply online for January 2027 Main Intake at Eastport International Training College! Courses available in ICT, Business, Hospitality, Technical Studies & Health Sciences. Apply now: https://eastportinternationalcollege.ac.ke/#/apply or call 0757 478 077.`;
                       navigator.clipboard.writeText(text);
                       setCopiedSnippet("share");
                       setTimeout(() => setCopiedSnippet(null), 3000);
@@ -904,7 +904,7 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                 "{profile.motto || "Excellence in Professional Skills, Technology & Innovation"}"
               </p>
               <p className="text-[11px] text-slate-300 pt-0.5">
-                Apply online for <strong>May 2026 &amp; September 2026 Intakes</strong>. Receive instant acknowledgment and joining instructions.
+                Apply online for <strong>January 2027 Main Intake</strong>. Receive instant acknowledgment and joining instructions.
               </p>
             </div>
           </div>
@@ -985,9 +985,9 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                       onChange={(e) => setIntakeSession(e.target.value)}
                       className="bg-slate-50 p-1.5 px-2.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-hidden focus:bg-white focus:border-indigo-600 cursor-pointer"
                     >
-                      <option value="May 2026 Intake">May 2026 Intake (Ongoing)</option>
-                      <option value="September 2026 Intake">September 2026 Main Intake</option>
-                      <option value="January 2027 Intake">January 2027 Intake</option>
+                      <option value="January 2027 Intake">January 2027 Main Intake (Enrolling Now)</option>
+                      <option value="November 2026 Intake">November 2026 Short Courses &amp; Certifications</option>
+                      <option value="May 2027 Intake">May 2027 Intake</option>
                     </select>
                   </div>
 

@@ -478,7 +478,7 @@ export function renderStudentCardBack(
 
   doc.setFontSize(3);
   doc.setTextColor(148, 163, 184);
-  doc.text(`KNEC Centre: ${profile?.knecCode || "401002"} • Powered by Dongle Technologies Ltd.`, originX + 40.5, originY + 50);
+  doc.text(`KNEC: ${profile?.knecCode || "518112"} • CDACC: ${profile?.cdaccCode || "0350007"} • Powered by Dongle Technologies Ltd.`, originX + 40.5, originY + 50);
 }
 
 /**
@@ -513,8 +513,9 @@ export async function prepareStudentCardOptions(
   // 1. Resolve photo to base64
   let safePhotoDataUrl: string | undefined;
   try {
-    if (student.photoUrl) {
-      safePhotoDataUrl = await resolveImageToDataUrl(student.photoUrl);
+    const studentPhoto = student.photoUrl || (student as any).passportPhoto;
+    if (studentPhoto) {
+      safePhotoDataUrl = await resolveImageToDataUrl(studentPhoto);
     }
   } catch (err) {
     console.warn("Error resolving photo data URL:", err);
