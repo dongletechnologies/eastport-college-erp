@@ -2534,7 +2534,7 @@ async function startServer() {
   });
 
   // 6. Get Live Telecom Carrier Account Info & Remaining Balance (GET / POST /api/sms/account-balance)
-  app.all(["/api/sms/account-balance", "/api/auth/sms-balance"], async (req, res) => {
+  const handleCarrierBalanceRequest = async (req: express.Request, res: express.Response) => {
     try {
       const overrides = req.method === "POST" ? (req.body || {}) : (req.query || {});
       const balanceData = await fetchCarrierAccountInfoAndBalance(overrides);
@@ -2547,7 +2547,11 @@ async function startServer() {
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }
-  });
+  };
+  app.get("/api/sms/account-balance", handleCarrierBalanceRequest);
+  app.post("/api/sms/account-balance", handleCarrierBalanceRequest);
+  app.get("/api/auth/sms-balance", handleCarrierBalanceRequest);
+  app.post("/api/auth/sms-balance", handleCarrierBalanceRequest);
 
   // Serve optimized pre-built distribution when dist/ exists, or Vite middleware when in pure dev mode
   const distPath = path.join(process.cwd(), "dist");
