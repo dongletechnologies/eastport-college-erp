@@ -1746,6 +1746,8 @@ async function startServer() {
     enableDeveloperBypass: boolean;
     bypassCode: string;
     otpTemplate: string;
+    smsBalance?: number;
+    balanceRaw?: string;
   }
 
   const OTP_SETTINGS_FILE = path.join(process.cwd(), "system", "database", "otp_settings.json");
@@ -2053,6 +2055,237 @@ async function startServer() {
     };
   }
 
+  // Live Telecom Carrier Balance & Account Info Retriever
+  async function fetchCarrierAccountInfoAndBalance(customSettings?: Partial<ServerOtpSettings>): Promise<{
+    success: boolean;
+    provider: string;
+    balanceRaw?: string | number;
+    remainingUnits: number;
+    currency: string;
+    accountName?: string;
+    details?: string;
+    rawResponse?: any;
+  }> {
+    const cfg = { ...serverOtpSettings, ...(customSettings || {}) };
+
+    try {
+      if (cfg.provider === "AfricasTalking" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
+        const isSandbox = cfg.username.toLowerCase() === "sandbox" || cfg.apiKey.toLowerCase().startsWith("atsk_sandbox_");
+        const url = isSandbox
+          ? "https://api.sandbox.africastalking.com/version1/user?username=sandbox"
+          : `https://api.africastalking.com/version1/user?username=${encodeURIComponent(cfg.username)}`;
+
+        const resp = await fetch(url, {
+          method: "GET",
+          headers: {
+            "apiKey": cfg.apiKey,
+            "Accept": "application/json"
+          }
+        });
+
+        const rawText = await resp.text();
+        let data: any;
+        try { data = JSON.parse(rawText); } catch { data = { rawText }; }
+
+        if (resp.ok && data?.UserData?.balance) {
+          const balStr = String(data.UserData.balance);
+          const numMatch = balStr.match(/[\d.]+/);
+          const amount = numMatch ? parseFloat(numMatch[0]) : 0;
+          const estimatedUnits = Math.floor(amount / 0.80);
+          return {
+            success: true,
+            provider: isSandbox ? "Africa's Talking (Sandbox)" : "Africa's Talking (Live)",
+            balanceRaw: balStr,
+            remainingUnits: estimatedUnits,
+            currency: "KES",
+            accountName: cfg.username,
+            details: `Active Balance: ${balStr} (~${estimatedUnits.toLocaleString()} SMS units remaining at KES 0.80/unit)`,
+            rawResponse: data
+          };
+        } else {
+          return {
+            success: false,
+            provider: "Africa's Talking",
+            remainingUnits: 0,
+            currency: "KES",
+            details: data?.rawText || data?.message || "Failed to retrieve balance from Africa's Talking.",
+            rawResponse: data
+          };
+        }
+      } else if (cfg.provider === "AdvantaAfrica" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
+        const url = "https://quicksms.advantasms.com/api/services/getbalance/";
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            partnerID: cfg.partnerId || "10042",
+            apikey: cfg.apiKey
+          })
+        });
+
+        const rawText = await resp.text();
+        let data: any;
+        try { data = JSON.parse(rawText); } catch { data = { rawText }; }
+
+        const creditVal = data?.credit ?? data?.balance ?? data?.responses?.[0]?.credit;
+        if (resp.ok && creditVal !== undefined) {
+          const units = parseInt(String(creditVal).replace(/[^0-9]/g, ""), 10) || 0;
+          return {
+            success: true,
+            provider: "Advanta Africa (QuickSMS)",
+            balanceRaw: creditVal,
+            remainingUnits: units,
+            currency: "Units",
+            accountName: data?.["partner-name"] || `Partner ID ${cfg.partnerId}`,
+            details: `Account Credit: ${units.toLocaleString()} SMS Units available.`,
+            rawResponse: data
+          };
+        } else {
+          return {
+            success: false,
+            provider: "Advanta Africa",
+            remainingUnits: 0,
+            currency: "Units",
+            details: data?.["response-description"] || data?.message || data?.rawText || "Failed to retrieve balance from Advanta.",
+            rawResponse: data
+          };
+        }
+      } else if (cfg.provider === "OnfonMedia" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
+        const url = `https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=${encodeURIComponent(cfg.apiKey)}&ClientId=${encodeURIComponent(cfg.clientId || "ONFON_EITC_01")}`;
+        const resp = await fetch(url, {
+          method: "GET",
+          headers: {
+            "AccessKey": cfg.apiKey,
+            "Accept": "application/json"
+          }
+        });
+
+        const rawText = await resp.text();
+        let data: any;
+        try { data = JSON.parse(rawText); } catch { data = { rawText }; }
+
+        const credits = data?.Credits ?? data?.credits ?? data?.Balance ?? data?.balance ?? data?.Data?.Credits;
+        if (resp.ok && credits !== undefined) {
+          const units = parseInt(String(credits).replace(/[^0-9]/g, ""), 10) || 0;
+          return {
+            success: true,
+            provider: "Onfon Media Bulk SMS",
+            balanceRaw: credits,
+            remainingUnits: units,
+            currency: "Units",
+            accountName: cfg.clientId || "Eastport Onfon Account",
+            details: `Onfon Media Credit Pool: ${units.toLocaleString()} SMS Units remaining.`,
+            rawResponse: data
+          };
+        } else {
+          return {
+            success: false,
+            provider: "Onfon Media",
+            remainingUnits: 0,
+            currency: "Units",
+            details: data?.ErrorMessage || data?.Description || data?.rawText || "Failed to retrieve balance from Onfon Media.",
+            rawResponse: data
+          };
+        }
+      } else if (cfg.provider === "CelcomAfrica" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
+        const url = "https://isms.celcomafrica.com/api/services/getbalance/";
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            partnerID: cfg.partnerId || "10042",
+            apikey: cfg.apiKey
+          })
+        });
+
+        const rawText = await resp.text();
+        let data: any;
+        try { data = JSON.parse(rawText); } catch { data = { rawText }; }
+
+        const creditVal = data?.credit ?? data?.balance;
+        if (resp.ok && creditVal !== undefined) {
+          const units = parseInt(String(creditVal).replace(/[^0-9]/g, ""), 10) || 0;
+          return {
+            success: true,
+            provider: "Celcom Africa",
+            balanceRaw: creditVal,
+            remainingUnits: units,
+            currency: "Units",
+            accountName: `Partner ID ${cfg.partnerId}`,
+            details: `Celcom Africa Credits: ${units.toLocaleString()} Units remaining.`,
+            rawResponse: data
+          };
+        } else {
+          return {
+            success: false,
+            provider: "Celcom Africa",
+            remainingUnits: 0,
+            currency: "Units",
+            details: data?.message || data?.rawText || "Failed to retrieve balance from Celcom.",
+            rawResponse: data
+          };
+        }
+      } else if (cfg.provider === "Mobilesasa" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
+        const url = "https://api.mobilesasa.com/v1/account/balance";
+        const resp = await fetch(url, {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${cfg.apiKey}`,
+            "Accept": "application/json"
+          }
+        });
+
+        const rawText = await resp.text();
+        let data: any;
+        try { data = JSON.parse(rawText); } catch { data = { rawText }; }
+
+        if (resp.ok && (data?.balance !== undefined || data?.data?.balance !== undefined)) {
+          const bal = data?.balance ?? data?.data?.balance ?? 0;
+          const num = parseFloat(String(bal)) || 0;
+          const units = Math.floor(num / 0.80);
+          return {
+            success: true,
+            provider: "Mobilesasa",
+            balanceRaw: bal,
+            remainingUnits: units,
+            currency: data?.currency || "KES",
+            accountName: "Mobilesasa Eastport Account",
+            details: `Mobilesasa Balance: KES ${num.toFixed(2)} (~${units.toLocaleString()} SMS units)`,
+            rawResponse: data
+          };
+        } else {
+          return {
+            success: false,
+            provider: "Mobilesasa",
+            remainingUnits: 0,
+            currency: "KES",
+            details: data?.message || data?.rawText || "Failed to retrieve balance from Mobilesasa.",
+            rawResponse: data
+          };
+        }
+      }
+
+      // Default / LocalSimulator fallback
+      return {
+        success: true,
+        provider: "LocalSimulator",
+        balanceRaw: "15,420 Units",
+        remainingUnits: 15420,
+        currency: "Units",
+        accountName: "Eastport International Training College (Local Pool)",
+        details: "Simulator Active: 15,420 units available for local mock dispatching."
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        provider: cfg.provider,
+        remainingUnits: 0,
+        currency: "Units",
+        details: `Balance query network error: ${err.message}`
+      };
+    }
+  }
+
   // 1. Get OTP Gateway Settings (GET /api/auth/otp-settings)
   app.get("/api/auth/otp-settings", (req, res) => {
     return res.json({ success: true, settings: serverOtpSettings });
@@ -2295,6 +2528,22 @@ async function startServer() {
           ? `Test SMS dispatched successfully via ${outcome.providerUsed}.`
           : `Test SMS via ${outcome.providerUsed} returned: ${outcome.details || "Failed"}.`
       });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // 6. Get Live Telecom Carrier Account Info & Remaining Balance (GET / POST /api/sms/account-balance)
+  app.all(["/api/sms/account-balance", "/api/auth/sms-balance"], async (req, res) => {
+    try {
+      const overrides = req.method === "POST" ? (req.body || {}) : (req.query || {});
+      const balanceData = await fetchCarrierAccountInfoAndBalance(overrides);
+      if (balanceData.success && balanceData.remainingUnits !== undefined) {
+        serverOtpSettings.smsBalance = balanceData.remainingUnits;
+        serverOtpSettings.balanceRaw = String(balanceData.balanceRaw || balanceData.remainingUnits);
+        persistOtpSettings(serverOtpSettings);
+      }
+      return res.json(balanceData);
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }

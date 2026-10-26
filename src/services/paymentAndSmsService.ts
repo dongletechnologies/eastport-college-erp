@@ -2163,6 +2163,45 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
   }
 
   /**
+   * Fetches Live Telecom Carrier Balance & Remaining SMS Units
+   */
+  public static async fetchLiveCarrierBalance(overrides?: Partial<InstitutionalSmsSettings>): Promise<{
+    success: boolean;
+    provider: string;
+    balanceRaw?: string | number;
+    remainingUnits: number;
+    currency: string;
+    accountName?: string;
+    details?: string;
+    rawResponse?: any;
+  }> {
+    try {
+      const resp = await fetch("/api/sms/account-balance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(overrides || {})
+      });
+      const data = await resp.json();
+      if (data.success && data.remainingUnits !== undefined) {
+        const current = this.getSmsSettings();
+        this.saveSmsSettings({
+          ...current,
+          smsBalance: data.remainingUnits
+        });
+      }
+      return data;
+    } catch (err: any) {
+      return {
+        success: false,
+        provider: "Error",
+        remainingUnits: 0,
+        currency: "Units",
+        details: err.message
+      };
+    }
+  }
+
+  /**
    * Retrieves NCBA Bank Payment Pooling Settings
    */
   public static getNcbaPoolingSettings(): NcbaPoolingSettings {

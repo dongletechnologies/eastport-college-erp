@@ -288,6 +288,8 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
   const [otpVerifyCode, setOtpVerifyCode] = useState<string>("");
   const [otpVerifying, setOtpVerifying] = useState<boolean>(false);
   const [otpVerifyResult, setOtpVerifyResult] = useState<any>(null);
+  const [isFetchingCarrierBalance, setIsFetchingCarrierBalance] = useState<boolean>(false);
+  const [carrierBalanceStatus, setCarrierBalanceStatus] = useState<string | null>(null);
 
   // ==========================================
   // NCBA BANK PAYMENT POOLING STATES & HANDLERS
@@ -949,6 +951,36 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
     setSmsSettings(updated);
     setSaveStatus(`Added ${credits.toLocaleString()} SMS credits to Institutional Gateway.`);
     setTimeout(() => setSaveStatus(null), 3000);
+  };
+
+  const handleSyncCarrierBalance = async () => {
+    setIsFetchingCarrierBalance(true);
+    setCarrierBalanceStatus(null);
+    try {
+      const res = await PaymentAndSmsService.fetchLiveCarrierBalance({
+        provider: smsSettings.provider,
+        apiKey: smsSettings.apiKey,
+        username: smsSettings.username,
+        partnerId: smsSettings.partnerId,
+        clientId: smsSettings.clientId || smsSettings.username,
+        endpointUrl: smsSettings.endpointUrl
+      });
+      setIsFetchingCarrierBalance(false);
+      if (res.success && res.remainingUnits !== undefined) {
+        setSmsSettings(prev => ({ ...prev, smsBalance: res.remainingUnits }));
+        setCarrierBalanceStatus(`✓ Synced: ${res.accountName || res.provider} has ${res.remainingUnits.toLocaleString()} units remaining.`);
+        setSaveStatus(`Live Carrier Account Synced: ${res.remainingUnits.toLocaleString()} SMS Units available.`);
+        setTimeout(() => {
+          setCarrierBalanceStatus(null);
+          setSaveStatus(null);
+        }, 5000);
+      } else {
+        setCarrierBalanceStatus(`⚠ Carrier balance: ${res.details || "Could not retrieve live units"}`);
+      }
+    } catch (e: any) {
+      setIsFetchingCarrierBalance(false);
+      setCarrierBalanceStatus(`Error: ${e.message}`);
+    }
   };
 
   /**
@@ -3054,6 +3086,21 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
 
               <div className="flex items-center gap-3">
                 <div className="px-4 py-3 bg-blue-900/40 border border-blue-700/50 rounded-xl text-left">
+                  <div className="text-[10px] text-blue-300 uppercase font-bold">Remaining Units</div>
+                  <div className="text-lg font-black text-amber-300 flex items-center gap-2">
+                    {smsSettings.smsBalance.toLocaleString()}
+                    <button
+                      type="button"
+                      onClick={handleSyncCarrierBalance}
+                      disabled={isFetchingCarrierBalance}
+                      className="p-1 hover:bg-blue-800 rounded text-blue-200 transition cursor-pointer"
+                      title="Sync live remaining SMS units from telecom carrier"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isFetchingCarrierBalance ? "animate-spin" : ""}`} />
+                    </button>
+                  </div>
+                </div>
+                <div className="px-4 py-3 bg-blue-900/40 border border-blue-700/50 rounded-xl text-left">
                   <div className="text-[10px] text-blue-300 uppercase font-bold">OTP Lifetime</div>
                   <div className="text-lg font-black text-white">{otpSettings.expiryMinutes} <span className="text-xs font-normal">Minutes</span></div>
                 </div>
@@ -4580,14 +4627,37 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                   </h3>
                   <p className="text-xs text-slate-500">Configure institutional SMS API keys, custom alphanumeric Sender ID, and automated triggers.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => topUpSmsCredits(5000)}
-                  className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" /> +5,000 Credits
-                </button>
+                <div className="flex items-center gap-2">
+                  <div className="px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-lg text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                    <span>Balance:</span>
+                    <span className="font-mono text-indigo-700 font-extrabold">{smsSettings.smsBalance.toLocaleString()} Units</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSyncCarrierBalance}
+                    disabled={isFetchingCarrierBalance}
+                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                    title="Connect to telecom carrier API and pull live remaining units for Eastport"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isFetchingCarrierBalance ? "animate-spin" : ""}`} />
+                    <span>{isFetchingCarrierBalance ? "Syncing..." : "Sync Live Units"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => topUpSmsCredits(5000)}
+                    className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" /> +5,000
+                  </button>
+                </div>
               </div>
+
+              {carrierBalanceStatus && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 font-medium flex items-center gap-2 animate-fadeIn">
+                  <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>{carrierBalanceStatus}</span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
