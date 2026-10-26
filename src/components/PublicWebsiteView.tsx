@@ -64,7 +64,7 @@ import {
   Key
 } from "lucide-react";
 import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS, EastportCollegeDatabase } from "../db";
-import { EastportCourse, SchoolProfile, UserAccount, UserRole } from "../types";
+import { EastportCourse, SchoolEvent, SchoolProfile, UserAccount, UserRole } from "../types";
 import { PublicOnlineApplicationPortal } from "./PublicOnlineApplicationPortal";
 import { getWebsiteCmsContent, WebsiteCmsContent } from "../services/websiteCmsService";
 import { WebsiteCmsModal } from "./WebsiteCmsModal";
@@ -186,6 +186,154 @@ const loadWebsiteCourses = (): EastportCourse[] => {
   return EASTPORT_COURSES_CATALOG;
 };
 
+export interface WebsiteEventItem {
+  id: string;
+  date: string;
+  month: string;
+  title: string;
+  category: string;
+  badgeColor: string;
+  location: string;
+  description: string;
+}
+
+const DEFAULT_COLLEGE_EVENTS: WebsiteEventItem[] = [
+  {
+    id: "ev-1",
+    date: "May 4 – May 8, 2026",
+    month: "MAY 2026",
+    title: "May 2026 Cohort Reporting & Orientation Week",
+    category: "Admissions",
+    badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    location: "Chai Plaza 2nd Floor, Main Hall",
+    description: "Official reporting for newly admitted Diploma, Craft Certificate, and Artisan students. In-person document verification, student ID issuance, and lab tours."
+  },
+  {
+    id: "ev-2",
+    date: "May 29, 2026",
+    month: "MAY 2026",
+    title: "KNEC July 2026 Series Examination Candidate Registration Closes",
+    category: "Examinations",
+    badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
+    location: "KNEC Examination Desk, Centre 401002",
+    description: "Strict national deadline for candidate entry registration, index number verification, and assessment clearance for national KNEC examinations."
+  },
+  {
+    id: "ev-3",
+    date: "June 18 – June 19, 2026",
+    month: "JUN 2026",
+    title: "Annual South Rift TVET Innovation & Clinical Science Exhibition",
+    category: "Campus Life",
+    badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
+    location: "Eastport Computer Labs & Chai Plaza Exhibition Floor",
+    description: "Showcasing student-built clinical software, electronic circuit systems, culinary showpieces, and mobile diagnostics with corporate judges and employers."
+  },
+  {
+    id: "ev-4",
+    date: "July 6 – July 24, 2026",
+    month: "JUL 2026",
+    title: "KNEC National Diploma & Certificate Examinations",
+    category: "Examinations",
+    badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
+    location: "KNEC Examination Centre 401002 Halls",
+    description: "Administration of national theory and practical examinations under official KNEC invigilators and security personnel."
+  },
+  {
+    id: "ev-5",
+    date: "August 3, 2026",
+    month: "AUG 2026",
+    title: "September 2026 Cohort Early Applications Open",
+    category: "Admissions",
+    badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    location: "Online Portal & Admissions Office",
+    description: "Early processing of admission letters and county bursary clearance for the September 2026 intake across all 11 faculties."
+  },
+  {
+    id: "ev-6",
+    date: "October 16, 2026",
+    month: "OCT 2026",
+    title: "Annual Sports, Athletics & Inter-Faculty Gala Day",
+    category: "Campus Life",
+    badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
+    location: "Kericho Green Stadium Linkage",
+    description: "Inter-faculty soccer, volleyball, netball, table tennis, and athletics competitions fostering teamwork and campus community."
+  },
+  {
+    id: "ev-7",
+    date: "November 23 – November 27, 2026",
+    month: "NOV 2026",
+    title: "KASNEB Professional CPA & ATD Examinations",
+    category: "Examinations",
+    badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
+    location: "Eastport Business & Professional Exam Centre",
+    description: "National sitting for CPA Foundation, Intermediate, and Advanced papers alongside ATD and CIFA qualifications."
+  },
+  {
+    id: "ev-8",
+    date: "December 4, 2026",
+    month: "DEC 2026",
+    title: "12th Annual Graduation & Valedictory Ceremony",
+    category: "Graduation",
+    badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
+    location: "Eastport College Kericho Convention Grounds",
+    description: "Conferment of Diplomas, Craft Certificates, and Artisan Credentials to the graduating class of 2026, attended by industry partners and county leaders."
+  }
+];
+
+export const loadWebsiteEvents = (): WebsiteEventItem[] => {
+  try {
+    const dbEvents = EastportCollegeDatabase.get<SchoolEvent[]>("events");
+    if (dbEvents && Array.isArray(dbEvents) && dbEvents.length > 0) {
+      return dbEvents.map((ev) => {
+        let monthStr = "UPCOMING";
+        try {
+          if (ev.date) {
+            const parts = ev.date.split("-");
+            if (parts.length === 3) {
+              const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+              monthStr = d.toLocaleString("en-US", { month: "short" }).toUpperCase() + " " + d.getFullYear();
+            }
+          }
+        } catch {}
+
+        let badgeColor = "bg-indigo-50 text-indigo-800 border-indigo-200";
+        const cat = (ev.category || "").toLowerCase();
+        if (cat.includes("exam") || cat.includes("academic")) {
+          badgeColor = "bg-rose-50 text-rose-800 border-rose-200";
+        } else if (cat.includes("sport") || cat.includes("co-curricular")) {
+          badgeColor = "bg-amber-50 text-amber-800 border-amber-200";
+        } else if (cat.includes("admiss") || cat.includes("holiday") || cat.includes("meeting")) {
+          badgeColor = "bg-emerald-50 text-emerald-800 border-emerald-200";
+        } else if (cat.includes("graduat")) {
+          badgeColor = "bg-purple-50 text-purple-800 border-purple-200";
+        }
+
+        const timeSuffix = ev.startTime && ev.endTime ? ` (${ev.startTime} - ${ev.endTime})` : "";
+
+        return {
+          id: ev.id,
+          date: `${ev.date}${timeSuffix}`,
+          month: monthStr,
+          title: ev.title,
+          category: ev.category || "Academic",
+          badgeColor,
+          location: ev.location || "Chai Plaza 2nd Floor, Kericho CBD",
+          description: ev.description || ""
+        };
+      });
+    }
+
+    const stored = localStorage.getItem("eastport_events_catalog");
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {
+    console.warn("Could not load events for public website:", e);
+  }
+  return DEFAULT_COLLEGE_EVENTS;
+};
+
 export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   onOpenPortalLogin,
   onOpenApplication,
@@ -252,7 +400,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
   const handleOpenCmsModal = () => {
     if (!isTop3AdminLoggedIn) {
-      alert("Access Denied: Website CMS editing is strictly restricted to designated technical administrators: Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru.");
+      alert("Access Denied: Website CMS editing is strictly restricted to authorized system administrators.");
       return;
     }
     setCmsModalOpen(true);
@@ -261,7 +409,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const handleVerifyTopAdmin = (e: React.FormEvent) => {
     e.preventDefault();
     if (isBlockedExecutive) {
-      setAdminAuthError("Access Denied: College Director Moses Terer and Principal Kipkoech Mutai do not possess website CMS access.");
+      setAdminAuthError("Access Denied: This console is reserved for authorized system administrators.");
       return;
     }
     const code = adminPasscode.trim();
@@ -275,7 +423,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       setAdminAuthError("");
       setCmsModalOpen(true);
     } else {
-      setAdminAuthError("Invalid Administrator Passcode. Website editing is strictly restricted to designated technical administrators: Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru.");
+      setAdminAuthError("Invalid Administrator Passcode. Website editing is restricted to authorized system administrators.");
     }
   };
 
@@ -408,89 +556,26 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [newsletterRole, setNewsletterRole] = useState("Prospective Student");
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
 
-  // Official College Academic Calendar 2026/2027
-  const COLLEGE_EVENTS = useMemo(() => [
-    {
-      id: "ev-1",
-      date: "May 4 – May 8, 2026",
-      month: "MAY 2026",
-      title: "May 2026 Cohort Reporting & Orientation Week",
-      category: "Admissions",
-      badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
-      location: "Chai Plaza 2nd Floor, Main Hall",
-      description: "Official reporting for newly admitted Diploma, Craft Certificate, and Artisan students. In-person document verification, student ID issuance, and lab tours."
-    },
-    {
-      id: "ev-2",
-      date: "May 29, 2026",
-      month: "MAY 2026",
-      title: "KNEC July 2026 Series Examination Candidate Registration Closes",
-      category: "Examinations",
-      badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-      location: "KNEC Examination Desk, Centre 401002",
-      description: "Strict national deadline for candidate entry registration, index number verification, and assessment clearance for national KNEC examinations."
-    },
-    {
-      id: "ev-3",
-      date: "June 18 – June 19, 2026",
-      month: "JUN 2026",
-      title: "Annual South Rift TVET Innovation & Clinical Science Exhibition",
-      category: "Campus Life",
-      badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
-      location: "Eastport Computer Labs & Chai Plaza Exhibition Floor",
-      description: "Showcasing student-built clinical software, electronic circuit systems, culinary showpieces, and mobile diagnostics with corporate judges and employers."
-    },
-    {
-      id: "ev-4",
-      date: "July 6 – July 24, 2026",
-      month: "JUL 2026",
-      title: "KNEC National Diploma & Certificate Examinations",
-      category: "Examinations",
-      badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-      location: "KNEC Examination Centre 401002 Halls",
-      description: "Administration of national theory and practical examinations under official KNEC invigilators and security personnel."
-    },
-    {
-      id: "ev-5",
-      date: "August 3, 2026",
-      month: "AUG 2026",
-      title: "September 2026 Cohort Early Applications Open",
-      category: "Admissions",
-      badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
-      location: "Online Portal & Admissions Office",
-      description: "Early processing of admission letters and county bursary clearance for the September 2026 intake across all 11 faculties."
-    },
-    {
-      id: "ev-6",
-      date: "October 16, 2026",
-      month: "OCT 2026",
-      title: "Annual Sports, Athletics & Inter-Faculty Gala Day",
-      category: "Campus Life",
-      badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
-      location: "Kericho Green Stadium Linkage",
-      description: "Inter-faculty soccer, volleyball, netball, table tennis, and athletics competitions fostering teamwork and campus community."
-    },
-    {
-      id: "ev-7",
-      date: "November 23 – November 27, 2026",
-      month: "NOV 2026",
-      title: "KASNEB Professional CPA & ATD Examinations",
-      category: "Examinations",
-      badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-      location: "Eastport Business & Professional Exam Centre",
-      description: "National sitting for CPA Foundation, Intermediate, and Advanced papers alongside ATD and CIFA qualifications."
-    },
-    {
-      id: "ev-8",
-      date: "December 4, 2026",
-      month: "DEC 2026",
-      title: "12th Annual Graduation & Valedictory Ceremony",
-      category: "Graduation",
-      badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
-      location: "Eastport College Kericho Convention Grounds",
-      description: "Conferment of Diplomas, Craft Certificates, and Artisan Credentials to the graduating class of 2026, attended by industry partners and county leaders."
-    }
-  ], []);
+  // Dynamic College Academic Calendar (Synchronized live from Eastport ERP events database)
+  const [websiteEvents, setWebsiteEvents] = useState<WebsiteEventItem[]>(() => loadWebsiteEvents());
+
+  useEffect(() => {
+    const handleEventsSync = () => {
+      setWebsiteEvents(loadWebsiteEvents());
+    };
+    window.addEventListener("eastport_events_updated", handleEventsSync);
+    window.addEventListener("storage", handleEventsSync);
+    return () => {
+      window.removeEventListener("eastport_events_updated", handleEventsSync);
+      window.removeEventListener("storage", handleEventsSync);
+    };
+  }, []);
+
+  // Dynamically derived event categories for category pills
+  const availableEventCategories = useMemo(() => {
+    const cats = Array.from(new Set(websiteEvents.map(e => e.category).filter(Boolean)));
+    return ["all", ...cats];
+  }, [websiteEvents]);
 
   // Handle Newsletter Submission
   const handleNewsletterSubmit = (e: React.FormEvent) => {
@@ -2987,7 +3072,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
             {/* Category Filter Pills */}
             <div className="px-6 py-3 bg-white border-b border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
-              {["all", "Admissions", "Examinations", "Campus Life", "Graduation"].map((cat) => (
+              {availableEventCategories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -2998,15 +3083,15 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                   }`}
                 >
-                  {cat === "all" ? "All Events (8)" : cat}
+                  {cat === "all" ? `All Events (${websiteEvents.length})` : cat}
                 </button>
               ))}
             </div>
 
             {/* Events List */}
             <div className="p-6 space-y-4 overflow-y-auto flex-1">
-              {COLLEGE_EVENTS.filter(
-                (ev) => calendarCategoryFilter === "all" || ev.category === calendarCategoryFilter
+              {websiteEvents.filter(
+                (ev) => calendarCategoryFilter === "all" || ev.category.toLowerCase() === calendarCategoryFilter.toLowerCase()
               ).map((ev) => (
                 <div
                   key={ev.id}
@@ -3119,33 +3204,20 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 <span>Technical Administrators Only</span>
               </h3>
               <p className="text-xs text-indigo-200/80 leading-relaxed">
-                Website editing (photos, hero banners, intake copy, and hotlines) is strictly restricted to designated Technical Administrators:
+                Website editing (photography, hero banners, intake copy, and admissions hotlines) is reserved for authorized system administrators.
               </p>
             </div>
 
             {/* Body */}
             <div className="p-6 space-y-4">
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-                <div className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">
-                  Authorized Technical Administrators:
+                <div className="font-bold text-slate-800 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span>Authorized System Administration</span>
                 </div>
-                <div className="space-y-1.5 text-slate-700">
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
-                    <span><strong>Kevin Obiye</strong> (Super Admin / Systems Lead)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
-                    <span><strong>Kevin Nyabuto</strong> (Lead System Developer / Dongle Technologies)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
-                    <span><strong>Purity Wanjiru</strong> (Super Admin)</span>
-                  </div>
-                </div>
-                <div className="mt-2 pt-2 border-t border-slate-200 text-[10px] text-slate-500 italic">
-                  Note: College Director Moses Terer and Principal Kipkoech Mutai do not possess website CMS access.
-                </div>
+                <p className="text-slate-600 text-xs leading-relaxed">
+                  Please verify your administrator passcode to open the visual photo and copy editor. All updates reflect live on the public website immediately.
+                </p>
               </div>
 
               {adminAuthError && (

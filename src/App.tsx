@@ -754,7 +754,7 @@ export default function App() {
     const rootRole = impersonatedSession ? impersonatedSession.originalRole : simulatedRole;
 
     if (!isTopSystemAdmin(rootAdmin)) {
-      alert("Unauthorized Access: Only the Top 3 System Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru) hold master authority to access individual user live portals.");
+      alert("Unauthorized Access: Master authority to access individual user live portals is restricted to Executive System Administrators.");
       return;
     }
 

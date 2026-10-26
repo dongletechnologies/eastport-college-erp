@@ -30018,7 +30018,7 @@ export default function ModuleViewsController(props: ControllerProps) {
             </p>
             <div className="mt-5 p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-950 font-semibold text-left flex items-start gap-2.5">
               <Shield className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <span>If you require access for departmental accounting purposes, please contact the System Administrators (Kevin Obiye, Kevin Nyabuto, or Purity Wanjiru) to request finance clearance.</span>
+              <span>If you require access for departmental accounting purposes, please contact the Executive System Administration to request finance clearance.</span>
             </div>
           </div>
         ) : (
@@ -30063,7 +30063,7 @@ export default function ModuleViewsController(props: ControllerProps) {
             </p>
             <div className="mt-5 p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-950 font-semibold text-left flex items-start gap-2.5">
               <Shield className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <span>If you require access for departmental accounting purposes, please contact the System Administrators (Kevin Obiye, Kevin Nyabuto, or Purity Wanjiru) to request finance clearance.</span>
+              <span>If you require access for departmental accounting purposes, please contact the Executive System Administration to request finance clearance.</span>
             </div>
           </div>
         ) : (
@@ -36823,7 +36823,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           Director Governance &amp; Finance Elevation Console
                         </h3>
                         <p className="text-xs text-indigo-200">
-                          Authorized solely for <strong>Kevin Obiye</strong> (Super Admin), <strong>Kevin Nyabuto</strong> (System Developer), and <strong>Purity Wanjiru</strong> (School Admin).
+                          Authorized solely for Executive System Administrators.
                         </p>
                       </div>
 
@@ -36917,7 +36917,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                             </button>
                           ) : (
                             <div className="text-[10px] text-slate-400 italic">
-                              Director mode modification requires sovereign authority from Kevin Obiye, Kevin Nyabuto, or Purity Wanjiru.
+                              Director mode modification requires sovereign authorization from Executive System Administration.
                             </div>
                           )}
                         </div>
@@ -37011,7 +37011,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           </div>
                         ) : (
                           <div className="text-[10px] text-slate-400 italic pt-2 border-t border-slate-700/60">
-                            Finance privilege elevation is restricted to Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru.
+                            Finance privilege elevation is restricted to Executive System Administration.
                           </div>
                         )}
                       </div>
@@ -38962,7 +38962,7 @@ export default function ModuleViewsController(props: ControllerProps) {
         </div>
       )}
 
-      {/* Sub Tab 6: Public Website & Media CMS (Restricted to Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru) */}
+      {/* Sub Tab 6: Public Website & Media CMS (Restricted to Authorized Executive Administrators) */}
       {effectiveSubTab === "website_cms" && (
         !isCmsAuthorizedAdmin ? (
           <div className="bg-white border border-rose-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
@@ -38970,29 +38970,15 @@ export default function ModuleViewsController(props: ControllerProps) {
               <LockIcon className="w-8 h-8 text-rose-700" />
             </div>
             <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase font-sans">
-              Access Restricted: Technical Administrators Only
+              Access Restricted: Authorized Administrators Only
             </h2>
             <p className="text-slate-600 text-xs font-medium mt-2 leading-relaxed">
-              Public website editing (hero photography, marketing copy, and admissions hotlines) is strictly restricted to designated technical administrators:
+              Public website editing (hero photography, marketing copy, and admissions hotlines) is reserved for authorized system administrators.
             </p>
-            <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl text-left space-y-2 text-xs">
-              <div className="flex items-center gap-2 text-slate-800 font-bold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>1. Kevin Obiye (Super Admin / Systems Lead)</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-800 font-bold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>2. Kevin Nyabuto (Lead System Developer / Dongle Technologies)</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-800 font-bold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>3. Purity Wanjiru (Super Admin)</span>
-              </div>
-            </div>
             <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-950 font-semibold text-left flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               <span>
-                Note: College Director Moses Terer and Principal Kipkoech Mutai do not possess website CMS access.
+                If you require website content modification privileges, please contact Executive System Administration.
               </span>
             </div>
           </div>
@@ -39010,7 +38996,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-purple-400/20 text-purple-300 border border-purple-400/30 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1">
                   <ShieldCheck className="w-3 h-3 text-purple-300" />
-                  <span>Authorized Technical Administrators</span>
+                  <span>Website Administration</span>
                 </span>
               </div>
               <h3 className="text-lg font-black text-white tracking-tight flex items-center gap-2">

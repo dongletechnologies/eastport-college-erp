@@ -293,7 +293,7 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
               </span>
               <span className="text-[10px] font-mono font-bold text-indigo-900 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-indigo-600" />
-                <span>Authorized Technical Administrators: Kevin Obiye / Kevin Nyabuto / Purity Wanjiru</span>
+                <span>Authorized Executive Administration</span>
               </span>
             </div>
             <h3 className="text-xl sm:text-2xl font-black text-slate-950 font-serif">

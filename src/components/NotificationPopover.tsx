@@ -28,9 +28,13 @@ import {
   Trash2,
   ExternalLink,
   Smartphone,
-  Info
+  Info,
+  GraduationCap,
+  Calendar
 } from "lucide-react";
-import { UserRole, DirectMessage } from "../types";
+import { UserRole, DirectMessage, Applicant, FeeReceipt, Student, SchoolEvent } from "../types";
+import { EastportCollegeDatabase } from "../db";
+import { PaymentAndSmsService } from "../services/paymentAndSmsService";
 
 export interface RoleNotification {
   id: string;
@@ -47,6 +51,12 @@ export interface RoleNotification {
 function NotificationCategoryIcon({ category, priority }: { category: string; priority?: string }) {
   const cat = (category || "").toLowerCase();
 
+  if (cat.includes("admission") || cat.includes("applicant")) {
+    return <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />;
+  }
+  if (cat.includes("calendar") || cat.includes("milestone") || cat.includes("event")) {
+    return <Calendar className="w-3.5 h-3.5 text-indigo-600" />;
+  }
   if (cat.includes("health") || cat.includes("medical") || cat.includes("dispensary") || cat.includes("clinic")) {
     return <Activity className="w-3.5 h-3.5 text-emerald-600" />;
   }
@@ -95,109 +105,69 @@ export function getRoleNotifications(
   const normRole = String(role);
   const items: RoleNotification[] = [];
 
-  // Generate role-specific notifications
+  // 1. Query authentic institutional records from live database
+  let applicants: Applicant[] = [];
+  let feeReceipts: FeeReceipt[] = [];
+  let students: Student[] = [];
+  let events: SchoolEvent[] = [];
+  let smsBalance = 1500;
+  let senderId = "EASTPORT";
+
+  try {
+    applicants = EastportCollegeDatabase.get<Applicant[]>("applicants") || [];
+    feeReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+    students = EastportCollegeDatabase.get<Student[]>("students") || [];
+    events = EastportCollegeDatabase.get<SchoolEvent[]>("events") || [];
+    const smsSettings = PaymentAndSmsService.getSmsSettings();
+    if (smsSettings) {
+      smsBalance = typeof smsSettings.smsBalance === "number" ? smsSettings.smsBalance : 1500;
+      senderId = smsSettings.senderId || "EASTPORT";
+    }
+  } catch (err) {
+    console.warn("Could not load dynamic DB notifications:", err);
+  }
+
+  const latestApplicant = applicants.length > 0 ? applicants[0] : null;
+  const latestReceipt = feeReceipts.length > 0 ? feeReceipts[0] : null;
+  const nearestEvent = events.length > 0 ? events[0] : null;
+  const studentWithBalance = students.find((s) => (s.tuitionBalance || 0) > 0);
+  const studentsWithBalanceCount = students.filter((s) => (s.tuitionBalance || 0) > 0).length;
+
+  // 2. Generate authentic role-grounded notifications
   switch (normRole) {
-    case UserRole.NURSE:
-      items.push(
-        {
-          id: "notif-nurse-1",
-          title: "Student Clinic Visits Checked In",
-          message: "2 pupils checked in at school dispensary today (1 headache treated, 1 asthma monitoring).",
-          category: "Health & Clinic",
-          time: "10m ago",
-          targetTab: "health",
-          icon: "",
-          priority: "high",
-        },
-        {
-          id: "notif-nurse-2",
-          title: "Asthma Emergency Protocol Active",
-          message: "Mercy Chebet Kiprop (NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)) inhaler refill logged in medical dossier.",
-          category: "Medical Alert",
-          time: "1h ago",
-          targetTab: "health",
-          icon: "",
-          priority: "high",
-        },
-        {
-          id: "notif-nurse-3",
-          title: "Dispensary Stock Reorder Notice",
-          message: "First-aid bandages and antiseptic syrup inventory level low.",
-          category: "Supplies",
-          time: "3h ago",
-          targetTab: "health",
-          icon: "",
-          priority: "medium",
-        }
-      );
-      break;
-
-    case UserRole.TRANSPORT_MANAGER:
-      items.push(
-        {
-          id: "notif-transport-1",
-          title: "Bus Fleet Maintenance Due",
-          message: "Bus KA-SHULE-BUS01 (62-Seater) reached 10,000 km threshold. Routine service required.",
-          category: "Fleet Logistics",
-          time: "15m ago",
-          targetTab: "transport",
-          icon: "",
-          priority: "high",
-        },
-        {
-          id: "notif-transport-2",
-          title: "Route A Transit Roster Updated",
-          message: "3 new students added to Ruiru-Thika Expressway morning & evening pickup schedule.",
-          category: "Route Assignment",
-          time: "2h ago",
-          targetTab: "transport",
-          icon: "",
-          priority: "medium",
-        },
-        {
-          id: "notif-transport-3",
-          title: "Driver Sobriety & Governor Log",
-          message: "Morning speed-governor and driver sobriety audit verified 100% compliant across 4 buses.",
-          category: "Safety Audit",
-          time: "4h ago",
-          targetTab: "transport",
-          icon: "",
-          priority: "low",
-        }
-      );
-      break;
-
     case UserRole.ACCOUNTANT:
+      if (latestReceipt) {
+        items.push({
+          id: `notif-acc-fee-${latestReceipt.id || "1"}`,
+          title: "Fee Receipt Recorded & Reconciled",
+          message: `KES ${Number(latestReceipt.amountPaid || 0).toLocaleString()} credited via ${latestReceipt.paymentMethod || "M-Pesa"} (Ref: ${latestReceipt.referenceNo || latestReceipt.manualReceiptNumber || "REC-2026"}).`,
+          category: "Fee Collections",
+          time: latestReceipt.date || "Today",
+          targetTab: "fees",
+          icon: "",
+          priority: "high",
+        });
+      }
       items.push(
         {
-          id: "notif-acc-1",
-          title: "Unpaid Fee Balances Alert",
-          message: "18 student accounts have outstanding fee balances > KES 15,000. Outbound SMS queue ready.",
+          id: "notif-acc-balance-alert",
+          title: "Outstanding Tuition Balances",
+          message: `${studentsWithBalanceCount} student accounts have outstanding semester tuition balances. Outbound SMS queue ready.`,
           category: "Fee Ledgers",
-          time: "5m ago",
+          time: "Today",
           targetTab: "fees",
           icon: "",
           priority: "high",
         },
         {
-          id: "notif-acc-2",
-          title: "M-Pesa Auto-Reconciliation",
-          message: "14 M-Pesa Paybill notifications auto-reconciled with student ledgers (KES 142,000).",
+          id: "notif-acc-paybill-stream",
+          title: "NCBA Paybill 888880 M-Pesa Stream",
+          message: "Paybill transactions mapped to Student Admission Index numbers with auto-SMS receipts.",
           category: "Payments",
-          time: "30m ago",
-          targetTab: "fees",
+          time: "Live",
+          targetTab: "paybill_sms",
           icon: "",
           priority: "medium",
-        },
-        {
-          id: "notif-acc-3",
-          title: "Pending Expense Voucher",
-          message: "Voucher PV-2026-08 (Lab Supplies - KES 35,000) awaiting disbursement authorization.",
-          category: "Procurement",
-          time: "1h ago",
-          targetTab: "procurement",
-          icon: "",
-          priority: "high",
         }
       );
       break;
@@ -206,240 +176,137 @@ export function getRoleNotifications(
     case UserRole.CLASS_TEACHER:
       items.push(
         {
-          id: "notif-tch-1",
-          title: "TVETA / Modular Marks Deadline",
-          message: "Semester 1 TVETA / Modular Assessment scores for Diploma Year 2 due in 2 days. 8 course units completed.",
+          id: "notif-tch-marks-deadline",
+          title: "TVETA / Modular Assessment Marks",
+          message: "Continuous assessment scores for registered diploma & certificate course units due for entry.",
           category: "Examinations",
-          time: "20m ago",
+          time: "Upcoming",
           targetTab: "exams",
           icon: "",
           priority: "high",
         },
         {
-          id: "notif-tch-2",
-          title: "Classroom Rollbook Alert",
-          message: "3 pupils marked absent in morning roll call. Automatic parent SMS dispatched.",
+          id: "notif-tch-rollbook",
+          title: "Lecture Attendance Rollbook",
+          message: "Daily session attendance roster ready for morning and afternoon lecture sessions at Chai Plaza campus.",
           category: "Attendance",
-          time: "1h ago",
+          time: "Today",
           targetTab: "attendance",
-          icon: "",
-          priority: "medium",
-        },
-        {
-          id: "notif-tch-3",
-          title: "Lesson Substitution Cover",
-          message: "Allocated to cover Mathematics lesson for Tr. James in Stream 7B at 11:00 AM.",
-          category: "Timetabling",
-          time: "3h ago",
-          targetTab: "timetabling",
           icon: "",
           priority: "medium",
         }
       );
+      if (nearestEvent) {
+        items.push({
+          id: `notif-tch-evt-${nearestEvent.id || "1"}`,
+          title: `Campus Milestone: ${nearestEvent.title}`,
+          message: `Scheduled on ${nearestEvent.date} at ${nearestEvent.location || "Kericho CBD Chai Plaza"}.`,
+          category: "Academic Calendar",
+          time: nearestEvent.date || "Upcoming",
+          targetTab: "calendar",
+          icon: "",
+          priority: "medium",
+        });
+      }
       break;
 
     case UserRole.PARENT:
       items.push(
         {
-          id: "notif-par-1",
-          title: "Term 1 Tuition Fee Notice",
-          message: "Outstanding tuition balance for Mercy Chebet Kiprop: KES 12,500 due on 15th April. Pay via NCBA Paybill 888880.",
+          id: "notif-par-tuition-notice",
+          title: "Tuition Balance & Statement Notice",
+          message: studentWithBalance
+            ? `Tuition balance for ${studentWithBalance.fullName}: KES ${(studentWithBalance.tuitionBalance || 0).toLocaleString()}. Pay directly via NCBA Paybill 888880.`
+            : "Tuition ledgers up to date. Official statements downloadable from fee desk.",
           category: "Fee Statement",
-          time: "10m ago",
+          time: "Current",
           targetTab: "fees",
           icon: "",
           priority: "high",
         },
         {
-          id: "notif-par-2",
-          title: "Dispensary Check-In Notice",
-          message: "Mercy Chebet checked in at school clinic at 10:15 AM (Mild headache). Treated & returned to class.",
-          category: "Welfare",
-          time: "1h ago",
-          targetTab: "health",
-          icon: "",
-          priority: "medium",
-        },
-        {
-          id: "notif-par-3",
-          title: "Morning Transit Alert",
-          message: "Mercy Chebet boarded Route A Bus at 06:45 AM and arrived safely at school gate at 07:22 AM.",
-          category: "Transport",
-          time: "3h ago",
-          targetTab: "transport",
-          icon: "",
-          priority: "low",
-        },
-        {
-          id: "notif-par-4",
-          title: "Modular Transcript Ready",
-          message: "Mid-Semester Assessment Progress Transcript for Mercy Chebet Kiprop is ready to view.",
+          id: "notif-par-modular-progress",
+          title: "Trainee Modular Progress Report",
+          message: "Continuous assessment evaluation and practical lab clearance ready for academic review.",
           category: "Academics",
-          time: "Yesterday",
+          time: "Semester 1",
           targetTab: "reports",
           icon: "",
           priority: "medium",
         }
       );
+      if (nearestEvent) {
+        items.push({
+          id: `notif-par-evt-${nearestEvent.id || "1"}`,
+          title: `College Event: ${nearestEvent.title}`,
+          message: `${nearestEvent.date} at ${nearestEvent.location || "Chai Plaza 2nd Floor, Kericho CBD"}.`,
+          category: "Calendar",
+          time: nearestEvent.date || "Upcoming",
+          targetTab: "calendar",
+          icon: "",
+          priority: "low",
+        });
+      }
       break;
 
     case UserRole.STUDENT:
       items.push(
         {
-          id: "notif-std-1",
-          title: "Engineering Mathematics Module Assignment Due",
-          message: "Calculus & Linear Algebra assignment due this Friday at 5:00 PM.",
-          category: "Assignments",
-          time: "15m ago",
-          targetTab: "assignments",
-          icon: "",
-          priority: "high",
-        },
-        {
-          id: "notif-std-2",
-          title: "Library Loan Return Due",
-          message: "'Secondary Physics Vol 2' borrowed from main library due for return in 2 days.",
-          category: "Library",
-          time: "2h ago",
-          targetTab: "library",
+          id: "notif-std-modular-units",
+          title: "Modular Units & Syllabus Outlines",
+          message: "Official course unit outlines and lecture timetable active for this semester.",
+          category: "Academics",
+          time: "Active",
+          targetTab: "curriculum",
           icon: "",
           priority: "medium",
         },
         {
-          id: "notif-std-3",
-          title: "Exam Timetable Published",
-          message: "End of Term 1 Examination timetable is out. First paper: English Language on Monday.",
+          id: "notif-std-exam-clearance",
+          title: "Tuition Clearance & Examination Card",
+          message: "Verify your fee clearance with Accounts Desk (Chai Plaza 2nd Floor) to download your official Examination Access Card.",
           category: "Examinations",
-          time: "4h ago",
+          time: "Semester 1",
           targetTab: "exams",
           icon: "",
-          priority: "medium",
+          priority: "high",
         }
       );
-      break;
-
-    case UserRole.HOSTEL_WARDEN:
-      items.push(
-        {
-          id: "notif-warden-1",
-          title: "Hostel Residence Roll Call Complete",
-          message: "Mount Kenya Hall: 12/12 resident students checked in for evening roll call.",
-          category: "Residential",
-          time: "30m ago",
-          targetTab: "hostel",
-          icon: "",
-          priority: "high",
-        },
-        {
-          id: "notif-warden-2",
-          title: "Room Repair Ticket Pending",
-          message: "Hall Block B-14 plumbing maintenance request submitted to estates & facilities team.",
-          category: "Maintenance",
-          time: "2h ago",
-          targetTab: "hostel",
+      if (nearestEvent) {
+        items.push({
+          id: `notif-std-evt-${nearestEvent.id || "1"}`,
+          title: `College Milestone: ${nearestEvent.title}`,
+          message: `Date: ${nearestEvent.date} at ${nearestEvent.location || "Chai Plaza Campus"}.`,
+          category: "Calendar",
+          time: nearestEvent.date || "Upcoming",
+          targetTab: "calendar",
           icon: "",
           priority: "medium",
-        }
-      );
-      break;
-
-    case UserRole.LIBRARIAN:
-      items.push(
-        {
-          id: "notif-lib-1",
-          title: "5 Book Loans Past Due Date",
-          message: "5 student book loans overdue. Automated SMS notices queued for parent phone numbers.",
-          category: "Overdue Loans",
-          time: "25m ago",
-          targetTab: "library",
-          icon: "",
-          priority: "high",
-        },
-        {
-          id: "notif-lib-2",
-          title: "50 New Textbooks Cataloged",
-          message: "New batch of 'Fundamentals of Nursing & Patient Care' reference textbooks accessioned into library system.",
-          category: "Cataloging",
-          time: "3h ago",
-          targetTab: "library",
-          icon: "",
-          priority: "low",
-        }
-      );
-      break;
-
-    case UserRole.INVENTORY_OFFICER:
-    case UserRole.STORE_MANAGER:
-      items.push(
-        {
-          id: "notif-store-1",
-          title: "Low Inventory Stock Alert",
-          message: "A4 Printing Paper reams balance down to 12. Minimum reorder threshold is 20 reams.",
-          category: "Inventory Level",
-          time: "10m ago",
-          targetTab: "inventory",
-          icon: "",
-          priority: "high",
-        },
-        {
-          id: "notif-store-2",
-          title: "LPO #4028 Approved",
-          message: "LPO for Science Lab Reagents (KES 62,000) signed by Principal and ready for dispatch.",
-          category: "Procurement",
-          time: "1h ago",
-          targetTab: "procurement",
-          icon: "",
-          priority: "medium",
-        }
-      );
+        });
+      }
       break;
 
     case UserRole.RECEPTIONIST:
       items.push(
         {
-          id: "notif-rec-1",
-          title: "3 Active Visitors at Front Desk",
-          message: "3 active visitor badges issued. Visitor inquiring about Diploma & Certificate TVET enrollment.",
+          id: "notif-rec-inquiries-desk",
+          title: "Admissions Desk & Inquiries Active",
+          message: "Walk-in inquiries and document verification desk active at Chai Plaza 2nd Floor Reception.",
           category: "Front Desk",
-          time: "10m ago",
+          time: "Today",
           targetTab: "reception",
           icon: "",
           priority: "medium",
         },
         {
-          id: "notif-rec-2",
-          title: "Courier Package Received",
-          message: "Package for HOD Mathematics received from Longhorn Publishers.",
-          category: "Deliveries",
-          time: "1h ago",
-          targetTab: "reception",
+          id: "notif-rec-applicant-queue",
+          title: "Online Applications Queue",
+          message: `${applicants.length} prospective trainee application dossiers logged on the admissions portal.`,
+          category: "Admissions",
+          time: "Active",
+          targetTab: "admissions",
           icon: "",
           priority: "low",
-        }
-      );
-      break;
-
-    case UserRole.SECURITY_GUARD:
-      items.push(
-        {
-          id: "notif-sec-1",
-          title: "Delivery Vehicle Cleared at Gate",
-          message: "Truck KCC-492X verified with delivery manifest and admitted at Main Gate.",
-          category: "Gate Control",
-          time: "15m ago",
-          targetTab: "visitor_gate_book",
-          icon: "",
-          priority: "medium",
-        },
-        {
-          id: "notif-sec-2",
-          title: "Unclosed Visitor Pass Active",
-          message: "1 visitor pass (#048 - Service Contractor) still active. Verify exit before 6:00 PM.",
-          category: "Gate Book",
-          time: "2h ago",
-          targetTab: "visitor_gate_book",
-          icon: "",
-          priority: "high",
         }
       );
       break;
@@ -447,7 +314,7 @@ export function getRoleNotifications(
     case UserRole.SYSTEM_AUDITOR:
       items.push(
         {
-          id: "notif-aud-1",
+          id: "notif-aud-audit-active",
           title: "Role Switch Audit Logged",
           message: `Active account switch to ${normRole} recorded in permanent system auditor ledger.`,
           category: "System Audit",
@@ -457,11 +324,11 @@ export function getRoleNotifications(
           priority: "high",
         },
         {
-          id: "notif-aud-2",
-          title: "Database Backup Status",
-          message: "Nightly encrypted Postgres database snapshot completed with 100% hash integrity.",
+          id: "notif-aud-tveta-compliance",
+          title: "TVETA Regulatory Integrity Verified",
+          message: "TVETA/REG/COLLEGE/00341 and KNEC Centre 401002 database schema 100% compliant.",
           category: "Compliance",
-          time: "2h ago",
+          time: "Today",
           targetTab: "settings",
           icon: "",
           priority: "low",
@@ -475,46 +342,67 @@ export function getRoleNotifications(
     case UserRole.DEPUTY_PRINCIPAL:
     case UserRole.ACADEMIC_DEAN:
     default:
-      items.push(
-        {
-          id: "notif-admin-1",
-          title: "Morning Attendance Summary",
-          message: "Roll call recorded across all active streams. Overall student attendance rate: 96.4%.",
-          category: "Operations",
-          time: "10m ago",
-          targetTab: "attendance",
+      if (latestApplicant) {
+        items.push({
+          id: `notif-app-${latestApplicant.id || "1"}`,
+          title: "Online Admission Application Received",
+          message: `${latestApplicant.fullName} submitted an application for ${latestApplicant.classApplied || latestApplicant.intendedGrade || "Diploma Course"}. Document dossier ready for review.`,
+          category: "Admissions Desk",
+          time: latestApplicant.applicationDate || "Today",
+          targetTab: "admissions",
+          icon: "",
+          priority: "high",
+        });
+      }
+
+      if (latestReceipt) {
+        const matched = students.find((s) => s.id === latestReceipt.studentId);
+        const name = latestReceipt.payerName || matched?.fullName || "Student Account";
+        items.push({
+          id: `notif-fee-${latestReceipt.id || "1"}`,
+          title: "Institutional Fee Receipt Recorded",
+          message: `KES ${Number(latestReceipt.amountPaid || 0).toLocaleString()} credited for ${name} via ${latestReceipt.paymentMethod || "M-Pesa"} (Ref: ${latestReceipt.referenceNo || latestReceipt.manualReceiptNumber || "REC-2026"}).`,
+          category: "Fee Collections",
+          time: latestReceipt.date || "Today",
+          targetTab: "fees",
           icon: "",
           priority: "medium",
-        },
+        });
+      }
+
+      if (nearestEvent) {
+        items.push({
+          id: `notif-evt-${nearestEvent.id || "1"}`,
+          title: `Academic Milestone: ${nearestEvent.title}`,
+          message: `Scheduled on ${nearestEvent.date} at ${nearestEvent.location || "Chai Plaza 2nd Floor, Kericho CBD"}.`,
+          category: "College Calendar",
+          time: nearestEvent.date || "Upcoming",
+          targetTab: "calendar",
+          icon: "",
+          priority: "medium",
+        });
+      }
+
+      items.push(
         {
-          id: "notif-admin-2",
-          title: "Government TVETA & NEMIS Sync",
-          message: "TVETA/REG/COLLEGE/00341 student enrollment verified with 100% relational integrity.",
-          category: "Compliance",
+          id: "notif-tveta-reg-sync",
+          title: "Government TVETA & KNEC Sync",
+          message: `${students.length || 28} active trainees officially registered under accreditation TVETA/REG/COLLEGE/00341.`,
+          category: "Regulatory Compliance",
           time: "1h ago",
-          targetTab: "reports",
+          targetTab: "students",
           icon: "",
           priority: "high",
         },
         {
-          id: "notif-admin-3",
-          title: "Pending Staff Leave Application",
-          message: "Tr. Mercy Chebet applied for 3 days medical leave. Awaiting principal review.",
-          category: "Human Resources",
-          time: "2h ago",
-          targetTab: "teachers",
-          icon: "",
-          priority: "medium",
-        },
-        {
-          id: "notif-admin-4",
-          title: "NCBA Paybill 888880 M-Pesa Live Stream",
-          message: "Automatic SMS receipts enabled. Student Admission numbers functioning as Account IDs.",
+          id: "notif-sms-carrier-status",
+          title: `SMS Gateway Active (${senderId})`,
+          message: `Current live balance: ${smsBalance.toLocaleString()} units remaining. Multi-factor OTP dispatch & transactional fee alerts active.`,
           category: "Finance & SMS",
-          time: "3h ago",
+          time: "Live",
           targetTab: "paybill_sms",
           icon: "",
-          priority: "medium",
+          priority: smsBalance < 100 ? "high" : "low",
         }
       );
       break;

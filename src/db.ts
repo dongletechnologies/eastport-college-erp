@@ -121183,6 +121183,17 @@ export class EastportCollegeDatabase {
           window.dispatchEvent(new CustomEvent("eastport_courses_updated", { detail: data }));
         } catch {}
       }
+      if (key === "events") {
+        try {
+          localStorage.setItem("eastport_events_catalog", JSON.stringify(data));
+          window.dispatchEvent(new CustomEvent("eastport_events_updated", { detail: data }));
+        } catch {}
+      }
+      if (key === "website_cms") {
+        try {
+          window.dispatchEvent(new CustomEvent("eastport_website_cms_updated", { detail: data }));
+        } catch {}
+      }
     } catch (e: any) {
       // Quota exceeded handler: purge obsolete/legacy keys and retry safely
       this.purgeObsoleteStorageKeys();
@@ -121193,6 +121204,10 @@ export class EastportCollegeDatabase {
         console.warn(`[EastportCollegeDatabase] Storage quota fallback to in-memory for '${storageKey}'`);
       }
     }
+  }
+
+  public static set<T>(key: string, data: T): void {
+    this.save<T>(key, data);
   }
 
   public static logAction(action: string, user: string, details: string, module: string): void {
