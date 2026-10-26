@@ -21,6 +21,7 @@ import SupabaseConnectModal from "./components/SupabaseConnectModal";
 import VpsDatabaseDiagnosticWidget from "./components/VpsDatabaseDiagnosticWidget";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { DirectUserPortalAccessModal } from "./components/DirectUserPortalAccessModal";
+import { WebsiteCmsModal } from "./components/WebsiteCmsModal";
 import { isTopSystemAdmin } from "./lib/accessControl";
 import { getProfilePhotoUrl } from "./lib/avatarUtils";
 import { getUserProfile } from "./lib/userProfileSync";
@@ -87,7 +88,7 @@ import {
   SchoolEvent,
   EventParticipant
 } from "./types";
-import { GraduationCap, Bell, Shield, ShieldCheck, Users, ArrowRight, Calendar, Server, HelpCircle, Monitor, Search, ChevronDown, Plus, Menu, Building, RefreshCw, AlertTriangle, CheckCircle2, Database, Globe, Lock as LockIcon, X, Command, CornerDownLeft, ArrowUp, ArrowDown, User, Mail, Phone, MapPin, LogOut, Wifi, WifiOff, Zap, Radio, Book } from "lucide-react";
+import { GraduationCap, Bell, Shield, ShieldCheck, Users, ArrowRight, Calendar, Server, HelpCircle, Monitor, Search, ChevronDown, Plus, Menu, Building, RefreshCw, AlertTriangle, CheckCircle2, Database, Globe, Lock as LockIcon, X, Command, CornerDownLeft, ArrowUp, ArrowDown, User, Mail, Phone, MapPin, LogOut, Wifi, WifiOff, Zap, Radio, Book, Camera } from "lucide-react";
 
 export default function App() {
   // 1. Initialize DB parameters synchronously before loading state
@@ -706,6 +707,7 @@ export default function App() {
 
   // Universal Specific User Portal Gateway for Top 3 Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru)
   const [isDirectPortalModalOpen, setIsDirectPortalModalOpen] = useState<boolean>(false);
+  const [isCmsModalOpen, setIsCmsModalOpen] = useState<boolean>(false);
   const [impersonatedSession, setImpersonatedSession] = useState<{
     originalUser: UserAccount;
     originalRole: UserRole;
@@ -1336,6 +1338,7 @@ export default function App() {
       case "events": return "School Events Calendar";
       case "settings": return "System Settings";
       case "sms_otp": return "SMS OTP & 2FA Gateways";
+      case "website_cms": return "Public Website Media & Copy CMS";
       default: {
         const cleanTab = activeTab.replace(/_/g, " ");
         return cleanTab.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -1714,6 +1717,23 @@ export default function App() {
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="hidden sm:inline">User Portal Gateway</span>
                 <span className="sm:hidden">Gateway</span>
+              </button>
+            )}
+
+            {/* Top 3 Technical Administrators Only: Edit Photos & Copy (Website CMS) */}
+            {(isTopSystemAdmin(currentUser) || isTopSystemAdmin(impersonatedSession?.originalUser)) && (
+              <button
+                type="button"
+                onClick={() => setIsCmsModalOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-600 hover:to-amber-800 text-slate-950 font-black rounded-xl text-xs shadow-3xs transition-all cursor-pointer shrink-0 border border-amber-400 hover:scale-105 active:scale-95 group"
+                title="Edit Public Website Photos & Copy (Top 3 Admins Only) — Update hero banners, lab facility photography, intake announcements, and promotional copy"
+              >
+                <Camera className="w-3.5 h-3.5 text-slate-950 group-hover:rotate-12 transition-transform shrink-0" />
+                <span className="hidden sm:inline">Edit Photos &amp; Copy</span>
+                <span className="sm:hidden">Photos &amp; Copy</span>
+                <span className="bg-slate-950 text-amber-300 text-[9px] font-mono px-1.5 py-0.2 rounded-full font-bold ml-0.5">
+                  CMS
+                </span>
               </button>
             )}
 
@@ -2174,6 +2194,16 @@ export default function App() {
               currentAdminName={impersonatedSession ? impersonatedSession.originalUser.fullName : (currentUser?.fullName || "Administrator")}
               currentAdminRole={impersonatedSession ? impersonatedSession.originalRole : String(simulatedRole)}
             />
+
+            {/* Top 3 Administrators Website Photo & Copy CMS Modal */}
+            {(isTopSystemAdmin(currentUser) || isTopSystemAdmin(impersonatedSession?.originalUser)) && (
+              <WebsiteCmsModal
+                isOpen={isCmsModalOpen}
+                onClose={() => setIsCmsModalOpen(false)}
+                currentUserRole={simulatedRole}
+                currentUserName={impersonatedSession ? impersonatedSession.originalUser.fullName : (currentUser?.fullName || "Administrator")}
+              />
+            )}
 
           </div>
         </main>

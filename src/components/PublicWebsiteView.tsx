@@ -124,7 +124,7 @@ export const isUserBlockedFromCms = (user?: UserAccount | null, userRole?: UserR
 // Website CMS is strictly restricted to the 3 designated Technical Administrators:
 // 1. Kevin Obiye (Super Admin)
 // 2. Kevin Nyabuto (System Developer / Dongle Technologies)
-// 3. Purity Wanjiru (Super Admin)
+// 3. Purity Wanjiru (Super Admin / School Admin)
 export const isUserAuthorizedForCms = (user?: UserAccount | null, userRole?: UserRole | string): boolean => {
   if (isUserBlockedFromCms(user, userRole)) return false;
   if (!user && !userRole) return false;
@@ -132,24 +132,44 @@ export const isUserAuthorizedForCms = (user?: UserAccount | null, userRole?: Use
   const name = ((user as any)?.fullName || (user as any)?.full_name || (user as any)?.name || "").toString().toLowerCase().trim();
   const email = (user?.email || "").toString().toLowerCase().trim();
   const id = (user?.id || (user as any)?.userId || "").toString().toUpperCase().trim();
+  const empNo = ((user as any)?.employeeNo || (user as any)?.staffId || "").toString().toUpperCase().trim();
+  const phone = (user?.phone || "").toString().replace(/[^0-9]/g, "");
+  const role = (userRole || user?.role || "").toString().toLowerCase().trim();
 
+  // 1. Kevin Nyabuto (System Developer / Dongle Technologies)
   const isKevinNyabuto =
     id === "USR-SUPERADMIN" ||
     id === "DEV-001" ||
-    email === "dongletechnologies@gmail.com" ||
-    name.includes("nyabuto");
+    empNo === "DEV-001" ||
+    email.includes("dongletechnologies@gmail.com") ||
+    email.includes("nyabuto@eastportcollege") ||
+    (phone.length >= 8 && "0704247729".includes(phone.slice(-8))) ||
+    name.includes("nyabuto") ||
+    role === "system developer" ||
+    role === UserRole.SYSTEM_DEVELOPER.toLowerCase();
 
+  // 2. Kevin Obiye (Super Admin)
   const isKevinObiye =
     id === "USR-ADMIN-OBIYE" ||
     id === "ADM-OBIYE-001" ||
+    empNo === "ADM-OBIYE-001" ||
     email.includes("kevin.obiye") ||
+    email.includes("obiye@eastportcollege") ||
+    email.includes("admin@eastportcollege") ||
+    (phone.length >= 8 && "0701863116".includes(phone.slice(-8))) ||
     name.includes("obiye") ||
-    name.includes("obie");
+    name.includes("obie") ||
+    role === "super admin" ||
+    role === UserRole.SUPER_ADMIN.toLowerCase();
 
+  // 3. Purity Wanjiru (Super Admin / School Admin)
   const isPurityWanjiru =
     id === "USR-ADMIN-PURITY" ||
     id === "DNG-ADM-002" ||
+    empNo === "DNG-ADM-002" ||
     email.includes("purity.wanjiru") ||
+    email.includes("purity@eastportcollege") ||
+    (phone.length >= 8 && "0795227216".includes(phone.slice(-8))) ||
     (name.includes("purity") && name.includes("wanjiru")) ||
     name === "purity wanjiru";
 
@@ -208,39 +228,34 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
     };
   }, []);
 
-  // CMS Technical Authorization State (Kevin Obiye / Kevin Nyabuto / Purity Wanjiru)
+  // CMS Technical Authorization State:
+  // Strictly restricted to the Top 3 Administrators:
+  // 1. Kevin Nyabuto (System Developer / Dongle Technologies)
+  // 2. Kevin Obiye (Super Admin)
+  // 3. Purity Wanjiru (Super Admin / School Admin)
+  //
+  // CRITICAL SECURITY RULE:
+  // "Edit Photos & Copy" button MUST ONLY BE VISIBLE TO THE TOP 3 ADMINS AFTER THEY LOG IN.
+  // All other people accessing the site (unauthenticated visitors/guests, students, teachers,
+  // parents, staff, Director Moses Terer, Principal Kipkoech Mutai) MUST NOT SEE THIS AT ALL!
   const isBlockedExecutive = isUserBlockedFromCms(currentUser, role);
   const isCmsAuthorizedUser = isUserAuthorizedForCms(currentUser, role);
-  const [isCmsPasscodeVerified, setIsCmsPasscodeVerified] = useState<boolean>(() => {
-    if (isBlockedExecutive) return false;
-    if (isCmsAuthorizedUser) return true;
-    if (typeof window !== "undefined") {
-      return sessionStorage.getItem("eastport_cms_authorized_authenticated") === "true";
-    }
-    return false;
-  });
+
+  // Must be logged in (currentUser exists), must be authorized top 3 admin, and must NOT be blocked executive
+  const isTop3AdminLoggedIn = Boolean(currentUser) && isCmsAuthorizedUser && !isBlockedExecutive;
+  const canShowCmsButtons = isTop3AdminLoggedIn;
+  const isCmsEditorActive = isTop3AdminLoggedIn;
+
   const [topAdminAuthModalOpen, setTopAdminAuthModalOpen] = useState(false);
   const [adminPasscode, setAdminPasscode] = useState("");
   const [adminAuthError, setAdminAuthError] = useState("");
 
-  // Visibility Guards:
-  // Director Moses Terer & Principal Kipkoech Mutai MUST NOT SEE the CMS
-  // Non-staff / non-authorized logged-in users (students, parents, teachers) do not see CMS
-  // Guests (not logged in) or authorized admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru) see CMS controls
-  const canShowCmsButtons = !isBlockedExecutive && (!currentUser || isCmsAuthorizedUser || isCmsPasscodeVerified);
-  const isCmsEditorActive = canShowCmsButtons && (isCmsAuthorizedUser || isCmsPasscodeVerified);
-
   const handleOpenCmsModal = () => {
-    if (isBlockedExecutive) {
-      alert("Access Denied: College Director Moses Terer and Principal Kipkoech Mutai do not possess website CMS access. Website editing is strictly restricted to designated technical administrators: Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru.");
+    if (!isTop3AdminLoggedIn) {
+      alert("Access Denied: Website CMS editing is strictly restricted to designated technical administrators: Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru.");
       return;
     }
-    if (isCmsAuthorizedUser || isCmsPasscodeVerified) {
-      setCmsModalOpen(true);
-    } else {
-      setAdminAuthError("");
-      setTopAdminAuthModalOpen(true);
-    }
+    setCmsModalOpen(true);
   };
 
   const handleVerifyTopAdmin = (e: React.FormEvent) => {

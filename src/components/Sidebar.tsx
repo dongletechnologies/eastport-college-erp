@@ -46,14 +46,15 @@ import {
   Wrench,
   ShieldCheck,
   Smartphone,
-  Lock
+  Lock,
+  Camera
 } from "lucide-react";
 import EastportLogo from "./EastportLogo";
 import { EastportCollegeDatabase } from "../db";
 import { getProfilePhotoUrl } from "../lib/avatarUtils";
 import { formatDualRoleTitle } from "../lib/roleCapabilities";
 import { UserRole } from "../types";
-import { canAccessFinance } from "../lib/accessControl";
+import { canAccessFinance, isTopSystemAdmin } from "../lib/accessControl";
 
 interface SidebarProps {
   currentTab: string;
@@ -170,6 +171,7 @@ export default function Sidebar({
         { id: "reports", name: "Telemetry & System Reports", icon: BarChart3, rolesAllowed: ["System Developer"] },
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["System Developer"] },
         { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["System Developer"] },
+        { id: "website_cms", name: "Edit Photos & Copy (CMS)", icon: Camera, rolesAllowed: ["System Developer"] },
         { id: "settings", name: "College Engine Settings", icon: Settings, rolesAllowed: ["System Developer"] }
       ]
     },
@@ -371,6 +373,7 @@ export default function Sidebar({
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "System Auditor"] },
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
         { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] },
+        { id: "website_cms", name: "Edit Photos & Copy (CMS)", icon: Camera, rolesAllowed: ["Super Admin", "System Developer", "School Admin"] },
         { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] }
       ]
     }
@@ -397,6 +400,13 @@ export default function Sidebar({
       if (mod.id === "finance_ledger" || mod.id === "fees" || mod.id === "finance_overview") {
         const canViewFinance = canAccessFinance({ role, fullName: userName, employeeNo: userCode });
         if (!canViewFinance) return false;
+      }
+
+      // Explicit website CMS security: Strictly restricted to the Top 3 Admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru)
+      // Director Moses Terer and Principal Kipkoech Mutai MUST NOT SEE IT
+      if (mod.id === "website_cms") {
+        const isCmsAdmin = isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role });
+        if (!isCmsAdmin) return false;
       }
 
       const matchRole = isSystemDeveloper || isDirector || allowedRoles.includes(role);

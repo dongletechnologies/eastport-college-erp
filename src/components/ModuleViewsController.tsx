@@ -37413,8 +37413,8 @@ export default function ModuleViewsController(props: ControllerProps) {
       {/* =====================================================
           22. SYSTEM SETTINGS MODULE
           ===================================================== */}
-      {currentTab === "settings" && (() => {
-        if (!isAdminRole) {
+      {(currentTab === "settings" || currentTab === "website_cms") && (() => {
+        if (!isAdminRole && !isCmsAuthorizedAdmin) {
           return (
             <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
               <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
@@ -37432,6 +37432,8 @@ export default function ModuleViewsController(props: ControllerProps) {
           );
         }
 
+        const effectiveSubTab = currentTab === "website_cms" ? "website_cms" : settingsSubTab;
+
         return (
         <div className="space-y-4 font-sans text-xs w-full">
           {/* Settings Sub Tab Navigation */}
@@ -37441,7 +37443,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 type="button"
                 onClick={() => setSettingsSubTab("profile")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                  settingsSubTab === "profile"
+                  effectiveSubTab === "profile"
                     ? "border-indigo-600 text-indigo-700 bg-indigo-50/80 font-extrabold"
                     : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
@@ -37454,7 +37456,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 type="button"
                 onClick={() => setSettingsSubTab("paybill_api")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                  settingsSubTab === "paybill_api"
+                  effectiveSubTab === "paybill_api"
                     ? "border-emerald-600 text-emerald-700 bg-emerald-50/80 font-extrabold"
                     : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
@@ -37467,7 +37469,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 type="button"
                 onClick={() => setSettingsSubTab("sms_otp")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                  settingsSubTab === "sms_otp"
+                  effectiveSubTab === "sms_otp"
                     ? "border-blue-600 text-blue-700 bg-blue-50/80 font-extrabold"
                     : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
@@ -37480,7 +37482,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 type="button"
                 onClick={() => setSettingsSubTab("kra_etims")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                  settingsSubTab === "kra_etims"
+                  effectiveSubTab === "kra_etims"
                     ? "border-indigo-600 text-indigo-700 bg-indigo-50/80 font-extrabold"
                     : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
@@ -37494,7 +37496,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   type="button"
                   onClick={() => setSettingsSubTab("db_cloud")}
                   className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                    settingsSubTab === "db_cloud"
+                    effectiveSubTab === "db_cloud"
                       ? "border-purple-600 text-purple-700 bg-purple-50/80 font-extrabold"
                       : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                   }`}
@@ -37508,7 +37510,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 type="button"
                 onClick={() => setSettingsSubTab("schools_dir")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                  settingsSubTab === "schools_dir"
+                  effectiveSubTab === "schools_dir"
                     ? "border-slate-800 text-slate-900 bg-slate-100 font-extrabold"
                     : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
@@ -37522,7 +37524,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   type="button"
                   onClick={() => setSettingsSubTab("website_cms")}
                   className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                    settingsSubTab === "website_cms"
+                    effectiveSubTab === "website_cms"
                       ? "border-amber-600 text-amber-700 bg-amber-50/80 font-extrabold"
                       : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                   }`}
@@ -37536,7 +37538,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           </div>
 
           {/* Sub Tab 1: Active School Profile Details & Campus Branding */}
-          {settingsSubTab === "profile" && (
+          {effectiveSubTab === "profile" && (
             <div className="space-y-4 animate-fadeIn">
               {/* Card 1: Active School Details */}
               <div className="bg-white p-6 rounded-xl border border-slate-200/85 shadow-3xs space-y-5 w-full">
@@ -38229,7 +38231,7 @@ export default function ModuleViewsController(props: ControllerProps) {
         )}
 
           {/* Sub Tab 2: M-Pesa Paybill & Banking API Integration */}
-          {settingsSubTab === "paybill_api" && (
+          {effectiveSubTab === "paybill_api" && (
             <div className="space-y-4 animate-fadeIn">
               <PaybillAndSmsSettingsView
                 students={props.students || []}
@@ -38255,7 +38257,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           )}
 
           {/* Sub Tab: SMS OTP Multi-Factor Gateway & Verification Hub */}
-          {settingsSubTab === "sms_otp" && (
+          {effectiveSubTab === "sms_otp" && (
             <div className="space-y-4 animate-fadeIn">
               <PaybillAndSmsSettingsView
                 students={props.students || []}
@@ -38282,7 +38284,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           )}
 
           {/* Sub Tab 3: KRA eTIMS Tax Compliance */}
-          {settingsSubTab === "kra_etims" && (
+          {effectiveSubTab === "kra_etims" && (
             <div className="space-y-4 animate-fadeIn">
               <KraEtimsSettingsCard
                 profile={props.profile}
@@ -38293,7 +38295,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           )}
 
           {/* Sub Tab 4: Database & Infrastructure Controls (Supabase Cloud & Novahost VPS) */}
-          {settingsSubTab === "db_cloud" && isSuperAdmin && (
+          {effectiveSubTab === "db_cloud" && isSuperAdmin && (
             <div className="space-y-4 animate-fadeIn">
               <div className="bg-slate-900 text-white p-6 rounded-xl border border-slate-800 shadow-3xs space-y-4 w-full">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -38373,7 +38375,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           )}
 
           {/* Sub Tab 5: Multi-Campus & Registered Schools Directory */}
-          {settingsSubTab === "schools_dir" && (
+          {effectiveSubTab === "schools_dir" && (
             <div className="space-y-4 animate-fadeIn">
               {isSuperAdmin && (
                 <div className="bg-white p-6 rounded-xl border border-slate-200/85 shadow-3xs space-y-4 w-full">
@@ -38961,7 +38963,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       )}
 
       {/* Sub Tab 6: Public Website & Media CMS (Restricted to Kevin Obiye, Kevin Nyabuto, and Purity Wanjiru) */}
-      {settingsSubTab === "website_cms" && (
+      {effectiveSubTab === "website_cms" && (
         !isCmsAuthorizedAdmin ? (
           <div className="bg-white border border-rose-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
             <div className="w-16 h-16 bg-rose-100 text-rose-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
