@@ -14,6 +14,7 @@ export interface WebsiteCmsContent {
   admissionsHeroBg: string;
   feesHeroBg: string;
   contactHeroBg: string;
+  blogHeroBg: string;
 
   // Campus Facilities & Department Photos
   facilityHealthBg: string;
@@ -239,6 +240,7 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
   admissionsHeroBg: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1600&auto=format&fit=crop",
   feesHeroBg: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1600&auto=format&fit=crop",
   contactHeroBg: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1600&auto=format&fit=crop",
+  blogHeroBg: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?q=80&w=1600&auto=format&fit=crop",
 
   facilityHealthBg: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800&auto=format&fit=crop",
   facilityIctBg: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=800&auto=format&fit=crop",

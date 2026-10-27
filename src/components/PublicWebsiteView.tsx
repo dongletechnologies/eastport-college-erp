@@ -32,6 +32,7 @@ import {
   Filter,
   CheckCircle2,
   ChevronRight,
+  ChevronLeft,
   ChevronDown,
   ChevronUp,
   ArrowRight,
@@ -436,6 +437,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const canShowCmsButtons = isTop3AdminLoggedIn;
   const isCmsEditorActive = isTop3AdminLoggedIn;
 
+  // Website Dynamic CMS Content & Photos State
+  const [cmsContent, setCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
+  const [cmsModalOpen, setCmsModalOpen] = useState(false);
   const [topAdminAuthModalOpen, setTopAdminAuthModalOpen] = useState(false);
   const [adminPasscode, setAdminPasscode] = useState("");
   const [adminAuthError, setAdminAuthError] = useState("");
@@ -459,7 +463,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       if (typeof window !== "undefined") {
         sessionStorage.setItem("eastport_cms_authorized_authenticated", "true");
       }
-      setIsCmsPasscodeVerified(true);
       setTopAdminAuthModalOpen(false);
       setAdminPasscode("");
       setAdminAuthError("");
@@ -563,6 +566,52 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [heroSearchTerm, setHeroSearchTerm] = useState("");
   const [heroFaculty, setHeroFaculty] = useState("All");
 
+  // Home Page 5-Photo Scrollable Carousel State
+  const [currentHomeHeroIndex, setCurrentHomeHeroIndex] = useState(0);
+  const [isAutoScrollingHero, setIsAutoScrollingHero] = useState(true);
+
+  const homeHeroPhotos = useMemo(() => [
+    {
+      url: cmsContent.homeHeroBg || "/eastport_campus_bg.jpg",
+      tag: "Main Campus",
+      title: "Chai Plaza Kericho Campus",
+      desc: "Institutional Headquarters, TVETA Centre 00341 & Admissions Desk"
+    },
+    {
+      url: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1600&auto=format&fit=crop",
+      tag: "Health Sciences",
+      title: "Clinical Simulation & Skills Laboratories",
+      desc: "Perioperative Theatre Technology, Phlebotomy & Caregiver Wards"
+    },
+    {
+      url: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=1600&auto=format&fit=crop",
+      tag: "School of ICT",
+      title: "High-Speed Computing Suites & Network Labs",
+      desc: "Software Engineering, Cybersecurity, Data Science & Mass Communication"
+    },
+    {
+      url: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=1600&auto=format&fit=crop",
+      tag: "Hospitality",
+      title: "Commercial Culinary Studio & Bakery Production",
+      desc: "Food & Beverage Production, Pastry Arts & International Tourism"
+    },
+    {
+      url: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1600&auto=format&fit=crop",
+      tag: "Graduation",
+      title: "100% TVETA & KNEC Examination Certification",
+      desc: "Mandatory 3-Month Industry Placements with Corporate & Clinical Partners"
+    }
+  ], [cmsContent.homeHeroBg]);
+
+  // Auto-advance Home Hero photos every 5 seconds when not paused
+  useEffect(() => {
+    if (activePage !== "home" || !isAutoScrollingHero) return;
+    const timer = setInterval(() => {
+      setCurrentHomeHeroIndex((prev) => (prev + 1) % homeHeroPhotos.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [activePage, isAutoScrollingHero, homeHeroPhotos.length]);
+
   // Contact Us Page Interactive Form State
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -577,10 +626,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [selectedBlogPost, setSelectedBlogPost] = useState<EastportBlogPost | null>(null);
   const [blogCategoryFilter, setBlogCategoryFilter] = useState<string>("All");
   const [blogSearchQuery, setBlogSearchQuery] = useState<string>("");
-
-  // Website Dynamic CMS Content & Photos State
-  const [cmsContent, setCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
-  const [cmsModalOpen, setCmsModalOpen] = useState(false);
 
   // Synchronize CMS updates across components
   useEffect(() => {
@@ -1149,17 +1194,50 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         {/* ========================================================================= */}
         {activePage === "home" && (
           <div className="animate-fadeIn">
-            {/* Hero Section with Big High-Resolution Campus Background Photo & Luminous White Overlay */}
-            <section className="relative py-16 lg:py-24 border-b border-slate-200 overflow-hidden group">
-              {/* Big High-Resolution College Campus Background Photo */}
-              <div
-                className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-102 transition-all duration-500"
-                style={{
-                  backgroundImage: `url('${cmsContent.homeHeroBg || '/eastport_campus_bg.jpg'}')`
-                }}
-              />
+            {/* Hero Section with 5 Scrollable High-Resolution Campus Photos & Luminous White Overlay */}
+            <section
+              className="relative py-16 lg:py-24 border-b border-slate-200 overflow-hidden group select-none"
+              onMouseEnter={() => setIsAutoScrollingHero(false)}
+              onMouseLeave={() => setIsAutoScrollingHero(true)}
+            >
+              {/* 5 Crossfading High-Resolution Background Photos */}
+              {homeHeroPhotos.map((photo, idx) => (
+                <div
+                  key={idx}
+                  className={`absolute inset-0 bg-cover bg-center transition-all duration-1000 ease-in-out ${
+                    idx === currentHomeHeroIndex
+                      ? "opacity-100 scale-100 z-0"
+                      : "opacity-0 scale-105 pointer-events-none z-0"
+                  }`}
+                  style={{
+                    backgroundImage: `url('${photo.url}')`
+                  }}
+                />
+              ))}
+
               {/* Luminous Semi-Translucent White Institutional Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/90 to-white/82 backdrop-blur-[1.5px] pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/84 backdrop-blur-[1.5px] pointer-events-none z-1" />
+
+              {/* Edge Scroll Buttons (Previous & Next) */}
+              <button
+                type="button"
+                onClick={() => setCurrentHomeHeroIndex((prev) => (prev - 1 + homeHeroPhotos.length) % homeHeroPhotos.length)}
+                className="hidden xl:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-2xl bg-white/85 hover:bg-white text-slate-800 shadow-md border border-slate-200 items-center justify-center transition-all hover:scale-105 cursor-pointer backdrop-blur-xs"
+                title="Previous Campus Photo"
+                aria-label="Previous campus photo"
+              >
+                <ChevronLeft className="w-5 h-5 text-slate-700" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCurrentHomeHeroIndex((prev) => (prev + 1) % homeHeroPhotos.length)}
+                className="hidden xl:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-2xl bg-white/85 hover:bg-white text-slate-800 shadow-md border border-slate-200 items-center justify-center transition-all hover:scale-105 cursor-pointer backdrop-blur-xs"
+                title="Next Campus Photo"
+                aria-label="Next campus photo"
+              >
+                <ChevronRight className="w-5 h-5 text-slate-700" />
+              </button>
 
               {/* Admin Quick Photo Edit Button */}
               {isCmsEditorActive && (
@@ -1177,11 +1255,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                   <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-amber-50/90 border border-amber-300 rounded-xl text-amber-950 text-xs font-mono font-black tracking-wide shadow-xs backdrop-blur-sm">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>{cmsContent.intakeBadgeText || "NOW ENROLLING: JANUARY 2027 INTAKE"}</span>
-                    </div>
-
                     <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight font-serif text-slate-950">
                       {cmsContent.heroHeadline || "Empowering Careers through Practical Skills & Innovation."}
                     </h1>
@@ -1226,6 +1299,56 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
                         <div className="text-2xl font-black text-indigo-600 font-mono">{cmsContent.statAttachmentPlacementRate || "98%"}</div>
                         <div className="text-[11px] text-slate-600 font-bold">Attachment Placement</div>
+                      </div>
+                    </div>
+
+                    {/* Interactive 5-Photo Scroll Navigator & Facility Caption */}
+                    <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                      {/* Photo Thumbnail Selector / Dots */}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setCurrentHomeHeroIndex((prev) => (prev - 1 + homeHeroPhotos.length) % homeHeroPhotos.length)}
+                          className="p-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-3xs transition-colors cursor-pointer"
+                          title="Previous Photo"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+
+                        <div className="flex items-center gap-1">
+                          {homeHeroPhotos.map((photo, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setCurrentHomeHeroIndex(idx)}
+                              className={`transition-all cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5 ${
+                                idx === currentHomeHeroIndex
+                                  ? "bg-indigo-600 text-white shadow-xs font-black scale-102"
+                                  : "bg-white/85 hover:bg-white text-slate-700 border border-slate-200"
+                              }`}
+                              title={photo.title}
+                            >
+                              <span>{idx + 1}</span>
+                              <span className="hidden md:inline font-mono text-[10px]">{photo.tag}</span>
+                            </button>
+                          ))}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setCurrentHomeHeroIndex((prev) => (prev + 1) % homeHeroPhotos.length)}
+                          className="p-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-3xs transition-colors cursor-pointer"
+                          title="Next Photo"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Live Photo Caption */}
+                      <div className="text-[11px] font-medium text-slate-700 flex items-center gap-2 bg-white/90 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-slate-200 shadow-3xs max-w-md truncate">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                        <strong className="text-slate-950 font-bold truncate">{homeHeroPhotos[currentHomeHeroIndex].title}:</strong>
+                        <span className="text-slate-500 hidden sm:inline truncate">{homeHeroPhotos[currentHomeHeroIndex].desc}</span>
                       </div>
                     </div>
                   </div>
@@ -2795,24 +2918,40 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         {/* ========================================================================= */}
         {activePage === "blog" && (
           <div className="animate-fadeIn">
-            {/* Blog Hero Banner */}
-            <section className="relative py-16 sm:py-24 overflow-hidden border-b border-slate-200">
+            {/* Blog Hero Banner with High-Resolution Relevant Photo & Luminous White Overlay */}
+            <section className="relative py-16 lg:py-20 border-b border-slate-200 overflow-hidden group">
               <div
-                className="absolute inset-0 bg-cover bg-center transition-all duration-700"
+                className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-102 transition-all duration-500"
                 style={{
-                  backgroundImage: `url('${cmsContent.aboutHeroBg || "/eastport_campus_bg.jpg"}')`
+                  backgroundImage: `url('${cmsContent.blogHeroBg || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?q=80&w=1600&auto=format&fit=crop'}')`
                 }}
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/90 to-indigo-950/85 backdrop-blur-[2px] pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
 
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10 text-white">
-                <h1 className="text-3xl sm:text-5xl font-black font-serif text-white tracking-tight leading-tight max-w-4xl">
-                  Eastport Academic Gazette &amp; Campus Dispatch
-                </h1>
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+                <div className="flex items-center justify-end gap-2 flex-wrap">
+                  {isCmsEditorActive && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCmsModal()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
+                      title="Change Blog Hero Photo"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Change Photo</span>
+                    </button>
+                  )}
+                </div>
 
-                <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed font-medium">
-                  Authoritative circulars, KNEC examination timetables, CDACC assessment guidelines, Kericho County &amp; NG-CDF bursary application schedules, clinical lab innovations, and TVET career placement insights straight from our Chai Plaza 2nd Floor campus.
-                </p>
+                <div className="space-y-3 max-w-4xl">
+                  <h1 className="text-3xl sm:text-5xl font-black font-serif text-slate-950 tracking-tight leading-tight">
+                    Eastport Academic Gazette &amp; Campus Dispatch
+                  </h1>
+
+                  <p className="text-xs sm:text-sm text-slate-700 max-w-3xl leading-relaxed font-medium">
+                    Authoritative circulars, KNEC examination timetables, CDACC assessment guidelines, Kericho County &amp; NG-CDF bursary application schedules, clinical lab innovations, and TVET career placement insights straight from our Chai Plaza 2nd Floor campus.
+                  </p>
+                </div>
               </div>
             </section>
 

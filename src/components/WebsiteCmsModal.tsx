@@ -464,6 +464,12 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
                   "Displays on the direct inquiry form, campus address, and admissions hotline screen.",
                   "contactHeroBg"
                 )}
+
+                {renderPhotoCard(
+                  "6. News Blog & Academic Gazette Hero Photo",
+                  "Displays on the official TVET circulars, exam dates, bursary news, and articles dispatch banner.",
+                  "blogHeroBg"
+                )}
               </div>
             </div>
           )}
