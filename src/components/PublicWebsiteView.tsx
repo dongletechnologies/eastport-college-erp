@@ -64,7 +64,8 @@ import {
   Key,
   Maximize2,
   Navigation,
-  Newspaper
+  Newspaper,
+  Share2
 } from "lucide-react";
 import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS, EastportCollegeDatabase } from "../db";
 import { EastportCourse, SchoolEvent, SchoolProfile, UserAccount, UserRole } from "../types";
@@ -189,6 +190,42 @@ const loadWebsiteCourses = (): EastportCourse[] => {
     if (stored) return JSON.parse(stored);
   } catch {}
   return EASTPORT_COURSES_CATALOG;
+};
+
+export interface CourseAccreditationInfo {
+  type: "approved_tvet" | "short_course" | "international";
+  badgeLabel: string;
+  badgeClass: string;
+  fullDesc: string;
+}
+
+export const getCourseAccreditationCategory = (course: EastportCourse): CourseAccreditationInfo => {
+  const body = (course.examBody || "").toUpperCase();
+  const isInternal = body.includes("INTERNAL") || body.includes("EASTPORT") || body.includes("EITC") || body.includes("PROPOSED");
+  const isIntl = body.includes("ABMA") || body.includes("ABE") || body.includes("ICM") || body.includes("IELTS") || body.includes("DELF") || body.includes("GOETHE");
+
+  if ((body.includes("KNEC") || body.includes("CDACC") || body.includes("KASNEB") || body.includes("NITA") || body.includes("HRMPEB")) && !isInternal) {
+    return {
+      type: "approved_tvet",
+      badgeLabel: "Approved TVET Qualification",
+      badgeClass: "text-emerald-800 bg-emerald-50 border-emerald-300",
+      fullDesc: "Accredited National Curriculum examined by KNEC / TVET-CDACC / KASNEB / NITA"
+    };
+  }
+  if (isIntl) {
+    return {
+      type: "international",
+      badgeLabel: "International Certification",
+      badgeClass: "text-indigo-800 bg-indigo-50 border-indigo-300",
+      fullDesc: "UK / International examining board curriculum (ABMA / ABE / ICM / European Framework)"
+    };
+  }
+  return {
+    type: "short_course",
+    badgeLabel: "Career Short Course",
+    badgeClass: "text-amber-800 bg-amber-50 border-amber-300",
+    fullDesc: "Practical Industry Short Course & Institutional Certificate"
+  };
 };
 
 export interface WebsiteEventItem {
@@ -627,6 +664,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
       if (selectedExamBody !== "All") {
         const body = (course.examBody || "").toLowerCase();
+        const acc = getCourseAccreditationCategory(course);
+        if (selectedExamBody === "Approved" && acc.type !== "approved_tvet") return false;
+        if (selectedExamBody === "Short Course" && acc.type !== "short_course") return false;
+        if (selectedExamBody === "International" && acc.type !== "international") return false;
         if (selectedExamBody === "TVET-CDACC" && !body.includes("cdacc")) return false;
         if (selectedExamBody === "KNEC" && !body.includes("knec")) return false;
         if (selectedExamBody === "KASNEB" && !body.includes("kasneb")) return false;
@@ -847,7 +888,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
           <button
             type="button"
             onClick={() => navigateToPage("home")}
-            className="flex items-center gap-2.5 sm:gap-3.5 text-left cursor-pointer focus:outline-none group"
+            className="flex items-center gap-2.5 sm:gap-3.5 text-left cursor-pointer focus:outline-none group shrink-0"
           >
             <div className="w-10 h-10 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl bg-white border border-slate-200 p-0.5 sm:p-1 flex items-center justify-center shadow-xs shrink-0 overflow-hidden group-hover:border-indigo-400 transition-colors">
               <img
@@ -859,13 +900,13 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 }}
               />
             </div>
-            <div>
-              <span className="text-sm sm:text-lg font-black text-slate-950 tracking-tight leading-none uppercase font-serif block">
-                Eastport International Training College
+            <div className="flex flex-col justify-center">
+              <span className="text-sm sm:text-base lg:text-lg font-black text-slate-950 tracking-tight leading-tight uppercase font-serif block">
+                Eastport International
               </span>
-              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 tracking-wide mt-1 line-clamp-1">
-                Technical Training Institute
-              </p>
+              <span className="text-xs sm:text-sm lg:text-[15px] font-extrabold text-slate-800 tracking-normal leading-tight uppercase font-serif block mt-0.5">
+                Training College
+              </span>
             </div>
           </button>
 
@@ -1136,7 +1177,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                   <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-amber-50/95 border border-amber-300 rounded-full text-amber-900 text-xs font-mono font-black tracking-wide shadow-xs backdrop-blur-sm">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-amber-50/90 border border-amber-300 rounded-xl text-amber-950 text-xs font-mono font-black tracking-wide shadow-xs backdrop-blur-sm">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                       <span>{cmsContent.intakeBadgeText || "NOW ENROLLING: JANUARY 2027 INTAKE"}</span>
                     </div>
@@ -1283,9 +1324,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <section className="py-16 bg-white border-b border-slate-200">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
-                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
                     World-Class Training Environment
-                  </span>
+                  </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
                     Experience Practical Learning at Eastport
                   </h2>
@@ -1531,9 +1572,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <section id="vision-mission" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
-                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
                     Strategic Direction &amp; Philosophy
-                  </span>
+                  </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
                     Our Vision, Mission &amp; Core Values
                   </h2>
@@ -1598,9 +1639,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                   <div className="lg:col-span-7 space-y-4">
-                    <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                    <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
                       Our Heritage &amp; Mandate
-                    </span>
+                    </p>
                     <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
                       Pioneering Competency-Based Technical Education in Kericho CBD
                     </h2>
@@ -1658,19 +1699,19 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             </section>
 
             {/* =================================================================== */}
-            {/* SECTION 3: ACADEMIC CATALOG - APPROVED COURSES & 11 FACULTIES */}
+            {/* SECTION 3: ACADEMIC CATALOG - QUALIFICATIONS & SHORT COURSES */}
             {/* =================================================================== */}
             <section id="courses-catalog" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-                <div className="text-center max-w-2xl mx-auto space-y-2">
-                  <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-                    Official Course Directory
-                  </span>
+                <div className="text-center max-w-3xl mx-auto space-y-2">
+                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                    Official Academic Catalog &amp; Training Programs
+                  </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
-                    Explore {allCourses.length} Approved TVET Qualifications
+                    Explore {allCourses.length} Qualifications &amp; Skills Programs
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-600">
-                    Search by course keyword, faculty, examining body, or minimum entry requirement across all 11 academic departments.
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Featuring <strong className="text-emerald-700 font-bold">135 TVETA / KNEC / CDACC Accredited National Qualifications</strong>, alongside <strong className="text-amber-700 font-bold">85 Industry Short Courses &amp; Practical Skills</strong>, and <strong className="text-indigo-700 font-bold">33 International Certifications</strong> across 11 faculties.
                   </p>
                 </div>
 
@@ -1686,7 +1727,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     }`}
                   >
                     <span>All Faculties</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${selectedSchool === "All" ? "bg-white/20" : "bg-slate-100 text-slate-600"}`}>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${selectedSchool === "All" ? "bg-white/20" : "bg-slate-100 text-slate-600"}`}>
                       {allCourses.length}
                     </span>
                   </button>
@@ -1707,7 +1748,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         }`}
                       >
                         <span>{shortName}</span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? "bg-white/20" : "bg-slate-100 text-slate-600"}`}>
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${isSelected ? "bg-white/20" : "bg-slate-100 text-slate-600"}`}>
                           {count}
                         </span>
                       </button>
@@ -1759,11 +1800,14 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       aria-label="Filter courses by examining body"
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 font-bold focus:outline-none focus:border-indigo-500"
                     >
-                      <option value="All">All Examining Bodies</option>
-                      <option value="TVET-CDACC">TVET-CDACC</option>
-                      <option value="KNEC">KNEC</option>
-                      <option value="KASNEB">KASNEB</option>
-                      <option value="NITA">NITA</option>
+                      <option value="All">All Examining Bodies &amp; Types</option>
+                      <option value="Approved">Approved TVET (KNEC / CDACC / KASNEB)</option>
+                      <option value="Short Course">Short Courses &amp; Skills</option>
+                      <option value="International">International (ABMA / ABE / ICM)</option>
+                      <option value="KNEC">KNEC Only</option>
+                      <option value="TVET-CDACC">TVET-CDACC Only</option>
+                      <option value="KASNEB">KASNEB Only</option>
+                      <option value="NITA">NITA Only</option>
                     </select>
                   </div>
                 </div>
@@ -1793,23 +1837,30 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     {paginatedCourses.map((c) => {
                       const cleanSchool = c.school.replace(/^\d+\.\s*SCHOOL OF\s*/i, "").trim();
+                      const acc = getCourseAccreditationCategory(c);
                       return (
                         <div
                           key={c.id}
                           className="bg-white border border-slate-200 hover:border-indigo-400 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md hover-lift transition-all flex flex-col justify-between group"
                         >
                           <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <span className="text-[10px] font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
-                                {c.code}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
-                                  {c.level || "Diploma"}
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <span className="text-[10px] font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                                  {c.code}
                                 </span>
-                                <span className="text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                                  {c.examBody || "TVET-CDACC"}
-                                </span>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                                    {c.level || "Diploma"}
+                                  </span>
+                                  <span className={`text-[10px] font-bold border px-2 py-0.5 rounded ${acc.badgeClass}`}>
+                                    {c.examBody || "Internal"}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="text-[10px] font-semibold text-slate-500 flex items-center gap-1.5">
+                                <span className={`w-1.5 h-1.5 rounded-full ${acc.type === "approved_tvet" ? "bg-emerald-500" : acc.type === "international" ? "bg-indigo-500" : "bg-amber-500"}`} />
+                                <span>{acc.badgeLabel}</span>
                               </div>
                             </div>
 
@@ -1925,9 +1976,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <section id="campus-life" className="py-16 bg-slate-50/50 border-b border-slate-200 scroll-mt-20">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
-                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
                     World-Class Training Environment
-                  </span>
+                  </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
                     Campus Life &amp; Facilities at Chai Plaza Kericho
                   </h2>
@@ -2864,7 +2915,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
                             <div className="absolute top-3 left-3">
-                              <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-white/95 text-indigo-900 shadow-sm backdrop-blur-xs">
+                              <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-white/95 text-indigo-900 shadow-sm backdrop-blur-xs">
                                 {post.category}
                               </span>
                             </div>
@@ -2939,7 +2990,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   {/* Modal Header */}
                   <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div className="flex items-center gap-2">
-                      <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                         {selectedBlogPost.category}
                       </span>
                       <span className="text-[11px] font-mono text-slate-500">
@@ -3074,86 +3125,101 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         )}
       </main>
 
-      {/* 4. NEWSLETTER SUBSCRIPTION SECTION */}
-      <section className="bg-slate-50 border-t border-slate-200 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
-              <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
-                Stay Informed
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-950 font-serif">
+      {/* 4. NEWSLETTER / ACADEMIC GAZETTE SECTION - Full Width with Background Photography */}
+      <section
+        className="relative w-full py-20 px-4 sm:px-6 lg:px-8 bg-cover bg-center overflow-hidden border-t border-slate-200"
+        style={{
+          backgroundImage: `url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2000&q=80')`
+        }}
+      >
+        {/* Deep Slate / Indigo overlay with subtle glassmorphism */}
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/96 via-slate-900/92 to-indigo-950/90 backdrop-blur-[2px] pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto relative z-10 space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-white/10">
+            <div className="space-y-3 max-w-2xl text-white">
+              <p className="text-xs font-mono font-black text-amber-300 uppercase tracking-widest flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                <span>Stay Informed &bull; Admissions &amp; Academic Gazette</span>
+              </p>
+              <h2 className="text-2xl sm:text-4xl font-black font-serif text-white tracking-tight leading-tight">
                 Subscribe to Eastport Admissions &amp; Academic Gazette
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
                 Receive official intake deadlines, KNEC exam timetables, county bursary application notices, and campus innovations straight to your inbox.
               </p>
             </div>
 
-            <div className="shrink-0 flex items-center gap-2 flex-wrap">
-              <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                Bi-Weekly Updates
-              </span>
+            <div className="shrink-0 flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3.5 py-2 rounded-xl backdrop-blur-xs">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Bi-Weekly Updates</span>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsGazetteFullScreen(true)}
-                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ml-1 shadow-3xs"
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer backdrop-blur-xs shadow-xs"
                 title="Expand Eastport Admissions & Academic Gazette to Full Screen"
               >
-                <Maximize2 className="w-3.5 h-3.5 text-indigo-600" />
+                <Maximize2 className="w-3.5 h-3.5 text-amber-300" />
                 <span>Full Screen Gazette</span>
               </button>
             </div>
           </div>
 
           {newsletterSubscribed ? (
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <div className="p-6 rounded-2xl bg-emerald-900/80 border border-emerald-500 text-white text-xs flex items-center gap-3 backdrop-blur-sm max-w-2xl">
+              <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
               <div>
-                <strong>Thank you for subscribing!</strong> You will receive our next academic release and intake bulletin.
+                <strong className="text-sm font-bold block text-white">Thank you for subscribing!</strong>
+                <span className="text-emerald-200">You will receive our next academic release, intake bulletin, and exam timetables.</span>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleNewsletterSubmit} className="space-y-4">
-              {/* Persona selector pills */}
-              <div className="flex items-center gap-2 flex-wrap text-xs">
-                <span className="text-[11px] font-bold text-slate-500 uppercase mr-1">I am a:</span>
-                {["Prospective Student", "Current Student", "Guardian / Parent", "Alumni / Employer"].map((role) => (
-                  <button
-                    key={role}
-                    type="button"
-                    onClick={() => setNewsletterRole(role)}
-                    className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      newsletterRole === role
-                        ? "bg-indigo-600 text-white shadow-2xs"
-                        : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {role}
-                  </button>
-                ))}
+            <form onSubmit={handleNewsletterSubmit} className="space-y-6 max-w-3xl">
+              {/* Persona selector tabs (Clean, non-pill style) */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">
+                  Select Your Profile:
+                </label>
+                <div className="flex items-center gap-2 flex-wrap text-xs">
+                  {["Prospective Student", "Current Student", "Guardian / Parent", "Alumni / Employer"].map((role) => (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => setNewsletterRole(role)}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        newsletterRole === role
+                          ? "bg-amber-400 text-slate-950 font-black shadow-md scale-102"
+                          : "bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10"
+                      }`}
+                    >
+                      {role}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-center gap-3 max-w-2xl">
                 <input
                   type="email"
                   required
                   placeholder="Enter your personal or official email address..."
                   value={newsletterEmail}
                   onChange={(e) => setNewsletterEmail(e.target.value)}
-                  className="w-full flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                  className="w-full flex-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:bg-white/15 transition-all backdrop-blur-xs"
                 />
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs rounded-xl shadow-lg transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
                 >
                   <span>Subscribe to Newsletter</span>
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-3.5 h-3.5 text-amber-300" />
                 </button>
               </div>
-              <p className="text-[10px] text-slate-400">
-                We respect your privacy. Unsubscribe anytime. No third-party marketing.
+              <p className="text-[11px] text-slate-400 flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>We respect your privacy. Unsubscribe anytime. Official TVET institutional communications only.</span>
               </p>
             </form>
           )}
@@ -3493,10 +3559,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <div className="p-6 bg-slate-50 text-slate-900 border-b border-slate-200 flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-black text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                  <span className="text-[10px] font-mono font-black text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
                     Official College Almanac
                   </span>
-                  <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                  <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
                     Academic Year 2026 / 2027
                   </span>
                 </div>
@@ -3601,11 +3667,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <div className="p-6 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-start justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-mono font-black uppercase text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-mono font-black uppercase text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-md">
                     Official Institutional Gazette
                   </span>
-                  <span className="text-[10px] font-mono text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                    KNEC: 518112 • CDACC: 0350007
+                  <span className="text-[10px] font-mono text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                    KNEC: 518112 &bull; CDACC: 0350007
                   </span>
                   <span className="text-[10px] font-mono text-indigo-300">
                     Bi-Weekly Circular No. 24/2026
