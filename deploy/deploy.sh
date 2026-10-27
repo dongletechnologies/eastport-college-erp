@@ -21,9 +21,9 @@ echo "[Deploy] Pulling latest git repository updates..."
 git fetch origin
 git reset --hard origin/main
 
-# 2. Clean install production dependencies
-echo "[Deploy] Installing NPM dependencies..."
-npm ci --prefer-offline --no-audit
+# 2. Clean install production & dev dependencies required for build
+echo "[Deploy] Installing NPM dependencies (including devDependencies for build)..."
+npm ci --include=dev --prefer-offline --no-audit
 
 # 3. Build Vite client & bundle Node.js server
 echo "[Deploy] Building production assets (Vite + esbuild)..."
@@ -37,19 +37,28 @@ npm run db:seed || echo "⚠️ db:seed completed with notices"
 # 5. Ensure logs directory exists
 mkdir -p logs database database/backups
 
-# 5. Zero-downtime PM2 reload (Cluster mode keeps active workers serving requests)
+# 6. Zero-downtime PM2 reload (Cluster mode keeps active workers serving requests)
 echo "[Deploy] Reloading PM2 cluster processes..."
 pm2 reload ecosystem.config.cjs --update-env || pm2 start ecosystem.config.cjs --env production
 
-# 6. Save PM2 state for automatic VPS reboot recovery
+# 7. Save PM2 state for automatic VPS reboot recovery
 pm2 save
 
-# 7. Test health check endpoint
-echo "[Deploy] Testing production health check..."
-sleep 2
-curl -f http://127.0.0.1:3000/api/health || {
-  echo "[Deploy ERROR] Health check failed! Check logs: pm2 logs eastport-erp"
+# 8. Test health check endpoint with robust polling retry loop
+echo "[Deploy] Verifying production health check..."
+HEALTHY=0
+for i in {1..15}; do
+  if curl -sf http://127.0.0.1:3000/api/health > /dev/null; then
+    HEALTHY=1
+    echo "[Deploy] Health check passed on attempt $i."
+    break
+  fi
+  sleep 1
+done
+
+if [ $HEALTHY -eq 0 ]; then
+  echo "[Deploy ERROR] Health check failed after 15s! Check logs: pm2 logs eastport-erp"
   exit 1
-}
+fi
 
 echo "[Deploy SUCCESS] Eastport ERP deployed and running with 0 downtime!"

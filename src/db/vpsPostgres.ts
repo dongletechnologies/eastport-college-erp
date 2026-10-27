@@ -49,8 +49,9 @@ export async function initVpsPostgresSchema(): Promise<{ success: boolean; messa
     };
   }
 
-  const client = await pool.connect();
+  let client: any = null;
   try {
+    client = await pool.connect();
     await client.query('BEGIN');
 
     // 1. Generic Key-Value Document Store for College Collections
@@ -108,14 +109,18 @@ export async function initVpsPostgresSchema(): Promise<{ success: boolean; messa
       message: 'PostgreSQL VPS schema initialized successfully.'
     };
   } catch (err: any) {
-    await client.query('ROLLBACK');
-    console.error('[PostgreSQL VPS Error] Schema initialization error:', err.message);
+    if (client) {
+      try { await client.query('ROLLBACK'); } catch {}
+    }
+    console.warn('[PostgreSQL VPS Notice] Schema initialization notice:', err.message);
     return {
       success: false,
       message: `Failed to initialize PostgreSQL schema: ${err.message}`
     };
   } finally {
-    client.release();
+    if (client) {
+      try { client.release(); } catch {}
+    }
   }
 }
 

@@ -2556,7 +2556,7 @@ async function startServer() {
   // Serve optimized pre-built distribution when dist/ exists, or Vite middleware when in pure dev mode
   const distPath = path.join(process.cwd(), "dist");
   const hasDist = fs.existsSync(path.join(distPath, "index.html"));
-  const isProduction = process.env.NODE_ENV === "production" || process.env.SERVE_DIST === "true";
+  const isProduction = process.env.NODE_ENV === "production" || process.env.SERVE_DIST === "true" || (hasDist && process.env.FORCE_DEV !== "true");
 
   if (!isProduction) {
     console.log("[Server Mode] Running Vite Development Middleware on-the-fly transformation");
@@ -2603,6 +2603,23 @@ async function startServer() {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
+
+  // Handle server error gracefully to prevent 502 Bad Gateway crashes
+  server.on("error", (err: any) => {
+    if (err.code === "EADDRINUSE") {
+      console.warn(`[Server] Port ${PORT} busy during worker recycle. Retrying in 1.5s...`);
+      setTimeout(() => {
+        try {
+          server.close();
+          server.listen(PORT, "0.0.0.0");
+        } catch (retryErr: any) {
+          console.warn("[Server] Retry listen notice:", retryErr.message);
+        }
+      }, 1500);
+    } else {
+      console.error("[Server Listen Error]:", err);
+    }
+  });
 
   // Listen on the HTTP server attached to Socket.io
   server.listen(PORT, "0.0.0.0", () => {

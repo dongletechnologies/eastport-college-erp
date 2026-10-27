@@ -20,6 +20,11 @@ module.exports = {
       watch: false,
       max_memory_restart: "1G", // Auto-restart if memory exceeds 1GB
       kill_timeout: 5000,
+      env: {
+        NODE_ENV: "production",
+        PORT: 3000,
+        HOST: "0.0.0.0"
+      },
       env_production: {
         NODE_ENV: "production",
         PORT: 3000,

@@ -2349,17 +2349,17 @@ export default function LoginView({
 
 
           {/* Footer Copyright */}
-          <div className="text-[11px] text-slate-500 text-center pt-4 font-sans border-t border-slate-800/80">
-            © {new Date().getFullYear()} Eastport College Management system - Powered by{" "}
+          <div className="text-xs text-slate-500 text-center pt-4 font-sans border-t border-slate-800/80">
+            &copy; {new Date().getFullYear()} Eastport College Management System &bull; Powered by{" "}
             <a 
               href={DONGLE_TECHNOLOGIES_URL} 
               target="_blank" 
               rel="noopener noreferrer" 
-              className="text-slate-400 hover:text-rose-400 underline decoration-slate-600 hover:decoration-rose-400 transition-colors font-medium inline-flex items-center gap-0.5"
+              className="text-slate-400 hover:text-amber-400 no-underline font-medium inline-flex items-center gap-0.5 transition-colors"
               title="Visit Dongle Technologies"
             >
-              Dongle Technologies
-            </a>.
+              Dongle Technologies Limited
+            </a>
           </div>
 
         </div>
