@@ -20,6 +20,8 @@ module.exports = {
       watch: false,
       max_memory_restart: "1G", // Auto-restart if memory exceeds 1GB
       kill_timeout: 5000,
+      wait_ready: true, // Wait for process.send('ready') from server.ts before considering worker online
+      listen_timeout: 10000, // Allow up to 10s for initialization before timeout
       env: {
         NODE_ENV: "production",
         PORT: 3000,

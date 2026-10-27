@@ -2558,31 +2558,35 @@ async function startServer() {
   const hasDist = fs.existsSync(path.join(distPath, "index.html"));
   const isProduction = process.env.NODE_ENV === "production" || process.env.SERVE_DIST === "true" || (hasDist && process.env.FORCE_DEV !== "true");
 
-  if (!isProduction) {
-    console.log("[Server Mode] Running Vite Development Middleware on-the-fly transformation");
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: false
-      },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-    app.use("*", async (req, res, next) => {
-      const url = req.originalUrl;
-      try {
-        const indexPath = path.resolve(process.cwd(), "index.html");
-        if (fs.existsSync(indexPath)) {
-          let template = fs.readFileSync(indexPath, "utf-8");
-          template = await vite.transformIndexHtml(url, template);
-          res.status(200).set({ "Content-Type": "text/html" }).end(template);
-        } else {
-          next();
+  if (!isProduction && !hasDist && process.env.NODE_ENV !== "production") {
+    try {
+      console.log("[Server Mode] Running Vite Development Middleware on-the-fly transformation");
+      const vite = await createViteServer({
+        server: {
+          middlewareMode: true,
+          hmr: false
+        },
+        appType: "spa",
+      });
+      app.use(vite.middlewares);
+      app.use("*", async (req, res, next) => {
+        const url = req.originalUrl;
+        try {
+          const indexPath = path.resolve(process.cwd(), "index.html");
+          if (fs.existsSync(indexPath)) {
+            let template = fs.readFileSync(indexPath, "utf-8");
+            template = await vite.transformIndexHtml(url, template);
+            res.status(200).set({ "Content-Type": "text/html" }).end(template);
+          } else {
+            next();
+          }
+        } catch (e) {
+          next(e);
         }
-      } catch (e) {
-        next(e);
-      }
-    });
+      });
+    } catch (viteErr: any) {
+      console.warn("[Server Mode] Vite dev middleware notice, falling back to static:", viteErr.message);
+    }
   } else {
     console.log("[Server Mode] Serving Optimized High-Performance Pre-Bundled Distribution (dist/)");
     
@@ -2600,7 +2604,12 @@ async function startServer() {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
       res.setHeader("Pragma", "no-cache");
       res.setHeader("Expires", "0");
-      res.sendFile(path.join(distPath, "index.html"));
+      const indexFile = path.join(distPath, "index.html");
+      if (fs.existsSync(indexFile)) {
+        res.sendFile(indexFile);
+      } else {
+        res.status(200).send(`<!DOCTYPE html><html><head><title>Eastport College</title></head><body><h2>Eastport College ERP is initializing...</h2><p>Please refresh in a moment.</p></body></html>`);
+      }
     });
   }
 
@@ -2626,6 +2635,11 @@ async function startServer() {
     console.log(`[Express + Socket.io Server] Running on http://0.0.0.0:${PORT}`);
     console.log(`[Production Readiness] Environment: ${process.env.NODE_ENV || "development"}`);
     console.log(`[Production Readiness] Health Check: http://0.0.0.0:${PORT}/api/health`);
+    
+    // PM2 IPC Ready Signal (Zero-Downtime Rolling Reload Handshake)
+    if (typeof process.send === "function") {
+      process.send("ready");
+    }
   });
 
   // Also bind port 5173 if PORT is different so IDE / Vite previews never get connection refused
