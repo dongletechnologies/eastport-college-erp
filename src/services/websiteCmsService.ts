@@ -26,6 +26,7 @@ export interface WebsiteCmsContent {
   heroHeadline: string;
   heroSubtitle: string;
   directorMessage: string;
+  principalMessage?: string;
 
   // Institutional Identity & Philosophy (About Us)
   visionText: string;
@@ -247,9 +248,10 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
   facilityHospitalityBg: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=800&auto=format&fit=crop",
 
   intakeBadgeText: "NOW ENROLLING: JANUARY 2027 INTAKE",
-  heroHeadline: "Empowering Careers through Practical Skills & Innovation.",
-  heroSubtitle: "Eastport International Training College is an accredited TVETA institution, official KNEC Examination Centre (518112), and CDACC Assessment Centre (0350007) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications.",
-  directorMessage: "At Eastport College, our curriculum is shaped around what industry leaders demand. We ensure every learner completes intensive laboratory simulations and verified attachments with hospitals, financial institutions, and corporate employers before graduation.",
+  heroHeadline: "Real practical skills. A career you can count on.",
+  heroSubtitle: "Karibu Eastport International Training College at Chai Plaza 2nd Floor, Kericho CBD. Here, learning is personal and hands-on — with caring tutors, modern clinical and computer labs, and guaranteed 3-month industry attachments.",
+  directorMessage: "When a student walks through our doors on the second floor of Chai Plaza, they aren't just registering for classes — they are trusting us with their future. We take that responsibility personally. 70% of your time here is spent practicing, creating, and learning under instructors who know what employers look for.",
+  principalMessage: "Our promise to every parent and student is straightforward: we guide you with patience, help you prepare thoroughly for KNEC and CDACC national examinations, and walk with you into your career.",
 
   // Institutional Identity & Philosophy
   visionText: "To be the leading tertiary centre of excellence in practical technical training, applied health sciences, digital innovation, and ethical entrepreneurship across East Africa.",

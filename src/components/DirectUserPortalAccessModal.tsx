@@ -13,7 +13,10 @@ import {
   Briefcase,
   AlertTriangle,
   CheckCircle2,
-  Filter
+  Filter,
+  Zap,
+  Phone,
+  Mail
 } from "lucide-react";
 import { Student, Staff, UserRole } from "../types";
 
@@ -145,8 +148,9 @@ export const DirectUserPortalAccessModal: React.FC<DirectUserPortalAccessModalPr
             <span>
               Authorized Controller: <strong className="text-white font-bold">{currentAdminName}</strong> ({currentAdminRole})
             </span>
-            <span className="text-[11px] text-amber-300 font-medium hidden sm:inline">
-              ⚡ Session can be exited at any time via the top viewport bar
+            <span className="text-[11px] text-amber-300 font-medium hidden sm:inline-flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <span>Session can be exited at any time via the top viewport bar</span>
             </span>
           </div>
         </div>
@@ -291,7 +295,12 @@ export const DirectUserPortalAccessModal: React.FC<DirectUserPortalAccessModalPr
                           {st.fullName}
                         </h4>
                         <div className="text-[11px] text-slate-400 flex items-center gap-3 flex-wrap">
-                          {st.phone && <span>📞 {st.phone}</span>}
+                          {st.phone && (
+                            <span className="flex items-center gap-1">
+                              <Phone className="w-3 h-3 text-slate-400" />
+                              <span>{st.phone}</span>
+                            </span>
+                          )}
                           {st.nationalId && <span>ID: {st.nationalId}</span>}
                         </div>
                       </div>
@@ -358,8 +367,18 @@ export const DirectUserPortalAccessModal: React.FC<DirectUserPortalAccessModalPr
                           {st.fullName}
                         </h4>
                         <div className="text-[11px] text-slate-400 flex items-center gap-3 flex-wrap">
-                          {st.department && <span>🏢 {st.department}</span>}
-                          {st.email && <span>✉️ {st.email}</span>}
+                          {st.department && (
+                            <span className="flex items-center gap-1">
+                              <Building className="w-3 h-3 text-slate-400" />
+                              <span>{st.department}</span>
+                            </span>
+                          )}
+                          {st.email && (
+                            <span className="flex items-center gap-1">
+                              <Mail className="w-3 h-3 text-slate-400" />
+                              <span>{st.email}</span>
+                            </span>
+                          )}
                         </div>
                       </div>
 

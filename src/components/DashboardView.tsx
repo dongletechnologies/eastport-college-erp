@@ -4466,15 +4466,17 @@ export default function DashboardView({
             </div>
             <div className="relative z-10 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  ‍ Mwalimu Staff Portal
+                <span className="bg-teal-400 text-slate-900 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider flex items-center gap-1">
+                  <GraduationCap className="w-3 h-3 text-slate-900" />
+                  <span>Mwalimu Staff Portal</span>
                 </span>
                 <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
                   Academic Console
                 </span>
                 {classesInCharge.length > 0 && (
                   <span className="bg-emerald-500 text-white border border-emerald-400 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 shadow-3xs animate-pulse">
-                     Class Teacher: {classesInCharge.map(c => c.name).join(", ")}
+                    <CheckSquare className="w-3 h-3 text-white" />
+                    <span>Class Teacher: {classesInCharge.map(c => c.name).join(", ")}</span>
                   </span>
                 )}
               </div>
@@ -4565,7 +4567,7 @@ export default function DashboardView({
             </div>
           </div>
 
-          {/* ‍ MWALIMU / TEACHER TEACHING TIMETABLE MATRIX */}
+          {/* MWALIMU / TEACHER TEACHING TIMETABLE MATRIX */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-teal-50/60 via-slate-50 to-indigo-50/40">
               <div className="flex items-center gap-3">

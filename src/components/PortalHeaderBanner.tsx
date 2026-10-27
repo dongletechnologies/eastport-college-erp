@@ -15,6 +15,7 @@ import {
   UserCheck,
   ClipboardList,
   Calendar,
+  CalendarClock,
   MessageSquare,
   FolderOpen,
   FileSpreadsheet,
@@ -49,6 +50,13 @@ export default function PortalHeaderBanner({
 }: PortalHeaderBannerProps) {
   const [expanded, setExpanded] = useState(false);
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Habari ya asubuhi • Good morning";
+    if (hour < 17) return "Habari za mchana • Good afternoon";
+    return "Habari ya jioni • Good evening";
+  };
+
   // Return role details according to the current role
   const getPortalInfo = (r: string) => {
     const roleLower = r.toLowerCase();
@@ -58,7 +66,7 @@ export default function PortalHeaderBanner({
         title: "Student Self-Service Portal",
         badge: "Student Access",
         badgeBg: "bg-emerald-100 text-emerald-800 border-emerald-200 font-bold",
-        headerBg: "from-emerald-950 via-slate-900 to-teal-950",
+        headerBg: "from-[#08221c] via-[#0d382e] to-[#08221c]",
         accentColor: "emerald",
         icon: GraduationCap,
         summary: "Your central student portal for course schedules, LMS assignments, fee statement & M-Pesa paybill, library loans, exam transcripts, hostel bed space, and clinic visits.",
@@ -80,7 +88,7 @@ export default function PortalHeaderBanner({
         title: "Parent & Guardian Portal",
         badge: "Guardian Access",
         badgeBg: "bg-indigo-100 text-indigo-800 border-indigo-200 font-bold",
-        headerBg: "from-indigo-950 via-slate-900 to-blue-950",
+        headerBg: "from-[#0e1a38] via-[#162a56] to-[#0e1a38]",
         accentColor: "indigo",
         icon: Heart,
         summary: "Monitor your child's academic progress, view current fee balance, issue direct M-Pesa fee payments, track daily attendance, view official academic transcripts, and message lecturers/bursar.",
@@ -101,7 +109,7 @@ export default function PortalHeaderBanner({
         title: r === "Class Teacher" ? "Class Teacher & Lecturer Portal" : "Faculty & Lecturer Portal",
         badge: r === "Class Teacher" ? "Class Teacher" : "Lecturer / Faculty",
         badgeBg: "bg-blue-100 text-blue-800 border-blue-200 font-bold",
-        headerBg: "from-slate-950 via-blue-950 to-indigo-950",
+        headerBg: "from-[#0d1e38] via-[#142e54] to-[#0d1e38]",
         accentColor: "blue",
         icon: BookOpen,
         summary: "Manage semester course delivery, upload lecture materials & assignments, mark student attendance, record CAT & semester exam scores, and compile academic performance remarks.",
@@ -122,7 +130,7 @@ export default function PortalHeaderBanner({
         title: "Finance & Bursar Hub Portal",
         badge: "Bursar / Accountant",
         badgeBg: "bg-emerald-100 text-emerald-800 border-emerald-200 font-bold",
-        headerBg: "from-slate-950 via-emerald-950 to-teal-950",
+        headerBg: "from-[#08241d] via-[#0e3b2f] to-[#08241d]",
         accentColor: "emerald",
         icon: CreditCard,
         summary: "Complete financial authority over the 5 Integrated Finance Hubs: Cohort Invoicing, Fee Structures, Voteheads, M-Pesa STK push, Fee Offers/Scholarships, Supplier Disbursements, and IPSAS Financial Statements.",
@@ -332,7 +340,7 @@ export default function PortalHeaderBanner({
         title: "Executive Governance & Senior Lecturer Portal",
         badge: "Principal & Senior Lecturer",
         badgeBg: "bg-amber-100 text-amber-900 border-amber-300 font-extrabold",
-        headerBg: "from-slate-950 via-slate-900 to-indigo-950",
+        headerBg: "from-[#0b192c] via-[#153258] to-[#0b192c]",
         accentColor: "amber",
         icon: Sparkles,
         summary: "Executive institutional governance, TVETA compliance, faculty supervision, fee ledger oversight, and personal teaching lecture allocations.",
@@ -357,7 +365,7 @@ export default function PortalHeaderBanner({
       title: "Executive College Governance Portal",
       badge: r.includes("Super Admin") ? "Super Admin" : r,
       badgeBg: "bg-amber-100 text-amber-900 border-amber-300 font-extrabold",
-      headerBg: "from-slate-950 via-slate-900 to-indigo-950",
+      headerBg: "from-[#0b192c] via-[#153258] to-[#0b192c]",
       accentColor: "amber",
       icon: Sparkles,
       summary: "Master administrative portal with unconstrained governance authority across all 32 college management modules, security policy matrix, user role provisioning, and financial oversight.",
@@ -383,7 +391,7 @@ export default function PortalHeaderBanner({
     <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${info.headerBg} text-white shadow-md border border-slate-800/80 mb-6 font-sans transition-all`}>
       {/* Subtle Background Pattern */}
       <div className="absolute -right-12 -top-12 w-64 h-64 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
-      <div className="absolute right-1/3 -bottom-12 w-48 h-48 bg-indigo-500/10 rounded-full blur-xl pointer-events-none"></div>
+      <div className="absolute right-1/3 -bottom-12 w-48 h-48 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
 
       <div className="relative p-4 md:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -395,9 +403,9 @@ export default function PortalHeaderBanner({
                 <IconComponent className="w-3 h-3 shrink-0" />
                 <span>{info.badge}</span>
               </span>
-              <span className="text-[10px] text-slate-300 font-mono font-medium flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Active Authorized Session
+              <span className="text-[11px] text-emerald-300 font-semibold flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>{getGreeting()}</span>
               </span>
             </div>
 
@@ -417,7 +425,7 @@ export default function PortalHeaderBanner({
               onClick={() => setExpanded(!expanded)}
               className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-3xs"
             >
-              <Info className="w-3.5 h-3.5 text-indigo-300" />
+              <Info className="w-3.5 h-3.5 text-amber-300" />
               <span>{expanded ? "Hide Access Scope" : "View Access Scope & Security"}</span>
             </button>
           </div>
@@ -436,7 +444,7 @@ export default function PortalHeaderBanner({
                 onClick={() => onNavigate(sc.id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-3xs border ${
                   isActive
-                    ? "bg-white text-slate-900 border-white font-extrabold ring-2 ring-indigo-400/50"
+                    ? "bg-white text-slate-900 border-white font-extrabold ring-2 ring-amber-400/60"
                     : "bg-white/10 hover:bg-white/20 text-slate-200 border-white/10 hover:text-white"
                 }`}
               >

@@ -7075,8 +7075,9 @@ export default function KenyanFinanceView({
               {/* Audit trail visualization if reversed */}
               {selectedReceipt.isReversed && (
                 <div className="p-3 bg-red-50/90 border border-red-200 text-red-900 rounded-2xl text-[10.5px] space-y-1 font-mono relative z-10">
-                  <span className="font-black font-sans uppercase tracking-wider block text-red-700 text-[9.5px]">
-                    ⚠️ Permanent Auditor logs trail info:
+                  <span className="font-black font-sans uppercase tracking-wider flex items-center gap-1.5 text-red-700 text-[9.5px]">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-red-600" />
+                    Permanent Auditor logs trail info:
                   </span>
                   <p><span className="font-extrabold">Reversal Authorized By:</span> {selectedReceipt.reversedBy}</p>
                   <p><span className="font-extrabold">Authorized Voiding Date:</span> {selectedReceipt.reversedDate}</p>

@@ -1684,8 +1684,11 @@ export default function App() {
           {/* Right part: Search, pill status, bell, plus and profile block matching photo */}
           <div className="flex flex-col items-start md:items-end gap-1.5 shrink-0">
             {/* Date-subtitle straight above the online status and search bar */}
-            <span className="text-[10px] md:text-[11px] font-bold text-slate-400 uppercase tracking-widest block font-sans select-none mb-0.5 md:mr-1">
-              Wednesday, April 8, 2026 • Term 1 • Week 14 of 20
+            <span className="text-[10px] md:text-[11px] font-bold text-slate-500 tracking-wider flex items-center gap-1.5 select-none mb-0.5 md:mr-1">
+              <Calendar className="w-3 h-3 text-indigo-600 shrink-0" />
+              <span>
+                {new Date().toLocaleDateString("en-KE", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} • Chai Plaza Campus
+              </span>
             </span>
             <div className="flex flex-wrap items-center gap-3 lg:gap-4">
 

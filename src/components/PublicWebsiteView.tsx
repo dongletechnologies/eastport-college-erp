@@ -23,6 +23,7 @@ import {
   Building2,
   ShieldCheck,
   Award,
+  Star,
   Calendar,
   Clock,
   Phone,
@@ -217,7 +218,7 @@ export const getCourseAccreditationCategory = (course: EastportCourse): CourseAc
     return {
       type: "international",
       badgeLabel: "International Certification",
-      badgeClass: "text-indigo-800 bg-indigo-50 border-indigo-300",
+      badgeClass: "text-[#1b2a6b] bg-[#1b2a6b]/8 border-[#1b2a6b]/25",
       fullDesc: "UK / International examining board curriculum (ABMA / ABE / ICM / European Framework)"
     };
   }
@@ -267,7 +268,7 @@ const DEFAULT_COLLEGE_EVENTS: WebsiteEventItem[] = [
     month: "JUN 2026",
     title: "Annual South Rift TVET Innovation & Clinical Science Exhibition",
     category: "Campus Life",
-    badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
+    badgeColor: "bg-[#1b2a6b]/8 text-[#1b2a6b] border-[#1b2a6b]/20",
     location: "Eastport Computer Labs & Chai Plaza Exhibition Floor",
     description: "Showcasing student-built clinical software, electronic circuit systems, culinary showpieces, and mobile diagnostics with corporate judges and employers."
   },
@@ -317,7 +318,7 @@ const DEFAULT_COLLEGE_EVENTS: WebsiteEventItem[] = [
     month: "DEC 2026",
     title: "12th Annual Graduation & Valedictory Ceremony",
     category: "Graduation",
-    badgeColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
+    badgeColor: "bg-[#1b2a6b]/8 text-[#1b2a6b] border-[#1b2a6b]/20",
     location: "Eastport College Kericho Convention Grounds",
     description: "Conferment of Diplomas, Craft Certificates, and Artisan Credentials to the graduating class of 2026, attended by industry partners and county leaders."
   }
@@ -339,7 +340,7 @@ export const loadWebsiteEvents = (): WebsiteEventItem[] => {
           }
         } catch {}
 
-        let badgeColor = "bg-indigo-50 text-indigo-800 border-indigo-200";
+        let badgeColor = "bg-[#1b2a6b]/8 text-[#1b2a6b] border-[#1b2a6b]/20";
         const cat = (ev.category || "").toLowerCase();
         if (cat.includes("exam") || cat.includes("academic")) {
           badgeColor = "bg-rose-50 text-rose-800 border-rose-200";
@@ -829,7 +830,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-indigo-600 selection:text-white flex flex-col">
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-[#1b2a6b] selection:text-white flex flex-col">
       {/* 1. TOP OFFICIAL CONTACT & UTILITY STRIP (LIGHT, CLEAN & RESPONSIVE) */}
       <div className="bg-slate-50 text-slate-700 text-xs py-1.5 sm:py-2 px-3 sm:px-4 border-b border-slate-200 shrink-0">
         <div className="max-w-7xl mx-auto flex items-center justify-end gap-2 sm:gap-3 text-[11px] flex-wrap">
@@ -860,7 +861,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* Admissions Direct Call */}
             <a
               href={`tel:${(cmsContent.hotline1 || "0757478077").replace(/\s+/g, '')}`}
-              className="text-slate-800 hover:text-indigo-600 transition-colors flex items-center gap-1 font-bold text-[11px]"
+              className="text-slate-800 hover:text-[#1b2a6b] transition-colors flex items-center gap-1 font-bold text-[11px]"
               title="Call Admissions Hotline"
             >
               <Phone className="w-3 h-3 text-emerald-600" />
@@ -885,9 +886,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <button
               type="button"
               onClick={onOpenPortalLogin}
-              className="text-indigo-700 hover:text-indigo-900 font-bold flex items-center gap-1 transition-colors cursor-pointer bg-white px-2 sm:px-2.5 py-0.5 rounded-lg border border-slate-200 hover:bg-slate-100 shadow-3xs"
+              className="text-[#1b2a6b] hover:text-[#001133] font-bold flex items-center gap-1 transition-colors cursor-pointer bg-white px-2 sm:px-2.5 py-0.5 rounded-lg border border-slate-200 hover:bg-slate-100 shadow-3xs"
             >
-              <Lock className="w-3 h-3 text-indigo-600" />
+              <Lock className="w-3 h-3 text-[#1b2a6b]" />
               <span>Portal Login</span>
             </button>
 
@@ -917,7 +918,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             onClick={() => navigateToPage("home")}
             className="flex items-center gap-2.5 sm:gap-3.5 text-left cursor-pointer focus:outline-none group shrink-0"
           >
-            <div className="w-10 h-10 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl bg-white border border-slate-200 p-0.5 sm:p-1 flex items-center justify-center shadow-xs shrink-0 overflow-hidden group-hover:border-indigo-400 transition-colors">
+            <div className="w-10 h-10 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl bg-white border border-slate-200 p-0.5 sm:p-1 flex items-center justify-center shadow-xs shrink-0 overflow-hidden group-hover:border-[#1b2a6b]/40 transition-colors">
               <img
                 src="/eastport_sidebar_logo.png"
                 alt="Eastport International Training College"
@@ -945,7 +946,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               onClick={() => navigateToPage("home")}
               className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
                 activePage === "home"
-                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold border-b-2 border-[#1b2a6b] shadow-3xs"
                   : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
               }`}
             >
@@ -958,7 +959,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               onClick={() => navigateToPage("about")}
               className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
                 activePage === "about" || activePage === "courses" || activePage === "campus"
-                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold border-b-2 border-[#1b2a6b] shadow-3xs"
                   : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
               }`}
             >
@@ -971,7 +972,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               onClick={() => navigateToPage("admissions")}
               className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
                 activePage === "admissions"
-                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold border-b-2 border-[#1b2a6b] shadow-3xs"
                   : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
               }`}
             >
@@ -984,7 +985,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               onClick={() => navigateToPage("fees")}
               className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
                 activePage === "fees"
-                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold border-b-2 border-[#1b2a6b] shadow-3xs"
                   : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
               }`}
             >
@@ -997,7 +998,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               onClick={() => navigateToPage("blog")}
               className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
                 activePage === "blog"
-                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold border-b-2 border-[#1b2a6b] shadow-3xs"
                   : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
               }`}
             >
@@ -1010,7 +1011,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               onClick={() => navigateToPage("contact")}
               className={`px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center hover-lift font-bold ${
                 activePage === "contact"
-                  ? "bg-indigo-50 text-indigo-700 font-extrabold shadow-3xs"
+                  ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold border-b-2 border-[#1b2a6b] shadow-3xs"
                   : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
               }`}
             >
@@ -1023,7 +1024,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <button
               type="button"
               onClick={() => handleLaunchApplication()}
-              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs lg:text-sm font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center active:scale-95 hover-lift"
+              className="px-4 py-2 bg-gradient-to-r from-[#1b2a6b] to-[#001133] hover:from-[#152052] hover:to-[#1b2a6b] text-white text-xs lg:text-sm font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center active:scale-95 hover-lift"
             >
               <span className="font-bold">Apply Online</span>
             </button>
@@ -1032,7 +1033,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="xl:hidden p-2 text-slate-700 hover:text-indigo-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="xl:hidden p-2 text-slate-700 hover:text-[#1b2a6b] hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? (
@@ -1054,7 +1055,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   setMobileMenuOpen(false);
                   handleLaunchApplication();
                 }}
-                className="w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl text-center flex items-center justify-center shadow-xs active:scale-95 transition-all hover-lift"
+                className="w-full py-2.5 bg-[#1b2a6b] text-white text-xs font-bold rounded-xl text-center flex items-center justify-center shadow-xs active:scale-95 transition-all hover-lift"
               >
                 <span className="font-bold">Apply Online</span>
               </button>
@@ -1064,9 +1065,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   setMobileMenuOpen(false);
                   onOpenPortalLogin();
                 }}
-                className="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold rounded-xl text-center flex items-center justify-center gap-1.5 shadow-3xs transition-colors cursor-pointer hover-lift"
+                className="w-full py-2.5 bg-[#1b2a6b]/8 hover:bg-[#1b2a6b]/12 text-[#001133] border border-[#1b2a6b]/20 text-xs font-bold rounded-xl text-center flex items-center justify-center gap-1.5 shadow-3xs transition-colors cursor-pointer hover-lift"
               >
-                <Lock className="w-3.5 h-3.5 text-indigo-600" />
+                <Lock className="w-3.5 h-3.5 text-[#1b2a6b]" />
                 <span className="font-bold">Portal Sign-in</span>
               </button>
             </div>
@@ -1076,7 +1077,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 type="button"
                 onClick={() => navigateToPage("home")}
                 className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
-                  activePage === "home" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                  activePage === "home" ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold" : "hover:bg-slate-50 font-bold"
                 }`}
               >
                 <span className="font-bold">Home</span>
@@ -1088,7 +1089,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 onClick={() => navigateToPage("about")}
                 className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
                   activePage === "about" || activePage === "courses" || activePage === "campus"
-                    ? "bg-indigo-50 text-indigo-700 font-extrabold"
+                    ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold"
                     : "hover:bg-slate-50 font-bold"
                 }`}
               >
@@ -1100,7 +1101,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 type="button"
                 onClick={() => navigateToPage("admissions")}
                 className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
-                  activePage === "admissions" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                  activePage === "admissions" ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold" : "hover:bg-slate-50 font-bold"
                 }`}
               >
                 <span className="font-bold">Admissions</span>
@@ -1111,7 +1112,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 type="button"
                 onClick={() => navigateToPage("fees")}
                 className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
-                  activePage === "fees" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                  activePage === "fees" ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold" : "hover:bg-slate-50 font-bold"
                 }`}
               >
                 <span className="font-bold">Fees &amp; Aid</span>
@@ -1122,7 +1123,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 type="button"
                 onClick={() => navigateToPage("blog")}
                 className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
-                  activePage === "blog" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                  activePage === "blog" ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold" : "hover:bg-slate-50 font-bold"
                 }`}
               >
                 <span className="font-bold">News &amp; Blog</span>
@@ -1133,7 +1134,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 type="button"
                 onClick={() => navigateToPage("contact")}
                 className={`p-2.5 rounded-xl text-left flex items-center justify-between cursor-pointer transition-colors ${
-                  activePage === "contact" ? "bg-indigo-50 text-indigo-700 font-extrabold" : "hover:bg-slate-50 font-bold"
+                  activePage === "contact" ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-extrabold" : "hover:bg-slate-50 font-bold"
                 }`}
               >
                 <span className="font-bold">Contact Us</span>
@@ -1151,7 +1152,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 }}
                 className="flex-1 py-2 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-xl font-bold flex items-center justify-center gap-1.5 border border-slate-200 transition-colors"
               >
-                <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                <Calendar className="w-3.5 h-3.5 text-[#1b2a6b]" />
                 <span>Events Calendar</span>
               </button>
 
@@ -1229,7 +1230,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   className="absolute top-4 right-4 z-20 px-3 py-1.5 bg-white/90 hover:bg-white text-slate-800 border border-slate-200/90 rounded-xl font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer backdrop-blur-xs transition-all hover:scale-102"
                   title="Change homepage background photo or headline"
                 >
-                  <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                  <Camera className="w-3.5 h-3.5 text-[#1b2a6b]" />
                   <span>Change Photo</span>
                 </button>
               )}
@@ -1249,7 +1250,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleLaunchApplication()}
-                        className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 w-full sm:w-auto hover-lift"
+                        className="px-6 py-3.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-sm rounded-2xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 w-full sm:w-auto hover-lift"
                       >
                         <GraduationCap className="w-4 h-4" />
                         <span>Apply for January 2027 Intake</span>
@@ -1279,7 +1280,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <div className="text-[11px] text-slate-600 font-bold">Specialized Faculties</div>
                       </div>
                       <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
-                        <div className="text-2xl font-black text-indigo-600 font-mono">{cmsContent.statAttachmentPlacementRate || "98%"}</div>
+                        <div className="text-2xl font-black text-[#1b2a6b] font-mono">{cmsContent.statAttachmentPlacementRate || "98%"}</div>
                         <div className="text-[11px] text-slate-600 font-bold">Attachment Placement</div>
                       </div>
                     </div>
@@ -1305,7 +1306,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                               onClick={() => setCurrentHomeHeroIndex(idx)}
                               className={`transition-all cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5 ${
                                 idx === currentHomeHeroIndex
-                                  ? "bg-indigo-600 text-white shadow-xs font-black scale-102"
+                                  ? "bg-[#1b2a6b] text-white shadow-xs font-black scale-102"
                                   : "bg-white/85 hover:bg-white text-slate-700 border border-slate-200"
                               }`}
                               title={photo.title}
@@ -1341,7 +1342,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-mono font-black uppercase text-indigo-700 tracking-wider bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                          <span className="text-[10px] font-mono font-black uppercase text-[#1b2a6b] tracking-wider bg-[#1b2a6b]/8 border border-[#1b2a6b]/20 px-2 py-0.5 rounded">
                             Quick Programme Finder
                           </span>
                           <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
@@ -1366,7 +1367,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                               placeholder="e.g. Phlebotomy, ICT, Plumbing, CPA..."
                               value={heroSearchTerm}
                               onChange={(e) => setHeroSearchTerm(e.target.value)}
-                              className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-600 transition-colors"
+                              className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#1b2a6b] transition-colors"
                             />
                           </div>
                         </div>
@@ -1378,7 +1379,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           <select
                             value={heroFaculty}
                             onChange={(e) => setHeroFaculty(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-600 transition-colors"
+                            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-[#1b2a6b] transition-colors"
                           >
                             <option value="All">All 11 Faculties (Full Catalog)</option>
                             {EASTPORT_SCHOOLS.map((sch) => (
@@ -1391,7 +1392,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
                         <button
                           type="submit"
-                          className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5 active:scale-98"
+                          className="w-full py-3 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5 active:scale-98"
                         >
                           <span>Search Matching Programmes</span>
                           <ArrowRight className="w-4 h-4" />
@@ -1403,7 +1404,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => navigateToPage("fees")}
-                          className="text-indigo-600 hover:underline font-bold cursor-pointer"
+                          className="text-[#1b2a6b] hover:underline font-bold cursor-pointer"
                         >
                           View Termly Fees &rarr;
                         </button>
@@ -1413,7 +1414,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     {/* Campus Location Pill Card */}
                     <div className="p-3 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between text-xs text-slate-700">
                       <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <MapPin className="w-4 h-4 text-[#1b2a6b] shrink-0" />
                         <span className="font-bold text-[11px]">Chai Plaza 2nd Floor, Kenyatta St, Kericho CBD</span>
                       </div>
                       <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -1429,7 +1430,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <section className="py-16 bg-white border-b border-slate-200">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
-                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                  <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     World-Class Training Environment
                   </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
@@ -1456,10 +1457,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCmsModal()}
-                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-[#1b2a6b] px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Change Health Lab Photo"
                         >
-                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <Camera className="w-3 h-3 text-[#1b2a6b]" />
                           <span>Change</span>
                         </button>
                       )}
@@ -1477,7 +1478,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           setSelectedSchool("1. SCHOOL OF HEALTH AND SOCIAL SCIENCES");
                           navigateToPage("courses");
                         }}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2"
+                        className="text-xs font-bold text-[#1b2a6b] hover:text-[#152052] flex items-center gap-1 pt-2"
                       >
                         <span>View Health Courses</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -1500,10 +1501,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCmsModal()}
-                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-[#1b2a6b] px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Change ICT Suite Photo"
                         >
-                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <Camera className="w-3 h-3 text-[#1b2a6b]" />
                           <span>Change</span>
                         </button>
                       )}
@@ -1521,7 +1522,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           setSelectedSchool("2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY");
                           navigateToPage("courses");
                         }}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2"
+                        className="text-xs font-bold text-[#1b2a6b] hover:text-[#152052] flex items-center gap-1 pt-2"
                       >
                         <span>View ICT Programmes</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -1544,10 +1545,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCmsModal()}
-                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-[#1b2a6b] px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Change Hospitality Kitchen Photo"
                         >
-                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <Camera className="w-3 h-3 text-[#1b2a6b]" />
                           <span>Change</span>
                         </button>
                       )}
@@ -1565,10 +1566,317 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           setSelectedSchool("8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT");
                           navigateToPage("courses");
                         }}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2"
+                        className="text-xs font-bold text-[#1b2a6b] hover:text-[#152052] flex items-center gap-1 pt-2"
                       >
                         <span>View Hospitality Courses</span>
                         <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ========================================================================= */}
+            {/* SECTION: VOICES OF EASTPORT - REAL STUDENT & ALUMNI SUCCESS STORIES */}
+            {/* ========================================================================= */}
+            <section className="py-16 sm:py-20 bg-slate-50/70 border-b border-slate-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="text-center max-w-2xl mx-auto space-y-3">
+                  <span className="text-[11px] font-mono font-black text-[#1b2a6b] uppercase tracking-widest bg-[#1b2a6b]/8 border border-[#1b2a6b]/20 px-3 py-1 rounded-full inline-block">
+                    Student &amp; Alumni Journeys
+                  </span>
+                  <h2 className="text-2xl sm:text-4xl font-black text-slate-950 font-serif tracking-tight">
+                    Real People. Real Practical Competencies.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+                    Meet students and graduates from Kericho and across the South Rift who turned practical training into thriving careers and independent enterprises.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {/* Story 1: Faith Cherotich - Culinary Arts */}
+                  <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3.5">
+                        <img
+                          src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200&auto=format&fit=crop"
+                          alt="Faith Cherotich"
+                          className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-300 shadow-xs"
+                        />
+                        <div>
+                          <h4 className="text-sm font-black text-slate-900 leading-tight">Faith Cherotich</h4>
+                          <span className="text-[11px] text-amber-700 font-bold block mt-0.5">Diploma in Food &amp; Beverage</span>
+                          <span className="text-[10px] text-slate-400 font-mono">Graduated 2025 • Head Pastry Chef</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 text-amber-500">
+                        {[...Array(5)].map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                        ))}
+                      </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed italic font-serif">
+                        "When I joined Eastport at Chai Plaza, I had never touched a commercial bakery oven. My lecturers guided me patiently through pastry production, hygiene standards, and kitchen management. Today I head pastry at a leading tea estate resort in Kericho."
+                      </p>
+                    </div>
+
+                    <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
+                      <span className="text-emerald-700 flex items-center gap-1 font-mono">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        KNEC Certified
+                      </span>
+                      <span>Kericho Campus</span>
+                    </div>
+                  </div>
+
+                  {/* Story 2: Brian Kipkorir - ICT & Software */}
+                  <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3.5">
+                        <img
+                          src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop"
+                          alt="Brian Kipkorir"
+                          className="w-14 h-14 rounded-2xl object-cover border-2 border-[#1b2a6b]/30 shadow-xs"
+                        />
+                        <div>
+                          <h4 className="text-sm font-black text-slate-900 leading-tight">Brian Kipkorir</h4>
+                          <span className="text-[11px] text-[#1b2a6b] font-bold block mt-0.5">Diploma in ICT &amp; Networking</span>
+                          <span className="text-[10px] text-slate-400 font-mono">Class of 2025 • Network Specialist</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 text-amber-500">
+                        {[...Array(5)].map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                        ))}
+                      </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed italic font-serif">
+                        "Our tutors don't just lecture from slides. In the computer suites, we configure actual switches, write code, and troubleshoot real networks. That hands-on confidence helped me launch my own IT support firm serving businesses in Kericho CBD."
+                      </p>
+                    </div>
+
+                    <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
+                      <span className="text-emerald-700 flex items-center gap-1 font-mono">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        CDACC Assessed
+                      </span>
+                      <span>Chai Plaza 2nd Flr</span>
+                    </div>
+                  </div>
+
+                  {/* Story 3: Mercy Chelangat - Perioperative Theatre Technology */}
+                  <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3.5">
+                        <img
+                          src="https://images.unsplash.com/photo-1594824813590-789a9f244199?q=80&w=200&auto=format&fit=crop"
+                          alt="Mercy Chelangat"
+                          className="w-14 h-14 rounded-2xl object-cover border-2 border-emerald-300 shadow-xs"
+                        />
+                        <div>
+                          <h4 className="text-sm font-black text-slate-900 leading-tight">Mercy Chelangat</h4>
+                          <span className="text-[11px] text-emerald-700 font-bold block mt-0.5">Theatre Technology</span>
+                          <span className="text-[10px] text-slate-400 font-mono">Class of 2026 • Clinical Intern</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 text-amber-500">
+                        {[...Array(5)].map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                        ))}
+                      </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed italic font-serif">
+                        "The surgical simulation lab mirrors the exact hospital theatre layout. When I started my clinical attachment at Kericho County Referral Hospital, maintaining the sterile field and instrument handling felt completely natural."
+                      </p>
+                    </div>
+
+                    <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
+                      <span className="text-emerald-700 flex items-center gap-1 font-mono">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        Hospital Attachment
+                      </span>
+                      <span>Health Sciences</span>
+                    </div>
+                  </div>
+
+                  {/* Story 4: Dennis Rotich - Electrical Engineering */}
+                  <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3.5">
+                        <img
+                          src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
+                          alt="Dennis Rotich"
+                          className="w-14 h-14 rounded-2xl object-cover border-2 border-blue-300 shadow-xs"
+                        />
+                        <div>
+                          <h4 className="text-sm font-black text-slate-900 leading-tight">Dennis Rotich</h4>
+                          <span className="text-[11px] text-blue-700 font-bold block mt-0.5">Electrical Engineering</span>
+                          <span className="text-[10px] text-slate-400 font-mono">Class of 2025 • Solar Contractor</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 text-amber-500">
+                        {[...Array(5)].map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                        ))}
+                      </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed italic font-serif">
+                        "From single-phase conduit piping to solar inverters and industrial motors, the workshop practice prepared me to pass my EPRA and KNEC certifications on the very first sitting. Today, my firm handles wiring across Rift Valley."
+                      </p>
+                    </div>
+
+                    <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
+                      <span className="text-emerald-700 flex items-center gap-1 font-mono">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        EPRA &amp; KNEC
+                      </span>
+                      <span>Engineering Lab</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ========================================================================= */}
+            {/* SECTION: PERSONAL WELCOME FROM CAMPUS LEADERSHIP */}
+            {/* ========================================================================= */}
+            <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="text-center max-w-2xl mx-auto space-y-2">
+                  <span className="text-[11px] font-mono font-black text-amber-700 uppercase tracking-widest bg-amber-50 border border-amber-200 px-3 py-1 rounded-full inline-block">
+                    Institutional Leadership
+                  </span>
+                  <h2 className="text-2xl sm:text-4xl font-black text-slate-950 font-serif tracking-tight">
+                    A Personal Welcome to Eastport College
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                    Behind our accreditation and modern labs are leaders dedicated to mentorship, student dignity, and lifelong career growth.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
+                  {/* Card 1: Principal Kipkoech Mutai */}
+                  <div className="bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 rounded-3xl p-8 border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-16 h-16 rounded-2xl bg-[#1b2a6b]/12 text-[#1b2a6b] flex items-center justify-center font-bold text-xl border-2 border-[#1b2a6b]/20 shadow-xs shrink-0">
+                          <GraduationCap className="w-8 h-8 text-[#1b2a6b]" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-mono font-black text-[#1b2a6b] uppercase tracking-wider block">Academic Leadership</span>
+                          <h3 className="text-lg font-black text-slate-950 font-serif">Mr. Kipkoech Mutai</h3>
+                          <p className="text-xs text-slate-500 font-bold">College Principal &amp; Senior Lecturer</p>
+                        </div>
+                      </div>
+
+                      <blockquote className="text-xs sm:text-sm text-slate-700 leading-relaxed font-serif italic border-l-3 border-[#1b2a6b]/40 pl-4 py-1">
+                        "{cmsContent.principalMessage || "When a student joins Eastport, we see their potential from day one. Our lecturers do not just teach from books; they walk with you patiently, build your practical confidence in the lab, and ensure you pass your national examinations with pride."}"
+                      </blockquote>
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-slate-600">
+                      <span className="flex items-center gap-1.5 text-[#1b2a6b]">
+                        <Award className="w-4 h-4 text-[#1b2a6b]" />
+                        <span>Academic Excellence &amp; TVET Rigor</span>
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400">Office: Chai Plaza 2nd Flr</span>
+                    </div>
+                  </div>
+
+                  {/* Card 2: Director Moses Terer */}
+                  <div className="bg-gradient-to-br from-slate-50 via-white to-amber-50/40 rounded-3xl p-8 border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xl border-2 border-amber-200 shadow-xs shrink-0">
+                          <Building className="w-8 h-8 text-amber-600" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-mono font-black text-amber-700 uppercase tracking-wider block">Vision &amp; Governance</span>
+                          <h3 className="text-lg font-black text-slate-950 font-serif">Mr. Moses Terer</h3>
+                          <p className="text-xs text-slate-500 font-bold">College Director &amp; Founder</p>
+                        </div>
+                      </div>
+
+                      <blockquote className="text-xs sm:text-sm text-slate-700 leading-relaxed font-serif italic border-l-3 border-amber-400 pl-4 py-1">
+                        "{cmsContent.directorMessage || "We established Eastport in Kericho CBD to make world-class, market-driven technical education accessible to every family. 70% of your time here is spent practicing on real equipment so you can step straight into employment or build your own enterprise."}"
+                      </blockquote>
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-slate-600">
+                      <span className="flex items-center gap-1.5 text-amber-800">
+                        <ShieldCheck className="w-4 h-4 text-amber-600" />
+                        <span>Institutional Patronage &amp; Industry Links</span>
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400">Kericho CBD Campus</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ========================================================================= */}
+            {/* SECTION: TALK TO A REAL PERSON AT ADMISSIONS */}
+            {/* ========================================================================= */}
+            <section className="py-16 sm:py-20 bg-slate-900 text-white relative overflow-hidden">
+              <div className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none" style={{ backgroundImage: "url('/eastport_campus_bg.jpg')" }} />
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div className="bg-gradient-to-r from-slate-900 via-[#0b192c] to-slate-900 rounded-3xl p-8 sm:p-12 border border-indigo-500/30 shadow-2xl">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div className="lg:col-span-8 space-y-4">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/20 border border-emerald-400/40 rounded-full text-emerald-300 text-xs font-bold">
+                        <Users className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Talk with Real Humans — Not an Automated Bot</span>
+                      </div>
+                      <h3 className="text-2xl sm:text-4xl font-black font-serif text-white tracking-tight">
+                        Need Guidance on Courses, Grades or Fees?
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed font-medium">
+                        Whether you are asking about minimum KCSE entry grades (C-, D plain, D- or KCPE), applying for the Kericho County Bursary Fund, or setting up a flexible 3-part fee installment, Sharon and our admissions team are ready to sit with you or chat directly.
+                      </p>
+                      
+                      <div className="pt-2 flex flex-wrap items-center gap-6 text-xs text-slate-300 font-medium">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
+                          <span>Chai Plaza 2nd Floor, Kenyatta St, Kericho</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-emerald-400 shrink-0" />
+                          <span>Mon–Fri: 8:00 AM – 5:00 PM | Sat: 8:30 AM – 1:00 PM</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-4 flex flex-col gap-3 justify-center">
+                      <a
+                        href={`https://wa.me/${(cmsContent.whatsappNumber || "254757478077").replace(/[^0-9]/g, '')}?text=Hello%20Sharon%20and%20Eastport%20Admissions%20Desk%2C%20I%20would%20like%20to%20inquire%20about%20courses`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-3.5 px-6 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span>Chat with Admissions on WhatsApp</span>
+                      </a>
+
+                      <a
+                        href={`tel:${(cmsContent.hotline1 || "0757478077").replace(/\s+/g, '')}`}
+                        className="py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-900 font-black text-xs rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                      >
+                        <Phone className="w-4 h-4 text-[#1b2a6b]" />
+                        <span>Call Hotline: {cmsContent.hotline1 || "0757 478 077"}</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => handleLaunchApplication()}
+                        className="py-3 px-6 bg-[#1b2a6b]/30 hover:bg-[#1b2a6b]/50 text-indigo-200 border border-[#1b2a6b]/40/30 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <GraduationCap className="w-4 h-4" />
+                        <span>Start Your Online Application</span>
                       </button>
                     </div>
                   </div>
@@ -1601,7 +1909,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   className="absolute top-4 right-4 z-20 px-3 py-1.5 bg-white/90 hover:bg-white text-slate-800 border border-slate-200/90 rounded-xl font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer backdrop-blur-xs transition-all hover:scale-102"
                   title="Change About Us background photo"
                 >
-                  <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                  <Camera className="w-3.5 h-3.5 text-[#1b2a6b]" />
                   <span>Change Photo</span>
                 </button>
               )}
@@ -1627,7 +1935,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <span className="text-slate-700 text-[11px] font-bold">Specialized Faculties</span>
                   </div>
                   <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-2xs">
-                    <span className="text-indigo-600 font-mono text-sm sm:text-base font-black block truncate">TVETA/00341</span>
+                    <span className="text-[#1b2a6b] font-mono text-sm sm:text-base font-black block truncate">TVETA/00341</span>
                     <span className="text-slate-700 text-[11px] font-bold">Statutory TVET License</span>
                   </div>
                   <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-2xs">
@@ -1643,7 +1951,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     href="#vision-mission"
                     className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap hover-lift"
                   >
-                    <Compass className="w-3.5 h-3.5 text-indigo-600" />
+                    <Compass className="w-3.5 h-3.5 text-[#1b2a6b]" />
                     <span>1. Vision &amp; Mission</span>
                   </a>
                   <a
@@ -1655,9 +1963,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   </a>
                   <a
                     href="#courses-catalog"
-                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 rounded-xl text-xs font-black transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap hover-lift"
+                    className="px-3 py-1.5 bg-[#1b2a6b]/8 hover:bg-[#1b2a6b]/12 border border-[#1b2a6b]/20 text-[#001133] rounded-xl text-xs font-black transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap hover-lift"
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                    <BookOpen className="w-3.5 h-3.5 text-[#1b2a6b]" />
                     <span>3. {allCourses.length} Courses Catalog</span>
                   </a>
                   <a
@@ -1677,7 +1985,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <section id="vision-mission" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
-                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                  <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     Strategic Direction &amp; Philosophy
                   </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
@@ -1691,7 +1999,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 {/* Vision, Mission, Core Values Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3 shadow-3xs">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                    <div className="w-12 h-12 rounded-2xl bg-[#1b2a6b]/12 text-[#1b2a6b] flex items-center justify-center font-bold">
                       <Compass className="w-6 h-6" />
                     </div>
                     <h3 className="text-base font-black text-slate-900">Our Vision</h3>
@@ -1723,11 +2031,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
                 {/* Directorate Message */}
                 <div className="p-8 rounded-3xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row items-center gap-6 shadow-3xs">
-                  <div className="w-16 h-16 rounded-full bg-indigo-50 border-2 border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0 font-bold shadow-2xs">
+                  <div className="w-16 h-16 rounded-full bg-[#1b2a6b]/8 border-2 border-[#1b2a6b]/20 text-[#1b2a6b] flex items-center justify-center shrink-0 font-bold shadow-2xs">
                     <Building2 className="w-8 h-8" />
                   </div>
                   <div className="space-y-1 text-center md:text-left">
-                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-700">Message from Directorate</span>
+                    <span className="text-[10px] font-mono font-bold uppercase text-[#1b2a6b]">Message from Directorate</span>
                     <h4 className="text-base font-black text-slate-900">Commitment to Practical Employability</h4>
                     <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
                       "{cmsContent.directorMessage || "At Eastport College, our curriculum is shaped around what industry leaders demand. We ensure every learner completes intensive laboratory simulations and verified attachments with hospitals, financial institutions, and corporate employers before graduation."}"
@@ -1744,7 +2052,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                   <div className="lg:col-span-7 space-y-4">
-                    <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                    <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                       Our Heritage &amp; Mandate
                     </p>
                     <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
@@ -1759,7 +2067,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <div className="pt-2">
                       <a
                         href="#courses-catalog"
-                        className="px-5 py-2.5 bg-indigo-600 text-white text-xs font-black rounded-xl hover:bg-indigo-700 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                        className="px-5 py-2.5 bg-[#1b2a6b] text-white text-xs font-black rounded-xl hover:bg-[#152052] transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
                       >
                         <BookOpen className="w-4 h-4" />
                         <span>Browse All {allCourses.length} Accredited Courses Below</span>
@@ -1770,7 +2078,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
                   <div className="lg:col-span-5 bg-white text-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
                     <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                      <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                      <ShieldCheck className="w-5 h-5 text-[#1b2a6b]" />
                       <span>Statutory Accreditations &amp; Registrations</span>
                     </h3>
                     <div className="space-y-3 text-xs">
@@ -1809,14 +2117,14 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <section id="courses-catalog" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
                 <div className="text-center max-w-3xl mx-auto space-y-2">
-                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                  <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     Official Academic Catalog &amp; Training Programs
                   </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
                     Explore {allCourses.length} Qualifications &amp; Skills Programs
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Featuring <strong className="text-emerald-700 font-bold">135 TVETA / KNEC / CDACC Accredited National Qualifications</strong>, alongside <strong className="text-amber-700 font-bold">85 Industry Short Courses &amp; Practical Skills</strong>, and <strong className="text-indigo-700 font-bold">33 International Certifications</strong> across 11 faculties.
+                    Featuring <strong className="text-emerald-700 font-bold">135 TVETA / KNEC / CDACC Accredited National Qualifications</strong>, alongside <strong className="text-amber-700 font-bold">85 Industry Short Courses &amp; Practical Skills</strong>, and <strong className="text-[#1b2a6b] font-bold">33 International Certifications</strong> across 11 faculties.
                   </p>
                 </div>
 
@@ -1827,7 +2135,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     onClick={() => setSelectedSchool("All")}
                     className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                       selectedSchool === "All"
-                        ? "bg-indigo-600 text-white shadow-xs"
+                        ? "bg-[#1b2a6b] text-white shadow-xs"
                         : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
                     }`}
                   >
@@ -1848,7 +2156,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         onClick={() => setSelectedSchool(sch)}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                           isSelected
-                            ? "bg-indigo-600 text-white shadow-xs"
+                            ? "bg-[#1b2a6b] text-white shadow-xs"
                             : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
                         }`}
                       >
@@ -1870,7 +2178,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       placeholder="Search by title, code (PHLEB, MED, CPA, ICT), or KCSE grade..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b]"
                     />
                     {searchQuery && (
                       <button
@@ -1888,7 +2196,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       value={selectedLevel}
                       onChange={(e) => setSelectedLevel(e.target.value)}
                       aria-label="Filter courses by academic level"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 font-bold focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 font-bold focus:outline-none focus:border-[#1b2a6b]"
                     >
                       <option value="All">All Study Levels</option>
                       <option value="Diploma">Diploma Courses</option>
@@ -1903,7 +2211,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       value={selectedExamBody}
                       onChange={(e) => setSelectedExamBody(e.target.value)}
                       aria-label="Filter courses by examining body"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 font-bold focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 font-bold focus:outline-none focus:border-[#1b2a6b]"
                     >
                       <option value="All">All Examining Bodies &amp; Types</option>
                       <option value="Approved">Approved TVET (KNEC / CDACC / KASNEB)</option>
@@ -1933,7 +2241,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         setSelectedExamBody("All");
                         setSearchQuery("");
                       }}
-                      className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl cursor-pointer"
+                      className="px-4 py-2 bg-[#1b2a6b] text-white text-xs font-bold rounded-xl cursor-pointer"
                     >
                       Reset All Filters
                     </button>
@@ -1946,12 +2254,12 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       return (
                         <div
                           key={c.id}
-                          className="bg-white border border-slate-200 hover:border-indigo-400 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md hover-lift transition-all flex flex-col justify-between group"
+                          className="bg-white border border-slate-200 hover:border-[#1b2a6b]/40 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md hover-lift transition-all flex flex-col justify-between group"
                         >
                           <div className="space-y-3">
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <span className="text-[10px] font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                                <span className="text-[10px] font-mono font-black text-[#1b2a6b] bg-[#1b2a6b]/8 border border-[#1b2a6b]/20 px-2 py-0.5 rounded">
                                   {c.code}
                                 </span>
                                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -1964,13 +2272,13 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                                 </div>
                               </div>
                               <div className="text-[10px] font-semibold text-slate-500 flex items-center gap-1.5">
-                                <span className={`w-1.5 h-1.5 rounded-full ${acc.type === "approved_tvet" ? "bg-emerald-500" : acc.type === "international" ? "bg-indigo-500" : "bg-amber-500"}`} />
+                                <span className={`w-1.5 h-1.5 rounded-full ${acc.type === "approved_tvet" ? "bg-emerald-500" : acc.type === "international" ? "bg-[#1b2a6b]/80" : "bg-amber-500"}`} />
                                 <span>{acc.badgeLabel}</span>
                               </div>
                             </div>
 
                             <div>
-                              <h4 className="text-sm font-black text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-2">
+                              <h4 className="text-sm font-black text-slate-900 group-hover:text-[#1b2a6b] transition-colors line-clamp-2">
                                 {c.name}
                               </h4>
                               <span className="text-[11px] text-slate-500 font-medium block mt-1">
@@ -2010,7 +2318,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleLaunchApplication(c.id)}
-                              className="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black rounded-xl transition-all shadow-xs text-center cursor-pointer flex items-center justify-center gap-1 active:scale-95"
+                              className="py-2 px-3 bg-[#1b2a6b] hover:bg-[#152052] text-white text-xs font-black rounded-xl transition-all shadow-xs text-center cursor-pointer flex items-center justify-center gap-1 active:scale-95"
                             >
                               <span>Apply</span>
                               <ChevronRight className="w-3.5 h-3.5" />
@@ -2052,7 +2360,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             onClick={() => setCurrentPage(pageNum)}
                             className={`w-8 h-8 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                               currentPage === pageNum
-                                ? "bg-indigo-600 text-white"
+                                ? "bg-[#1b2a6b] text-white"
                                 : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
                             }`}
                           >
@@ -2081,7 +2389,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <section id="campus-life" className="py-16 bg-slate-50/50 border-b border-slate-200 scroll-mt-20">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
-                  <p className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                  <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     World-Class Training Environment
                   </p>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-950 font-serif">
@@ -2094,7 +2402,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="p-6 rounded-3xl bg-white border border-slate-200 space-y-3 shadow-xs">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                    <div className="w-12 h-12 rounded-2xl bg-[#1b2a6b]/12 text-[#1b2a6b] flex items-center justify-center font-bold">
                       <Laptop className="w-6 h-6" />
                     </div>
                     <h3 className="text-base font-black text-slate-900">Modern ICT Computer Labs</h3>
@@ -2140,10 +2448,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCmsModal()}
-                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-[#1b2a6b] px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Change Health Lab Photo"
                         >
-                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <Camera className="w-3 h-3 text-[#1b2a6b]" />
                           <span>Change</span>
                         </button>
                       )}
@@ -2158,7 +2466,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       <a
                         href="#courses-catalog"
                         onClick={() => setSelectedSchool("1. SCHOOL OF HEALTH AND SOCIAL SCIENCES")}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2 cursor-pointer"
+                        className="text-xs font-bold text-[#1b2a6b] hover:text-[#152052] flex items-center gap-1 pt-2 cursor-pointer"
                       >
                         <span>View Health Courses</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -2180,10 +2488,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCmsModal()}
-                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-[#1b2a6b] px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Change ICT Suite Photo"
                         >
-                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <Camera className="w-3 h-3 text-[#1b2a6b]" />
                           <span>Change</span>
                         </button>
                       )}
@@ -2198,7 +2506,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       <a
                         href="#courses-catalog"
                         onClick={() => setSelectedSchool("2. SCHOOL OF COMPUTING AND INFORMATION TECHNOLOGY")}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2 cursor-pointer"
+                        className="text-xs font-bold text-[#1b2a6b] hover:text-[#152052] flex items-center gap-1 pt-2 cursor-pointer"
                       >
                         <span>View ICT Courses</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -2220,10 +2528,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCmsModal()}
-                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-indigo-600 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 hover:text-[#1b2a6b] px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs border border-slate-200/80 backdrop-blur-xs flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Change Hospitality Kitchen Photo"
                         >
-                          <Camera className="w-3 h-3 text-indigo-600" />
+                          <Camera className="w-3 h-3 text-[#1b2a6b]" />
                           <span>Change</span>
                         </button>
                       )}
@@ -2238,7 +2546,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       <a
                         href="#courses-catalog"
                         onClick={() => setSelectedSchool("8. SCHOOL OF HOSPITALITY AND INSTITUTIONAL MANAGEMENT")}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 pt-2 cursor-pointer"
+                        className="text-xs font-bold text-[#1b2a6b] hover:text-[#152052] flex items-center gap-1 pt-2 cursor-pointer"
                       >
                         <span>View Hospitality Courses</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -2250,7 +2558,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 {/* Student Support & Hostels */}
                 <div className="bg-white text-slate-900 p-8 rounded-3xl border border-slate-200 space-y-4 shadow-xs">
                   <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                    <Building className="w-5 h-5 text-indigo-600" />
+                    <Building className="w-5 h-5 text-[#1b2a6b]" />
                     <span>Student Accommodation &amp; Welfare Desk</span>
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
@@ -2286,7 +2594,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
                       title="Change Admissions Hero Photo"
                     >
-                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <Camera className="w-3.5 h-3.5 text-[#1b2a6b]" />
                       <span>Change Photo</span>
                     </button>
                   )}
@@ -2302,7 +2610,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleLaunchApplication()}
-                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 hover-lift"
+                    className="px-5 py-2.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 hover-lift"
                   >
                     <span>Start Online Application</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -2322,7 +2630,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               {/* 4 Steps */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <span className="text-3xl font-black text-indigo-400 font-mono">01</span>
+                  <span className="text-3xl font-black text-[#00a2e8] font-mono">01</span>
                   <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep1Title || "Select Qualification"}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {cmsContent.admissionStep1Desc || `Review our ${allCourses.length} courses and verify the minimum KCSE entry grades (Diploma: C-, Certificate: D, Artisan: D- or KCPE).`}
@@ -2330,7 +2638,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </div>
 
                 <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <span className="text-3xl font-black text-indigo-400 font-mono">02</span>
+                  <span className="text-3xl font-black text-[#00a2e8] font-mono">02</span>
                   <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep2Title || "Complete Application"}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {cmsContent.admissionStep2Desc || "Submit the online application form with your KCSE index number, bio-data, and sponsor contacts."}
@@ -2338,7 +2646,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </div>
 
                 <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <span className="text-3xl font-black text-indigo-400 font-mono">03</span>
+                  <span className="text-3xl font-black text-[#00a2e8] font-mono">03</span>
                   <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep3Title || "Official Letter"}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {cmsContent.admissionStep3Desc || "Receive your admission slip and tracking reference code (e.g. EITC/2026/APP-4821) with itemized fee schedules."}
@@ -2346,7 +2654,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </div>
 
                 <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <span className="text-3xl font-black text-indigo-400 font-mono">04</span>
+                  <span className="text-3xl font-black text-[#00a2e8] font-mono">04</span>
                   <h3 className="text-base font-black text-slate-900">{cmsContent.admissionStep4Title || "Campus Orientation"}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {cmsContent.admissionStep4Desc || "Report to Chai Plaza 2nd Floor in Kericho CBD for orientation, student ID issuance, and lab allocation."}
@@ -2359,7 +2667,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 <h3 className="text-lg font-black text-slate-950">General Minimum Entry Criteria</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
-                    <span className="text-indigo-700 font-mono font-bold uppercase text-[10px]">Diploma Programmes</span>
+                    <span className="text-[#1b2a6b] font-mono font-bold uppercase text-[10px]">Diploma Programmes</span>
                     <div className="text-base font-bold text-slate-900">KCSE Mean Grade C- (Minus)</div>
                     <p className="text-slate-600 text-[11px]">{cmsContent.reqDiplomaText || "Or Certificate qualification in relevant field. Duration: 2 to 3 Years."}</p>
                   </div>
@@ -2405,7 +2713,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleLaunchApplication()}
-                    className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow cursor-pointer"
+                    className="px-6 py-3 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow cursor-pointer"
                   >
                     Start Online Application Now &rarr;
                   </button>
@@ -2439,7 +2747,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
                       title="Change Fees Hero Photo"
                     >
-                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <Camera className="w-3.5 h-3.5 text-[#1b2a6b]" />
                       <span>Change Photo</span>
                     </button>
                   )}
@@ -2509,7 +2817,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <span className="font-black text-slate-900 block">{cmsContent.feeMilestone1Title || "Milestone 1: Reporting & Registration"}</span>
                         <span className="text-[11px] text-slate-500">{cmsContent.feeMilestone1Desc || "Paid upon reporting for the new academic term"}</span>
                       </div>
-                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone1Pct || "50%"}</span>
+                      <span className="font-mono font-black text-[#1b2a6b] bg-[#1b2a6b]/8 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone1Pct || "50%"}</span>
                     </div>
 
                     <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
@@ -2517,7 +2825,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <span className="font-black text-slate-900 block">{cmsContent.feeMilestone2Title || "Milestone 2: Mid-Term Assessments"}</span>
                         <span className="text-[11px] text-slate-500">{cmsContent.feeMilestone2Desc || "Paid prior to continuous assessment tests (CATs)"}</span>
                       </div>
-                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone2Pct || "30%"}</span>
+                      <span className="font-mono font-black text-[#1b2a6b] bg-[#1b2a6b]/8 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone2Pct || "30%"}</span>
                     </div>
 
                     <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
@@ -2525,7 +2833,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <span className="font-black text-slate-900 block">{cmsContent.feeMilestone3Title || "Milestone 3: Final Examination Clearance"}</span>
                         <span className="text-[11px] text-slate-500">{cmsContent.feeMilestone3Desc || "Paid before issuance of KNEC / CDACC exam card"}</span>
                       </div>
-                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone3Pct || "20%"}</span>
+                      <span className="font-mono font-black text-[#1b2a6b] bg-[#1b2a6b]/8 px-2.5 py-1 rounded-lg">{cmsContent.feeMilestone3Pct || "20%"}</span>
                     </div>
                   </div>
                 </div>
@@ -2560,7 +2868,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
                       title="Change Contact Hero Photo"
                     >
-                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <Camera className="w-3.5 h-3.5 text-[#1b2a6b]" />
                       <span>Change Photo</span>
                     </button>
                   )}
@@ -2579,7 +2887,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 {/* Left: Contact Info */}
                 <div className="lg:col-span-5 space-y-4">
                   <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-2.5">
-                    <div className="flex items-center gap-2 text-indigo-700 text-xs font-bold uppercase">
+                    <div className="flex items-center gap-2 text-[#1b2a6b] text-xs font-bold uppercase">
                       <MapPin className="w-4 h-4" />
                       <span>Campus Physical Address</span>
                     </div>
@@ -2598,19 +2906,19 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500">Admissions Line 1:</span>
-                        <a href={`tel:${cmsContent.hotline1.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 hover:text-indigo-600">
+                        <a href={`tel:${cmsContent.hotline1.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 hover:text-[#1b2a6b]">
                           {cmsContent.hotline1}
                         </a>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500">Admissions Line 2:</span>
-                        <a href={`tel:${cmsContent.hotline2.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 hover:text-indigo-600">
+                        <a href={`tel:${cmsContent.hotline2.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 hover:text-[#1b2a6b]">
                           {cmsContent.hotline2}
                         </a>
                       </div>
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                         <span className="text-slate-500">Admissions Email:</span>
-                        <a href="mailto:admissions@eastportinternationalcollege.ac.ke" className="font-bold text-slate-800 hover:text-indigo-600">
+                        <a href="mailto:admissions@eastportinternationalcollege.ac.ke" className="font-bold text-slate-800 hover:text-[#1b2a6b]">
                           admissions@eastport...
                         </a>
                       </div>
@@ -2653,7 +2961,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 {/* Right: Working Interactive Contact Form */}
                 <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm space-y-5">
                   <div>
-                    <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                    <span className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                       Inquiry Desk
                     </span>
                     <h3 className="text-xl font-black text-slate-950 font-serif">Send Us an Inquiry</h3>
@@ -2683,7 +2991,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             placeholder="e.g. Kiprono Cheruiyot"
                             value={contactName}
                             onChange={(e) => setContactName(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b]"
                           />
                         </div>
 
@@ -2697,7 +3005,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             placeholder="e.g. 0712 345 678"
                             value={contactPhone}
                             onChange={(e) => setContactPhone(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b]"
                           />
                         </div>
                       </div>
@@ -2712,7 +3020,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             placeholder="kiprono@example.com"
                             value={contactEmail}
                             onChange={(e) => setContactEmail(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b]"
                           />
                         </div>
 
@@ -2723,7 +3031,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           <select
                             value={contactCounty}
                             onChange={(e) => setContactCounty(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 font-bold focus:outline-none focus:border-indigo-500"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1b2a6b]"
                           >
                             <option value="Kericho">Kericho</option>
                             <option value="Bomet">Bomet</option>
@@ -2747,7 +3055,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           placeholder="e.g. Phlebotomy, ICT Software Dev, KASNEB CPA, Catering"
                           value={contactCourseInterest}
                           onChange={(e) => setContactCourseInterest(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b]"
                         />
                       </div>
 
@@ -2760,13 +3068,13 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           placeholder="Please let us know how we can assist you with your admissions journey..."
                           value={contactMessage}
                           onChange={(e) => setContactMessage(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b]"
                         />
                       </div>
 
                       <button
                         type="submit"
-                        className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-98 hover-lift"
+                        className="w-full py-3.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-98 hover-lift"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Submit Inquiry to Admissions Office</span>
@@ -2780,8 +3088,8 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm space-y-6 overflow-hidden animate-fadeIn">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 text-indigo-700 text-xs font-bold uppercase tracking-widest font-mono">
-                      <MapPin className="w-4 h-4 text-indigo-600" />
+                    <div className="flex items-center gap-2 text-[#1b2a6b] text-xs font-bold uppercase tracking-widest font-mono">
+                      <MapPin className="w-4 h-4 text-[#1b2a6b]" />
                       <span>Exact Campus Location &amp; Directions</span>
                     </div>
                     <h3 className="text-xl sm:text-2xl font-black text-slate-950 font-serif mt-1">
@@ -2796,7 +3104,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     href="https://www.google.com/maps/search/?api=1&query=Chai+Plaza+Kericho+Kenya"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors shrink-0"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-bold text-xs rounded-xl shadow-xs transition-colors shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Open in Google Maps</span>
@@ -2822,7 +3130,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                     <span className="font-extrabold text-slate-900 block flex items-center gap-1.5">
-                      <Navigation className="w-3.5 h-3.5 text-indigo-600" />
+                      <Navigation className="w-3.5 h-3.5 text-[#1b2a6b]" />
                       <span>By Public Transit (Matatu)</span>
                     </span>
                     <p className="text-slate-600 text-[11px] leading-relaxed">
@@ -2855,7 +3163,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               {/* FAQ Accordion */}
               <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-6">
                 <div>
-                  <span className="text-xs font-mono font-bold text-indigo-700 uppercase tracking-widest">
+                  <span className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     Common Inquiries
                   </span>
                   <h3 className="text-xl font-black text-slate-950 font-serif">Frequently Asked Questions</h3>
@@ -2872,11 +3180,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setExpandedFaqIndex(isExpanded ? null : idx)}
-                          className="w-full p-4 text-left flex items-center justify-between gap-3 text-xs font-bold text-slate-900 cursor-pointer hover:text-indigo-600"
+                          className="w-full p-4 text-left flex items-center justify-between gap-3 text-xs font-bold text-slate-900 cursor-pointer hover:text-[#1b2a6b]"
                         >
                           <span>{faq.q}</span>
                           {isExpanded ? (
-                            <ChevronUp className="w-4 h-4 text-indigo-600 shrink-0" />
+                            <ChevronUp className="w-4 h-4 text-[#1b2a6b] shrink-0" />
                           ) : (
                             <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                           )}
@@ -2919,7 +3227,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs border border-slate-300/80 transition-all backdrop-blur-xs cursor-pointer ml-auto"
                       title="Change Blog Hero Photo"
                     >
-                      <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                      <Camera className="w-3.5 h-3.5 text-[#1b2a6b]" />
                       <span>Change Photo</span>
                     </button>
                   )}
@@ -2950,7 +3258,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       onClick={() => setBlogCategoryFilter(cat)}
                       className={`px-3.5 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
                         blogCategoryFilter === cat
-                          ? "bg-indigo-600 text-white shadow-3xs"
+                          ? "bg-[#1b2a6b] text-white shadow-3xs"
                           : "bg-white text-slate-700 hover:bg-slate-200/80 border border-slate-200"
                       }`}
                     >
@@ -2967,7 +3275,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     value={blogSearchQuery}
                     onChange={(e) => setBlogSearchQuery(e.target.value)}
                     placeholder="Search circulars, bursaries, exams..."
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 shadow-3xs font-medium"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b] shadow-3xs font-medium"
                   />
                   {blogSearchQuery && (
                     <button
@@ -3008,7 +3316,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           setBlogCategoryFilter("All");
                           setBlogSearchQuery("");
                         }}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                        className="px-4 py-2 bg-[#1b2a6b] text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
                       >
                         Reset All Filters
                       </button>
@@ -3036,7 +3344,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
                             <div className="absolute top-3 left-3">
-                              <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-white/95 text-indigo-900 shadow-sm backdrop-blur-xs">
+                              <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-white/95 text-[#001133] shadow-sm backdrop-blur-xs">
                                 {post.category}
                               </span>
                             </div>
@@ -3054,7 +3362,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                               <span className="truncate">{post.author}</span>
                             </div>
 
-                            <h3 className="text-base sm:text-lg font-black text-slate-950 font-serif leading-snug group-hover:text-indigo-600 transition-colors">
+                            <h3 className="text-base sm:text-lg font-black text-slate-950 font-serif leading-snug group-hover:text-[#1b2a6b] transition-colors">
                               {post.title}
                             </h3>
 
@@ -3081,7 +3389,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedBlogPost(post)}
-                            className="font-black text-indigo-600 hover:text-indigo-800 transition-colors flex items-center gap-1 cursor-pointer"
+                            className="font-black text-[#1b2a6b] hover:text-[#152052] transition-colors flex items-center gap-1 cursor-pointer"
                           >
                             <span>Read Full Article</span>
                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
@@ -3111,7 +3419,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   {/* Modal Header */}
                   <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-[#1b2a6b]/8 text-[#1b2a6b] border border-[#1b2a6b]/20">
                         {selectedBlogPost.category}
                       </span>
                       <span className="text-[11px] font-mono text-slate-500">
@@ -3182,7 +3490,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     {/* Campus Location Attribution */}
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs flex-wrap">
                       <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <MapPin className="w-4 h-4 text-[#1b2a6b] shrink-0" />
                         <span className="font-bold text-slate-800">
                           Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD
                         </span>
@@ -3201,7 +3509,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         setSelectedBlogPost(null);
                         navigateToPage("apply");
                       }}
-                      className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+                      className="px-5 py-2.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
                     >
                       Apply for January 2027 Intake &rarr;
                     </button>
@@ -3254,7 +3562,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         }}
       >
         {/* Deep Slate / Indigo overlay with subtle glassmorphism */}
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/96 via-slate-900/92 to-indigo-950/90 backdrop-blur-[2px] pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/96 via-slate-900/92 to-[#001133]/90 backdrop-blur-[2px] pointer-events-none" />
 
         <div className="max-w-7xl mx-auto relative z-10 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-white/10">
@@ -3332,7 +3640,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 />
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-6 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs rounded-xl shadow-lg transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-lg transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
                 >
                   <span>Subscribe to Newsletter</span>
                   <Send className="w-3.5 h-3.5 text-amber-300" />
@@ -3369,42 +3677,42 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <h4 className="text-slate-950 font-black text-xs uppercase tracking-wider">Navigation</h4>
               <ul className="space-y-2 text-[11px]">
                 <li>
-                  <button type="button" onClick={() => navigateToPage("home")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("home")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     Home Overview
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigateToPage("about", "vision-mission")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("about", "vision-mission")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     About Eastport (Vision &amp; Mission)
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigateToPage("about", "courses-catalog")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("about", "courses-catalog")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     {allCourses.length} Accredited Courses
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigateToPage("about", "campus-life")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("about", "campus-life")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     Campus Life &amp; Hostels
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigateToPage("admissions")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("admissions")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     Admissions Guide
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigateToPage("fees")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("fees")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     Fees &amp; M-Pesa Paybill
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigateToPage("blog")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("blog")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     News &amp; Academic Gazette
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => navigateToPage("contact")} className="text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer">
+                  <button type="button" onClick={() => navigateToPage("contact")} className="text-slate-600 hover:text-[#1b2a6b] transition-colors cursor-pointer">
                     Contact Us &amp; Map
                   </button>
                 </li>
@@ -3431,7 +3739,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenPortalLogin}
-                className="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-2.5 px-3 bg-[#1b2a6b] hover:bg-[#152052] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5 text-amber-300" />
                 <span>Sign Into School Portal</span>
@@ -3443,7 +3751,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 onClick={() => setCalendarModalOpen(true)}
                 className="w-full py-2.5 px-3 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
-                <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                <Calendar className="w-3.5 h-3.5 text-[#1b2a6b]" />
                 <span>Calendar of Events 2026/2027</span>
               </button>
             </div>
@@ -3460,7 +3768,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 title="Eastport on Facebook"
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#1b2a6b]/8 hover:text-[#1b2a6b] text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
               </a>
@@ -3469,7 +3777,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 title="Eastport on Twitter / X"
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#1b2a6b]/8 hover:text-[#1b2a6b] text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
               >
                 <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
               </a>
@@ -3478,7 +3786,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 title="Eastport on Instagram"
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#1b2a6b]/8 hover:text-[#1b2a6b] text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
               </a>
@@ -3487,7 +3795,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 title="Eastport on LinkedIn"
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#1b2a6b]/8 hover:text-[#1b2a6b] text-slate-600 border border-slate-200 flex items-center justify-center transition-colors hover-lift"
               >
                 <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
               </a>
@@ -3531,11 +3839,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 href={cmsContent.footerPoweredByUrl || "https://dongletechnologies.co.ke"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-900 hover:text-indigo-600 font-bold underline decoration-slate-300 hover:decoration-indigo-500 transition-colors inline-flex items-center gap-1 group"
+                className="text-slate-900 hover:text-[#1b2a6b] font-bold underline decoration-slate-300 hover:decoration-[#1b2a6b] transition-colors inline-flex items-center gap-1 group"
                 title="Dongle Technologies Limited — https://dongletechnologies.co.ke"
               >
                 <span>{(cmsContent.footerPoweredByText || "Dongle Technologies Limited").replace(/^Powered by\s*/i, "")}</span>
-                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-indigo-600 transition-colors inline-block" />
+                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-[#1b2a6b] transition-colors inline-block" />
               </a>
               {isCmsEditorActive && (
                 <button
@@ -3569,7 +3877,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   <span className="text-[10px] font-mono font-black text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
                     {selectedCourseForModal.code}
                   </span>
-                  <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-black uppercase text-[#1b2a6b] bg-[#1b2a6b]/8 border border-[#1b2a6b]/20 px-2 py-0.5 rounded">
                     {selectedCourseForModal.level}
                   </span>
                 </div>
@@ -3655,7 +3963,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   setSelectedCourseForModal(null);
                   handleLaunchApplication(courseId);
                 }}
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl text-xs shadow transition-all cursor-pointer flex items-center gap-1.5"
+                className="px-5 py-2 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black rounded-xl text-xs shadow transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <GraduationCap className="w-4 h-4" />
                 <span>Apply for this Course Now</span>
@@ -3683,7 +3991,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   <span className="text-[10px] font-mono font-black text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
                     Official College Almanac
                   </span>
-                  <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] font-black uppercase text-[#1b2a6b] bg-[#1b2a6b]/8 border border-[#1b2a6b]/20 px-2 py-0.5 rounded-md">
                     Academic Year 2026 / 2027
                   </span>
                 </div>
@@ -3713,7 +4021,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   onClick={() => setCalendarCategoryFilter(cat)}
                   className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     calendarCategoryFilter === cat
-                      ? "bg-indigo-600 text-white shadow-2xs"
+                      ? "bg-[#1b2a6b] text-white shadow-2xs"
                       : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                   }`}
                 >
@@ -3729,7 +4037,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               ).map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-indigo-300 transition-all space-y-2.5"
+                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-[#1b2a6b]/30 transition-all space-y-2.5"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -3740,7 +4048,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         {ev.month}
                       </span>
                     </div>
-                    <div className="text-xs font-mono font-black text-indigo-700">
+                    <div className="text-xs font-mono font-black text-[#1b2a6b]">
                       {ev.date}
                     </div>
                   </div>
@@ -3763,7 +4071,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <button
                 type="button"
                 onClick={() => setCalendarModalOpen(false)}
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs cursor-pointer transition-colors"
+                className="px-5 py-2 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs cursor-pointer transition-colors"
               >
                 Close Calendar
               </button>
@@ -3785,7 +4093,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             className="bg-white rounded-3xl max-w-5xl w-full text-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[95vh] border border-slate-200 cursor-default"
           >
             {/* Modal Top Header */}
-            <div className="p-6 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-start justify-between gap-4">
+            <div className="p-6 bg-gradient-to-r from-slate-900 via-[#0b192c] to-slate-900 text-white flex items-start justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[10px] font-mono font-black uppercase text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-md">
@@ -3844,7 +4152,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           onClick={() => setNewsletterRole(role)}
                           className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                             newsletterRole === role
-                              ? "bg-indigo-600 text-white shadow-2xs"
+                              ? "bg-[#1b2a6b] text-white shadow-2xs"
                               : "bg-white hover:bg-slate-200 text-slate-700 border border-slate-200"
                           }`}
                         >
@@ -3860,11 +4168,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         placeholder="Enter your personal or official email address..."
                         value={newsletterEmail}
                         onChange={(e) => setNewsletterEmail(e.target.value)}
-                        className="w-full flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                        className="w-full flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b]"
                       />
                       <button
                         type="submit"
-                        className="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                        className="w-full sm:w-auto px-6 py-2.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
                       >
                         <span>Subscribe to Newsletter</span>
                         <Send className="w-3.5 h-3.5" />
@@ -3882,9 +4190,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Bulletin 1 */}
-                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-[#1b2a6b]/20 transition-all">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-mono font-bold text-[#1b2a6b] bg-[#1b2a6b]/8 border border-[#1b2a6b]/20 px-2 py-0.5 rounded">
                         ADMISSIONS NOTICE
                       </span>
                       <span className="text-[11px] font-mono text-slate-400">Oct 2026</span>
@@ -3902,7 +4210,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   </div>
 
                   {/* Bulletin 2 */}
-                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-[#1b2a6b]/20 transition-all">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
                         EXAMINATIONS DESK
@@ -3916,13 +4224,13 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       National theory and practical examination series rules released. Candidates must maintain 100% financial clearance to unlock tamper-proof digital Examination Access Cards before sitting modular series.
                     </p>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                      <span className="text-indigo-700 font-bold">Exam Centre: 518112</span>
+                      <span className="text-[#1b2a6b] font-bold">Exam Centre: 518112</span>
                       <span className="font-mono text-slate-500">CDACC: 0350007</span>
                     </div>
                   </div>
 
                   {/* Bulletin 3 */}
-                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-[#1b2a6b]/20 transition-all">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                         FINANCE &amp; AID
@@ -3942,7 +4250,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   </div>
 
                   {/* Bulletin 4 */}
-                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-indigo-200 transition-all">
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-3xs space-y-3 hover:border-[#1b2a6b]/20 transition-all">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-mono font-bold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded">
                         CAMPUS INNOVATIONS
@@ -3972,7 +4280,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsGazetteFullScreen(false)}
-                className="px-5 py-2 bg-slate-900 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="px-5 py-2 bg-slate-900 hover:bg-[#152052] text-white font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
               >
                 Close Gazette
               </button>
@@ -4001,7 +4309,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
           type="button"
           onClick={() => handleOpenCmsModal()}
           title="Admin Website CMS: Change Photos & Copy"
-          className="fixed bottom-5 left-5 sm:bottom-6 sm:left-6 z-40 bg-slate-900/95 hover:bg-indigo-600 text-white p-3 sm:px-4 sm:py-3 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center gap-2 group active:scale-95 border border-white/20 backdrop-blur-md cursor-pointer hover-lift"
+          className="fixed bottom-5 left-5 sm:bottom-6 sm:left-6 z-40 bg-slate-900/95 hover:bg-[#1b2a6b] text-white p-3 sm:px-4 sm:py-3 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center gap-2 group active:scale-95 border border-white/20 backdrop-blur-md cursor-pointer hover-lift"
         >
           <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center">
             <Camera className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
@@ -4024,7 +4332,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 space-y-2 border-b border-indigo-900/40">
+            <div className="bg-gradient-to-r from-slate-900 via-[#0b192c] to-slate-900 text-white p-6 space-y-2 border-b border-indigo-900/40">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
                   <Lock className="w-3 h-3" />
@@ -4083,7 +4391,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       placeholder="Enter administrator passcode..."
                       value={adminPasscode}
                       onChange={(e) => setAdminPasscode(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-600 font-mono"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1b2a6b] font-mono"
                     />
                     <Key className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
                   </div>
@@ -4095,7 +4403,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 <div className="flex items-center gap-2 pt-2">
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+                    className="flex-1 py-2.5 px-4 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
                   >
                     Authenticate &amp; Open CMS
                   </button>

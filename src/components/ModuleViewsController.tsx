@@ -153,7 +153,9 @@ import {
   Camera,
   Globe,
   Image as ImageIcon,
-  ExternalLink
+  ExternalLink,
+  Phone,
+  Mail
 } from "lucide-react";
 import {
   BarChart,
@@ -36840,8 +36842,15 @@ export default function ModuleViewsController(props: ControllerProps) {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className={`px-3 py-1 rounded-xl text-xs font-bold border ${isTopAdmin ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" : "bg-slate-800 text-slate-400 border-slate-700"}`}>
-                          {isTopAdmin ? "✓ Authority Verified" : "Audit View Only"}
+                        <span className={`px-3 py-1 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${isTopAdmin ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" : "bg-slate-800 text-slate-400 border-slate-700"}`}>
+                          {isTopAdmin ? (
+                            <>
+                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>Authority Verified</span>
+                            </>
+                          ) : (
+                            <span>Audit View Only</span>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -36852,12 +36861,22 @@ export default function ModuleViewsController(props: ControllerProps) {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="text-[10px] font-black text-amber-400 uppercase tracking-wider block">School Director</span>
-                            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${
+                            <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider flex items-center gap-1 ${
                               isTererReadOnly
                                 ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
                                 : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
                             }`}>
-                              {isTererReadOnly ? "👁️ View-Only Mode" : "✏️ Editing Mode"}
+                              {isTererReadOnly ? (
+                                <>
+                                  <Eye className="w-3 h-3 text-amber-300" />
+                                  <span>View-Only Mode</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Edit3 className="w-3 h-3 text-emerald-300" />
+                                  <span>Editing Mode</span>
+                                </>
+                              )}
                             </span>
                           </div>
 
@@ -36865,9 +36884,15 @@ export default function ModuleViewsController(props: ControllerProps) {
                             MOSES TERER
                           </div>
                           <div className="text-[11px] text-slate-300 font-mono flex items-center gap-2 flex-wrap">
-                            <span>📞 0728242208</span>
+                            <span className="flex items-center gap-1">
+                              <Phone className="w-3 h-3 text-slate-400" />
+                              <span>0728 242 208</span>
+                            </span>
                             <span>•</span>
-                            <span>✉️ mosestere@gmail.com</span>
+                            <span className="flex items-center gap-1">
+                              <Mail className="w-3 h-3 text-slate-400" />
+                              <span>masestere@gmail.com</span>
+                            </span>
                             <span>•</span>
                             <span>Emp No: EITC/STF/ADM/006/026</span>
                           </div>
@@ -37181,27 +37206,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                                     }
                                   };
                                   return (
-                                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold border ${getRoleBadgeClasses(usr.role)}`}>
-                                      {usr.role === UserRole.SYSTEM_DEVELOPER && "⚡ "}
-                                      {usr.role === UserRole.SUPER_ADMIN && " "}
-                                      {usr.role === UserRole.ADMIN && " "}
-                                      {usr.role === UserRole.PRINCIPAL && " "}
-                                      {usr.role === UserRole.DEPUTY_PRINCIPAL && " "}
-                                      {usr.role === UserRole.ACADEMIC_DEAN && " "}
-                                      {usr.role === UserRole.ACCOUNTANT && " "}
-                                      {usr.role === UserRole.TEACHER && "‍ "}
-                                      {usr.role === UserRole.CLASS_TEACHER && "‍ "}
-                                      {usr.role === UserRole.PARENT && " "}
-                                      {usr.role === UserRole.STUDENT && " "}
-                                      {usr.role === UserRole.LIBRARIAN && " "}
-                                      {usr.role === UserRole.INVENTORY_OFFICER && " "}
-                                      {usr.role === UserRole.TRANSPORT_MANAGER && " "}
-                                      {usr.role === UserRole.HOSTEL_WARDEN && "️ "}
-                                      {usr.role === UserRole.NURSE && "️ "}
-                                      {usr.role === UserRole.RECEPTIONIST && " "}
-                                      {usr.role === UserRole.SECURITY_GUARD && "️ "}
-                                      {usr.role === UserRole.SYSTEM_AUDITOR && " "}
-                                      {usr.role}
+                                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold border ${getRoleBadgeClasses(usr.role)}`}>
+                                      <Shield className="w-3 h-3 shrink-0 opacity-70" />
+                                      <span>{usr.role}</span>
                                     </span>
                                   );
                                 })()}
