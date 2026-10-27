@@ -524,6 +524,20 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
       setBroadcastResult(res);
       setSmsLogs(PaymentAndSmsService.getSmsDeliveryLogs());
       setSmsSettings(PaymentAndSmsService.getSmsSettings());
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("eastport-live-toast", {
+            detail: {
+              type: res.success ? "success" : "warning",
+              title: "SMS Broadcast Dispatched",
+              message: res.message,
+              targetTab: "communication",
+              actionText: "View Outbox"
+            }
+          })
+        );
+      }
     }, 900);
   };
 
@@ -905,6 +919,20 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
       }
       setSmsLogs(PaymentAndSmsService.getSmsDeliveryLogs());
       setSmsSettings(PaymentAndSmsService.getSmsSettings());
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("eastport-live-toast", {
+            detail: {
+              type: res.success ? "success" : "warning",
+              title: "SMS Transmission Response",
+              message: `Carrier status (${res.providerUsed}): ${res.details || res.message}`,
+              targetTab: "sms_otp",
+              actionText: "Inspect Outbox"
+            }
+          })
+        );
+      }
     } catch (err: any) {
       setTestSmsSending(false);
       setTestSmsSuccess(false);

@@ -312,7 +312,7 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
 
   // Website Footer Attribution
   footerPoweredByText: "Powered by Dongle Technologies Limited",
-  footerPoweredByUrl: "https://dongletechnologies.co.ke",
+  footerPoweredByUrl: "https://dongle-technologies.co.ke",
 
   lastUpdated: new Date().toISOString(),
   updatedBy: "System Default"

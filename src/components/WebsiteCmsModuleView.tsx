@@ -984,7 +984,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                     <label className="font-bold text-slate-700 block mb-1">Powered By URL</label>
                     <input
                       type="url"
-                      value={cms.footerPoweredByUrl || "https://dongletechnologies.co.ke"}
+                      value={cms.footerPoweredByUrl || "https://dongle-technologies.co.ke"}
                       onChange={(e) => setCms({ ...cms, footerPoweredByUrl: e.target.value })}
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-indigo-700"
                     />

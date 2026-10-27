@@ -1164,9 +1164,9 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
                     </label>
                     <input
                       type="url"
-                      value={cms.footerPoweredByUrl || "https://dongletechnologies.co.ke"}
+                      value={cms.footerPoweredByUrl || "https://dongle-technologies.co.ke"}
                       onChange={(e) => setCms({ ...cms, footerPoweredByUrl: e.target.value })}
-                      placeholder="https://dongletechnologies.co.ke"
+                      placeholder="https://dongle-technologies.co.ke"
                       className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-mono font-bold focus:outline-none focus:border-indigo-500"
                     />
                   </div>

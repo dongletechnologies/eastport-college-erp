@@ -49,7 +49,7 @@ import {
 } from "lucide-react";
 
 // Provision for Dongle Technologies Website URL
-const DONGLE_TECHNOLOGIES_URL = "https://dongletechnologies.com";
+const DONGLE_TECHNOLOGIES_URL = "https://dongle-technologies.co.ke";
 
 // Helper function to map staff role strings or titles to standard UserRole enums
 function mapStaffRoleToUserRole(roleStr?: string, type?: string): UserRole {
@@ -906,6 +906,18 @@ export default function LoginView({
     }
 
     setOtpSuccessMsg(`6-digit SMS verification code sent to ${masked}!`);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("eastport-live-toast", {
+          detail: {
+            type: "info",
+            title: "Security OTP Dispatched",
+            message: `A 6-digit verification code was transmitted to ${masked}. Please check your phone.`,
+            actionText: "Enter Code"
+          }
+        })
+      );
+    }
 
     setTimeout(() => {
       otpRefs[0].current?.focus();
@@ -1473,6 +1485,17 @@ export default function LoginView({
 
       if (isMatch) {
         setOtpSuccessMsg("OTP Verified! Authenticating your portal session...");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("eastport-live-toast", {
+              detail: {
+                type: "success",
+                title: "Authentication Confirmed",
+                message: `Security OTP verified successfully. Welcome to Eastport College Portal.`,
+              }
+            })
+          );
+        }
         
         const targetAcc = activeOtpUser || liveResolvedAccount;
         if (targetAcc) {

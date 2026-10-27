@@ -3836,11 +3836,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <div className="font-mono text-slate-600 flex items-center gap-1.5 flex-wrap">
               <span>Powered by</span>
               <a
-                href={cmsContent.footerPoweredByUrl || "https://dongletechnologies.co.ke"}
+                href={cmsContent.footerPoweredByUrl || "https://dongle-technologies.co.ke"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-slate-900 hover:text-[#1b2a6b] font-bold underline decoration-slate-300 hover:decoration-[#1b2a6b] transition-colors inline-flex items-center gap-1 group"
-                title="Dongle Technologies Limited — https://dongletechnologies.co.ke"
+                title="Dongle Technologies Limited — https://dongle-technologies.co.ke"
               >
                 <span>{(cmsContent.footerPoweredByText || "Dongle Technologies Limited").replace(/^Powered by\s*/i, "")}</span>
                 <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-[#1b2a6b] transition-colors inline-block" />

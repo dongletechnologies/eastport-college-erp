@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Sidebar from "./components/Sidebar";
 import DashboardView from "./components/DashboardView";
 import TimetablingView from "./components/TimetablingView";
@@ -88,7 +88,7 @@ import {
   SchoolEvent,
   EventParticipant
 } from "./types";
-import { GraduationCap, Bell, Shield, ShieldCheck, Users, ArrowRight, Calendar, Server, HelpCircle, Monitor, Search, ChevronDown, Plus, Menu, Building, RefreshCw, AlertTriangle, CheckCircle2, Database, Globe, Lock as LockIcon, X, Command, CornerDownLeft, ArrowUp, ArrowDown, User, Mail, Phone, MapPin, LogOut, Wifi, WifiOff, Zap, Radio, Book, Camera } from "lucide-react";
+import { GraduationCap, Bell, Shield, ShieldCheck, Users, ArrowRight, Calendar, Server, HelpCircle, Monitor, Search, ChevronDown, Plus, Menu, Building, RefreshCw, AlertTriangle, AlertCircle, CheckCircle2, Database, Globe, Lock as LockIcon, X, Command, CornerDownLeft, ArrowUp, ArrowDown, User, Mail, Phone, MapPin, LogOut, Wifi, WifiOff, Zap, Radio, Book, Camera, Info } from "lucide-react";
 
 export default function App() {
   // 1. Initialize DB parameters synchronously before loading state
@@ -404,6 +404,37 @@ export default function App() {
     latencyMs: 0
   });
 
+  // Authentic Real-time Notification Popups & Toasts State
+  interface LiveToastItem {
+    id: string;
+    type: "success" | "info" | "warning" | "error";
+    title: string;
+    message: string;
+    time: string;
+    targetTab?: string;
+    actionText?: string;
+  }
+
+  const [liveToasts, setLiveToasts] = useState<LiveToastItem[]>([]);
+
+  const addLiveToast = useCallback((toast: {
+    type: "success" | "info" | "warning" | "error";
+    title: string;
+    message: string;
+    targetTab?: string;
+    actionText?: string;
+  }) => {
+    const id = `toast-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const time = new Date().toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" });
+    const item: LiveToastItem = { ...toast, id, time };
+    setLiveToasts(prev => [item, ...prev].slice(0, 5));
+
+    // Auto-dismiss after 6.5s
+    setTimeout(() => {
+      setLiveToasts(prev => prev.filter(t => t.id !== id));
+    }, 6500);
+  }, []);
+
   const refreshExecMode = () => {
     evaluateSystemExecutionMode().then((res) => {
       setExecModeState((prev) => {
@@ -512,6 +543,16 @@ export default function App() {
       setFeeReceipts(freshReceipts);
       setFeeBills(freshBills);
       setStudents(freshStudents);
+
+      addLiveToast({
+        type: "success",
+        title: "Fee Payment Received & Credited",
+        message: data?.receipt?.amount
+          ? `KES ${Number(data.receipt.amount).toLocaleString()} received for ${data.receipt.studentName || "Student"} (Ref: ${data.receipt.referenceNo || "M-Pesa"}).`
+          : "Incoming fee transaction posted directly to student financial ledger.",
+        targetTab: "finance_ledger",
+        actionText: "View Ledger"
+      });
     };
 
     const handleRealtimeDbSync = (data: any) => {
@@ -533,6 +574,13 @@ export default function App() {
         setStudents(prev => {
           if (prev.some(s => s.id === data.newStudent.id)) return prev;
           return [data.newStudent, ...prev];
+        });
+        addLiveToast({
+          type: "success",
+          title: "Student Enrolment Confirmed",
+          message: `${data.newStudent.fullName} (${data.newStudent.admissionNo}) officially registered in ${data.newStudent.course || "Department"}.`,
+          targetTab: "students",
+          actionText: "Open Directory"
         });
       }
     };
@@ -568,8 +616,44 @@ export default function App() {
           if (prev.some(a => a.id === data.applicant.id)) return prev;
           return [data.applicant, ...prev];
         });
+        addLiveToast({
+          type: "info",
+          title: "New Online Application Received",
+          message: `${data.applicant.fullName || "Applicant"} submitted an application for ${data.applicant.courseName || "TVET Program"}.`,
+          targetTab: "admissions",
+          actionText: "Review Application"
+        });
       }
     };
+
+    const handleRealtimeSmsBroadcast = (data: any) => {
+      console.log("Real-time Socket Event: SMS Broadcast", data);
+      addLiveToast({
+        type: "info",
+        title: "SMS Broadcast Dispatched",
+        message: `${data?.count || 1} SMS dispatched via ${data?.senderMask || "EASTPORTINT"} (Cost: KES ${(data?.totalCostKes || 0.8).toFixed(2)}).`,
+        targetTab: "communication",
+        actionText: "View Outbox"
+      });
+    };
+
+    const handleRealtimeOtpDispatched = (data: any) => {
+      console.log("Real-time Socket Event: OTP Dispatched", data);
+      addLiveToast({
+        type: "warning",
+        title: "Security OTP Dispatched",
+        message: `Verification code sent via ${data?.provider || "Onfon Media"} to ${data?.maskedPhone || "Authorized User"}.`,
+        targetTab: "sms_otp",
+        actionText: "Inspect Gateway"
+      });
+    };
+
+    const handleCustomLiveToast = (e: any) => {
+      if (e?.detail) {
+        addLiveToast(e.detail);
+      }
+    };
+    window.addEventListener("eastport-live-toast", handleCustomLiveToast);
 
     socket.on("realtime_mark_changed", handleRealtimeMark);
     socket.on("realtime_fee_received", handleRealtimeFee);
@@ -582,8 +666,11 @@ export default function App() {
     socket.on("realtime_inventory_updated", handleRealtimeInventory);
     socket.on("realtime_transport_updated", handleRealtimeTransport);
     socket.on("realtime_dorm_updated", handleRealtimeDorm);
+    socket.on("realtime_sms_broadcast", handleRealtimeSmsBroadcast);
+    socket.on("realtime_auth_otp_dispatched", handleRealtimeOtpDispatched);
 
     return () => {
+      window.removeEventListener("eastport-live-toast", handleCustomLiveToast);
       socket.off("realtime_mark_changed", handleRealtimeMark);
       socket.off("realtime_fee_received", handleRealtimeFee);
       socket.off("realtime_db_sync", handleRealtimeDbSync);
@@ -595,8 +682,10 @@ export default function App() {
       socket.off("realtime_inventory_updated", handleRealtimeInventory);
       socket.off("realtime_transport_updated", handleRealtimeTransport);
       socket.off("realtime_dorm_updated", handleRealtimeDorm);
+      socket.off("realtime_sms_broadcast", handleRealtimeSmsBroadcast);
+      socket.off("realtime_auth_otp_dispatched", handleRealtimeOtpDispatched);
     };
-  }, [simulatedRole]);
+  }, [simulatedRole, addLiveToast]);
 
   // Monitor hardware connection to switch status automatically
   useEffect(() => {
@@ -2184,6 +2273,74 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      {/* Live Real-time System Popups / Notification Toasts */}
+      <aside aria-label="System Notifications" className="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm pointer-events-none">
+        {liveToasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`pointer-events-auto p-3.5 sm:p-4 rounded-2xl shadow-xl border backdrop-blur-md transition-all duration-300 animate-slideUp flex items-start gap-3 bg-white/95 text-slate-800 ${
+              toast.type === "success"
+                ? "border-emerald-300 ring-1 ring-emerald-400/30"
+                : toast.type === "warning"
+                ? "border-amber-300 ring-1 ring-amber-400/30"
+                : toast.type === "error"
+                ? "border-rose-300 ring-1 ring-rose-400/30"
+                : "border-[#1b2a6b]/30 ring-1 ring-[#1b2a6b]/20"
+            }`}
+          >
+            <div className="shrink-0 mt-0.5">
+              {toast.type === "success" ? (
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+              ) : toast.type === "warning" ? (
+                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
+                  <AlertCircle className="w-4 h-4" />
+                </div>
+              ) : toast.type === "error" ? (
+                <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+              ) : (
+                <div className="w-8 h-8 rounded-xl bg-blue-100 text-[#1b2a6b] flex items-center justify-center font-bold">
+                  <Info className="w-4 h-4" />
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold text-xs text-slate-900 block truncate">{toast.title}</span>
+                <span className="text-[10px] text-slate-400 font-mono shrink-0">{toast.time}</span>
+              </div>
+              <p className="text-[11px] text-slate-600 leading-relaxed font-normal">{toast.message}</p>
+              {toast.targetTab && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(toast.targetTab!);
+                    setLiveToasts((prev) => prev.filter((t) => t.id !== toast.id));
+                  }}
+                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#1b2a6b] hover:text-[#00a2e8] transition-colors mt-1 cursor-pointer"
+                >
+                  <span>{toast.actionText || "View Module"}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setLiveToasts((prev) => prev.filter((t) => t.id !== toast.id))}
+              className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors shrink-0 cursor-pointer"
+              aria-label="Close notification"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ))}
+      </aside>
     </div>
   );
 }

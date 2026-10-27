@@ -1775,10 +1775,10 @@ async function startServer() {
   }
 
   let serverOtpSettings: ServerOtpSettings = {
-    provider: (process.env.SMS_PROVIDER as any) || (process.env.SMS_GATEWAY_PROVIDER as any) || "AfricasTalking",
-    senderId: process.env.SMS_SENDER_ID || "EASTPORTINT",
-    apiKey: process.env.SMS_API_KEY || process.env.AT_API_KEY || "atsk_live_sec_8849201948",
-    username: process.env.SMS_USERNAME || process.env.AT_USERNAME || "EASTPORTINT",
+    provider: (process.env.SMS_PROVIDER as any) || (process.env.SMS_GATEWAY_PROVIDER as any) || "OnfonMedia",
+    senderId: process.env.SMS_SENDER_ID || process.env.ONFON_SENDER_ID || "EASTPORTINT",
+    apiKey: process.env.SMS_API_KEY || process.env.ONFON_API_KEY || "onfon_api_sec_8849201948201948",
+    username: process.env.SMS_USERNAME || process.env.ONFON_USERNAME || "EASTPORTINT",
     partnerId: process.env.SMS_PARTNER_ID || process.env.ADVANTA_PARTNER_ID || "10042",
     clientId: process.env.SMS_CLIENT_ID || process.env.ONFON_CLIENT_ID || "ONFON_EITC_01",
     customUrl: process.env.SMS_CUSTOM_URL || "",

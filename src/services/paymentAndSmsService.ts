@@ -421,7 +421,7 @@ export const DEFAULT_SMS_SETTINGS: InstitutionalSmsSettings = {
 export const DEFAULT_OTP_SETTINGS: InstitutionalOtpSettings = {
   provider: "OnfonMedia",
   senderId: "EASTPORTINT",
-  apiKey: "atsk_live_sec_8849201948",
+  apiKey: "onfon_api_sec_8849201948201948",
   username: "EASTPORTINT",
   partnerId: "10042",
   clientId: "ONFON_EITC_01",
