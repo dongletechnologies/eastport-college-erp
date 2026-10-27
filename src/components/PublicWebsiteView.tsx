@@ -567,9 +567,8 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [heroSearchTerm, setHeroSearchTerm] = useState("");
   const [heroFaculty, setHeroFaculty] = useState("All");
 
-  // Home Page 5-Photo Scrollable Carousel State
+  // Home Page 5-Photo Carousel State (Automatic Smooth Crossfade)
   const [currentHomeHeroIndex, setCurrentHomeHeroIndex] = useState(0);
-  const [isAutoScrollingHero, setIsAutoScrollingHero] = useState(true);
 
   const homeHeroPhotos = useMemo(() => [
     {
@@ -1199,27 +1198,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               {/* Protective Semi-Transparent Gradient for maximum photo visibility and crisp typography */}
               <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-white/20 lg:from-white/88 lg:via-white/50 lg:to-transparent pointer-events-none z-2" />
 
-              {/* Edge Scroll Buttons (Previous & Next) */}
-              <button
-                type="button"
-                onClick={() => setCurrentHomeHeroIndex((prev) => (prev - 1 + homeHeroPhotos.length) % homeHeroPhotos.length)}
-                className="hidden xl:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-2xl bg-white/90 hover:bg-white text-slate-800 shadow-md border border-slate-200 items-center justify-center transition-all hover:scale-105 cursor-pointer backdrop-blur-xs"
-                title="Previous Campus Photo"
-                aria-label="Previous campus photo"
-              >
-                <ChevronLeft className="w-5 h-5 text-slate-700" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentHomeHeroIndex((prev) => (prev + 1) % homeHeroPhotos.length)}
-                className="hidden xl:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-2xl bg-white/90 hover:bg-white text-slate-800 shadow-md border border-slate-200 items-center justify-center transition-all hover:scale-105 cursor-pointer backdrop-blur-xs"
-                title="Next Campus Photo"
-                aria-label="Next campus photo"
-              >
-                <ChevronRight className="w-5 h-5 text-slate-700" />
-              </button>
-
               {/* Admin Quick Photo Edit Button */}
               {isCmsEditorActive && (
                 <button
@@ -1280,57 +1258,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
                         <div className="text-2xl font-black text-[#1b2a6b] font-mono">{cmsContent.statAttachmentPlacementRate || "98%"}</div>
                         <div className="text-[11px] text-slate-600 font-bold">Attachment Placement</div>
-                      </div>
-                    </div>
-
-                    {/* Interactive 5-Photo Scroll Navigator & Facility Caption */}
-                    <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                      {/* Photo Thumbnail Selector / Dots */}
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setCurrentHomeHeroIndex((prev) => (prev - 1 + homeHeroPhotos.length) % homeHeroPhotos.length)}
-                          className="p-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-3xs transition-colors cursor-pointer"
-                          title="Previous Photo"
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                        </button>
-
-                        <div className="flex items-center gap-1">
-                          {homeHeroPhotos.map((photo, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => setCurrentHomeHeroIndex(idx)}
-                              className={`transition-all cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5 ${
-                                idx === currentHomeHeroIndex
-                                  ? "bg-[#1b2a6b] text-white shadow-xs font-black scale-102 ring-2 ring-[#1b2a6b]/20"
-                                  : "bg-white/90 hover:bg-white text-slate-700 border border-slate-200"
-                              }`}
-                              title={photo.title}
-                            >
-                              <span className={`w-1.5 h-1.5 rounded-full ${idx === currentHomeHeroIndex ? "bg-amber-400 animate-pulse" : "bg-slate-300"}`} />
-                              <span>{idx + 1}</span>
-                              <span className="hidden md:inline font-mono text-[10px]">{photo.tag}</span>
-                            </button>
-                          ))}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setCurrentHomeHeroIndex((prev) => (prev + 1) % homeHeroPhotos.length)}
-                          className="p-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-3xs transition-colors cursor-pointer"
-                          title="Next Photo"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      {/* Live Photo Caption */}
-                      <div className="text-[11px] font-medium text-slate-700 flex items-center gap-2 bg-white/90 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-slate-200 shadow-3xs max-w-md truncate">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                        <strong className="text-slate-950 font-bold truncate">{homeHeroPhotos[currentHomeHeroIndex].title}:</strong>
-                        <span className="text-slate-500 hidden sm:inline truncate">{homeHeroPhotos[currentHomeHeroIndex].desc}</span>
                       </div>
                     </div>
                   </div>
