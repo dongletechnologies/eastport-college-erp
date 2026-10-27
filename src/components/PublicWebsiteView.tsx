@@ -860,16 +860,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="text-sm sm:text-lg font-black text-slate-950 tracking-tight leading-none uppercase font-serif">
-                  Eastport International
-                </span>
-                <span className="text-[9px] sm:text-[10px] bg-indigo-50 text-indigo-700 font-black px-1 sm:px-1.5 py-0.2 sm:py-0.5 rounded border border-indigo-200 uppercase tracking-widest hidden xs:inline sm:inline">
-                  College
-                </span>
-              </div>
-              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 tracking-wide mt-0.5 line-clamp-1">
-                Technical Training Institute &bull; KNEC 518112 &bull; CDACC 0350007
+              <span className="text-sm sm:text-lg font-black text-slate-950 tracking-tight leading-none uppercase font-serif block">
+                Eastport International Training College
+              </span>
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 tracking-wide mt-1 line-clamp-1">
+                Technical Training Institute
               </p>
             </div>
           </button>
@@ -1466,18 +1461,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               )}
 
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 relative z-10">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50/90 border border-amber-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                    Institutional Profile &amp; Academic Catalog
-                  </span>
-                  <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                    TVETA / KNEC Centre No. 518112 / CDACC 0350007
-                  </span>
-                  <span className="text-xs font-mono font-bold text-indigo-800 uppercase tracking-widest bg-indigo-50/90 border border-indigo-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                    Chai Plaza 2nd Flr, Kericho CBD
-                  </span>
-                </div>
-
                 <div className="space-y-3 max-w-4xl">
                   <h1 className="text-3xl sm:text-5xl font-black font-serif text-slate-950 tracking-tight leading-tight">
                     About Eastport International Training College
@@ -2139,15 +2122,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
 
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                      Admissions Office &amp; Intake Schedule
-                    </span>
-                    <span className="text-xs font-mono font-bold text-indigo-800 uppercase tracking-widest bg-indigo-50/90 border border-indigo-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                      May, September &amp; January Intakes
-                    </span>
-                  </div>
+                <div className="flex items-center justify-end gap-2 flex-wrap">
                   {isCmsEditorActive && (
                     <button
                       type="button"
@@ -2300,15 +2275,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
 
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50/90 border border-amber-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                      Financial Transparency &amp; Bursaries
-                    </span>
-                    <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                      County Bursaries &amp; CDF Accepted
-                    </span>
-                  </div>
+                <div className="flex items-center justify-end gap-2 flex-wrap">
                   {isCmsEditorActive && (
                     <button
                       type="button"
@@ -2429,15 +2396,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="absolute inset-0 bg-gradient-to-r from-white/96 via-white/92 to-white/85 backdrop-blur-[1.5px] pointer-events-none" />
 
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-bold text-amber-800 uppercase tracking-widest bg-amber-50/90 border border-amber-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                      Direct Inquiries &amp; Campus Location
-                    </span>
-                    <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest bg-emerald-50/90 border border-emerald-300 px-3 py-1 rounded-full backdrop-blur-xs">
-                      Chai Plaza 2nd Floor, Kericho CBD
-                    </span>
-                  </div>
+                <div className="flex items-center justify-end gap-2 flex-wrap">
                   {isCmsEditorActive && (
                     <button
                       type="button"
@@ -2796,16 +2755,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/90 to-indigo-950/85 backdrop-blur-[2px] pointer-events-none" />
 
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10 text-white">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-mono font-bold text-amber-300 uppercase tracking-widest bg-amber-500/20 border border-amber-400/30 px-3 py-1 rounded-full backdrop-blur-xs flex items-center gap-1.5">
-                    <Newspaper className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Official TVET Academic Gazette &amp; News Blog</span>
-                  </span>
-                  <span className="text-xs font-mono font-bold text-emerald-300 uppercase tracking-widest bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 rounded-full backdrop-blur-xs">
-                    KNEC: 518112 &bull; CDACC: 0350007
-                  </span>
-                </div>
-
                 <h1 className="text-3xl sm:text-5xl font-black font-serif text-white tracking-tight leading-tight max-w-4xl">
                   Eastport Academic Gazette &amp; Campus Dispatch
                 </h1>
@@ -3216,12 +3165,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black text-slate-950 uppercase font-serif tracking-tight">
-                  Eastport International
-                </span>
-                <span className="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.2 rounded font-bold">
-                  College
+              <div>
+                <span className="text-sm font-black text-slate-950 uppercase font-serif tracking-tight block">
+                  Eastport International Training College
                 </span>
               </div>
               <p className="text-slate-600 text-[11px] leading-relaxed">

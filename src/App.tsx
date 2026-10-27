@@ -1496,6 +1496,9 @@ export default function App() {
       currentHash.startsWith("#/admissions") ||
       currentHash.startsWith("#/fees") ||
       currentHash.startsWith("#/campus") ||
+      currentHash.startsWith("#/blog") ||
+      currentHash.startsWith("#/news") ||
+      currentHash.startsWith("#/gazette") ||
       currentHash.startsWith("#/contact") ||
       currentHash.startsWith("#/home") ||
       currentHash === "");
