@@ -830,29 +830,11 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-indigo-600 selection:text-white flex flex-col">
-      {/* 1. TOP OFFICIAL ACCREDITATION & CONTACT STRIP (LIGHT, CLEAN & RESPONSIVE) */}
+      {/* 1. TOP OFFICIAL CONTACT & UTILITY STRIP (LIGHT, CLEAN & RESPONSIVE) */}
       <div className="bg-slate-50 text-slate-700 text-xs py-1.5 sm:py-2 px-3 sm:px-4 border-b border-slate-200 shrink-0">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-2 text-center md:text-left">
-          {/* Statutory Accreditation & Campus Badges */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap justify-center font-mono text-[10px] sm:text-[11px]">
-            <span className="flex items-center gap-1 text-amber-900 font-bold bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md shadow-3xs">
-              <ShieldCheck className="w-3 h-3 text-amber-600 shrink-0" />
-              <span>TVETA REG: TVETA/REG/COLLEGE/00341</span>
-            </span>
-            <span className="text-slate-300 hidden sm:inline">&bull;</span>
-            <span className="flex items-center gap-1 text-emerald-900 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shadow-3xs">
-              <Award className="w-3 h-3 text-emerald-600 shrink-0" />
-              <span>KNEC: 518112 | CDACC: 0350007</span>
-            </span>
-            <span className="text-slate-300 hidden md:inline">&bull;</span>
-            <span className="text-slate-600 hidden md:flex items-center gap-1 font-medium">
-              <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-              <span>Chai Plaza 2nd Floor, Kericho CBD</span>
-            </span>
-          </div>
-
+        <div className="max-w-7xl mx-auto flex items-center justify-end gap-2 sm:gap-3 text-[11px] flex-wrap">
           {/* Quick Actions, Hotlines & Portal Login */}
-          <div className="flex items-center gap-2 sm:gap-3 text-[11px] flex-wrap justify-center">
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px] flex-wrap justify-end w-full sm:w-auto">
             {/* Social Media Integration */}
             <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-slate-200 text-slate-500">
               <a href={cmsContent.facebookUrl || "https://facebook.com/EastportCollegeKericho"} target="_blank" rel="noopener noreferrer" className="hover:text-blue-600 transition-colors p-1" title="Facebook" aria-label="Facebook">
