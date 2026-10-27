@@ -3404,17 +3404,17 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             <div>
               &copy; {new Date().getFullYear()} Eastport International Training College (EITC). All Rights Reserved.
             </div>
-            <div className="font-mono text-slate-600 flex items-center gap-2 flex-wrap">
-              <span>{cmsContent.footerPoweredByText || "Powered by Dongle Technologies Limited"}</span>
-              <span>•</span>
+            <div className="font-mono text-slate-600 flex items-center gap-1.5 flex-wrap">
+              <span>Powered by</span>
               <a
                 href={cmsContent.footerPoweredByUrl || "https://dongletechnologies.co.ke"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-indigo-600 hover:text-indigo-800 underline decoration-indigo-400 font-bold transition-colors inline-flex items-center gap-1"
+                className="text-slate-900 hover:text-indigo-600 font-bold underline decoration-slate-300 hover:decoration-indigo-500 transition-colors inline-flex items-center gap-1 group"
+                title="Dongle Technologies Limited — https://dongletechnologies.co.ke"
               >
-                <span>dongletechnologies.co.ke</span>
-                <ExternalLink className="w-3 h-3 inline-block" />
+                <span>{(cmsContent.footerPoweredByText || "Dongle Technologies Limited").replace(/^Powered by\s*/i, "")}</span>
+                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-indigo-600 transition-colors inline-block" />
               </a>
               {isCmsEditorActive && (
                 <button
