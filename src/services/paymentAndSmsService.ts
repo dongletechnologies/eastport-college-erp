@@ -392,9 +392,9 @@ export const DEFAULT_PAYMENT_SETTINGS: InstitutionalPaymentSettings = {
 export const DEFAULT_SMS_SETTINGS: InstitutionalSmsSettings = {
   provider: "OnfonMedia",
   senderId: "EASTPORTINT",
-  apiKey: "onfon_api_sec_8849201948201948",
-  username: "EASTPORTINT",
-  clientId: "ONFON_EITC_01",
+  apiKey: "••••••••••••••••",
+  username: "eastportint",
+  clientId: "eastportint",
   endpointUrl: "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
   smsBalance: 15420,
   smsCostPerUnit: 0.80,
@@ -421,17 +421,17 @@ export const DEFAULT_SMS_SETTINGS: InstitutionalSmsSettings = {
 export const DEFAULT_OTP_SETTINGS: InstitutionalOtpSettings = {
   provider: "OnfonMedia",
   senderId: "EASTPORTINT",
-  apiKey: "onfon_api_sec_8849201948201948",
-  username: "EASTPORTINT",
+  apiKey: "••••••••••••••••",
+  username: "eastportint",
   partnerId: "10042",
-  clientId: "ONFON_EITC_01",
+  clientId: "eastportint",
   customUrl: "",
   codeLength: 6,
   expiryMinutes: 5,
   resendCooldownSeconds: 60,
   maxAttempts: 5,
-  enableDeveloperBypass: true,
-  bypassCode: "123456",
+  enableDeveloperBypass: false,
+  bypassCode: "",
   otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone."
 };
 
@@ -1257,7 +1257,7 @@ export class PaymentAndSmsService {
   }
 
   /**
-   * Dispatches a single SMS via configured gateway (Onfon Media, Africa's Talking, Advanta, etc.) and records delivery log
+   * Dispatches a single SMS via the server-side Onfon Media gateway and records delivery log
    */
   public static dispatchSingleSms(params: {
     to: string;
@@ -1283,41 +1283,45 @@ export class PaymentAndSmsService {
       recipientPhone: cleanPhone || params.to,
       recipientName: params.recipientName,
       message: params.message,
-      status: "Delivered",
+      status: "Sent",
       category: params.category,
       timestamp: nowStr,
       referenceNo: params.referenceNo || `ONFON-${Date.now()}`,
       cost: settings.smsCostPerUnit
     };
 
-    // If Onfon Media gateway is active, format standard Onfon request payload
-    if (settings.provider === "OnfonMedia") {
-      const onfonPayload = {
-        SenderId: settings.senderId || "EASTPORTINT",
-        MessageParameters: [
-          {
-            Number: cleanPhone.replace("+", ""),
-            Text: params.message
+    // Forward dispatch to server-side Onfon Media API endpoint
+    if (typeof window !== "undefined" && window.fetch) {
+      try {
+        fetch("/api/sms/send", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            recipients: [
+              {
+                phone: cleanPhone,
+                name: params.recipientName
+              }
+            ],
+            message: params.message,
+            senderId: settings.senderId || "EASTPORTINT",
+            category: params.category,
+            referenceNo: params.referenceNo
+          })
+        }).then(async res => {
+          const data = await res.json().catch(() => ({}));
+          if (data && data.success) {
+            // Update status in local storage to Delivered / Submitted
+            const currentLogs = EastportCollegeDatabase.get<SmsLogEntry[]>("sms_delivery_logs") || [];
+            const updated = currentLogs.map(l => l.id === newLog.id ? { ...l, status: "Delivered" as const, referenceNo: data.messageId || l.referenceNo } : l);
+            EastportCollegeDatabase.save("sms_delivery_logs", updated);
           }
-        ],
-        ApiKey: settings.apiKey,
-        ClientId: settings.clientId || settings.username || "ONFON_EITC_01"
-      };
-      // Dispatch to Onfon endpoint if browser environment supports it
-      if (typeof window !== "undefined" && window.fetch && settings.apiKey && settings.apiKey !== "mock") {
-        try {
-          fetch(settings.endpointUrl || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "AccessKey": settings.apiKey
-            },
-            body: JSON.stringify(onfonPayload)
-          }).catch(err => {
-            console.info("Onfon Media Gateway simulated commit:", err?.message || err);
-          });
-        } catch (e) {}
-      }
+        }).catch(err => {
+          console.info("[SMS Dispatch Gateway Handshake]:", err?.message || err);
+        });
+      } catch (e) {}
     }
 
     // Deduct SMS credit
@@ -2158,10 +2162,14 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
     message: string;
   }> {
     try {
+      const payload = { ...params };
+      if (payload.apiKey && (payload.apiKey.includes("•••") || payload.apiKey.includes("****"))) {
+        delete payload.apiKey;
+      }
       const resp = await fetch("/api/auth/test-sms-gateway", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(params)
+        body: JSON.stringify(payload)
       });
       return await resp.json();
     } catch (e: any) {

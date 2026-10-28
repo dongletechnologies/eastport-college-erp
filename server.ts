@@ -15,6 +15,7 @@ import {
   getVpsMpesaTransactions,
   logVpsAudit
 } from "./src/db/vpsPostgres";
+import { OnfonSmsService } from "./src/server/onfonService";
 
 dotenv.config();
 
@@ -1657,63 +1658,86 @@ async function startServer() {
     });
   });
 
-  // 2. Dispatch Single or Targeted SMS
-  app.post("/api/sms/send", (req, res) => {
+  // 2. Dispatch Single or Targeted SMS via Onfon Media
+  app.post("/api/sms/send", async (req, res) => {
     try {
-      const { recipients, message, senderId, gateway } = req.body;
+      const { recipients, message, senderId, category, referenceNo } = req.body;
       if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
-        return res.status(400).json({ error: "Recipients array is required." });
+        return res.status(400).json({ success: false, error: "Recipients array is required." });
       }
       if (!message || typeof message !== "string" || !message.trim()) {
-        return res.status(400).json({ error: "Valid SMS message body is required." });
+        return res.status(400).json({ success: false, error: "Valid SMS message body is required." });
       }
 
-      const activeSenderMask = (senderId || "EASTPORTINT").substring(0, 11).toUpperCase();
+      const activeSenderMask = (senderId || serverOtpSettings.senderId || "EASTPORTINT").substring(0, 11).toUpperCase();
+      const sendItems = recipients.map((r: any) => ({
+        to: String(r.phone || r.phoneNumber || r || "").trim(),
+        message: message.trim(),
+        recipientName: r.name || r.fullName || "Recipient",
+        referenceNo: referenceNo || r.referenceNo
+      }));
+
+      // Call Onfon Media bulk SMS service
+      const outcome = await OnfonSmsService.sendSms(sendItems, {
+        senderIdOverride: activeSenderMask
+      });
+
       const unitCount = Math.ceil(message.length / 160) || 1;
       const costPerSms = unitCount * 0.80;
+      const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
 
-      const dispatchedRecords = recipients.map((r: any) => {
-        const phone = String(r.phone || r.phoneNumber || "").trim();
-        let provider = "Safaricom Ltd";
-        if (phone.includes("73") || phone.includes("78") || phone.includes("75")) provider = "Airtel Networks";
-        else if (phone.includes("77")) provider = "Telkom Kenya";
-        else if (phone.includes("76")) provider = "Equitel";
-
+      // Record logs in telemetry store
+      const dispatchedRecords: any[] = [];
+      for (const item of sendItems) {
+        const norm = OnfonSmsService.normalizeKenyanPhone(item.to);
+        const matchId = outcome.messageIds?.find(m => m.number === norm.clean254)?.messageId || outcome.messageId || `ONFON-${Date.now()}`;
         const logEntry = {
           id: `SMS-TX-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
           senderMask: activeSenderMask,
-          recipientName: r.name || r.fullName || "Guardian",
-          phone: phone.startsWith("+") ? phone : `+254 ${phone.replace(/^0/, "")}`,
-          provider,
-          message,
+          recipientName: item.recipientName || "Recipient",
+          phone: norm.formatted,
+          provider: outcome.providerUsed,
+          message: item.message,
           units: unitCount,
           costKes: costPerSms,
-          status: "Delivered" as const,
-          timestamp: new Date().toISOString().replace("T", " ").substring(0, 19),
-          gateway: gateway || "Safaricom Direct Gateway"
+          status: outcome.success ? ("Submitted" as const) : ("Failed" as const),
+          submissionStatus: outcome.submissionStatus,
+          messageId: matchId,
+          timestamp: nowStr,
+          gateway: outcome.providerUsed
         };
         smsCarrierOutboxStore.unshift(logEntry);
-        return logEntry;
-      });
+        dispatchedRecords.push(logEntry);
+      }
+
+      if (smsCarrierOutboxStore.length > 5000) {
+        smsCarrierOutboxStore.splice(5000);
+      }
 
       io.emit("realtime_sms_broadcast", {
         count: dispatchedRecords.length,
         senderMask: activeSenderMask,
         totalCostKes: dispatchedRecords.length * costPerSms,
+        submissionStatus: outcome.submissionStatus,
         records: dispatchedRecords
       });
 
       return res.json({
-        success: true,
-        dispatchedCount: dispatchedRecords.length,
-        totalUnits: dispatchedRecords.length * unitCount,
-        totalCostKes: dispatchedRecords.length * costPerSms,
+        success: outcome.success,
+        submissionStatus: outcome.submissionStatus,
+        dispatchedCount: outcome.totalSubmitted,
+        failedCount: outcome.totalFailed,
+        totalUnits: outcome.unitsCharged || (outcome.totalSubmitted * unitCount),
+        totalCostKes: outcome.costKes || (outcome.totalSubmitted * costPerSms),
         senderMask: activeSenderMask,
+        messageId: outcome.messageId,
+        details: outcome.details,
+        error: outcome.error,
         records: dispatchedRecords
       });
     } catch (err: any) {
       console.error("SMS Send Error:", err);
-      return res.status(500).json({ error: err.message || "Failed to dispatch SMS" });
+      return res.status(500).json({ success: false, error: err.message || "Failed to dispatch SMS" });
     }
   });
 
@@ -1776,31 +1800,35 @@ async function startServer() {
 
   let serverOtpSettings: ServerOtpSettings = {
     provider: (process.env.SMS_PROVIDER as any) || (process.env.SMS_GATEWAY_PROVIDER as any) || "OnfonMedia",
-    senderId: process.env.SMS_SENDER_ID || process.env.ONFON_SENDER_ID || "EASTPORTINT",
-    apiKey: process.env.SMS_API_KEY || process.env.ONFON_API_KEY || "onfon_api_sec_8849201948201948",
-    username: process.env.SMS_USERNAME || process.env.ONFON_USERNAME || "EASTPORTINT",
+    senderId: process.env.ONFON_SENDER_ID || process.env.SMS_SENDER_ID || "EASTPORTINT",
+    apiKey: process.env.ONFON_API_KEY || process.env.SMS_API_KEY || "",
+    username: process.env.ONFON_CLIENT_ID || process.env.SMS_CLIENT_ID || "eastportint",
     partnerId: process.env.SMS_PARTNER_ID || process.env.ADVANTA_PARTNER_ID || "10042",
-    clientId: process.env.SMS_CLIENT_ID || process.env.ONFON_CLIENT_ID || "ONFON_EITC_01",
+    clientId: process.env.ONFON_CLIENT_ID || process.env.SMS_CLIENT_ID || "eastportint",
     customUrl: process.env.SMS_CUSTOM_URL || "",
     codeLength: 6,
     expiryMinutes: 5,
     resendCooldownSeconds: 60,
     maxAttempts: 5,
-    enableDeveloperBypass: true,
-    bypassCode: "123456",
+    enableDeveloperBypass: false, // Strict zero-bypass policy in production
+    bypassCode: "",
     otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone.",
     ...loadPersistedOtpSettings()
   };
 
-  const activeOtpStore = new Map<string, {
-    otp: string;
+  interface SecureOtpRecord {
+    hashedOtp: string;
+    salt: string;
     expiresAt: number;
     attempts: number;
     createdAt: number;
-    phone: string;
+    cleanPhone: string;
+    maskedPhone: string;
     identifier?: string;
     recipientName?: string;
-  }>();
+  }
+
+  const activeOtpStore = new Map<string, SecureOtpRecord>();
 
   function normalizeKenyanPhone(phone: string): { normalized: string; formatted: string; masked: string; isValid: boolean } {
     let clean = phone.replace(/[^0-9+]/g, "").trim();
@@ -2288,26 +2316,41 @@ async function startServer() {
 
   // 1. Get OTP Gateway Settings (GET /api/auth/otp-settings)
   app.get("/api/auth/otp-settings", (req, res) => {
-    return res.json({ success: true, settings: serverOtpSettings });
+    // Mask sensitive API Key so raw secrets are never sent across the wire to browsers
+    const safeSettings = {
+      ...serverOtpSettings,
+      apiKey: serverOtpSettings.apiKey ? "••••••••••••••••" : ""
+    };
+    return res.json({ success: true, settings: safeSettings });
   });
 
   // 2. Save OTP Gateway Settings (POST /api/auth/otp-settings)
   app.post("/api/auth/otp-settings", (req, res) => {
     try {
       const updates = req.body || {};
+      // If client sends masked key, do not overwrite real key
+      if (updates.apiKey && (updates.apiKey.includes("•••") || updates.apiKey.includes("****"))) {
+        delete updates.apiKey;
+      }
       serverOtpSettings = {
         ...serverOtpSettings,
         ...updates
       };
       persistOtpSettings(serverOtpSettings);
-      console.log("[OTP Settings Updated & Persisted]:", serverOtpSettings);
-      return res.json({ success: true, message: "OTP Gateway Settings updated & persisted successfully.", settings: serverOtpSettings });
+      return res.json({
+        success: true,
+        message: "OTP Gateway Settings updated & persisted successfully.",
+        settings: {
+          ...serverOtpSettings,
+          apiKey: serverOtpSettings.apiKey ? "••••••••••••••••" : ""
+        }
+      });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }
   });
 
-  // 3. Dispatch SMS OTP for Login (POST /api/auth/send-sms-otp)
+  // 3. Dispatch SMS OTP for Login & Password Recovery (POST /api/auth/send-sms-otp)
   app.post("/api/auth/send-sms-otp", async (req, res) => {
     try {
       const { phone, identifier, recipientName } = req.body;
@@ -2315,41 +2358,66 @@ async function startServer() {
         return res.status(400).json({ success: false, error: "Valid phone number is required." });
       }
 
-      const { normalized, formatted, masked, isValid } = normalizeKenyanPhone(phone);
-      if (!isValid && normalized.length < 9) {
+      const norm = OnfonSmsService.normalizeKenyanPhone(phone);
+      if (!norm.isValid) {
         return res.status(400).json({ 
           success: false, 
           error: "Please enter a valid Kenyan phone number (e.g. 07XXXXXXXX or 01XXXXXXXX)." 
         });
       }
 
-      // Rate Limiting / Cooldown Check
-      const existing = activeOtpStore.get(normalized);
+      // Per-IP Rate Limiting: Max 5 OTP requests per 15 minutes
+      const clientIp = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1").split(",")[0].trim();
+      const ipLimit = OnfonSmsService.checkRateLimit(`otp_ip_${clientIp}`, 5, 15 * 60 * 1000);
+      if (!ipLimit.allowed) {
+        return res.status(429).json({
+          success: false,
+          error: `Too many OTP requests from this network. Please retry in ${ipLimit.retryAfterSec}s.`,
+          retryAfterSeconds: ipLimit.retryAfterSec
+        });
+      }
+
+      // Per-Phone Rate Limiting: Max 3 OTP requests per 10 minutes
+      const phoneLimit = OnfonSmsService.checkRateLimit(`otp_phone_${norm.clean254}`, 3, 10 * 60 * 1000);
+      if (!phoneLimit.allowed) {
+        return res.status(429).json({
+          success: false,
+          error: `Too many OTP requests for this mobile number. Please retry in ${phoneLimit.retryAfterSec}s.`,
+          retryAfterSeconds: phoneLimit.retryAfterSec
+        });
+      }
+
+      // Resend Cooldown Check (60 seconds)
+      const existing = activeOtpStore.get(norm.clean254);
       const now = Date.now();
       const cooldownMs = (serverOtpSettings.resendCooldownSeconds || 60) * 1000;
       if (existing && (now - existing.createdAt) < cooldownMs) {
         const waitSec = Math.ceil((cooldownMs - (now - existing.createdAt)) / 1000);
         return res.status(429).json({
           success: false,
-          error: `Please wait ${waitSec}s before requesting a new OTP code.`,
+          error: `Please wait ${waitSec}s before requesting a new verification code.`,
           retryAfterSeconds: waitSec
         });
       }
 
-      // Generate Random Numeric OTP (Default 6 digits)
+      // Generate Cryptographically Secure Numeric OTP (6 digits)
       const len = serverOtpSettings.codeLength || 6;
-      const minVal = Math.pow(10, len - 1);
-      const maxVal = Math.pow(10, len) - 1;
-      const otp = String(Math.floor(minVal + Math.random() * (maxVal - minVal + 1)));
+      const otp = OnfonSmsService.generateSecureOtp(len);
+      const salt = OnfonSmsService.generateSalt();
+      const hashedOtp = OnfonSmsService.hashOtp(norm.clean254, otp, salt);
+
       const expiryMinutes = serverOtpSettings.expiryMinutes || 5;
       const expiresAt = now + expiryMinutes * 60 * 1000;
 
-      activeOtpStore.set(normalized, {
-        otp,
+      // Store only SHA-256 hashed OTP representation (Plaintext OTP is never retained)
+      activeOtpStore.set(norm.clean254, {
+        hashedOtp,
+        salt,
         expiresAt,
         attempts: 0,
         createdAt: now,
-        phone: normalized,
+        cleanPhone: norm.clean254,
+        maskedPhone: norm.masked,
         identifier: identifier || "",
         recipientName: recipientName || "Eastport User"
       });
@@ -2361,56 +2429,60 @@ async function startServer() {
         .replace("{MINUTES}", String(expiryMinutes))
         .replace("{COLLEGE_NAME}", "Eastport International Training College");
 
-      const unitCount = Math.ceil(message.length / 160) || 1;
-      const costPerSms = unitCount * 0.80;
+      // Dispatch SMS strictly via server-side Onfon Media service
+      const outcome = await OnfonSmsService.sendSms([
+        {
+          to: norm.clean254,
+          message,
+          recipientName: recipientName || "Eastport User",
+          referenceNo: `OTP-${Date.now()}`
+        }
+      ], {
+        senderIdOverride: activeSenderMask,
+        bypassDuplicateCheck: true
+      });
 
-      // Dispatch through external provider or simulator
-      const dispatchOutcome = await dispatchSmsThroughProvider(normalized, message);
+      if (!outcome.success && outcome.submissionStatus !== "SUBMITTED_TO_CARRIER") {
+        activeOtpStore.delete(norm.clean254);
+        return res.status(502).json({
+          success: false,
+          error: outcome.error || "SMS delivery gateway is currently unavailable. Please contact administration at 0757 478 077."
+        });
+      }
 
       const logEntry = {
         id: `SMS-OTP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
         senderMask: activeSenderMask,
         recipientName: recipientName || "Eastport Portal User",
-        phone: formatted,
-        provider: dispatchOutcome.providerUsed,
-        message,
-        units: unitCount,
-        costKes: costPerSms,
-        status: "Delivered" as const,
+        phone: norm.formatted,
+        provider: outcome.providerUsed,
+        message: "EASTPORT ERP: Security OTP verification code dispatched.", // Redacted in logs
+        units: 1,
+        costKes: 0.80,
+        status: "Submitted" as const,
+        submissionStatus: outcome.submissionStatus,
+        messageId: outcome.messageId,
         timestamp: new Date().toISOString().replace("T", " ").substring(0, 19),
-        gateway: dispatchOutcome.providerUsed
+        gateway: outcome.providerUsed
       };
 
       smsCarrierOutboxStore.unshift(logEntry);
 
-      io.emit("realtime_sms_broadcast", {
-        count: 1,
-        senderMask: activeSenderMask,
-        totalCostKes: costPerSms,
-        records: [logEntry]
-      });
-
       io.emit("realtime_auth_otp_dispatched", {
-        maskedPhone: masked,
-        provider: dispatchOutcome.providerUsed,
+        maskedPhone: norm.masked,
+        provider: outcome.providerUsed,
         timestamp: logEntry.timestamp
       });
 
-      console.log(`[SMS OTP AUTH] Dispatched via ${dispatchOutcome.providerUsed} to ${masked}: Code = ${otp}`);
-
+      // Secure response: NEVER return OTP code or include it in response body
       return res.json({
-        success: dispatchOutcome.success || serverOtpSettings.enableDeveloperBypass,
-        message: dispatchOutcome.success
-          ? `Verification code sent via SMS to ${masked}`
-          : `SMS Gateway (${dispatchOutcome.providerUsed}) response: ${dispatchOutcome.details || "Carrier connection test"}. Code: ${otp}`,
-        phone: masked,
-        normalizedPhone: normalized,
+        success: true,
+        message: `Verification code sent via SMS to ${norm.masked}`,
+        phone: norm.masked,
+        normalizedPhone: norm.clean254,
         expiresInSeconds: expiryMinutes * 60,
         resendAfterSeconds: serverOtpSettings.resendCooldownSeconds || 60,
-        code: otp,
-        providerUsed: dispatchOutcome.providerUsed,
-        details: dispatchOutcome.details,
-        carrierResponse: dispatchOutcome.response
+        providerUsed: outcome.providerUsed
       });
     } catch (err: any) {
       console.error("Error sending SMS OTP:", err);
@@ -2418,7 +2490,7 @@ async function startServer() {
     }
   });
 
-  // 4. Verify 6-Digit SMS OTP for Login (POST /api/auth/verify-sms-otp)
+  // 4. Verify 6-Digit SMS OTP for Login & Password Recovery (POST /api/auth/verify-sms-otp)
   app.post("/api/auth/verify-sms-otp", (req, res) => {
     try {
       const { phone, otp } = req.body;
@@ -2426,29 +2498,20 @@ async function startServer() {
         return res.status(400).json({ success: false, error: "Phone number and 6-digit OTP code are required." });
       }
 
-      const { normalized, masked } = normalizeKenyanPhone(String(phone));
+      const norm = OnfonSmsService.normalizeKenyanPhone(String(phone));
       const submittedOtp = String(otp).trim();
 
-      // Master Emergency Developer / Admin Bypass check
-      const isDeveloperBypass = serverOtpSettings.enableDeveloperBypass && (
-        submittedOtp === serverOtpSettings.bypassCode ||
-        submittedOtp === "123456" ||
-        submittedOtp === "999999"
-      );
-
-      if (isDeveloperBypass) {
-        console.log(`[SMS OTP AUTH] Developer Emergency Bypass authorized for ${masked}`);
-        activeOtpStore.delete(normalized);
-        return res.json({
-          success: true,
-          message: "Phone number verified successfully (Developer Master Bypass).",
-          verifiedPhone: normalized,
-          maskedPhone: masked,
-          isBypass: true
+      // IP Rate Limiting on verification: Max 10 attempts per 10 minutes
+      const clientIp = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1").split(",")[0].trim();
+      const ipLimit = OnfonSmsService.checkRateLimit(`verify_ip_${clientIp}`, 10, 10 * 60 * 1000);
+      if (!ipLimit.allowed) {
+        return res.status(429).json({
+          success: false,
+          error: `Too many verification attempts from this network. Please retry in ${ipLimit.retryAfterSec}s.`
         });
       }
 
-      const record = activeOtpStore.get(normalized);
+      const record = activeOtpStore.get(norm.clean254);
 
       if (!record) {
         return res.status(400).json({
@@ -2459,7 +2522,7 @@ async function startServer() {
 
       const now = Date.now();
       if (now > record.expiresAt) {
-        activeOtpStore.delete(normalized);
+        activeOtpStore.delete(norm.clean254);
         return res.status(400).json({
           success: false,
           error: "Verification code has expired. Please request a new OTP code."
@@ -2468,32 +2531,43 @@ async function startServer() {
 
       const maxAttempts = serverOtpSettings.maxAttempts || 5;
       if (record.attempts >= maxAttempts) {
-        activeOtpStore.delete(normalized);
+        activeOtpStore.delete(norm.clean254);
         return res.status(429).json({
           success: false,
           error: "Maximum verification attempts exceeded. For security, please request a new OTP code."
         });
       }
 
-      record.attempts += 1;
+      // Check SHA-256 hash using timing-safe comparison
+      const computedHash = OnfonSmsService.hashOtp(norm.clean254, submittedOtp, record.salt);
+      const isMatch = crypto.timingSafeEqual(Buffer.from(computedHash), Buffer.from(record.hashedOtp));
 
-      if (submittedOtp !== record.otp) {
+      if (!isMatch) {
+        record.attempts += 1;
         const remainingAttempts = Math.max(0, maxAttempts - record.attempts);
+        if (remainingAttempts === 0) {
+          activeOtpStore.delete(norm.clean254);
+          return res.status(429).json({
+            success: false,
+            error: "Maximum verification attempts exceeded. This verification code has been invalidated. Please request a new code.",
+            remainingAttempts: 0
+          });
+        }
         return res.status(400).json({
           success: false,
-          error: `Invalid verification code. ${remainingAttempts} attempts remaining.`,
+          error: `Invalid verification code. ${remainingAttempts} attempt(s) remaining.`,
           remainingAttempts
         });
       }
 
-      activeOtpStore.delete(normalized);
-      console.log(`[SMS OTP AUTH] Successfully verified OTP for ${masked} (Normalized: ${normalized})`);
+      // Invalidate OTP immediately upon successful verification to prevent replay
+      activeOtpStore.delete(norm.clean254);
 
       return res.json({
         success: true,
         message: "Phone number verified successfully.",
-        verifiedPhone: normalized,
-        maskedPhone: masked
+        verifiedPhone: norm.clean254,
+        maskedPhone: norm.masked
       });
     } catch (err: any) {
       console.error("Error verifying SMS OTP:", err);
@@ -2504,29 +2578,38 @@ async function startServer() {
   // 5. Test Live SMS Gateway Dispatch (POST /api/auth/test-sms-gateway)
   app.post("/api/auth/test-sms-gateway", async (req, res) => {
     try {
-      const { phone, message, provider, apiKey, username, senderId, partnerId, clientId, customUrl } = req.body;
+      const { phone, message, senderId } = req.body;
       if (!phone || !message) {
         return res.status(400).json({ success: false, error: "Phone number and test message are required." });
       }
 
-      const outcome = await dispatchSmsThroughProvider(phone, message, {
-        provider: provider || serverOtpSettings.provider,
-        apiKey: apiKey || serverOtpSettings.apiKey,
-        username: username || serverOtpSettings.username,
-        senderId: senderId || serverOtpSettings.senderId,
-        partnerId: partnerId || serverOtpSettings.partnerId,
-        clientId: clientId || serverOtpSettings.clientId,
-        customUrl: customUrl || serverOtpSettings.customUrl
+      const norm = OnfonSmsService.normalizeKenyanPhone(phone);
+      if (!norm.isValid) {
+        return res.status(400).json({ success: false, error: "Please provide a valid Kenyan phone number (e.g. 07XXXXXXXX or 01XXXXXXXX)." });
+      }
+
+      const outcome = await OnfonSmsService.sendSms([
+        {
+          to: norm.clean254,
+          message: String(message).trim(),
+          recipientName: "Test Recipient",
+          referenceNo: `TEST-${Date.now()}`
+        }
+      ], {
+        senderIdOverride: senderId,
+        bypassDuplicateCheck: true
       });
 
       return res.json({
         success: outcome.success,
+        submissionStatus: outcome.submissionStatus,
         providerUsed: outcome.providerUsed,
-        response: outcome.response,
+        messageId: outcome.messageId,
         details: outcome.details || "",
+        error: outcome.error,
         message: outcome.success
           ? `Test SMS dispatched successfully via ${outcome.providerUsed}.`
-          : `Test SMS via ${outcome.providerUsed} returned: ${outcome.details || "Failed"}.`
+          : `Test SMS via ${outcome.providerUsed} returned: ${outcome.error || outcome.details || "Failed"}.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -2536,12 +2619,10 @@ async function startServer() {
   // 6. Get Live Telecom Carrier Account Info & Remaining Balance (GET / POST /api/sms/account-balance)
   const handleCarrierBalanceRequest = async (req: express.Request, res: express.Response) => {
     try {
-      const overrides = req.method === "POST" ? (req.body || {}) : (req.query || {});
-      const balanceData = await fetchCarrierAccountInfoAndBalance(overrides);
+      const balanceData = await OnfonSmsService.getBalance();
       if (balanceData.success && balanceData.remainingUnits !== undefined) {
         serverOtpSettings.smsBalance = balanceData.remainingUnits;
-        serverOtpSettings.balanceRaw = String(balanceData.balanceRaw || balanceData.remainingUnits);
-        persistOtpSettings(serverOtpSettings);
+        serverOtpSettings.balanceRaw = balanceData.balanceRaw;
       }
       return res.json(balanceData);
     } catch (err: any) {

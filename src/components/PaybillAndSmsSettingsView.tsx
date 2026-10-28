@@ -881,6 +881,11 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
       return;
     }
 
+    const confirmed = window.confirm(
+      `AUTHORIZE LIVE ONFON MEDIA TEST SMS?\n\nRecipient: ${testSmsPhone}\nSender ID: ${smsSettings.senderId || "EASTPORTINT"}\n\nNotice: This action will dispatch a live test message and consume Onfon Media SMS units. Do you explicitly authorize this transmission?`
+    );
+    if (!confirmed) return;
+
     setTestSmsSending(true);
     setTestSmsResult(null);
     setTestSmsSuccess(null);

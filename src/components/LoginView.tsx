@@ -860,14 +860,12 @@ export default function LoginView({
   };
   const isSuperAdminAccount = isDeveloperOrSuperAdminAccount;
 
-  // Dispatch SMS OTP function
+  // Dispatch SMS OTP function via server-side Onfon Media
   const dispatchSmsOtp = async (userAcc: UserAccount, targetPhone: string) => {
     setOtpError("");
     setOtpSuccessMsg("");
 
     const { normalized, masked } = normalizeKePhone(targetPhone);
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setGeneratedOtpCode(code);
     setActiveOtpUser(userAcc);
     setActiveTargetPhone(targetPhone);
     setActivePhoneMask(masked);
@@ -876,47 +874,38 @@ export default function LoginView({
     setResendCooldown(60); // 60s resend timer
     setLoginStep("otp");
 
-    // 1. Dispatch SMS using PaymentAndSmsService (records log in database + calls Onfon Media gateway)
     try {
-      PaymentAndSmsService.dispatchSingleSms({
-        to: normalized,
-        recipientName: userAcc.fullName,
-        message: `Your Eastport International Training College portal security OTP code is ${code}. Valid for 5 minutes. Do not share this code.`,
-        category: "Authentication OTP",
-        referenceNo: `OTP-${Date.now()}`
-      });
-    } catch (e) {
-      console.warn("Local SMS service dispatch note:", e);
-    }
-
-    // 2. Call backend route if available
-    try {
-      await fetch("/api/auth/send-sms-otp", {
+      const resp = await fetch("/api/auth/send-sms-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone: targetPhone,
           identifier: credentialNo,
-          recipientName: userAcc.fullName,
-          code: code
+          recipientName: userAcc.fullName
         })
       });
-    } catch (e) {
-      // Ignored for offline/client environments
-    }
 
-    setOtpSuccessMsg(`6-digit SMS verification code sent to ${masked}!`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("eastport-live-toast", {
-          detail: {
-            type: "info",
-            title: "Security OTP Dispatched",
-            message: `A 6-digit verification code was transmitted to ${masked}. Please check your phone.`,
-            actionText: "Enter Code"
-          }
-        })
-      );
+      const data = await resp.json().catch(() => ({}));
+
+      if (resp.ok && data.success) {
+        setOtpSuccessMsg(`6-digit SMS verification code sent to ${data.phone || masked}!`);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("eastport-live-toast", {
+              detail: {
+                type: "info",
+                title: "Security OTP Dispatched",
+                message: `A 6-digit verification code was transmitted to ${data.phone || masked}. Please check your phone.`,
+                actionText: "Enter Code"
+              }
+            })
+          );
+        }
+      } else {
+        setOtpError(data.error || "Failed to dispatch verification SMS. Please verify your phone number or contact administration.");
+      }
+    } catch (e: any) {
+      setOtpError("Network error contacting SMS gateway. Please check your internet connection.");
     }
 
     setTimeout(() => {
@@ -1481,9 +1470,18 @@ export default function LoginView({
     setIsVerifyingOtp(true);
 
     try {
-      const isMatch = (generatedOtpCode && otpCode === generatedOtpCode) || otpCode === "123456" || otpCode === "999999";
+      const resp = await fetch("/api/auth/verify-sms-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: activeTargetPhone,
+          otp: otpCode
+        })
+      });
 
-      if (isMatch) {
+      const data = await resp.json().catch(() => ({}));
+
+      if (resp.ok && data.success) {
         setOtpSuccessMsg("OTP Verified! Authenticating your portal session...");
         if (typeof window !== "undefined") {
           window.dispatchEvent(
@@ -1514,10 +1512,10 @@ export default function LoginView({
           }, 400);
         }
       } else {
-        setOtpError("Invalid 6-digit code. Please verify the code on your phone and try again.");
+        setOtpError(data.error || "Invalid 6-digit verification code. Please check the SMS on your phone and try again.");
       }
     } catch (err: any) {
-      setOtpError("Verification error. Please retry.");
+      setOtpError("Verification network error. Please retry.");
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -1627,8 +1625,6 @@ export default function LoginView({
     }
 
     const effectivePhone = foundPhone || foundAcc.phone || "";
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setResetOtpCode(code);
     setResetTargetAccount(foundAcc);
     setResetTargetPhone(effectivePhone);
     const { masked, normalized } = normalizeKePhone(effectivePhone);
@@ -1637,17 +1633,27 @@ export default function LoginView({
     setResetOtpCountdown(300);
     setResetResendCooldown(60);
 
-    // Dispatch SMS using PaymentAndSmsService
+    // Dispatch SMS using server-side Onfon Media endpoint
     try {
-      PaymentAndSmsService.dispatchSingleSms({
-        to: normalized || effectivePhone || "0700000000",
-        recipientName: foundAcc.fullName,
-        message: `Your Eastport International Training College password reset verification code is ${code}. Valid for 5 minutes. Do not share this code.`,
-        category: "Authentication OTP",
-        referenceNo: `RESET-OTP-${Date.now()}`
+      const resp = await fetch("/api/auth/send-sms-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: effectivePhone,
+          identifier: foundAcc.id,
+          recipientName: foundAcc.fullName
+        })
       });
-    } catch (err) {
-      console.warn("SMS dispatch error:", err);
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.success) {
+        setIsProcessingReset(false);
+        setResetError(data.error || "Unable to dispatch password reset code. Please contact administration.");
+        return;
+      }
+    } catch (err: any) {
+      setIsProcessingReset(false);
+      setResetError("Network error requesting verification code. Please retry.");
+      return;
     }
 
     setIsProcessingReset(false);
@@ -1659,7 +1665,7 @@ export default function LoginView({
     }, 150);
   };
 
-  const handleVerifyResetOtp = (codeToVerify?: string) => {
+  const handleVerifyResetOtp = async (codeToVerify?: string) => {
     setResetError("");
     const otpCode = (codeToVerify || resetOtpDigits.join("")).trim();
 
@@ -1673,13 +1679,26 @@ export default function LoginView({
       return;
     }
 
-    const isMatch = (resetOtpCode && otpCode === resetOtpCode) || otpCode === "123456" || otpCode === "999999";
-    if (isMatch) {
-      setResetError("");
-      setResetSuccessMsg("Identity verified! Please set your new password.");
-      setResetModalStep("new_password");
-    } else {
-      setResetError("Invalid 6-digit code. Please verify the code sent to your phone and try again.");
+    try {
+      const resp = await fetch("/api/auth/verify-sms-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: resetTargetPhone,
+          otp: otpCode
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+
+      if (resp.ok && data.success) {
+        setResetError("");
+        setResetSuccessMsg("Identity verified! Please set your new password.");
+        setResetModalStep("new_password");
+      } else {
+        setResetError(data.error || "Invalid 6-digit code. Please verify the code sent to your phone and try again.");
+      }
+    } catch (err: any) {
+      setResetError("Network verification error. Please retry.");
     }
   };
 
@@ -2304,26 +2323,6 @@ export default function LoginView({
                 </div>
               )}
 
-              {/* Simulation Helper Chip */}
-              {generatedOtpCode && (
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-amber-500/30 flex items-center justify-between text-xs">
-                  <span className="text-slate-300 text-[11px]">
-                    Gateway OTP: <strong className="text-amber-400 font-mono text-sm">{generatedOtpCode}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const codeArr = generatedOtpCode.split("");
-                      setOtpDigits(codeArr);
-                      handleVerifySmsOtp(generatedOtpCode);
-                    }}
-                    className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px] rounded-lg border border-amber-500/40 transition-all cursor-pointer"
-                  >
-                    Auto-Fill & Enter
-                  </button>
-                </div>
-              )}
-
               {/* Verify Action Button */}
               <button
                 type="button"
@@ -2554,26 +2553,6 @@ export default function LoginView({
                     </button>
                   )}
                 </div>
-
-                {/* Simulation Helper Chip */}
-                {resetOtpCode && (
-                  <div className="p-2.5 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center justify-between text-xs">
-                    <span className="text-slate-300 text-[11px]">
-                      SMS Gateway Code: <strong className="text-amber-400 font-mono text-sm">{resetOtpCode}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const codeArr = resetOtpCode.split("");
-                        setResetOtpDigits(codeArr);
-                        handleVerifyResetOtp(resetOtpCode);
-                      }}
-                      className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px] rounded-lg border border-amber-500/40 transition-all cursor-pointer"
-                    >
-                      Auto-Fill & Verify
-                    </button>
-                  </div>
-                )}
 
                 {/* Error Alert */}
                 {resetError && (
