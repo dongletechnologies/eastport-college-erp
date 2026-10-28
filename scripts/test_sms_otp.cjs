@@ -12,12 +12,13 @@
  *   node scripts/test_sms_otp.cjs --phone=07XXXXXXXX
  *   node scripts/test_sms_otp.cjs --phone=07XXXXXXXX --provider=AfricasTalking --apiKey=atsk_... --username=...
  *   node scripts/test_sms_otp.cjs --phone=07XXXXXXXX --provider=AdvantaAfrica --apiKey=... --partnerId=10042
- *   node scripts/test_sms_otp.cjs --verify=123456 --phone=07XXXXXXXX
+ *   node scripts/test_sms_otp.cjs --verify=654321 --phone=07XXXXXXXX
  */
 
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
+const crypto = require('crypto');
 
 // 1. Parse Command Line Arguments
 const args = process.argv.slice(2);
@@ -90,7 +91,6 @@ const username = params.username || persistedSettings.username || envProd.SMS_US
 const partnerId = params.partnerId || persistedSettings.partnerId || envProd.SMS_PARTNER_ID || envLocal.SMS_PARTNER_ID || envProd.ADVANTA_PARTNER_ID || '10042';
 const clientId = params.clientId || persistedSettings.clientId || envProd.SMS_CLIENT_ID || envLocal.SMS_CLIENT_ID || envProd.ONFON_CLIENT_ID || 'ONFON_EITC_01';
 const customUrl = params.customUrl || persistedSettings.customUrl || envProd.SMS_CUSTOM_URL || '';
-const bypassCode = persistedSettings.bypassCode || '123456';
 
 // Handle --save flag: Persist keys into system/database/otp_settings.json and .env
 if (params.save) {
@@ -107,8 +107,6 @@ if (params.save) {
     expiryMinutes: persistedSettings.expiryMinutes || 5,
     resendCooldownSeconds: persistedSettings.resendCooldownSeconds || 60,
     maxAttempts: persistedSettings.maxAttempts || 5,
-    enableDeveloperBypass: persistedSettings.enableDeveloperBypass !== false,
-    bypassCode: persistedSettings.bypassCode || '123456',
     otpTemplate: persistedSettings.otpTemplate || 'EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone.'
   };
 
@@ -185,7 +183,7 @@ if (customUrl) {
   console.log(`  • Custom URL        : ${customUrl}`);
 }
 console.log(`  • Target Phone      : \x1b[33m${normalized}\x1b[0m (Local: ${local}) [Valid Kenyan MSISDN: ${isValid ? 'YES' : 'NO'}]`);
-console.log(`  • Developer Bypass  : 123456\n`);
+console.log(`  • Security Mode     : STRICT PRODUCTION (Zero-Bypass)\n`);
 
 if (!isValid) {
   console.warn('\x1b[33m[Warning]\x1b[0m Phone number does not match standard Kenyan 07XX or 01XX format.');
@@ -565,8 +563,8 @@ async function fetchCarrierBalance() {
   }
 }
 
-// 7. Generate Random 6-Digit OTP
-const generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+// 7. Generate Cryptographically Secure 6-Digit OTP
+const generatedOtp = String(crypto.randomInt(100000, 1000000));
 const testMessage = `EASTPORT ERP: Your secure login verification code is ${generatedOtp}. Valid for 5 minutes. Do not share this code with anyone.`;
 
 async function run() {
@@ -600,7 +598,7 @@ async function run() {
   if (result.details) {
     console.log(`  • Carrier Status    : ${result.details}`);
   }
-  console.log(`  • Generated OTP     : \x1b[1m\x1b[33m${generatedOtp}\x1b[0m (Bypass Code: 123456)`);
+  console.log(`  • Generated OTP     : \x1b[1m\x1b[33m${generatedOtp}\x1b[0m`);
 
   if (result.data) {
     console.log('\nRAW CARRIER RESPONSE:');
@@ -625,10 +623,10 @@ async function run() {
         process.exit(0);
       }
 
-      if (code === generatedOtp || code === '123456' || code === bypassCode) {
+      if (code === generatedOtp) {
         console.log(`\n\x1b[32m[VERIFIED]\x1b[0m Code ${code} is VALID! Phone ${normalized} is authenticated successfully.`);
       } else {
-        console.log(`\n\x1b[31m[REJECTED]\x1b[0m Code ${code} is invalid. Expected: ${generatedOtp} (or bypass: 123456).`);
+        console.log(`\n\x1b[31m[REJECTED]\x1b[0m Code ${code} is invalid. Expected: ${generatedOtp}.`);
       }
       rl.close();
       process.exit(0);

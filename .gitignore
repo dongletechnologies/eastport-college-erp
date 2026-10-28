@@ -11,8 +11,4 @@ test_extract/
 .env*
 !.env.example
 !.env.production.example
-!.env.production
 system/database/otp_settings.json
-
-# Local production secrets
-.env.production

@@ -123,8 +123,6 @@ export interface InstitutionalOtpSettings {
   expiryMinutes: number;
   resendCooldownSeconds: number;
   maxAttempts: number;
-  enableDeveloperBypass: boolean;
-  bypassCode: string;
   otpTemplate: string;
 }
 
@@ -430,8 +428,6 @@ export const DEFAULT_OTP_SETTINGS: InstitutionalOtpSettings = {
   expiryMinutes: 5,
   resendCooldownSeconds: 60,
   maxAttempts: 5,
-  enableDeveloperBypass: false,
-  bypassCode: "",
   otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone."
 };
 
@@ -1981,7 +1977,7 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
     EastportCollegeDatabase.logAction(
       "OTP Security Settings Updated",
       adminUser?.fullName || "System Admin",
-      `Configured OTP Provider: ${settings.provider}, Sender ID: ${settings.senderId}, Length: ${settings.codeLength}-digits, TTL: ${settings.expiryMinutes}m, Bypass: ${settings.enableDeveloperBypass ? "ENABLED" : "DISABLED"}.`,
+      `Configured OTP Provider: ${settings.provider}, Sender ID: ${settings.senderId}, Length: ${settings.codeLength}-digits, TTL: ${settings.expiryMinutes}m, Security: STRICT PRODUCTION.`,
       "Authentication Security"
     );
 
@@ -2126,7 +2122,6 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
     message: string;
     verifiedPhone?: string;
     maskedPhone?: string;
-    isBypass?: boolean;
     error?: string;
   }> {
     try {

@@ -1767,8 +1767,6 @@ async function startServer() {
     expiryMinutes: number;
     resendCooldownSeconds: number;
     maxAttempts: number;
-    enableDeveloperBypass: boolean;
-    bypassCode: string;
     otpTemplate: string;
     smsBalance?: number;
     balanceRaw?: string;
@@ -1780,7 +1778,10 @@ async function startServer() {
     try {
       if (fs.existsSync(OTP_SETTINGS_FILE)) {
         const raw = fs.readFileSync(OTP_SETTINGS_FILE, "utf-8");
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        delete parsed.enableDeveloperBypass;
+        delete parsed.bypassCode;
+        return parsed;
       }
     } catch (e: any) {
       console.warn("[OTP Settings Load Warning]:", e.message);
@@ -1810,8 +1811,6 @@ async function startServer() {
     expiryMinutes: 5,
     resendCooldownSeconds: 60,
     maxAttempts: 5,
-    enableDeveloperBypass: false, // Strict zero-bypass policy in production
-    bypassCode: "",
     otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone.",
     ...loadPersistedOtpSettings()
   };
@@ -2328,14 +2327,31 @@ async function startServer() {
   app.post("/api/auth/otp-settings", (req, res) => {
     try {
       const updates = req.body || {};
-      // If client sends masked key, do not overwrite real key
-      if (updates.apiKey && (updates.apiKey.includes("•••") || updates.apiKey.includes("****"))) {
-        delete updates.apiKey;
+      const allowedKeys = [
+        "provider",
+        "senderId",
+        "username",
+        "partnerId",
+        "clientId",
+        "customUrl",
+        "codeLength",
+        "expiryMinutes",
+        "resendCooldownSeconds",
+        "maxAttempts",
+        "otpTemplate"
+      ] as const;
+
+      for (const key of allowedKeys) {
+        if (updates[key] !== undefined) {
+          (serverOtpSettings as any)[key] = updates[key];
+        }
       }
-      serverOtpSettings = {
-        ...serverOtpSettings,
-        ...updates
-      };
+
+      // If client provides an unmasked API key, update it
+      if (updates.apiKey && typeof updates.apiKey === "string" && !updates.apiKey.includes("•••") && !updates.apiKey.includes("****")) {
+        serverOtpSettings.apiKey = updates.apiKey.trim();
+      }
+
       persistOtpSettings(serverOtpSettings);
       return res.json({
         success: true,

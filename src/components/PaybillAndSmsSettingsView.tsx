@@ -3130,9 +3130,9 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                   <div className="text-lg font-black text-white">{otpSettings.expiryMinutes} <span className="text-xs font-normal">Minutes</span></div>
                 </div>
                 <div className="px-4 py-3 bg-blue-900/40 border border-blue-700/50 rounded-xl text-left">
-                  <div className="text-[10px] text-blue-300 uppercase font-bold">Developer Bypass</div>
-                  <div className={`text-sm font-black ${otpSettings.enableDeveloperBypass ? "text-emerald-400" : "text-slate-400"}`}>
-                    {otpSettings.enableDeveloperBypass ? "ACTIVE (123456)" : "OFF"}
+                  <div className="text-[10px] text-blue-300 uppercase font-bold">Security Mode</div>
+                  <div className="text-sm font-black text-emerald-400">
+                    STRICT PRODUCTION
                   </div>
                 </div>
               </div>
@@ -3322,24 +3322,6 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                     </div>
                   </div>
 
-                  {/* Developer Emergency Bypass */}
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Key className="w-4 h-4 text-amber-700" />
-                        <span className="text-xs font-bold text-amber-900">Developer &amp; Super Admin Testing Bypass</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={otpSettings.enableDeveloperBypass}
-                        onChange={e => setOtpSettings({ ...otpSettings, enableDeveloperBypass: e.target.checked })}
-                        className="w-4 h-4 text-amber-600 rounded cursor-pointer"
-                      />
-                    </div>
-                    <p className="text-[11px] text-amber-800">
-                      When enabled, allows developers and super administrators to verify OTP using the bypass code <strong>123456</strong> without consuming SMS units or waiting for network carrier delivery.
-                    </p>
-                  </div>
 
                   {/* Template Editor */}
                   <div>
@@ -3469,7 +3451,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                       maxLength={6}
                       value={otpVerifyCode}
                       onChange={e => setOtpVerifyCode(e.target.value.replace(/\D/g, ""))}
-                      placeholder="e.g. 123456"
+                      placeholder="Enter 6-digit code"
                       className="w-full bg-slate-800 border border-blue-500/30 rounded-xl p-2.5 font-mono text-center tracking-widest text-base font-black text-amber-400 focus:outline-none"
                     />
                   </div>
@@ -3492,11 +3474,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                         {otpVerifyResult.success ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertCircle className="w-4 h-4 text-rose-400" />}
                         <span>{otpVerifyResult.message}</span>
                       </div>
-                      {otpVerifyResult.isBypass && (
-                        <div className="text-[10.5px] text-amber-300">
-                          Verified using Developer Emergency Bypass code.
-                        </div>
-                      )}
+
                     </div>
                   )}
                 </div>
