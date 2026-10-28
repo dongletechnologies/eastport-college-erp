@@ -21,6 +21,12 @@ echo "[Deploy] Pulling latest git repository updates..."
 git fetch origin
 git reset --hard origin/main
 
+# Ensure production environment configuration is active
+if [ -f ".env.production" ] && [ ! -f ".env" ]; then
+  cp .env.production .env
+  echo "[Deploy] Synchronized .env from .env.production."
+fi
+
 # 2. Clean install production & dev dependencies required for build
 echo "[Deploy] Installing NPM dependencies (including devDependencies for build)..."
 npm ci --include=dev --prefer-offline --no-audit

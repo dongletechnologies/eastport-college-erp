@@ -18,6 +18,10 @@ import {
 } from "./src/db/vpsPostgres";
 import { OnfonSmsService } from "./src/server/onfonService";
 
+// Load production environment configuration if present, with .env fallback
+if (fs.existsSync(".env.production")) {
+  dotenv.config({ path: ".env.production" });
+}
 dotenv.config();
 
 async function startServer() {
@@ -2740,8 +2744,8 @@ async function startServer() {
     }
   });
 
-  // Also bind port 5173 if PORT is different so IDE / Vite previews never get connection refused
-  if (PORT !== 5173) {
+  // Also bind port 5173 only in non-production so IDE / Vite previews never get connection refused
+  if (process.env.NODE_ENV !== "production" && PORT !== 5173) {
     try {
       const previewServer = http.createServer(app);
       previewServer.listen(5173, "0.0.0.0", () => {

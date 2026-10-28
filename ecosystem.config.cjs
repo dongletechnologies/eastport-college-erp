@@ -15,8 +15,8 @@ module.exports = {
     {
       name: "eastport-erp",
       script: "./dist/server.cjs",
-      instances: process.env.PM2_INSTANCES || 1, // Default 1 worker (optimal for WebSockets); scale with PM2_INSTANCES=max
-      exec_mode: process.env.PM2_INSTANCES && process.env.PM2_INSTANCES !== "1" ? "cluster" : "fork",
+      instances: process.env.PM2_INSTANCES || 1, // 1 worker default with cluster mode for zero-downtime rolling reload
+      exec_mode: "cluster",
       watch: false,
       max_memory_restart: "1G", // Auto-restart if memory exceeds 1GB
       kill_timeout: 5000,
