@@ -146,6 +146,20 @@ export async function saveToVpsPostgres(key: string, data: any): Promise<boolean
 }
 
 /**
+ * Deletes a document by key from `app_data_stores`
+ */
+export async function deleteFromVpsPostgres(key: string): Promise<boolean> {
+  if (!pool) return false;
+  try {
+    await pool.query('DELETE FROM app_data_stores WHERE key = $1', [key]);
+    return true;
+  } catch (err: any) {
+    console.error(`[PostgreSQL VPS Error] Failed to delete key '${key}':`, err.message);
+    return false;
+  }
+}
+
+/**
  * Retrieves a single store by key from `app_data_stores`
  */
 export async function getFromVpsPostgres<T>(key: string): Promise<T | null> {

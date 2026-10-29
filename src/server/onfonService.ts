@@ -466,19 +466,18 @@ export class OnfonSmsService {
       const creditsRaw = firstItem?.Credits ?? data?.Credits ?? data?.credits ?? data?.Balance ?? 0;
 
       if (resp.ok && (errorCode === 0 || creditsRaw !== undefined)) {
-        // Credits string could be e.g. "KSh7578560.8000" or numeric
+        // Credits string could be e.g. "488" or numeric
         const numeric = parseFloat(String(creditsRaw).replace(/[^0-9.]/g, "")) || 0;
-        // If credits is in KES, estimate units at KES 0.80/SMS unit
-        const units = Math.floor(numeric / 0.80) || Math.floor(numeric);
+        const units = Math.round(numeric);
 
         return {
           success: true,
           provider: "Onfon Media Bulk SMS",
           remainingUnits: units,
-          balanceRaw: String(creditsRaw),
-          currency: "KES",
-          accountName: config.clientId || "Eastport Onfon Account",
-          details: `Onfon Media Credit Pool: ${units.toLocaleString()} estimated SMS Units available (${String(creditsRaw)}).`
+          balanceRaw: `${units.toLocaleString()} Units`,
+          currency: "Units",
+          accountName: config.clientId || "eastportint",
+          details: `Onfon Media Credit Pool: ${units.toLocaleString()} SMS Units available.`
         };
       } else {
         return {

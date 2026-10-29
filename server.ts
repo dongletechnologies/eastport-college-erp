@@ -10,6 +10,7 @@ import {
   testVpsDatabaseConnection,
   initVpsPostgresSchema,
   saveToVpsPostgres,
+  deleteFromVpsPostgres,
   getFromVpsPostgres,
   getAllVpsPostgresStores,
   recordMpesaTransaction,
@@ -1684,7 +1685,14 @@ async function startServer() {
 
       // Call Onfon Media bulk SMS service
       const outcome = await OnfonSmsService.sendSms(sendItems, {
-        senderIdOverride: activeSenderMask
+        senderIdOverride: activeSenderMask,
+        customConfig: {
+          apiUrl: process.env.ONFON_API_URL || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
+          apiKey: serverOtpSettings.apiKey || process.env.ONFON_API_KEY,
+          clientId: serverOtpSettings.clientId || process.env.ONFON_CLIENT_ID || "eastportint",
+          accessKey: process.env.ONFON_ACCESS_KEY || serverOtpSettings.clientId || "eastportint",
+          senderId: serverOtpSettings.senderId || process.env.ONFON_SENDER_ID || "EASTPORTINT"
+        }
       });
 
       const unitCount = Math.ceil(message.length / 160) || 1;
@@ -1814,7 +1822,7 @@ async function startServer() {
     customUrl: process.env.SMS_CUSTOM_URL || "",
     codeLength: 6,
     expiryMinutes: 5,
-    resendCooldownSeconds: 60,
+    resendCooldownSeconds: 30,
     maxAttempts: 5,
     otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone.",
     ...loadPersistedOtpSettings()
@@ -1833,6 +1841,39 @@ async function startServer() {
   }
 
   const activeOtpStore = new Map<string, SecureOtpRecord>();
+
+  async function persistOtpRecord(cleanPhone: string, record: SecureOtpRecord): Promise<void> {
+    activeOtpStore.set(cleanPhone, record);
+    try {
+      await saveToVpsPostgres(`active_otp_${cleanPhone}`, record);
+    } catch (e: any) {
+      // In-memory fallback
+    }
+  }
+
+  async function retrieveOtpRecord(cleanPhone: string): Promise<SecureOtpRecord | null> {
+    const memoryRecord = activeOtpStore.get(cleanPhone);
+    if (memoryRecord) return memoryRecord;
+    try {
+      const dbRecord = await getFromVpsPostgres(`active_otp_${cleanPhone}`);
+      if (dbRecord && dbRecord.hashedOtp) {
+        activeOtpStore.set(cleanPhone, dbRecord);
+        return dbRecord;
+      }
+    } catch (e: any) {
+      // Fallback to memory
+    }
+    return null;
+  }
+
+  async function removeOtpRecord(cleanPhone: string): Promise<void> {
+    activeOtpStore.delete(cleanPhone);
+    try {
+      await deleteFromVpsPostgres(`active_otp_${cleanPhone}`);
+    } catch (e: any) {
+      // Fallback to memory
+    }
+  }
 
   function normalizeKenyanPhone(phone: string): { normalized: string; formatted: string; masked: string; isValid: boolean } {
     let clean = phone.replace(/[^0-9+]/g, "").trim();
@@ -2183,42 +2224,11 @@ async function startServer() {
           };
         }
       } else if (cfg.provider === "OnfonMedia" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
-        const url = `https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=${encodeURIComponent(cfg.apiKey)}&ClientId=${encodeURIComponent(cfg.clientId || "ONFON_EITC_01")}`;
-        const resp = await fetch(url, {
-          method: "GET",
-          headers: {
-            "AccessKey": cfg.apiKey,
-            "Accept": "application/json"
-          }
+        return await OnfonSmsService.getBalance({
+          apiKey: cfg.apiKey,
+          clientId: cfg.clientId || "eastportint",
+          accessKey: process.env.ONFON_ACCESS_KEY || cfg.clientId || "eastportint"
         });
-
-        const rawText = await resp.text();
-        let data: any;
-        try { data = JSON.parse(rawText); } catch { data = { rawText }; }
-
-        const credits = data?.Credits ?? data?.credits ?? data?.Balance ?? data?.balance ?? data?.Data?.Credits;
-        if (resp.ok && credits !== undefined) {
-          const units = parseInt(String(credits).replace(/[^0-9]/g, ""), 10) || 0;
-          return {
-            success: true,
-            provider: "Onfon Media Bulk SMS",
-            balanceRaw: credits,
-            remainingUnits: units,
-            currency: "Units",
-            accountName: cfg.clientId || "Eastport Onfon Account",
-            details: `Onfon Media Credit Pool: ${units.toLocaleString()} SMS Units remaining.`,
-            rawResponse: data
-          };
-        } else {
-          return {
-            success: false,
-            provider: "Onfon Media",
-            remainingUnits: 0,
-            currency: "Units",
-            details: data?.ErrorMessage || data?.Description || data?.rawText || "Failed to retrieve balance from Onfon Media.",
-            rawResponse: data
-          };
-        }
       } else if (cfg.provider === "CelcomAfrica" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
         const url = "https://isms.celcomafrica.com/api/services/getbalance/";
         const resp = await fetch(url, {
@@ -2387,9 +2397,9 @@ async function startServer() {
         });
       }
 
-      // Per-IP Rate Limiting: Max 5 OTP requests per 15 minutes
+      // Per-IP Rate Limiting: Max 30 OTP requests per 15 minutes (protects shared campus NAT networks)
       const clientIp = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1").split(",")[0].trim();
-      const ipLimit = OnfonSmsService.checkRateLimit(`otp_ip_${clientIp}`, 5, 15 * 60 * 1000);
+      const ipLimit = OnfonSmsService.checkRateLimit(`otp_ip_${clientIp}`, 30, 15 * 60 * 1000);
       if (!ipLimit.allowed) {
         return res.status(429).json({
           success: false,
@@ -2398,8 +2408,8 @@ async function startServer() {
         });
       }
 
-      // Per-Phone Rate Limiting: Max 3 OTP requests per 10 minutes
-      const phoneLimit = OnfonSmsService.checkRateLimit(`otp_phone_${norm.clean254}`, 3, 10 * 60 * 1000);
+      // Per-Phone Rate Limiting: Max 8 OTP requests per 15 minutes
+      const phoneLimit = OnfonSmsService.checkRateLimit(`otp_phone_${norm.clean254}`, 8, 15 * 60 * 1000);
       if (!phoneLimit.allowed) {
         return res.status(429).json({
           success: false,
@@ -2408,10 +2418,10 @@ async function startServer() {
         });
       }
 
-      // Resend Cooldown Check (60 seconds)
-      const existing = activeOtpStore.get(norm.clean254);
+      // Resend Cooldown Check (30 seconds)
+      const existing = await retrieveOtpRecord(norm.clean254);
       const now = Date.now();
-      const cooldownMs = (serverOtpSettings.resendCooldownSeconds || 60) * 1000;
+      const cooldownMs = (serverOtpSettings.resendCooldownSeconds || 30) * 1000;
       if (existing && (now - existing.createdAt) < cooldownMs) {
         const waitSec = Math.ceil((cooldownMs - (now - existing.createdAt)) / 1000);
         return res.status(429).json({
@@ -2430,8 +2440,8 @@ async function startServer() {
       const expiryMinutes = serverOtpSettings.expiryMinutes || 5;
       const expiresAt = now + expiryMinutes * 60 * 1000;
 
-      // Store only SHA-256 hashed OTP representation (Plaintext OTP is never retained)
-      activeOtpStore.set(norm.clean254, {
+      // Store only SHA-256 hashed OTP representation across cluster & memory
+      await persistOtpRecord(norm.clean254, {
         hashedOtp,
         salt,
         expiresAt,
@@ -2460,11 +2470,18 @@ async function startServer() {
         }
       ], {
         senderIdOverride: activeSenderMask,
-        bypassDuplicateCheck: true
+        bypassDuplicateCheck: true,
+        customConfig: {
+          apiUrl: process.env.ONFON_API_URL || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
+          apiKey: serverOtpSettings.apiKey || process.env.ONFON_API_KEY,
+          clientId: serverOtpSettings.clientId || process.env.ONFON_CLIENT_ID || "eastportint",
+          accessKey: process.env.ONFON_ACCESS_KEY || serverOtpSettings.clientId || "eastportint",
+          senderId: serverOtpSettings.senderId || process.env.ONFON_SENDER_ID || "EASTPORTINT"
+        }
       });
 
       if (!outcome.success && outcome.submissionStatus !== "SUBMITTED_TO_CARRIER") {
-        activeOtpStore.delete(norm.clean254);
+        await removeOtpRecord(norm.clean254);
         return res.status(502).json({
           success: false,
           error: outcome.error || "SMS delivery gateway is currently unavailable. Please contact administration at 0757 478 077."
@@ -2502,7 +2519,7 @@ async function startServer() {
         phone: norm.masked,
         normalizedPhone: norm.clean254,
         expiresInSeconds: expiryMinutes * 60,
-        resendAfterSeconds: serverOtpSettings.resendCooldownSeconds || 60,
+        resendAfterSeconds: serverOtpSettings.resendCooldownSeconds || 30,
         providerUsed: outcome.providerUsed
       });
     } catch (err: any) {
@@ -2512,7 +2529,7 @@ async function startServer() {
   });
 
   // 4. Verify 6-Digit SMS OTP for Login & Password Recovery (POST /api/auth/verify-sms-otp)
-  app.post("/api/auth/verify-sms-otp", (req, res) => {
+  app.post("/api/auth/verify-sms-otp", async (req, res) => {
     try {
       const { phone, otp } = req.body;
       if (!phone || !otp) {
@@ -2532,7 +2549,7 @@ async function startServer() {
         });
       }
 
-      const record = activeOtpStore.get(norm.clean254);
+      const record = await retrieveOtpRecord(norm.clean254);
 
       if (!record) {
         return res.status(400).json({
@@ -2543,7 +2560,7 @@ async function startServer() {
 
       const now = Date.now();
       if (now > record.expiresAt) {
-        activeOtpStore.delete(norm.clean254);
+        await removeOtpRecord(norm.clean254);
         return res.status(400).json({
           success: false,
           error: "Verification code has expired. Please request a new OTP code."
@@ -2552,7 +2569,7 @@ async function startServer() {
 
       const maxAttempts = serverOtpSettings.maxAttempts || 5;
       if (record.attempts >= maxAttempts) {
-        activeOtpStore.delete(norm.clean254);
+        await removeOtpRecord(norm.clean254);
         return res.status(429).json({
           success: false,
           error: "Maximum verification attempts exceeded. For security, please request a new OTP code."
@@ -2565,9 +2582,10 @@ async function startServer() {
 
       if (!isMatch) {
         record.attempts += 1;
+        await persistOtpRecord(norm.clean254, record);
         const remainingAttempts = Math.max(0, maxAttempts - record.attempts);
         if (remainingAttempts === 0) {
-          activeOtpStore.delete(norm.clean254);
+          await removeOtpRecord(norm.clean254);
           return res.status(429).json({
             success: false,
             error: "Maximum verification attempts exceeded. This verification code has been invalidated. Please request a new code.",
@@ -2582,7 +2600,7 @@ async function startServer() {
       }
 
       // Invalidate OTP immediately upon successful verification to prevent replay
-      activeOtpStore.delete(norm.clean254);
+      await removeOtpRecord(norm.clean254);
 
       return res.json({
         success: true,

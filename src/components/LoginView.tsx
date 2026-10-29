@@ -152,7 +152,8 @@ export default function LoginView({
   // ==========================================
   const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [otpCountdown, setOtpCountdown] = useState<number>(300); // 5 minutes validity
-  const [resendCooldown, setResendCooldown] = useState<number>(0); // 60s resend timer
+  const [resendCooldown, setResendCooldown] = useState<number>(0); // 30s resend timer
+  const [isSendingOtp, setIsSendingOtp] = useState<boolean>(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState<boolean>(false);
   const [otpError, setOtpError] = useState<string>("");
   const [otpSuccessMsg, setOtpSuccessMsg] = useState<string>("");
@@ -864,6 +865,7 @@ export default function LoginView({
   const dispatchSmsOtp = async (userAcc: UserAccount, targetPhone: string) => {
     setOtpError("");
     setOtpSuccessMsg("");
+    setIsSendingOtp(true);
 
     const { normalized, masked } = normalizeKePhone(targetPhone);
     setActiveOtpUser(userAcc);
@@ -871,7 +873,7 @@ export default function LoginView({
     setActivePhoneMask(masked);
     setOtpDigits(["", "", "", "", "", ""]);
     setOtpCountdown(300); // 5 minutes validity
-    setResendCooldown(60); // 60s resend timer
+    setResendCooldown(30); // 30s resend timer
     setLoginStep("otp");
 
     try {
@@ -906,6 +908,8 @@ export default function LoginView({
       }
     } catch (e: any) {
       setOtpError("Network error contacting SMS gateway. Please check your internet connection.");
+    } finally {
+      setIsSendingOtp(false);
     }
 
     setTimeout(() => {
@@ -1513,6 +1517,8 @@ export default function LoginView({
         }
       } else {
         setOtpError(data.error || "Invalid 6-digit verification code. Please check the SMS on your phone and try again.");
+        setOtpDigits(["", "", "", "", "", ""]);
+        setTimeout(() => otpRefs[0].current?.focus(), 50);
       }
     } catch (err: any) {
       setOtpError("Verification network error. Please retry.");
@@ -2233,31 +2239,10 @@ export default function LoginView({
                     User: <strong className="text-white">{activeOtpUser.fullName}</strong> ({activeOtpUser.role})
                   </p>
                 )}
-                {activeOtpUser && isSuperAdminAccount(activeOtpUser) && (
-                  <div className="mt-2.5 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center justify-between text-xs animate-in fade-in">
-                    <div className="flex items-center gap-2 text-amber-300 text-left">
-                      <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                      <div>
-                        <p className="font-bold text-[11px]">Super Administrator Clearance</p>
-                        <p className="text-[10px] text-amber-400/80">Account is exempted from mandatory SMS OTP</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targetSchoolId = activeOtpUser.schoolId !== "all" && activeOtpUser.schoolId ? activeOtpUser.schoolId : selectedSchoolId;
-                        onLogin(
-                          targetSchoolId,
-                          activeOtpUser.role || UserRole.SUPER_ADMIN,
-                          activeOtpUser.email || "admin@eastportcollege.ac.ke",
-                          activeOtpUser.fullName,
-                          activeOtpUser
-                        );
-                      }}
-                      className="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-[10.5px] rounded-lg shadow-md transition-all cursor-pointer shrink-0"
-                    >
-                      Bypass OTP &amp; Enter
-                    </button>
+                {isSendingOtp && (
+                  <div className="mt-2 p-2.5 bg-blue-950/80 border border-blue-700/60 rounded-xl flex items-center justify-center gap-2 text-xs text-blue-200 animate-pulse">
+                    <RefreshCw className="w-4 h-4 text-blue-400 animate-spin" />
+                    <span>Transmitting verification SMS to your handset via Onfon Media...</span>
                   </div>
                 )}
               </div>
