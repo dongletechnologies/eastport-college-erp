@@ -160,6 +160,8 @@ export default function LoginView({
   const [activeOtpUser, setActiveOtpUser] = useState<UserAccount | null>(null);
   const [activeTargetPhone, setActiveTargetPhone] = useState<string>("");
   const [activePhoneMask, setActivePhoneMask] = useState<string>("");
+  const [activeOtpSessionId, setActiveOtpSessionId] = useState<string>("");
+  const [activeOtpUserId, setActiveOtpUserId] = useState<string>("");
   const [generatedOtpCode, setGeneratedOtpCode] = useState<string>("");
 
   const otpInput0 = useRef<HTMLInputElement>(null);
@@ -869,6 +871,8 @@ export default function LoginView({
 
     const { normalized, masked } = normalizeKePhone(targetPhone);
     setActiveOtpUser(userAcc);
+    setActiveOtpUserId(userAcc.id);
+    setActiveOtpSessionId("");
     setActiveTargetPhone(targetPhone);
     setActivePhoneMask(masked);
     setOtpDigits(["", "", "", "", "", ""]);
@@ -883,6 +887,7 @@ export default function LoginView({
         body: JSON.stringify({
           phone: targetPhone,
           identifier: credentialNo,
+          userId: userAcc.id,
           recipientName: userAcc.fullName
         })
       });
@@ -890,6 +895,8 @@ export default function LoginView({
       const data = await resp.json().catch(() => ({}));
 
       if (resp.ok && data.success) {
+        if (data.otpSessionId) setActiveOtpSessionId(data.otpSessionId);
+        if (data.userId) setActiveOtpUserId(data.userId);
         setOtpSuccessMsg(`6-digit SMS verification code sent to ${data.phone || masked}!`);
         if (typeof window !== "undefined") {
           window.dispatchEvent(
@@ -926,6 +933,7 @@ export default function LoginView({
   const [resetTargetAccount, setResetTargetAccount] = useState<UserAccount | null>(null);
   const [resetTargetPhone, setResetTargetPhone] = useState<string>("");
   const [resetPhoneMask, setResetPhoneMask] = useState<string>("");
+  const [resetOtpSessionId, setResetOtpSessionId] = useState<string>("");
   const [resetOtpCode, setResetOtpCode] = useState<string>("");
   const [resetOtpDigits, setResetOtpDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [resetOtpCountdown, setResetOtpCountdown] = useState<number>(300);
@@ -1479,13 +1487,23 @@ export default function LoginView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone: activeTargetPhone,
-          otp: otpCode
+          otp: otpCode,
+          otpSessionId: activeOtpSessionId,
+          userId: activeOtpUser?.id || activeOtpUserId,
+          identifier: activeOtpUser?.admissionNo || activeOtpUser?.employeeNo || activeOtpUser?.email || credentialNo
         })
       });
 
       const data = await resp.json().catch(() => ({}));
 
       if (resp.ok && data.success) {
+        const targetAcc = activeOtpUser || liveResolvedAccount;
+        if (data.verifiedUserId && targetAcc && data.verifiedUserId !== targetAcc.id) {
+          setOtpError("Security Violation: This verification code was issued for a different account. Please request a new code.");
+          setIsVerifyingOtp(false);
+          return;
+        }
+
         setOtpSuccessMsg("OTP Verified! Authenticating your portal session...");
         if (typeof window !== "undefined") {
           window.dispatchEvent(
@@ -1493,13 +1511,12 @@ export default function LoginView({
               detail: {
                 type: "success",
                 title: "Authentication Confirmed",
-                message: `Security OTP verified successfully. Welcome to Eastport College Portal.`,
+                message: `Security OTP verified successfully for ${targetAcc?.fullName || 'User'}. Welcome to Eastport College Portal.`,
               }
             })
           );
         }
         
-        const targetAcc = activeOtpUser || liveResolvedAccount;
         if (targetAcc) {
           const updatedUsers = userAccounts.map(u => u.id === targetAcc.id ? { ...u, lastLogin: new Date().toISOString() } : u);
           setUserAccounts(updatedUsers);
@@ -1646,12 +1663,15 @@ export default function LoginView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone: effectivePhone,
-          identifier: foundAcc.id,
+          identifier: foundAcc.admissionNo || foundAcc.employeeNo || foundAcc.email || foundAcc.id,
+          userId: foundAcc.id,
           recipientName: foundAcc.fullName
         })
       });
       const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.success) {
+      if (resp.ok && data.success) {
+        if (data.otpSessionId) setResetOtpSessionId(data.otpSessionId);
+      } else {
         setIsProcessingReset(false);
         setResetError(data.error || "Unable to dispatch password reset code. Please contact administration.");
         return;
@@ -1691,12 +1711,19 @@ export default function LoginView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone: resetTargetPhone,
-          otp: otpCode
+          otp: otpCode,
+          otpSessionId: resetOtpSessionId,
+          userId: resetTargetAccount?.id,
+          identifier: resetTargetAccount?.admissionNo || resetTargetAccount?.employeeNo || resetTargetAccount?.email
         })
       });
       const data = await resp.json().catch(() => ({}));
 
       if (resp.ok && data.success) {
+        if (data.verifiedUserId && resetTargetAccount && data.verifiedUserId !== resetTargetAccount.id) {
+          setResetError("Security Violation: This verification code was issued for a different account. Please request a new code.");
+          return;
+        }
         setResetError("");
         setResetSuccessMsg("Identity verified! Please set your new password.");
         setResetModalStep("new_password");

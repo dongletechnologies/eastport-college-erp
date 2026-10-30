@@ -1831,6 +1831,7 @@ async function startServer() {
   };
 
   interface SecureOtpRecord {
+    otpSessionId: string;
     hashedOtp: string;
     salt: string;
     expiresAt: number;
@@ -1838,42 +1839,104 @@ async function startServer() {
     createdAt: number;
     cleanPhone: string;
     maskedPhone: string;
+    userId?: string;
     identifier?: string;
     recipientName?: string;
   }
 
   const activeOtpStore = new Map<string, SecureOtpRecord>();
 
-  async function persistOtpRecord(cleanPhone: string, record: SecureOtpRecord): Promise<void> {
-    activeOtpStore.set(cleanPhone, record);
+  async function persistOtpRecord(record: SecureOtpRecord): Promise<void> {
+    // 1. Primary multi-user session index
+    if (record.otpSessionId) {
+      activeOtpStore.set(`session_${record.otpSessionId}`, record);
+    }
+    // 2. User-specific index
+    if (record.userId) {
+      activeOtpStore.set(`user_${record.userId}`, record);
+    }
+    // 3. Phone-specific index for rate limiting & fallback
+    activeOtpStore.set(`phone_${record.cleanPhone}`, record);
+    activeOtpStore.set(record.cleanPhone, record);
+
     try {
-      await saveToVpsPostgres(`active_otp_${cleanPhone}`, record);
+      if (record.otpSessionId) {
+        await saveToVpsPostgres(`active_otp_session_${record.otpSessionId}`, record);
+      }
+      if (record.userId) {
+        await saveToVpsPostgres(`active_otp_user_${record.userId}`, record);
+      }
+      await saveToVpsPostgres(`active_otp_phone_${record.cleanPhone}`, record);
+      await saveToVpsPostgres(`active_otp_${record.cleanPhone}`, record);
     } catch (e: any) {
       // In-memory fallback
     }
   }
 
-  async function retrieveOtpRecord(cleanPhone: string): Promise<SecureOtpRecord | null> {
-    const memoryRecord = activeOtpStore.get(cleanPhone);
-    if (memoryRecord) return memoryRecord;
-    try {
-      const dbRecord = await getFromVpsPostgres<SecureOtpRecord>(`active_otp_${cleanPhone}`);
-      if (dbRecord && dbRecord.hashedOtp) {
-        activeOtpStore.set(cleanPhone, dbRecord);
-        return dbRecord;
-      }
-    } catch (e: any) {
-      // Fallback to memory
+  async function retrieveOtpRecord(opts: { otpSessionId?: string; cleanPhone?: string; userId?: string } | string): Promise<SecureOtpRecord | null> {
+    const query = typeof opts === "string" ? { cleanPhone: opts } : opts;
+
+    // 1. Most precise: Lookup by distinct otpSessionId
+    if (query.otpSessionId) {
+      const mem = activeOtpStore.get(`session_${query.otpSessionId}`);
+      if (mem) return mem;
+      try {
+        const db = await getFromVpsPostgres<SecureOtpRecord>(`active_otp_session_${query.otpSessionId}`);
+        if (db && db.hashedOtp) {
+          activeOtpStore.set(`session_${query.otpSessionId}`, db);
+          return db;
+        }
+      } catch (e) {}
     }
+
+    // 2. User-specific lookup
+    if (query.userId) {
+      const mem = activeOtpStore.get(`user_${query.userId}`);
+      if (mem) return mem;
+      try {
+        const db = await getFromVpsPostgres<SecureOtpRecord>(`active_otp_user_${query.userId}`);
+        if (db && db.hashedOtp) {
+          activeOtpStore.set(`user_${query.userId}`, db);
+          return db;
+        }
+      } catch (e) {}
+    }
+
+    // 3. Fallback to phone number
+    if (query.cleanPhone) {
+      const mem = activeOtpStore.get(`phone_${query.cleanPhone}`) || activeOtpStore.get(query.cleanPhone);
+      if (mem) return mem;
+      try {
+        const db = await getFromVpsPostgres<SecureOtpRecord>(`active_otp_phone_${query.cleanPhone}`)
+          || await getFromVpsPostgres<SecureOtpRecord>(`active_otp_${query.cleanPhone}`);
+        if (db && db.hashedOtp) {
+          activeOtpStore.set(`phone_${query.cleanPhone}`, db);
+          return db;
+        }
+      } catch (e) {}
+    }
+
     return null;
   }
 
-  async function removeOtpRecord(cleanPhone: string): Promise<void> {
-    activeOtpStore.delete(cleanPhone);
-    try {
-      await deleteFromVpsPostgres(`active_otp_${cleanPhone}`);
-    } catch (e: any) {
-      // Fallback to memory
+  async function removeOtpRecord(recordOrOpts: SecureOtpRecord | { otpSessionId?: string; cleanPhone?: string; userId?: string } | string): Promise<void> {
+    const target = typeof recordOrOpts === "string" ? { cleanPhone: recordOrOpts } : recordOrOpts;
+
+    if (target.otpSessionId) {
+      activeOtpStore.delete(`session_${target.otpSessionId}`);
+      try { await deleteFromVpsPostgres(`active_otp_session_${target.otpSessionId}`); } catch {}
+    }
+    if (target.userId) {
+      activeOtpStore.delete(`user_${target.userId}`);
+      try { await deleteFromVpsPostgres(`active_otp_user_${target.userId}`); } catch {}
+    }
+    if (target.cleanPhone) {
+      activeOtpStore.delete(`phone_${target.cleanPhone}`);
+      activeOtpStore.delete(target.cleanPhone);
+      try {
+        await deleteFromVpsPostgres(`active_otp_phone_${target.cleanPhone}`);
+        await deleteFromVpsPostgres(`active_otp_${target.cleanPhone}`);
+      } catch {}
     }
   }
 
@@ -2386,7 +2449,7 @@ async function startServer() {
   // 3. Dispatch SMS OTP for Login & Password Recovery (POST /api/auth/send-sms-otp)
   app.post("/api/auth/send-sms-otp", async (req, res) => {
     try {
-      const { phone, identifier, recipientName } = req.body;
+      const { phone, identifier, userId, recipientName } = req.body;
       if (!phone || typeof phone !== "string") {
         return res.status(400).json({ success: false, error: "Valid phone number is required." });
       }
@@ -2441,9 +2504,11 @@ async function startServer() {
 
       const expiryMinutes = serverOtpSettings.expiryMinutes || 5;
       const expiresAt = now + expiryMinutes * 60 * 1000;
+      const otpSessionId = `SES-${Date.now()}-${crypto.randomBytes(8).toString("hex")}`;
 
-      // Store only SHA-256 hashed OTP representation across cluster & memory
-      await persistOtpRecord(norm.clean254, {
+      // Store only SHA-256 hashed OTP representation across cluster & memory bound to exact user
+      await persistOtpRecord({
+        otpSessionId,
         hashedOtp,
         salt,
         expiresAt,
@@ -2451,7 +2516,8 @@ async function startServer() {
         createdAt: now,
         cleanPhone: norm.clean254,
         maskedPhone: norm.masked,
-        identifier: identifier || "",
+        userId: userId ? String(userId).trim() : "",
+        identifier: identifier ? String(identifier).trim() : "",
         recipientName: recipientName || "Eastport User"
       });
 
@@ -2520,6 +2586,9 @@ async function startServer() {
         message: `Verification code sent via SMS to ${norm.masked}`,
         phone: norm.masked,
         normalizedPhone: norm.clean254,
+        otpSessionId: otpSessionId,
+        userId: userId || "",
+        identifier: identifier || "",
         expiresInSeconds: expiryMinutes * 60,
         resendAfterSeconds: serverOtpSettings.resendCooldownSeconds || 30,
         providerUsed: outcome.providerUsed
@@ -2533,13 +2602,16 @@ async function startServer() {
   // 4. Verify 6-Digit SMS OTP for Login & Password Recovery (POST /api/auth/verify-sms-otp)
   app.post("/api/auth/verify-sms-otp", async (req, res) => {
     try {
-      const { phone, otp } = req.body;
+      const { phone, otp, otpSessionId, userId, identifier } = req.body;
       if (!phone || !otp) {
         return res.status(400).json({ success: false, error: "Phone number and 6-digit OTP code are required." });
       }
 
       const norm = OnfonSmsService.normalizeKenyanPhone(String(phone));
       const submittedOtp = String(otp).trim();
+      const submittedSessionId = otpSessionId ? String(otpSessionId).trim() : undefined;
+      const submittedUserId = userId ? String(userId).trim() : undefined;
+      const submittedIdentifier = identifier ? String(identifier).trim() : undefined;
 
       // IP Rate Limiting on verification: Max 10 attempts per 10 minutes
       const clientIp = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1").split(",")[0].trim();
@@ -2551,18 +2623,23 @@ async function startServer() {
         });
       }
 
-      const record = await retrieveOtpRecord(norm.clean254);
+      // Retrieve exact session-bound OTP record first, with fallback to user/phone
+      const record = await retrieveOtpRecord({
+        otpSessionId: submittedSessionId,
+        userId: submittedUserId,
+        cleanPhone: norm.clean254
+      });
 
       if (!record) {
         return res.status(400).json({
           success: false,
-          error: "No active verification code found for this phone number. Please request a new OTP code."
+          error: "No active verification code found for this login session. Please request a new OTP code."
         });
       }
 
       const now = Date.now();
       if (now > record.expiresAt) {
-        await removeOtpRecord(norm.clean254);
+        await removeOtpRecord(record);
         return res.status(400).json({
           success: false,
           error: "Verification code has expired. Please request a new OTP code."
@@ -2571,10 +2648,25 @@ async function startServer() {
 
       const maxAttempts = serverOtpSettings.maxAttempts || 5;
       if (record.attempts >= maxAttempts) {
-        await removeOtpRecord(norm.clean254);
+        await removeOtpRecord(record);
         return res.status(429).json({
           success: false,
           error: "Maximum verification attempts exceeded. For security, please request a new OTP code."
+        });
+      }
+
+      // Security Check: Exact user identity validation
+      if (submittedUserId && record.userId && record.userId !== submittedUserId) {
+        return res.status(403).json({
+          success: false,
+          error: "Security validation error: This verification code was issued for a different account. Please request a code for your account."
+        });
+      }
+
+      if (submittedSessionId && record.otpSessionId && record.otpSessionId !== submittedSessionId) {
+        return res.status(403).json({
+          success: false,
+          error: "Security validation error: Session mismatch. Please request a new verification code."
         });
       }
 
@@ -2584,10 +2676,10 @@ async function startServer() {
 
       if (!isMatch) {
         record.attempts += 1;
-        await persistOtpRecord(norm.clean254, record);
+        await persistOtpRecord(record);
         const remainingAttempts = Math.max(0, maxAttempts - record.attempts);
         if (remainingAttempts === 0) {
-          await removeOtpRecord(norm.clean254);
+          await removeOtpRecord(record);
           return res.status(429).json({
             success: false,
             error: "Maximum verification attempts exceeded. This verification code has been invalidated. Please request a new code.",
@@ -2602,13 +2694,22 @@ async function startServer() {
       }
 
       // Invalidate OTP immediately upon successful verification to prevent replay
-      await removeOtpRecord(norm.clean254);
+      await removeOtpRecord(record);
+
+      const verificationToken = crypto
+        .createHmac("sha256", process.env.SESSION_SECRET || "eastport_auth_secret_2026")
+        .update(`${norm.clean254}:${record.userId}:${record.otpSessionId}:${now}`)
+        .digest("hex");
 
       return res.json({
         success: true,
-        message: "Phone number verified successfully.",
+        message: "Identity and phone number verified successfully.",
         verifiedPhone: norm.clean254,
-        maskedPhone: norm.masked
+        maskedPhone: norm.masked,
+        verifiedUserId: record.userId || "",
+        verifiedIdentifier: record.identifier || "",
+        otpSessionId: record.otpSessionId,
+        verificationToken: verificationToken
       });
     } catch (err: any) {
       console.error("Error verifying SMS OTP:", err);

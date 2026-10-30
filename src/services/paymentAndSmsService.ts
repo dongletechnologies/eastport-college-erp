@@ -2087,12 +2087,15 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
   public static async dispatchOtpSmsViaApi(params: {
     phone: string;
     identifier?: string;
+    userId?: string;
     recipientName?: string;
   }): Promise<{
     success: boolean;
     message: string;
     phone?: string;
     normalizedPhone?: string;
+    otpSessionId?: string;
+    userId?: string;
     expiresInSeconds?: number;
     resendAfterSeconds?: number;
     code?: string;
@@ -2117,12 +2120,20 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
   public static async verifyOtpSmsViaApi(params: {
     phone: string;
     otp: string;
+    otpSessionId?: string;
+    userId?: string;
+    identifier?: string;
   }): Promise<{
     success: boolean;
     message: string;
     verifiedPhone?: string;
     maskedPhone?: string;
+    verifiedUserId?: string;
+    verifiedIdentifier?: string;
+    otpSessionId?: string;
+    verificationToken?: string;
     error?: string;
+    remainingAttempts?: number;
   }> {
     try {
       const resp = await fetch("/api/auth/verify-sms-otp", {
