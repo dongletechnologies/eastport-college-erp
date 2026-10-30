@@ -11,14 +11,33 @@ echo "[Deploy] Starting Eastport College ERP Production Deployment..."
 APP_DIR="/var/www/eastport-erp"
 cd $APP_DIR
 
+# Ensure sufficient swap and memory limits to prevent out-of-memory crashes during build
+if [ "$(id -u)" -eq 0 ] && [ ! -f "/swapfile" ]; then
+  SWAP_AVAIL=$(free -m | awk '/^Swap:/ {print $2}')
+  if [ -z "$SWAP_AVAIL" ] || [ "$SWAP_AVAIL" -lt 1024 ]; then
+    echo "[Deploy] Provisioning 2GB Swap space to guarantee stable compilation..."
+    fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048
+    chmod 600 /swapfile
+    mkswap /swapfile 2>/dev/null || true
+    swapon /swapfile 2>/dev/null || true
+    if ! grep -q '/swapfile' /etc/fstab; then
+      echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    fi
+  fi
+fi
+
+export NODE_OPTIONS="--max-old-space-size=2048"
+
 # 0. Safety Pre-deployment Database Snapshot Backup (Zero-Regression Guarantee)
 echo "[Deploy] Generating pre-deployment database backup..."
 mkdir -p logs database/backups
-npm run db:backup || echo "⚠️ Pre-deployment backup skipped or completed with notices"
+npm run db:backup 2>/dev/null || echo "⚠️ Pre-deployment backup notice: continuing..."
 
 # 1. Fetch latest changes
 echo "[Deploy] Pulling latest git repository updates..."
-git fetch origin
+git config core.fileMode false
+git fetch origin main
+git checkout main 2>/dev/null || true
 git reset --hard origin/main
 
 # Ensure production environment configuration is active
@@ -28,8 +47,8 @@ if [ -f ".env.production" ] && [ ! -f ".env" ]; then
 fi
 
 # 2. Clean install production & dev dependencies required for build
-echo "[Deploy] Installing NPM dependencies (including devDependencies for build)..."
-npm ci --include=dev --prefer-offline --no-audit
+echo "[Deploy] Installing NPM dependencies..."
+npm ci --include=dev --prefer-offline --no-audit || npm install --prefer-offline --no-audit
 
 # 3. Build Vite client & bundle Node.js server
 echo "[Deploy] Building production assets (Vite + esbuild)..."

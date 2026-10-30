@@ -25,6 +25,8 @@ jobs:
 
       - name: Production Bundle Verification (Vite Frontend & Node Backend)
         run: npm run build
+        env:
+          NODE_OPTIONS: "--max-old-space-size=4096"
 
   deploy:
     name: Deploy to Production VPS
