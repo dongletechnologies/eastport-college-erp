@@ -16,6 +16,7 @@ export enum UserRole {
   DEPUTY_PRINCIPAL = "Deputy Principal",
   ACADEMIC_DEAN = "Academic Dean",
   ACCOUNTANT = "Accountant / Bursar",
+  BURSAR = "Accountant / Bursar",
   TEACHER = "Teacher",
   CLASS_TEACHER = "Class Teacher",
   PARENT = "Parent / Guardian",
@@ -52,7 +53,7 @@ export interface UserAccount {
   schoolName: string;
   fullName: string;
   email: string; // e.g. admin@scholarly.sc.ke
-  role: UserRole;
+  role: UserRole | string;
   title?: string;
   organization?: string;
   password?: string;
@@ -238,6 +239,8 @@ export interface Student {
   email?: string; // Student Email Address
   nationalId?: string; // Student National ID / NEMIS ID
   upi?: string; // KUCCPS / TVETA Student ID
+  indexNo?: string;
+  studentEmail?: string;
   knecNo?: string; // KNEC Assessment Code
   medicalInfo?: {
     bloodGroup?: string;
@@ -300,10 +303,12 @@ export interface Staff {
   departmentId: string;
   role: string; // e.g., Head Teacher, Maths Teacher, Librarian, Driver
   dateOfJoining: string;
-  status: "Active" | "On Leave" | "Resigned" | "Terminated";
+  status: "Active" | "On Leave" | "Resigned" | "Terminated" | "Inactive" | string;
   leaveBalance: number; // days
   salary: number; // base salary
   photoUrl?: string;
+  idNumber?: string;
+  nationalId?: string;
   tscNo?: string; // TVETA Trainer / Faculty Registration number
   isTeachingStaff?: boolean;
   secondaryRoles?: (UserRole | string)[];

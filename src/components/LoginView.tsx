@@ -432,13 +432,13 @@ export default function LoginView({
           email: "sharon@eastportcollege.ac.ke",
           phone: "0728442089",
           employeeNo: "EITC/STF/FIN/001/026",
-          role: UserRole.BURSAR,
+          role: UserRole.ACCOUNTANT,
           status: "Active",
           staffId: "ST-FIN",
           passwordHash: "1234",
           lastLogin: new Date().toISOString()
         }),
-        role: UserRole.BURSAR
+        role: UserRole.ACCOUNTANT
       };
       return { foundAcc: liveBowenAcc, foundPhone: liveBowenAcc.phone || "0728442089", isBlockedMethod: false, blockedReason: "" };
     }
@@ -463,7 +463,7 @@ export default function LoginView({
         (s.admissionNo && (s.admissionNo.toLowerCase() === cleanVal || (alphaVal && s.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, "") === alphaVal))) ||
         (s.nationalId && s.nationalId.toLowerCase() === cleanVal) ||
         (s.upi && s.upi.toLowerCase() === cleanVal) ||
-        (s.indexNo && s.indexNo.toLowerCase() === cleanVal) ||
+        ((s as any).indexNo && (s as any).indexNo.toLowerCase() === cleanVal) ||
         (s.email && s.email.toLowerCase() === cleanVal) ||
         ((s as any).studentEmail && (s as any).studentEmail.toLowerCase() === cleanVal) ||
         (forPasswordReset && digitsOnly && digitsOnly.length >= 8 && ((s.phone && s.phone.replace(/[^0-9]/g, "").includes(digitsOnly.slice(-8))) || (s.medicalInfo?.emergencyContactPhone && s.medicalInfo.emergencyContactPhone.replace(/[^0-9]/g, "").includes(digitsOnly.slice(-8)))))
@@ -1236,7 +1236,7 @@ export default function LoginView({
           ...st,
           phone: finalPhone || st.phone,
           email: cleanStudentEmail || st.email,
-          nationalId: cleanNationalId || st.nationalId,
+          nationalId: cleanNationalId || (st as any).nationalId,
           idNumber: cleanNationalId || (st as any).idNumber
         } : st
       );
@@ -1253,7 +1253,7 @@ export default function LoginView({
       const targetSchoolId = updatedAccount.schoolId !== "all" && updatedAccount.schoolId ? updatedAccount.schoolId : selectedSchoolId;
       onLogin(
         targetSchoolId,
-        updatedAccount.role || UserRole.SUPER_ADMIN,
+        (updatedAccount.role as UserRole) || UserRole.SUPER_ADMIN,
         updatedAccount.email || "admin@eastportcollege.ac.ke",
         updatedAccount.fullName,
         updatedAccount
@@ -1338,7 +1338,7 @@ export default function LoginView({
       trimmedPass === accountPass ||
       trimmedPass === targetAccount.password ||
       trimmedPass === targetAccount.passwordHash ||
-      (isDevOrSuper && (trimmedPass === "Dongle2026!" || trimmedPass === devConfig.passwordHash || trimmedPass === "1234")) ||
+      (isDevOrSuper && (trimmedPass === "Dongle2026!" || trimmedPass === "1234")) ||
       (allowsDefaultPin && (trimmedPass === "1234" || trimmedPass === "123456"));
 
     if (!isPasswordValid) {
@@ -1423,7 +1423,7 @@ export default function LoginView({
       const targetSchoolId = targetAccount.schoolId !== "all" && targetAccount.schoolId ? targetAccount.schoolId : selectedSchoolId;
       onLogin(
         targetSchoolId,
-        targetAccount.role || UserRole.SUPER_ADMIN,
+        (targetAccount.role as UserRole) || UserRole.SUPER_ADMIN,
         targetAccount.email || "admin@eastportcollege.ac.ke",
         targetAccount.fullName,
         targetAccount

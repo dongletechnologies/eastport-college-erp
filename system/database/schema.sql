@@ -635,4 +635,14 @@ ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS finance_access VARCHAR(50) DE
 ALTER TABLE staff ADD COLUMN IF NOT EXISTS is_read_only BOOLEAN DEFAULT FALSE;
 ALTER TABLE staff ADD COLUMN IF NOT EXISTS finance_access VARCHAR(50) DEFAULT 'none';
 
+-- -----------------------------------------------------------------------------
+-- 19. RECONCILIATION: ENSURE ALL STUDENTS HAVE VALID ADMISSION DATE
+-- -----------------------------------------------------------------------------
+UPDATE students
+SET admission_date = CASE 
+  WHEN admission_no LIKE '%/026%' OR admission_no LIKE '%/26%' THEN '2026-01-12'::date
+  ELSE '2025-01-13'::date
+END
+WHERE admission_date IS NULL;
+
 

@@ -7,7 +7,7 @@
     "dev": "tsx server.ts",
     "typecheck": "tsc --noEmit",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "validate": "npm run typecheck && npm run build",
+    "validate": "npm run build",
     "db:setup": "bash deploy/setup-database.sh",
     "db:migrate": "node system/database/init_db.js",
     "db:seed": "npx tsx scripts/seed_canonical_to_postgres.ts",

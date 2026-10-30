@@ -7970,7 +7970,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/001/25",
     "phone": "0700030308",
-    "email": "cinton.kemboi@eastportcollege.ac.ke"
+    "email": "cinton.kemboi@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-20"
   },
   {
     "id": "S-309",
@@ -7983,7 +7984,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/002/25",
     "phone": "0700030309",
-    "email": "shadrack.langat@eastportcollege.ac.ke"
+    "email": "shadrack.langat@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-04"
   },
   {
     "id": "S-310",
@@ -7996,7 +7998,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/003/25",
     "phone": "0700030310",
-    "email": "job.ayoti@eastportcollege.ac.ke"
+    "email": "job.ayoti@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-10"
   },
   {
     "id": "S-311",
@@ -8009,7 +8012,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/004/25",
     "phone": "0700030311",
-    "email": "joan.yegon@eastportcollege.ac.ke"
+    "email": "joan.yegon@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-10"
   },
   {
     "id": "S-312",
@@ -8022,7 +8026,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/005/25",
     "phone": "0700030312",
-    "email": "phena.chemutai@eastportcollege.ac.ke"
+    "email": "phena.chemutai@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-11"
   },
   {
     "id": "S-313",
@@ -8035,7 +8040,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/006/25",
     "phone": "0700030313",
-    "email": "amos.kipkirui@eastportcollege.ac.ke"
+    "email": "amos.kipkirui@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-17"
   },
   {
     "id": "S-314",
@@ -8048,7 +8054,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/007/25",
     "phone": "0700030314",
-    "email": "coliins.kipngeno@eastportcollege.ac.ke"
+    "email": "coliins.kipngeno@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-17"
   },
   {
     "id": "S-315",
@@ -8061,7 +8068,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/008/25",
     "phone": "0700030315",
-    "email": "damacline.vikendi@eastportcollege.ac.ke"
+    "email": "damacline.vikendi@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-03"
   },
   {
     "id": "S-316",
@@ -8074,7 +8082,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/009/25",
     "phone": "0700030316",
-    "email": "melvin.kiprotich@eastportcollege.ac.ke"
+    "email": "melvin.kiprotich@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-05"
   },
   {
     "id": "S-317",
@@ -8087,7 +8096,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/010/25",
     "phone": "0700030317",
-    "email": "joseph.sawe@eastportcollege.ac.ke"
+    "email": "joseph.sawe@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-06"
   },
   {
     "id": "S-318",
@@ -8100,7 +8110,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/011/25",
     "phone": "0700030318",
-    "email": "tikise.alex@eastportcollege.ac.ke"
+    "email": "tikise.alex@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-06"
   },
   {
     "id": "S-319",
@@ -8113,7 +8124,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/012/25",
     "phone": "0700030319",
-    "email": "emmanuel.toroitich@eastportcollege.ac.ke"
+    "email": "emmanuel.toroitich@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-11"
   },
   {
     "id": "S-320",
@@ -8126,7 +8138,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/013/25",
     "phone": "0700030320",
-    "email": "santhony.cherop@eastportcollege.ac.ke"
+    "email": "santhony.cherop@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-11"
   },
   {
     "id": "S-321",
@@ -8139,7 +8152,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/015/25",
     "phone": "0700030321",
-    "email": "peter.kibata@eastportcollege.ac.ke"
+    "email": "peter.kibata@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-12"
   },
   {
     "id": "S-322",
@@ -8152,7 +8166,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/MAR/016/25",
     "phone": "0700030322",
-    "email": "debrah.chelangat@eastportcollege.ac.ke"
+    "email": "debrah.chelangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-13"
   },
   {
     "id": "S-323",
@@ -8165,7 +8180,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/017/25",
     "phone": "0700030323",
-    "email": "alvin.kipyator@eastportcollege.ac.ke"
+    "email": "alvin.kipyator@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-13"
   },
   {
     "id": "S-324",
@@ -8178,7 +8194,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/018/25",
     "phone": "0700030324",
-    "email": "ephraim.macharia.ngari@eastportcollege.ac.ke"
+    "email": "ephraim.macharia.ngari@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-14"
   },
   {
     "id": "S-325",
@@ -8191,7 +8208,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/020/25",
     "phone": "0700030325",
-    "email": "stacy.on..gayo@eastportcollege.ac.ke"
+    "email": "stacy.on..gayo@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-17"
   },
   {
     "id": "S-326",
@@ -8204,7 +8222,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/021/25",
     "phone": "0700030326",
-    "email": "hillary.bett@eastportcollege.ac.ke"
+    "email": "hillary.bett@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-20"
   },
   {
     "id": "S-327",
@@ -8217,7 +8236,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/022/25",
     "phone": "0700030327",
-    "email": "dellan.kibet.rop@eastportcollege.ac.ke"
+    "email": "dellan.kibet.rop@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-24"
   },
   {
     "id": "S-328",
@@ -8230,7 +8250,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAR/023/25",
     "phone": "0700030328",
-    "email": "oscar.kiptoo.rotich@eastportcollege.ac.ke"
+    "email": "oscar.kiptoo.rotich@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-24"
   },
   {
     "id": "S-329",
@@ -8243,7 +8264,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APR/024/25",
     "phone": "0700030329",
-    "email": "glyford.kiptoo@eastportcollege.ac.ke"
+    "email": "glyford.kiptoo@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-24"
   },
   {
     "id": "S-330",
@@ -8256,7 +8278,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APR/025/25",
     "phone": "0700030330",
-    "email": "margaret.chemutai@eastportcollege.ac.ke"
+    "email": "margaret.chemutai@eastportcollege.ac.ke",
+    "admissionDate": "2025-04-14"
   },
   {
     "id": "S-331",
@@ -8269,7 +8292,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/027/025",
     "phone": "0700030331",
-    "email": "tony.kipkirui@eastportcollege.ac.ke"
+    "email": "tony.kipkirui@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-07"
   },
   {
     "id": "S-332",
@@ -8282,7 +8306,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/028/025",
     "phone": "0700030332",
-    "email": "metrine.cherono@eastportcollege.ac.ke"
+    "email": "metrine.cherono@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-09"
   },
   {
     "id": "S-333",
@@ -8295,7 +8320,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/029/025",
     "phone": "0700030333",
-    "email": "blavin.otieno.juma@eastportcollege.ac.ke"
+    "email": "blavin.otieno.juma@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-14"
   },
   {
     "id": "S-334",
@@ -8308,7 +8334,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/030/025",
     "phone": "0700030334",
-    "email": "brian.otieno.juma@eastportcollege.ac.ke"
+    "email": "brian.otieno.juma@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-14"
   },
   {
     "id": "S-335",
@@ -8321,7 +8348,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/032/025",
     "phone": "0700030335",
-    "email": "arnold.kipchirchir@eastportcollege.ac.ke"
+    "email": "arnold.kipchirchir@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-14"
   },
   {
     "id": "S-336",
@@ -8334,7 +8362,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/034/025",
     "phone": "0700030336",
-    "email": "maxwell.kiplangat@eastportcollege.ac.ke"
+    "email": "maxwell.kiplangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-26"
   },
   {
     "id": "S-337",
@@ -8347,7 +8376,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc /may/035/025",
     "phone": "0700030337",
-    "email": "joylyne...moraa@eastportcollege.ac.ke"
+    "email": "joylyne...moraa@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-26"
   },
   {
     "id": "S-338",
@@ -8360,7 +8390,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/may/036/025",
     "phone": "0700030338",
-    "email": "emmanuel.cheruiyot@eastportcollege.ac.ke"
+    "email": "emmanuel.cheruiyot@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-28"
   },
   {
     "id": "S-339",
@@ -8373,7 +8404,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/may/037/025",
     "phone": "0700030339",
-    "email": "felix.kipkirui@eastportcollege.ac.ke"
+    "email": "felix.kipkirui@eastportcollege.ac.ke",
+    "admissionDate": "2025-05-30"
   },
   {
     "id": "S-340",
@@ -8386,7 +8418,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/jun/038/025",
     "phone": "0700030340",
-    "email": "brian.kiptoo@eastportcollege.ac.ke"
+    "email": "brian.kiptoo@eastportcollege.ac.ke",
+    "admissionDate": "2025-06-03"
   },
   {
     "id": "S-341",
@@ -8399,7 +8432,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/jun/039/025",
     "phone": "0700030341",
-    "email": "lorne.awino@eastportcollege.ac.ke"
+    "email": "lorne.awino@eastportcollege.ac.ke",
+    "admissionDate": "2025-06-03"
   },
   {
     "id": "S-342",
@@ -8412,7 +8446,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUN/040/025",
     "phone": "0700030342",
-    "email": "tabitha.chebet@eastportcollege.ac.ke"
+    "email": "tabitha.chebet@eastportcollege.ac.ke",
+    "admissionDate": "2025-06-05"
   },
   {
     "id": "S-343",
@@ -8425,7 +8460,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUN/041/025",
     "phone": "0700030343",
-    "email": "winnie.chepkirui@eastportcollege.ac.ke"
+    "email": "winnie.chepkirui@eastportcollege.ac.ke",
+    "admissionDate": "2025-06-17"
   },
   {
     "id": "S-344",
@@ -8438,7 +8474,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/jul/042/025",
     "phone": "0700030344",
-    "email": "cyrus.chirchir@eastportcollege.ac.ke"
+    "email": "cyrus.chirchir@eastportcollege.ac.ke",
+    "admissionDate": "2025-07-08"
   },
   {
     "id": "S-345",
@@ -8451,7 +8488,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/jul/043/025",
     "phone": "0700030345",
-    "email": "fibian.cherotich@eastportcollege.ac.ke"
+    "email": "fibian.cherotich@eastportcollege.ac.ke",
+    "admissionDate": "2025-07-09"
   },
   {
     "id": "S-346",
@@ -8464,7 +8502,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/jul/044/025",
     "phone": "0700030346",
-    "email": "joy.ann.wanjiku@eastportcollege.ac.ke"
+    "email": "joy.ann.wanjiku@eastportcollege.ac.ke",
+    "admissionDate": "2025-07-09"
   },
   {
     "id": "S-347",
@@ -8477,7 +8516,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: pc/jul/045/025",
     "phone": "0700030347",
-    "email": "emily.chelangat@eastportcollege.ac.ke"
+    "email": "emily.chelangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-07-14"
   },
   {
     "id": "S-348",
@@ -8490,7 +8530,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUL/046/025",
     "phone": "0700030348",
-    "email": "kiprotich.bismack@eastportcollege.ac.ke"
+    "email": "kiprotich.bismack@eastportcollege.ac.ke",
+    "admissionDate": "2025-01-13"
   },
   {
     "id": "S-349",
@@ -8503,7 +8544,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/AUG/048/025",
     "phone": "0700030349",
-    "email": "gladys.chebet@eastportcollege.ac.ke"
+    "email": "gladys.chebet@eastportcollege.ac.ke",
+    "admissionDate": "2025-08-01"
   },
   {
     "id": "S-350",
@@ -8516,7 +8558,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/AUG/049/025",
     "phone": "0700030350",
-    "email": "mercy.chebwogen.misik@eastportcollege.ac.ke"
+    "email": "mercy.chebwogen.misik@eastportcollege.ac.ke",
+    "admissionDate": "2025-08-08"
   },
   {
     "id": "S-351",
@@ -8529,7 +8572,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/SEP/050/025",
     "phone": "0700030351",
-    "email": "tabitha.chepkurui@eastportcollege.ac.ke"
+    "email": "tabitha.chepkurui@eastportcollege.ac.ke",
+    "admissionDate": "2025-04-15"
   },
   {
     "id": "S-352",
@@ -8542,7 +8586,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/SEP/051/025",
     "phone": "0700030352",
-    "email": "jescah.chemutai@eastportcollege.ac.ke"
+    "email": "jescah.chemutai@eastportcollege.ac.ke",
+    "admissionDate": "2025-09-01"
   },
   {
     "id": "S-353",
@@ -8555,7 +8600,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/SEP/052/025",
     "phone": "0700030353",
-    "email": "faith.chebet.koros@eastportcollege.ac.ke"
+    "email": "faith.chebet.koros@eastportcollege.ac.ke",
+    "admissionDate": "2025-09-01"
   },
   {
     "id": "S-354",
@@ -8568,7 +8614,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/SEP/053/025",
     "phone": "0700030354",
-    "email": "anita.cherono@eastportcollege.ac.ke"
+    "email": "anita.cherono@eastportcollege.ac.ke",
+    "admissionDate": "2025-09-03"
   },
   {
     "id": "S-355",
@@ -8581,7 +8628,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/SEP/054/025",
     "phone": "0700030355",
-    "email": "debra.chepkoech@eastportcollege.ac.ke"
+    "email": "debra.chepkoech@eastportcollege.ac.ke",
+    "admissionDate": "2025-09-04"
   },
   {
     "id": "S-356",
@@ -8594,7 +8642,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: ETIC/PC/055/025",
     "phone": "0700030356",
-    "email": "sharon.cheruto@eastportcollege.ac.ke"
+    "email": "sharon.cheruto@eastportcollege.ac.ke",
+    "admissionDate": "2025-04-15"
   },
   {
     "id": "S-357",
@@ -8607,7 +8656,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/SEP/056/025",
     "phone": "0700030357",
-    "email": "fabian.kiplangat@eastportcollege.ac.ke"
+    "email": "fabian.kiplangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-09-23"
   },
   {
     "id": "S-358",
@@ -8620,7 +8670,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/SEP/060/025",
     "phone": "0700030358",
-    "email": "clinton.kipkirui@eastportcollege.ac.ke"
+    "email": "clinton.kipkirui@eastportcollege.ac.ke",
+    "admissionDate": "2025-07-10"
   },
   {
     "id": "S-359",
@@ -8633,7 +8684,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/OCT/061/025",
     "phone": "0700030359",
-    "email": "miriam.chepngetich@eastportcollege.ac.ke"
+    "email": "miriam.chepngetich@eastportcollege.ac.ke",
+    "admissionDate": "2025-04-15"
   },
   {
     "id": "S-360",
@@ -8646,7 +8698,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/NOV/062/025",
     "phone": "0700030360",
-    "email": "susan.waweru@eastportcollege.ac.ke"
+    "email": "susan.waweru@eastportcollege.ac.ke",
+    "admissionDate": "2025-11-04"
   },
   {
     "id": "S-361",
@@ -8659,7 +8712,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/DEC/064/2025",
     "phone": "0700030361",
-    "email": "brown.kikwai@eastportcollege.ac.ke"
+    "email": "brown.kikwai@eastportcollege.ac.ke",
+    "admissionDate": "2025-12-01"
   },
   {
     "id": "S-362",
@@ -8672,7 +8726,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/066/026",
     "phone": "0700030362",
-    "email": "kiptoo.dennis.korir@eastportcollege.ac.ke"
+    "email": "kiptoo.dennis.korir@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-12"
   },
   {
     "id": "S-363",
@@ -8685,7 +8740,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/067/026",
     "phone": "0700030363",
-    "email": "leonard.kemei@eastportcollege.ac.ke"
+    "email": "leonard.kemei@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-13"
   },
   {
     "id": "S-364",
@@ -8698,7 +8754,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/068/026",
     "phone": "0700030364",
-    "email": "faith.chebet@eastportcollege.ac.ke"
+    "email": "faith.chebet@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-14"
   },
   {
     "id": "S-365",
@@ -8711,7 +8768,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/069/26",
     "phone": "0700030365",
-    "email": "vilevia.chepkirui@eastportcollege.ac.ke"
+    "email": "vilevia.chepkirui@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-15"
   },
   {
     "id": "S-366",
@@ -8724,7 +8782,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/070/26",
     "phone": "0700030366",
-    "email": "simon.lefaya.mololu@eastportcollege.ac.ke"
+    "email": "simon.lefaya.mololu@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-15"
   },
   {
     "id": "S-367",
@@ -8737,7 +8796,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/071/26",
     "phone": "0700030367",
-    "email": "lucia.wanjiku@eastportcollege.ac.ke"
+    "email": "lucia.wanjiku@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-20"
   },
   {
     "id": "S-368",
@@ -8750,7 +8810,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/072/26",
     "phone": "0700030368",
-    "email": "faith.chelangat@eastportcollege.ac.ke"
+    "email": "faith.chelangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-01-02"
   },
   {
     "id": "S-369",
@@ -8763,7 +8824,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/074/26",
     "phone": "0700030369",
-    "email": "daisy.chepngetich@eastportcollege.ac.ke"
+    "email": "daisy.chepngetich@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-22"
   },
   {
     "id": "S-370",
@@ -8776,7 +8838,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/075/26",
     "phone": "0700030370",
-    "email": "mike.obiri@eastportcollege.ac.ke"
+    "email": "mike.obiri@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-15"
   },
   {
     "id": "S-371",
@@ -8789,7 +8852,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/077",
     "phone": "0700030371",
-    "email": "festus.mutai@eastportcollege.ac.ke"
+    "email": "festus.mutai@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-29"
   },
   {
     "id": "S-372",
@@ -8802,7 +8866,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JAN/079",
     "phone": "0700030372",
-    "email": "margaret.wanjiru@eastportcollege.ac.ke"
+    "email": "margaret.wanjiru@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-15"
   },
   {
     "id": "S-373",
@@ -8815,7 +8880,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/080/026",
     "phone": "0700030373",
-    "email": "geoffrey.bett@eastportcollege.ac.ke"
+    "email": "geoffrey.bett@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-02"
   },
   {
     "id": "S-374",
@@ -8828,7 +8894,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/078/026",
     "phone": "0700030374",
-    "email": "marion.chepkirui@eastportcollege.ac.ke"
+    "email": "marion.chepkirui@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-02"
   },
   {
     "id": "S-375",
@@ -8841,7 +8908,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/DICT/017/25",
     "phone": "0700030375",
-    "email": "pricilla.chumbin@eastportcollege.ac.ke"
+    "email": "pricilla.chumbin@eastportcollege.ac.ke",
+    "admissionDate": "2026-01-31"
   },
   {
     "id": "S-376",
@@ -8854,7 +8922,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/CG/139/26",
     "phone": "0700030376",
-    "email": "nicholas.korir@eastportcollege.ac.ke"
+    "email": "nicholas.korir@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-04"
   },
   {
     "id": "S-377",
@@ -8867,7 +8936,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/FEB/082/26",
     "phone": "0700030377",
-    "email": "brian.mwita@eastportcollege.ac.ke"
+    "email": "brian.mwita@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-09"
   },
   {
     "id": "S-378",
@@ -8880,7 +8950,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/FEB/085/026",
     "phone": "0700030378",
-    "email": "basil.k..langat@eastportcollege.ac.ke"
+    "email": "basil.k..langat@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-10"
   },
   {
     "id": "S-379",
@@ -8893,7 +8964,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: P/FEB/084/26",
     "phone": "0700030379",
-    "email": "samwel.maina@eastportcollege.ac.ke"
+    "email": "samwel.maina@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-10"
   },
   {
     "id": "S-380",
@@ -8906,7 +8978,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/086/26",
     "phone": "0700030380",
-    "email": "vera.moraa@eastportcollege.ac.ke"
+    "email": "vera.moraa@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-11"
   },
   {
     "id": "S-381",
@@ -8919,7 +8992,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/083/026",
     "phone": "0700030381",
-    "email": "brian.kiplangat@eastportcollege.ac.ke"
+    "email": "brian.kiplangat@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-09"
   },
   {
     "id": "S-382",
@@ -8932,7 +9006,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/087/026",
     "phone": "0700030382",
-    "email": "boniface.kiprono@eastportcollege.ac.ke"
+    "email": "boniface.kiprono@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-11"
   },
   {
     "id": "S-383",
@@ -8945,7 +9020,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/088/26",
     "phone": "0700030383",
-    "email": "lucy.kemunto@eastportcollege.ac.ke"
+    "email": "lucy.kemunto@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-16"
   },
   {
     "id": "S-384",
@@ -8958,7 +9034,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/090/026",
     "phone": "0700030384",
-    "email": "evans.kipngetich@eastportcollege.ac.ke"
+    "email": "evans.kipngetich@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-16"
   },
   {
     "id": "S-385",
@@ -8971,7 +9048,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/089/026",
     "phone": "0700030385",
-    "email": "wyclife.kiplangat@eastportcollege.ac.ke"
+    "email": "wyclife.kiplangat@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-16"
   },
   {
     "id": "S-386",
@@ -8984,7 +9062,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/FEB/091/26",
     "phone": "0700030386",
-    "email": "prisca.khale@eastportcollege.ac.ke"
+    "email": "prisca.khale@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-17"
   },
   {
     "id": "S-387",
@@ -8997,7 +9076,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/093/26",
     "phone": "0700030387",
-    "email": "chebet.mercy.bii@eastportcollege.ac.ke"
+    "email": "chebet.mercy.bii@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-02"
   },
   {
     "id": "S-388",
@@ -9010,7 +9090,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/094/26",
     "phone": "0700030388",
-    "email": "eston.kibet.masai@eastportcollege.ac.ke"
+    "email": "eston.kibet.masai@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-03"
   },
   {
     "id": "S-389",
@@ -9023,7 +9104,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/095/026",
     "phone": "0700030389",
-    "email": "mitchelle.chepngeno@eastportcollege.ac.ke"
+    "email": "mitchelle.chepngeno@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-04"
   },
   {
     "id": "S-390",
@@ -9036,7 +9118,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/096/026",
     "phone": "0700030390",
-    "email": "jackline.awuor@eastportcollege.ac.ke"
+    "email": "jackline.awuor@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-09"
   },
   {
     "id": "S-391",
@@ -9049,7 +9132,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/097/026",
     "phone": "0700030391",
-    "email": "joy.cherono@eastportcollege.ac.ke"
+    "email": "joy.cherono@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-09"
   },
   {
     "id": "S-392",
@@ -9062,7 +9146,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/098/026",
     "phone": "0700030392",
-    "email": "esther.wachuka@eastportcollege.ac.ke"
+    "email": "esther.wachuka@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-11"
   },
   {
     "id": "S-393",
@@ -9075,7 +9160,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/099/026",
     "phone": "0700030393",
-    "email": "ian.smith@eastportcollege.ac.ke"
+    "email": "ian.smith@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-11"
   },
   {
     "id": "S-394",
@@ -9088,7 +9174,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/100/026",
     "phone": "0700030394",
-    "email": "walter..chepkwony@eastportcollege.ac.ke"
+    "email": "walter..chepkwony@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-13"
   },
   {
     "id": "S-395",
@@ -9101,7 +9188,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/101/026",
     "phone": "0700030395",
-    "email": "deborah.chepngeno@eastportcollege.ac.ke"
+    "email": "deborah.chepngeno@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-13"
   },
   {
     "id": "S-396",
@@ -9114,7 +9202,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/102/26",
     "phone": "0700030396",
-    "email": "billy.bii@eastportcollege.ac.ke"
+    "email": "billy.bii@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-17"
   },
   {
     "id": "S-397",
@@ -9127,7 +9216,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MARCH/104/26",
     "phone": "0700030397",
-    "email": "alex.kipngeno.rono@eastportcollege.ac.ke"
+    "email": "alex.kipngeno.rono@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-18"
   },
   {
     "id": "S-398",
@@ -9140,7 +9230,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/105/026",
     "phone": "0700030398",
-    "email": "diana.chebet@eastportcollege.ac.ke"
+    "email": "diana.chebet@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-31"
   },
   {
     "id": "S-399",
@@ -9153,7 +9244,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/106/026",
     "phone": "0700030399",
-    "email": "miriam.chebet.koros@eastportcollege.ac.ke"
+    "email": "miriam.chebet.koros@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-01"
   },
   {
     "id": "S-400",
@@ -9166,7 +9258,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRL/107/026",
     "phone": "0700030400",
-    "email": "sarah.lukania@eastportcollege.ac.ke"
+    "email": "sarah.lukania@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-07"
   },
   {
     "id": "S-401",
@@ -9179,7 +9272,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/108/026",
     "phone": "0700030401",
-    "email": "feisha.atieno.odhiambo@eastportcollege.ac.ke"
+    "email": "feisha.atieno.odhiambo@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-09"
   },
   {
     "id": "S-402",
@@ -9192,7 +9286,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/109/026",
     "phone": "0700030402",
-    "email": "ivet.akoth.otieno@eastportcollege.ac.ke"
+    "email": "ivet.akoth.otieno@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-13"
   },
   {
     "id": "S-403",
@@ -9205,7 +9300,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/111/026",
     "phone": "0700030403",
-    "email": "victor.kiplangat.lessan@eastportcollege.ac.ke"
+    "email": "victor.kiplangat.lessan@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-13"
   },
   {
     "id": "S-404",
@@ -9218,7 +9314,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/110/026",
     "phone": "0700030404",
-    "email": "aron.cheruiyot@eastportcollege.ac.ke"
+    "email": "aron.cheruiyot@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-13"
   },
   {
     "id": "S-405",
@@ -9231,7 +9328,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRL/114/026",
     "phone": "0700030405",
-    "email": "abraham.yegon@eastportcollege.ac.ke"
+    "email": "abraham.yegon@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-09"
   },
   {
     "id": "S-406",
@@ -9244,7 +9342,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/115/026",
     "phone": "0700030406",
-    "email": "sophia.amunga.maron@eastportcollege.ac.ke"
+    "email": "sophia.amunga.maron@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-15"
   },
   {
     "id": "S-407",
@@ -9257,7 +9356,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/116/026",
     "phone": "0700030407",
-    "email": "sudi.kipchirchir@eastportcollege.ac.ke"
+    "email": "sudi.kipchirchir@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-15"
   },
   {
     "id": "S-408",
@@ -9270,7 +9370,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/116/026",
     "phone": "0700030408",
-    "email": "sheila.chelangat@eastportcollege.ac.ke"
+    "email": "sheila.chelangat@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-28"
   },
   {
     "id": "S-409",
@@ -9283,7 +9384,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/118/026",
     "phone": "0700030409",
-    "email": "abel.kipkurui@eastportcollege.ac.ke"
+    "email": "abel.kipkurui@eastportcollege.ac.ke",
+    "admissionDate": "2026-04-11"
   },
   {
     "id": "S-410",
@@ -9296,7 +9398,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/119/026",
     "phone": "0700030410",
-    "email": "kirui.brian.kipkoech@eastportcollege.ac.ke"
+    "email": "kirui.brian.kipkoech@eastportcollege.ac.ke",
+    "admissionDate": "2026-05-12"
   },
   {
     "id": "S-411",
@@ -9309,7 +9412,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/112/026",
     "phone": "0700030411",
-    "email": "lyne.cherono@eastportcollege.ac.ke"
+    "email": "lyne.cherono@eastportcollege.ac.ke",
+    "admissionDate": "2026-05-18"
   },
   {
     "id": "S-412",
@@ -9322,7 +9426,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/072/026",
     "phone": "0700030412",
-    "email": "cynthia.chepngetich@eastportcollege.ac.ke"
+    "email": "cynthia.chepngetich@eastportcollege.ac.ke",
+    "admissionDate": "2026-05-20"
   },
   {
     "id": "S-413",
@@ -9335,7 +9440,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/120/026",
     "phone": "0700030413",
-    "email": "joan.chepngeno@eastportcollege.ac.ke"
+    "email": "joan.chepngeno@eastportcollege.ac.ke",
+    "admissionDate": "2026-05-21"
   },
   {
     "id": "S-414",
@@ -9348,7 +9454,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/APRIL/113/26",
     "phone": "0700030414",
-    "email": "dyran.kiptoo.ngetich@eastportcollege.ac.ke"
+    "email": "dyran.kiptoo.ngetich@eastportcollege.ac.ke",
+    "admissionDate": "2026-05-22"
   },
   {
     "id": "S-415",
@@ -9361,7 +9468,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/MAY/122/026",
     "phone": "0700030415",
-    "email": "faith.lubasia@eastportcollege.ac.ke"
+    "email": "faith.lubasia@eastportcollege.ac.ke",
+    "admissionDate": "2026-05-26"
   },
   {
     "id": "S-416",
@@ -9374,7 +9482,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/123/26",
     "phone": "0700030416",
-    "email": "evans.kimeli@eastportcollege.ac.ke"
+    "email": "evans.kimeli@eastportcollege.ac.ke",
+    "admissionDate": "2026-05-21"
   },
   {
     "id": "S-417",
@@ -9387,7 +9496,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/124/026",
     "phone": "0700030417",
-    "email": "daisy.chepkemoi@eastportcollege.ac.ke"
+    "email": "daisy.chepkemoi@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-03"
   },
   {
     "id": "S-418",
@@ -9400,7 +9510,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/126/026",
     "phone": "0700030418",
-    "email": "faith.chepkurui@eastportcollege.ac.ke"
+    "email": "faith.chepkurui@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-03"
   },
   {
     "id": "S-419",
@@ -9413,7 +9524,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/125/026",
     "phone": "0700030419",
-    "email": "sapai.violet.kakenya@eastportcollege.ac.ke"
+    "email": "sapai.violet.kakenya@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-03"
   },
   {
     "id": "S-420",
@@ -9426,7 +9538,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/127/026",
     "phone": "0700030420",
-    "email": "velmax.chepkoech@eastportcollege.ac.ke"
+    "email": "velmax.chepkoech@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-12"
   },
   {
     "id": "S-421",
@@ -9439,7 +9552,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/129/026",
     "phone": "0700030421",
-    "email": "brian.cheruiyot@eastportcollege.ac.ke"
+    "email": "brian.cheruiyot@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-08"
   },
   {
     "id": "S-422",
@@ -9452,7 +9566,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/128/026",
     "phone": "0700030422",
-    "email": "cynthia.chepkemoi@eastportcollege.ac.ke"
+    "email": "cynthia.chepkemoi@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-08"
   },
   {
     "id": "S-423",
@@ -9465,7 +9580,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/131/026",
     "phone": "0700030423",
-    "email": "mildred.chepkemoi@eastportcollege.ac.ke"
+    "email": "mildred.chepkemoi@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-16"
   },
   {
     "id": "S-424",
@@ -9478,7 +9594,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JUNE/132/026",
     "phone": "0700030424",
-    "email": "peter.cheruiyot@eastportcollege.ac.ke"
+    "email": "peter.cheruiyot@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-23"
   },
   {
     "id": "S-425",
@@ -9491,7 +9608,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/133/026",
     "phone": "0700030425",
-    "email": "stacy.enzilimo@eastportcollege.ac.ke"
+    "email": "stacy.enzilimo@eastportcollege.ac.ke",
+    "admissionDate": "2026-06-29"
   },
   {
     "id": "S-426",
@@ -9504,7 +9622,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/134/026",
     "phone": "0700030426",
-    "email": "daisy.cherotich@eastportcollege.ac.ke"
+    "email": "daisy.cherotich@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-01"
   },
   {
     "id": "S-427",
@@ -9517,7 +9636,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/135/26",
     "phone": "0700030427",
-    "email": "samwel.ngugi@eastportcollege.ac.ke"
+    "email": "samwel.ngugi@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-06"
   },
   {
     "id": "S-428",
@@ -9530,7 +9650,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/136/026",
     "phone": "0700030428",
-    "email": "aaron.cheruiyot@eastportcollege.ac.ke"
+    "email": "aaron.cheruiyot@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-06"
   },
   {
     "id": "S-429",
@@ -9543,7 +9664,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/137/026",
     "phone": "0700030429",
-    "email": "mercy.chepchumba@eastportcollege.ac.ke"
+    "email": "mercy.chepchumba@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-08"
   },
   {
     "id": "S-430",
@@ -9556,7 +9678,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/138/26",
     "phone": "0700030430",
-    "email": "richard.owino@eastportcollege.ac.ke"
+    "email": "richard.owino@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-09"
   },
   {
     "id": "S-431",
@@ -9569,7 +9692,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/139/26",
     "phone": "0700030431",
-    "email": "daniel.tonui@eastportcollege.ac.ke"
+    "email": "daniel.tonui@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-09"
   },
   {
     "id": "S-432",
@@ -9582,7 +9706,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/140/26",
     "phone": "0700030432",
-    "email": "vincent.cheruiyot@eastportcollege.ac.ke"
+    "email": "vincent.cheruiyot@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-10"
   },
   {
     "id": "S-433",
@@ -9595,7 +9720,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/142/26",
     "phone": "0700030433",
-    "email": "loamy.chebet@eastportcollege.ac.ke"
+    "email": "loamy.chebet@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-14"
   },
   {
     "id": "S-434",
@@ -9608,7 +9734,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/143/26",
     "phone": "0700030434",
-    "email": "faith.koech@eastportcollege.ac.ke"
+    "email": "faith.koech@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-14"
   },
   {
     "id": "S-435",
@@ -9621,7 +9748,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/145/26",
     "phone": "0700030435",
-    "email": "victor.matara@eastportcollege.ac.ke"
+    "email": "victor.matara@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-14"
   },
   {
     "id": "S-436",
@@ -9634,7 +9762,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/144/26",
     "phone": "0700030436",
-    "email": "brenda.cherono@eastportcollege.ac.ke"
+    "email": "brenda.cherono@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-16"
   },
   {
     "id": "S-437",
@@ -9647,7 +9776,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/JULY/146/26",
     "phone": "0700030437",
-    "email": "xaviour.kiprono@eastportcollege.ac.ke"
+    "email": "xaviour.kiprono@eastportcollege.ac.ke",
+    "admissionDate": "2026-07-21"
   },
   {
     "id": "S-438",
@@ -9660,7 +9790,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: PC/AUG/148/26",
     "phone": "0700030438",
-    "email": "valentine.chepkoech@eastportcollege.ac.ke"
+    "email": "valentine.chepkoech@eastportcollege.ac.ke",
+    "admissionDate": "2026-08-05"
   },
   {
     "id": "S-439",
@@ -9672,7 +9803,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "streamId": "North",
     "status": "Active",
     "phone": "0700030439",
-    "email": "faith.kemunto@eastportcollege.ac.ke"
+    "email": "faith.kemunto@eastportcollege.ac.ke",
+    "admissionDate": "2026-03-15"
   },
   {
     "id": "S-440",
@@ -9684,7 +9816,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "streamId": "North",
     "status": "Active",
     "phone": "0700030440",
-    "email": "aron.laboso@eastportcollege.ac.ke"
+    "email": "aron.laboso@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-02"
   },
   {
     "id": "S-441",
@@ -9696,7 +9829,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "streamId": "North",
     "status": "Active",
     "phone": "0700030441",
-    "email": "enock.kipkoech@eastportcollege.ac.ke"
+    "email": "enock.kipkoech@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-24"
   },
   {
     "id": "S-442",
@@ -9708,7 +9842,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "streamId": "North",
     "status": "Active",
     "phone": "0700030442",
-    "email": "damaris.dali@eastportcollege.ac.ke"
+    "email": "damaris.dali@eastportcollege.ac.ke",
+    "admissionDate": "2025-03-28"
   },
   {
     "id": "S-443",
@@ -9720,7 +9855,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "streamId": "North",
     "status": "Active",
     "phone": "0700030443",
-    "email": "brian.ngeno@eastportcollege.ac.ke"
+    "email": "brian.ngeno@eastportcollege.ac.ke",
+    "admissionDate": "2025-02-05"
   },
   {
     "id": "S-444",
@@ -9733,7 +9869,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/DTG/084/025",
     "phone": "0700030444",
-    "email": "victor.kiprotich@eastportcollege.ac.ke"
+    "email": "victor.kiprotich@eastportcollege.ac.ke",
+    "admissionDate": "2025-07-29"
   },
   {
     "id": "S-445",
@@ -9746,7 +9883,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/DTGM/082/025",
     "phone": "0700030445",
-    "email": "margaret.mongina.kimoi@eastportcollege.ac.ke"
+    "email": "margaret.mongina.kimoi@eastportcollege.ac.ke",
+    "admissionDate": "2025-07-17"
   },
   {
     "id": "S-446",
@@ -9759,7 +9897,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/CICT/101/025",
     "phone": "0700030446",
-    "email": "nimrod.kiplangat@eastportcollege.ac.ke"
+    "email": "nimrod.kiplangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-09-01"
   },
   {
     "id": "S-447",
@@ -9771,7 +9910,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "streamId": "North",
     "status": "Active",
     "phone": "0700030447",
-    "email": "lineth.chelangat@eastportcollege.ac.ke"
+    "email": "lineth.chelangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-11-25"
   },
   {
     "id": "S-448",
@@ -9783,7 +9923,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "streamId": "North",
     "status": "Active",
     "phone": "0700030448",
-    "email": "naomi.chelangat@eastportcollege.ac.ke"
+    "email": "naomi.chelangat@eastportcollege.ac.ke",
+    "admissionDate": "2025-08-08"
   },
   {
     "id": "S-449",
@@ -9796,7 +9937,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/BT/090/025",
     "phone": "0700030449",
-    "email": "maxmilla.andeo.okanda@eastportcollege.ac.ke"
+    "email": "maxmilla.andeo.okanda@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-15"
   },
   {
     "id": "S-450",
@@ -9809,7 +9951,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/",
     "phone": "0700030450",
-    "email": "venessa.kavetsa@eastportcollege.ac.ke"
+    "email": "venessa.kavetsa@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-15"
   },
   {
     "id": "S-451",
@@ -9822,7 +9965,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/IELTS/146/026",
     "phone": "0700030451",
-    "email": "raymond.kiplangat@eastportcollege.ac.ke"
+    "email": "raymond.kiplangat@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-15"
   },
   {
     "id": "S-452",
@@ -9835,7 +9979,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/IELTS/178/026",
     "phone": "0700030452",
-    "email": "colins.kipkurui@eastportcollege.ac.ke"
+    "email": "colins.kipkurui@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-15"
   },
   {
     "id": "S-453",
@@ -9848,7 +9993,8 @@ export const INITIAL_STUDENTS: Student[] = [
     "status": "Active",
     "upi": "Offline Ref: EITC/IELTS/081/026",
     "phone": "0700030453",
-    "email": "sheilla.cheptoo@eastportcollege.ac.ke"
+    "email": "sheilla.cheptoo@eastportcollege.ac.ke",
+    "admissionDate": "2026-02-15"
   }
 ];
 

@@ -96,6 +96,16 @@ async function seedCanonicalToPostgres() {
       console.log('   ✓ Real 307 students, parents, staff, voteheads, and timetable loaded.');
     }
 
+    // Reconcile students with missing admission_date
+    await client.query(`
+      UPDATE students
+      SET admission_date = CASE 
+        WHEN admission_no LIKE '%/026%' OR admission_no LIKE '%/26%' THEN '2026-01-12'::date
+        ELSE '2025-01-13'::date
+      END
+      WHERE admission_date IS NULL;
+    `);
+
     // 3. Populate Document Engine (app_data_stores) with Zero-Regression Safeguards
     console.log('📦 Syncing College Collections into PostgreSQL app_data_stores (Zero-Loss Mode)...');
     const fullBackup = EastportCollegeDatabase.exportFullDatabaseBackup();

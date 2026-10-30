@@ -1643,7 +1643,9 @@ async function startServer() {
     message: string;
     units: number;
     costKes: number;
-    status: "Delivered" | "Buffered" | "Failed";
+    status: "Delivered" | "Buffered" | "Failed" | "Submitted";
+    submissionStatus?: string;
+    messageId?: string;
     timestamp: string;
     gateway: string;
   }> = [];
@@ -1855,7 +1857,7 @@ async function startServer() {
     const memoryRecord = activeOtpStore.get(cleanPhone);
     if (memoryRecord) return memoryRecord;
     try {
-      const dbRecord = await getFromVpsPostgres(`active_otp_${cleanPhone}`);
+      const dbRecord = await getFromVpsPostgres<SecureOtpRecord>(`active_otp_${cleanPhone}`);
       if (dbRecord && dbRecord.hashedOtp) {
         activeOtpStore.set(cleanPhone, dbRecord);
         return dbRecord;

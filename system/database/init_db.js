@@ -73,6 +73,16 @@ async function runDatabaseInit() {
       console.warn('⚠️  Warning: seeds.sql not found at', seedsPath);
     }
 
+    // Reconcile students with missing admission_date
+    await client.query(`
+      UPDATE students
+      SET admission_date = CASE 
+        WHEN admission_no LIKE '%/026%' OR admission_no LIKE '%/26%' THEN '2026-01-12'::date
+        ELSE '2025-01-13'::date
+      END
+      WHERE admission_date IS NULL;
+    `);
+
     // Verify key tables
     const tableCheck = await client.query(`
       SELECT table_name 
