@@ -84,6 +84,68 @@ export function isTopSystemAdmin(user?: UserIdentity | null): boolean {
 }
 
 /**
+ * Checks if the user is a member of the Finance department (Bursar Sharon Bowen,
+ * accountants, cashiers, accounts clerks, or any personnel added to Finance).
+ */
+export function isFinanceStaff(user?: UserIdentity | null, roleString?: string): boolean {
+  if (!user && !roleString) return false;
+  const role = (roleString || user?.role || "").toLowerCase().trim();
+  const name = (user?.fullName || "").toLowerCase().trim();
+  const email = (user?.email || "").toLowerCase().trim();
+  const id = (user?.id || "").toUpperCase().trim();
+  const empNo = (user?.employeeNo || "").toUpperCase().trim();
+
+  // Explicitly deny students, parents, and support staff
+  if (
+    role.includes("student") ||
+    role.includes("parent") ||
+    role.includes("receptionist") ||
+    role.includes("marketer") ||
+    role.includes("guard") ||
+    role.includes("nurse") ||
+    role.includes("driver")
+  ) {
+    return false;
+  }
+
+  // Bursar Sharon Bowen
+  if (isBursar(user)) return true;
+
+  // Explicit full finance access grant
+  if (user?.financeAccess === "full") return true;
+
+  // Roles in finance department: accountant, bursar, finance officer, cashier, accounts clerk, etc.
+  if (
+    role === "accountant" ||
+    role === "bursar" ||
+    role === "finance" ||
+    role === "cashier" ||
+    role === "accounts clerk" ||
+    role === "finance officer" ||
+    role === "finance clerk" ||
+    role.includes("accountant") ||
+    role.includes("bursar") ||
+    role.includes("finance") ||
+    role.includes("cashier")
+  ) {
+    return true;
+  }
+
+  // Staff assigned to Finance department by ID or employee number
+  if (
+    empNo.includes("/FIN/") ||
+    empNo.includes("/ACC/") ||
+    id.includes("-FIN") ||
+    id.includes("-ACC") ||
+    id.includes("BURSAR")
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Checks if the user is the Bursar / Head Accountant (Sharon Bowen)
  */
 export function isBursar(user?: UserIdentity | null): boolean {
@@ -196,23 +258,21 @@ export function canAccessFinance(user?: UserIdentity | null, roleString?: string
  * reverse receipts, or modify fee structures in the Finance module.
  * 
  * Rules:
- * - Top 3 System Admins (Kevin Obiye, Kevin Nyabuto, Purity): YES (Full Editing)
- * - Bursar (Sharon Bowen): YES (Full Editing)
- * - Users with explicit permission (financeAccess === "full"): YES
- * - Principal (Mr. Mutai), Deputy Principal, Registrar, Director (Moses Terer), etc.: NO (Read-Only / Audit Mode)
+ * - Top 3 System Admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru): YES (Full sovereign access across entire system)
+ * - Finance Department Staff (Bursar Sharon Bowen, accountants, cashiers, accounts clerks, and anyone added to Finance): YES (Full Editing)
+ * - Principal (Mr. Mutai), Deputy Principal, Registrar, Director (Moses Terer), etc.: NO (Cannot edit finance - Read-Only Audit Mode)
  */
 export function canEditFinance(user?: UserIdentity | null, roleString?: string): boolean {
-  // Explicit override: granted full access by system admins
-  if (user?.financeAccess === "full") return true;
-  if (user?.financeAccess === "read_only" || user?.financeAccess === "none") return false;
-
-  // Sovereign authority: Kevin Obiye, Kevin Nyabuto, Purity
+  // 1. Sovereign authority: Top 3 System Admins ALWAYS have full access to entire system
   if (isTopSystemAdmin(user)) return true;
 
-  // The Bursar retains full operational editing rights
-  if (isBursar(user)) return true;
+  // 2. Explicit revocation override
+  if (user?.financeAccess === "read_only" || user?.financeAccess === "none") return false;
 
-  // All other roles (Principal Mutai, Deputy Kibet, Registrar Kiprono, Director Terer) are Read-Only!
+  // 3. Finance department staff retains full operational editing rights
+  if (isFinanceStaff(user, roleString)) return true;
+
+  // All other roles (Principal Mutai, Deputy Kibet, Registrar Kiprono, Director Terer) cannot edit finance!
   return false;
 }
 
@@ -220,18 +280,17 @@ export function canEditFinance(user?: UserIdentity | null, roleString?: string):
  * Determines if the user is in global view-only / read-only mode across the entire system.
  * 
  * Rules:
- * - Moses Terer (Director) defaults to Read-Only / View-Only across the system,
- *   unless explicitly switched to editing (isReadOnly === false) by the top 3 admins.
  * - Top 3 system administrators are NEVER read-only.
+ * - Moses Terer (Director) has executive governance and is NOT forced into read-only.
  * - Other users evaluate based on isReadOnly flag.
  */
 export function isUserSystemReadOnly(user?: UserIdentity | null): boolean {
   if (!user) return false;
   if (isTopSystemAdmin(user)) return false;
 
-  // Moses Terer specific check: defaults to read-only unless isReadOnly is explicitly set to false
+  // Director Moses Terer should not have global read-only forced on him
   if (isSchoolDirector(user)) {
-    return user.isReadOnly !== false; // true by default
+    return user.isReadOnly === true;
   }
 
   return Boolean(user.isReadOnly);
@@ -259,23 +318,28 @@ export function isPrincipalOrDeputy(user?: UserIdentity | null, roleString?: str
     role.includes("driver") ||
     role.includes("store") ||
     role.includes("librarian") ||
-    role.includes("warden") ||
-    role === "teacher" ||
-    role === "class teacher"
+    role.includes("warden")
   ) {
     return false;
   }
 
   return (
     id === "USR-ADMIN-MUTAI" ||
+    id === "ST-PRIN" ||
     id === "USR-DEP-PRIN" ||
     empNo === "EITC/STF/ADM/001/026" ||
+    empNo === "EITC/STF/PRIN/001/026" ||
     empNo === "EITC/STF/DEP/001/026" ||
     role === "principal" ||
     role === "deputy principal" ||
+    role === "principal / director" ||
     role === UserRole.PRINCIPAL.toLowerCase() ||
     role === UserRole.DEPUTY_PRINCIPAL.toLowerCase() ||
-    ((name.includes("kipkoech mutai") || name === "mutai") && (email.includes("kipkoech@eastportcollege") || role.includes("principal"))) ||
+    name.includes("kipkoech mutai") ||
+    name === "mutai" ||
+    name.includes("mutai") ||
+    email.includes("mutai@") ||
+    email.includes("kipkoech@eastportcollege") ||
     (role.includes("deputy") && email.includes("eastportcollege"))
   );
 }
@@ -324,15 +388,12 @@ export function isAcademicDean(user?: UserIdentity | null, roleString?: string):
  * Strict Governance Enforced:
  * Authorized to Edit:
  * 1. Top 3 System Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru)
- * 2. College Bursar / Head Accountant (Sharon Bowen)
- * 3. College Principal (Kipkoech Mutai)
- * 4. Relevant Executive Academic Leadership (Deputy Principal Dr. Kibet, Academic Dean Jackline Cherotich)
+ * 2. Finance Department Staff (Bursar Sharon Bowen, accountants, finance clerks)
  * 
- * Strictly Restricted / Read-Only:
- * - General Support Staff (Receptionists, Marketers, Security, Nurses, Drivers, Store Managers, Librarians, Wardens)
- * - Students & Parents
- * - Teaching Faculty without administrative executive rank
- * - System-wide Read-Only / View-Only accounts (Director Moses Terer)
+ * Strictly Restricted:
+ * - Principal (Mr. Mutai), Deputy Principal, Academic Dean, Registrar have Read-Only audit access
+ * - Director Moses Terer
+ * - General Support Staff, Students, Parents, Teachers
  */
 export function canEditFeeVoteheads(user?: UserIdentity | null, roleString?: string): boolean {
   const r = (roleString || user?.role || "").toLowerCase().trim();
@@ -365,29 +426,11 @@ export function canEditFeeVoteheads(user?: UserIdentity | null, roleString?: str
   // 1. Top 3 System Administrators always have sovereign operational authority
   if (isTopSystemAdmin(user)) return true;
 
-  // 2. College Bursar / Accountant has authority over fees & vote-heads
-  if (isBursar(user)) return true;
+  // 2. Finance Department staff (Bursar Sharon Bowen & accountants) have authority over fees & vote-heads
+  if (isFinanceStaff(user, roleString)) return true;
 
-  // 3. College Principal and Deputy Principal have executive governance authority
-  if (isPrincipalOrDeputy(user, roleString)) return true;
-
-  // 4. Academic Dean has curricular & academic vote-head governance authority
-  if (isAcademicDean(user, roleString)) return true;
-
-  // Allow designated administrative leadership roles
-  if (
-    r === "super admin" ||
-    r === "system developer" ||
-    r === "school admin" ||
-    r === "admin" ||
-    r.includes("bursar") ||
-    r.includes("accountant") ||
-    r === "principal" ||
-    r.includes("deputy principal") ||
-    r.includes("academic dean")
-  ) {
-    return true;
-  }
+  // 3. Explicit full finance access grant
+  if (user?.financeAccess === "full") return true;
 
   return false;
 }

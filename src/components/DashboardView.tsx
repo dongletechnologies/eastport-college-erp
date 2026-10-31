@@ -1786,7 +1786,7 @@ export default function DashboardView({
                           Director Code: EITC/STF/ADM/006/026
                         </span>
                         <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-800/60">
-                          {currentUser?.isReadOnly ? "Audit Status: System-Wide View-Only" : "Status: Active Director"}
+                          Status: Active Director &amp; Founder
                         </span>
                       </div>
 
@@ -1816,7 +1816,7 @@ export default function DashboardView({
                         className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all"
                       >
                         <DollarSign className="w-4 h-4 text-emerald-400" />
-                        <span>Finance Ledger (Audit Mode)</span>
+                        <span>Executive Finance Ledger</span>
                       </button>
                     </div>
                   </div>

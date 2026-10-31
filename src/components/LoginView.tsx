@@ -334,7 +334,7 @@ export default function LoginView({
           title: "School Director & Founder",
           staffId: "ST-DIR",
           isTeachingFaculty: false,
-          isReadOnly: true,
+          isReadOnly: false,
           financeAccess: "read_only",
           passwordHash: "1234",
           status: "Active",

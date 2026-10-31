@@ -292,7 +292,20 @@ export function TimetablingView({
   autoRunSchedulerOnMount = false
 }: TimetablingViewProps) {
   const schoolName = EastportCollegeDatabase.get<any>("profile")?.name || "Eastport International Training College";
-  const canEditTimetable = ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Examinations Officer"].includes(role || "");
+  const isPrincipalUser = (role || "").toLowerCase().includes("principal");
+  const isDirectorUser = (role || "").toLowerCase().includes("director");
+  const canEditTimetable = [
+    "Super Admin",
+    "System Developer",
+    "School Admin",
+    "Principal / Director",
+    "Principal",
+    "Deputy Principal",
+    "Academic Dean",
+    "Examinations Officer",
+    "School Director",
+    "Director"
+  ].includes(role || "") || isPrincipalUser || isDirectorUser;
   const isStudentOrParent = ["Student", "Parent / Guardian"].includes(role || "");
   const isTeacher = ["Teacher", "Class Teacher"].includes(role || "");
 
@@ -2854,7 +2867,7 @@ export function TimetablingView({
         </div>
       </div>
 
-      {!canEditTimetable && (
+      {!canEditTimetable && !isDirectorUser && !isPrincipalUser && (
         <div className="bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
           <div className="flex items-center gap-2">
             <Lock className="w-4 h-4 text-amber-600 shrink-0" />

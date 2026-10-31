@@ -134,7 +134,7 @@ import { printDirectPdf } from "../lib/pdfPrintUtils";
 import MpesaStkPushModal from "./MpesaStkPushModal";
 import { CourseUnitsModal } from "./CourseUnitsModal";
 import FeeStructureConfigSuite from "./FeeStructureConfigSuite";
-import { canEditFinance, canEditFeeVoteheads } from "../lib/accessControl";
+import { canEditFinance, canEditFeeVoteheads, isSchoolDirector } from "../lib/accessControl";
 import {
   getNextReceiptNumber,
   getNextInvoiceNumber,
@@ -3658,7 +3658,7 @@ export default function SchoolFinanceView({
       </div>
 
       {/* Executive Audit & Read-Only Governance Banner */}
-      {!canManageFinance && !isParentOrStudentRole && (
+      {!canManageFinance && !isParentOrStudentRole && !isSchoolDirector(currentUser) && (role !== "School Director") && !(role || "").toLowerCase().includes("director") && (
         <div className="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-sans shadow-3xs mb-4">
           <div className="flex items-start sm:items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0 border border-amber-200 shadow-2xs">

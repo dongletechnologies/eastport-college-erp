@@ -1705,7 +1705,7 @@ export default function KenyanFinanceView({
 
         {/* RIGHT SIDE: ACTIVE FINANCIAL WORKSPACE CONTAINER */}
         <div className="flex-1 w-full space-y-3.5">
-          {!canManageFinance && (
+          {!canManageFinance && role !== "School Director" && !(role || "").toLowerCase().includes("director") && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between text-xs text-amber-900 font-sans shadow-2xs">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-amber-100 rounded-lg text-amber-800 font-bold shrink-0">

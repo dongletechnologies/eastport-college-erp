@@ -35,7 +35,8 @@ import {
   Sparkles,
   Image as ImageIcon,
   QrCode,
-  Download
+  Download,
+  LogOut
 } from "lucide-react";
 import QRCode from "qrcode";
 import { UserRole, Staff, Student, SystemAuditLog, UserAccount, ProfileFieldEditPolicy, StudentLoginPolicy, StaffLoginPolicy } from "../types";
@@ -52,6 +53,7 @@ import { PasswordRequirementsBadge } from "./PasswordRequirementsBadge";
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onLogout?: () => void;
   role: UserRole;
   schoolName?: string;
   staffMembers?: Staff[];
@@ -71,6 +73,7 @@ const DEVELOPER_AVATAR_PRESETS = [
 export function UserProfileModal({
   isOpen,
   onClose,
+  onLogout,
   role,
   schoolName = "Eastport International Training College",
   staffMembers = [],
@@ -1870,14 +1873,32 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
 
         {/* Modal Footer */}
         <div className="bg-slate-50 p-4 border-t border-slate-200 flex items-center justify-between shrink-0">
-          <button
-            type="button"
-            id="btn-close-profile-dossier-footer"
-            onClick={onClose}
-            className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
-          >
-            Close
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-close-profile-dossier-footer"
+              onClick={onClose}
+              className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+            >
+              Close
+            </button>
+
+            {onLogout && (
+              <button
+                type="button"
+                id="btn-logout-profile-modal"
+                onClick={() => {
+                  onClose();
+                  onLogout();
+                }}
+                className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 hover:text-rose-800 border border-rose-200 font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-xs flex items-center gap-1.5"
+                title="Sign Out / Log Out"
+              >
+                <LogOut className="w-3.5 h-3.5 text-rose-600" />
+                <span>Sign Out / Log Out</span>
+              </button>
+            )}
+          </div>
 
           <div className="flex items-center gap-2">
             {activeTab === "overview" && (

@@ -253,7 +253,9 @@ import {
   canEditFinance,
   isUserSystemReadOnly,
   isSchoolDirector,
-  isBursar
+  isBursar,
+  isPrincipalOrDeputy,
+  isFinanceStaff
 } from "../lib/accessControl";
 
 const PRESET_OCCUPATIONS = [
@@ -421,6 +423,14 @@ export default function ModuleViewsController(props: ControllerProps) {
   const brand = getSchoolBrandOptions(props.profile);
   const tenantName = props.profile?.name || "Eastport International Training College";
 
+  const isPrincipal =
+    props.role === "Principal" ||
+    props.role === UserRole.PRINCIPAL ||
+    props.role === "Principal / Director" ||
+    props.currentUser?.id === "USR-ADMIN-MUTAI" ||
+    (props.currentUser?.fullName && props.currentUser.fullName.toLowerCase().includes("mutai")) ||
+    isPrincipalOrDeputy(props.currentUser, props.role);
+
   const isAdminUser = [
     "Super Admin",
     "System Developer",
@@ -428,7 +438,9 @@ export default function ModuleViewsController(props: ControllerProps) {
     "Admin",
     "Principal Admin",
     "Principal / Director",
-  ].includes(props.role);
+    "Principal",
+    UserRole.PRINCIPAL,
+  ].includes(props.role) || isPrincipal;
 
   const isSystemDeveloperUser =
     props.role === "System Developer" ||
@@ -491,18 +503,19 @@ export default function ModuleViewsController(props: ControllerProps) {
     "System Developer",
     "School Admin",
     "Principal / Director",
+    "Principal",
     "Deputy Principal",
     "Teacher",
     "Class Teacher",
     "Academic Dean",
-  ].includes(props.role);
+  ].includes(props.role) || isPrincipal;
 
   const isStudentRole = props.role === "Student";
   const isParentRole = props.role === "Parent / Guardian" || props.role === "Parent";
   const isStudentOrParentRole = isStudentRole || isParentRole;
-  const isAcademicAdmin = ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean"].includes(props.role);
-  const isFinanceAdmin = ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Accountant / Bursar"].includes(props.role);
-  const isAdminRole = ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "System Auditor"].includes(props.role);
+  const isAcademicAdmin = ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Academic Dean"].includes(props.role) || isPrincipal;
+  const isFinanceAdmin = isTopSystemAdmin(props.currentUser) || isFinanceStaff(props.currentUser, props.role);
+  const isAdminRole = ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Academic Dean", "System Auditor"].includes(props.role) || isPrincipal;
   const isAuditor = props.role === "System Auditor";
   const isNonAcademicRole = [
     "Accountant / Bursar",
@@ -517,22 +530,22 @@ export default function ModuleViewsController(props: ControllerProps) {
     "Librarian",
     "Hostel Warden"
   ].includes(props.role);
-  const canManageStudents = !isAuditor && ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean"].includes(props.role);
-  const canDeleteStudents = !isAuditor && ["Super Admin", "System Developer", "School Admin", "Principal / Director"].includes(props.role);
-  const canManageTeachers = !isAuditor && ["Super Admin", "System Developer", "School Admin", "Principal / Director"].includes(props.role);
-  const canManageStaff = !isAuditor && ["Super Admin", "System Developer", "School Admin", "Principal / Director"].includes(props.role);
-  const canApproveLeave = !isAuditor && ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal"].includes(props.role);
-  const canManageAcademics = !isAuditor && !isNonAcademicRole && ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean"].includes(props.role);
-  const canEditExams = !isAuditor && !isNonAcademicRole && ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher"].includes(props.role);
-  const canPublishExams = !isAuditor && !isNonAcademicRole && ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Academic Dean"].includes(props.role);
-  const canManageMeals = !isAuditor && ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Hostel Warden", "Store Manager", "Receptionist"].includes(props.role);
-  const canManageAllergies = !isAuditor && ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Nurse / Clinic Officer", "Hostel Warden", "Class Teacher", "Receptionist"].includes(props.role);
-  const canManageTransport = !isAuditor && (isAdminUser || props.role === "Transport Manager");
-  const canManageHostel = !isAuditor && (isAdminUser || props.role === "Hostel Warden");
-  const canManageHealth = !isAuditor && (isAdminUser || props.role === "Nurse" || props.role === "Nurse / Clinic Officer");
-  const canManageDiscipline = !isAuditor && (isAdminUser || props.role === "Academic Dean" || props.role === "Teacher" || props.role === "Class Teacher" || props.role === "Deputy Principal");
-  const canManageLibrary = !isAuditor && (isAdminUser || props.role === "Librarian");
-  const canManageAdmissions = !isAuditor && (isAdminUser || props.role === "Academic Dean" || props.role === "Receptionist" || props.role === "Marketer");
+  const canManageStudents = !isAuditor && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Academic Dean"].includes(props.role));
+  const canDeleteStudents = !isAuditor && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal"].includes(props.role));
+  const canManageTeachers = !isAuditor && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal"].includes(props.role));
+  const canManageStaff = !isAuditor && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal"].includes(props.role));
+  const canApproveLeave = !isAuditor && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal"].includes(props.role));
+  const canManageAcademics = !isAuditor && !isNonAcademicRole && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Academic Dean"].includes(props.role));
+  const canEditExams = !isAuditor && !isNonAcademicRole && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher"].includes(props.role));
+  const canPublishExams = !isAuditor && !isNonAcademicRole && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Academic Dean"].includes(props.role));
+  const canManageMeals = !isAuditor && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Hostel Warden", "Store Manager", "Receptionist"].includes(props.role));
+  const canManageAllergies = !isAuditor && (isAdminUser || isPrincipal || ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Nurse / Clinic Officer", "Hostel Warden", "Class Teacher", "Receptionist"].includes(props.role));
+  const canManageTransport = !isAuditor && (isAdminUser || isPrincipal || props.role === "Transport Manager");
+  const canManageHostel = !isAuditor && (isAdminUser || isPrincipal || props.role === "Hostel Warden");
+  const canManageHealth = !isAuditor && (isAdminUser || isPrincipal || props.role === "Nurse" || props.role === "Nurse / Clinic Officer");
+  const canManageDiscipline = !isAuditor && (isAdminUser || isPrincipal || props.role === "Academic Dean" || props.role === "Teacher" || props.role === "Class Teacher" || props.role === "Deputy Principal");
+  const canManageLibrary = !isAuditor && (isAdminUser || isPrincipal || props.role === "Librarian");
+  const canManageAdmissions = !isAuditor && (isAdminUser || isPrincipal || props.role === "Academic Dean" || props.role === "Receptionist" || props.role === "Marketer");
   const canManageProcurement = !isAuditor && (isAdminUser || props.role === "Accountant / Bursar" || props.role === "Store Manager" || props.role === "Storekeeper" || props.role === "Inventory Officer");
   const canManageInventory = !isAuditor && (isAdminUser || props.role === "Store Manager" || props.role === "Storekeeper" || props.role === "Inventory Officer");
 
@@ -36818,7 +36831,7 @@ export default function ModuleViewsController(props: ControllerProps) {
               {(() => {
                 const isTopAdmin = isTopSystemAdmin(props.currentUser);
                 const tererUser = userAccountsList.find(u => u.id === "USR-DIR-TERER" || (u.email && u.email.toLowerCase() === "mosestere@gmail.com") || (u.phone && u.phone.includes("0728242208")));
-                const isTererReadOnly = tererUser?.isReadOnly !== false; // defaults to true
+                const isTererReadOnly = tererUser?.isReadOnly === true; // defaults to false
 
                 return (
                   <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-5 border border-indigo-700/60 shadow-lg space-y-4 font-sans">
@@ -36868,13 +36881,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                             }`}>
                               {isTererReadOnly ? (
                                 <>
-                                  <Eye className="w-3 h-3 text-amber-300" />
-                                  <span>View-Only Mode</span>
+                                  <Shield className="w-3 h-3 text-amber-300" />
+                                  <span>Executive Governance</span>
                                 </>
                               ) : (
                                 <>
                                   <Edit3 className="w-3 h-3 text-emerald-300" />
-                                  <span>Editing Mode</span>
+                                  <span>Active Governance</span>
                                 </>
                               )}
                             </span>
@@ -36898,8 +36911,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                           </div>
                           <p className="text-[11px] text-slate-300 leading-relaxed">
                             {isTererReadOnly
-                              ? "Director Terer financed the college and possesses comprehensive institutional review & read-only audit oversight across all portal modules. Editing and mutations are disabled."
-                              : "Director Terer currently has full editing and mutation authority across portal modules (enabled by System Administrator)."
+                              ? "Director Terer financed the college and possesses sovereign institutional governance and board review oversight across all portal modules."
+                              : "Director Terer possesses active executive governance authority across portal modules (enabled by System Administrator)."
                             }
                           </p>
                         </div>

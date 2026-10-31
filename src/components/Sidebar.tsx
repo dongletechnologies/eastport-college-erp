@@ -456,17 +456,30 @@ export default function Sidebar({
               <span className="text-[9px] text-amber-600 font-extrabold uppercase tracking-wider block mt-0.5">Campus Portal</span>
             </div>
           </div>
-          {/* Mobile close button */}
-          {onMobileClose && (
-            <button
-              type="button"
-              onClick={onMobileClose}
-              className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg lg:hidden"
-              aria-label="Close sidebar"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+          {/* Mobile close button & Quick Logout */}
+          <div className="flex items-center gap-1.5 lg:hidden">
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold flex items-center gap-1 shadow-3xs transition-all cursor-pointer"
+                title="Sign Out / Log Out"
+              >
+                <LogOut className="w-3.5 h-3.5 text-rose-600" />
+                <span>Log Out</span>
+              </button>
+            )}
+            {onMobileClose && (
+              <button
+                type="button"
+                onClick={onMobileClose}
+                className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg cursor-pointer"
+                aria-label="Close sidebar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
 
       {/* Scroller / Navigation Tree with Eastport International College categorizations */}
@@ -597,7 +610,7 @@ export default function Sidebar({
         const resolvedTitle = matchingStaff ? formatDualRoleTitle(matchingStaff, displayTitle) : displayTitle;
 
         return (
-          <div className="p-3 border-t border-slate-200/80 bg-slate-50/90 flex items-center justify-between gap-2.5 shrink-0 select-none">
+          <div className="p-3 border-t border-slate-200/80 bg-slate-50/95 flex items-center justify-between gap-2.5 shrink-0 select-none sticky bottom-0 z-10 shadow-xs">
             <button
               type="button"
               onClick={onOpenProfile}

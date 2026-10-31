@@ -1067,6 +1067,23 @@ export default function App() {
     }
   };
 
+  // Dedicated Universal Logout Handler (Mobile viewports, Navbar, Sidebar & Modals)
+  const handleLogout = () => {
+    localStorage.removeItem("eastport_college_is_logged_in");
+    localStorage.removeItem("dongle_scholar_is_logged_in");
+    localStorage.removeItem("myshule_is_logged_in");
+    localStorage.removeItem("eastport_college_current_user");
+    localStorage.removeItem("dongle_scholar_current_user");
+    sessionStorage.removeItem("eastport_impersonated_session");
+    setImpersonatedSession(null);
+    setCurrentUser(null);
+    setIsLoggedIn(false);
+    setProfileDropdownOpen(false);
+    setUserProfileModalOpen(false);
+    setMobileSidebarOpen(false);
+    handleLogActionAndAudit("Session Logged Out", "User signed out of institutional portal session");
+  };
+
   // 4. Persistence Mutators (Updates component state AND triggers sync save with local drawer db)
   const syncStateAndLog = <T,>(key: string, data: T, stateSetter: React.Dispatch<React.SetStateAction<T>>) => {
     EastportCollegeDatabase.save(key, data);
@@ -1686,19 +1703,7 @@ export default function App() {
               setUserProfileModalOpen(true);
               handleLogActionAndAudit("Profile View", "Opened user profile modal from sidebar user card");
             }}
-            onLogout={() => {
-              localStorage.removeItem("eastport_college_is_logged_in");
-              localStorage.removeItem("dongle_scholar_is_logged_in");
-              localStorage.removeItem("myshule_is_logged_in");
-              localStorage.removeItem("eastport_college_current_user");
-              localStorage.removeItem("dongle_scholar_current_user");
-              sessionStorage.removeItem("eastport_impersonated_session");
-              setImpersonatedSession(null);
-              setCurrentUser(null);
-              setIsLoggedIn(false);
-              setProfileDropdownOpen(false);
-              handleLogActionAndAudit("Session Logged Out", "User signed out via sidebar bottom action");
-            }}
+            onLogout={handleLogout}
           />
         );
       })()}
@@ -1751,23 +1756,37 @@ export default function App() {
         {/* Top Navbar matching Eastport College design */}
         <header id="top-navbar" className="py-4 border-b border-slate-200 bg-white px-6 md:px-8 flex flex-col md:flex-row md:items-center justify-between shrink-0 shadow-2xs font-sans gap-4">
           
-          {/* Left part: Date-subtitle and dynamic title in Serif */}
-          <div className="flex items-center gap-3">
-            {/* Hamburger menu button for mobile screens */}
+          {/* Left part: Title, Hamburger menu, and Mobile Quick Logout */}
+          <div className="flex items-center justify-between w-full md:w-auto">
+            <div className="flex items-center gap-3">
+              {/* Hamburger menu button for mobile screens */}
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                className="lg:hidden p-2 hover:bg-slate-50 text-slate-600 rounded-xl transition-all border border-slate-200/65 shadow-3xs cursor-pointer shrink-0"
+                aria-label="Open sidebar menu"
+              >
+                <Menu className="w-5 h-5 text-slate-700" />
+              </button>
+
+              <div className="flex flex-col">
+                <span className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight font-serif">
+                  {getHeaderTitle()}
+                </span>
+              </div>
+            </div>
+
+            {/* Prominent Mobile-Only Quick Logout Button */}
             <button
               type="button"
-              onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 hover:bg-slate-50 text-slate-600 rounded-xl transition-all border border-slate-200/65 shadow-3xs cursor-pointer shrink-0"
-              aria-label="Open sidebar menu"
+              onClick={handleLogout}
+              className="md:hidden flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
+              title="Sign Out / Log Out"
+              aria-label="Log Out"
             >
-              <Menu className="w-5 h-5 text-slate-700" />
+              <LogOut className="w-3.5 h-3.5 text-rose-600" />
+              <span>Log Out</span>
             </button>
-
-            <div className="flex flex-col">
-              <span className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight font-serif">
-                {getHeaderTitle()}
-              </span>
-            </div>
           </div>
 
           {/* Right part: Search, pill status, bell, plus and profile block matching photo */}
@@ -1954,6 +1973,17 @@ export default function App() {
                         <span>{currentSimTitle}</span>
                       </span>
                     </div>
+                  </button>
+
+                  {/* Top Navbar Direct Sign Out / Log Out Button */}
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Sign Out / Log Out"
+                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200/80 transition-all flex items-center justify-center shrink-0 shadow-3xs cursor-pointer ml-1"
+                    aria-label="Sign Out"
+                  >
+                    <LogOut className="w-4 h-4 text-rose-500" />
                   </button>
 
                 </div>
@@ -2231,6 +2261,7 @@ export default function App() {
               <UserProfileModal
                 isOpen={userProfileModalOpen}
                 onClose={() => setUserProfileModalOpen(false)}
+                onLogout={handleLogout}
                 role={simulatedRole}
                 schoolName={profile?.name || "Eastport International Training College"}
                 staffMembers={staff}
