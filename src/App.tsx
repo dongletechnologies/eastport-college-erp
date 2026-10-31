@@ -30,7 +30,7 @@ import { evaluateSystemExecutionMode } from "./lib/apiMode";
 import { getRealtimeSocket, joinRoleChannel } from "./lib/socketClient";
 import { EastportCollegeDatabase, INITIAL_ROLE_PERMISSIONS, INITIAL_DAYS, INITIAL_MEALS, INITIAL_USER_ACCOUNTS } from "./db";
 import { DataConsistencyService } from "./services/dataConsistencyService";
-import { getSchoolBrandOptions, SchoolLogo } from "./lib/logoPresets";
+import { getSchoolBrandOptions } from "./lib/logoPresets";
 import {
   UserRole,
   UserAccount,
@@ -1813,12 +1813,6 @@ export default function App() {
                 ⌘K
               </kbd>
             </button>
-
-            {/* Single School Workspace Badge */}
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-bold text-xs select-none shadow-3xs">
-              <SchoolLogo size={18} className="w-4.5 h-4.5 object-contain shrink-0" />
-              <span className="max-w-[120px] sm:max-w-[160px] truncate font-extrabold">{profile.name}</span>
-            </div>
 
             {/* Public College Website Link Button */}
             <button
