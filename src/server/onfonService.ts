@@ -299,8 +299,16 @@ export class OnfonSmsService {
       };
     }
 
+    // Strict Sanitization: Ensure AccessKey and ApiKey NEVER contain bullet characters, asterisks, or non-ASCII
+    const isCleanAscii = (val?: string) => Boolean(val && typeof val === "string" && !val.includes("•") && !val.includes("*") && val.trim().length > 0 && /^[\x00-\x7F]+$/.test(val));
+
+    const safeApiKey = isCleanAscii(config.apiKey) ? config.apiKey.trim() : (process.env.ONFON_API_KEY || "").trim();
+    const safeClientId = (config.clientId || process.env.ONFON_CLIENT_ID || "eastportint").trim();
+    const safeAccessKey = isCleanAscii(config.accessKey) ? config.accessKey.trim() : (process.env.ONFON_ACCESS_KEY || safeClientId).trim();
+    const safeSenderId = (options.senderIdOverride || config.senderId || process.env.ONFON_SENDER_ID || "EASTPORTINT").trim().substring(0, 11);
+
     // Check if real API key is configured
-    const hasLiveKey = config.apiKey && config.apiKey.length > 10 && !config.apiKey.includes("mock") && !config.apiKey.includes("your_onfon");
+    const hasLiveKey = safeApiKey.length > 10 && !safeApiKey.includes("mock") && !safeApiKey.includes("your_onfon");
     if (!hasLiveKey) {
       // In development / unconfigured environments: Return safe simulated dispatch without breaking the UI
       const mockIds = validParameters.map(p => ({
@@ -323,9 +331,9 @@ export class OnfonSmsService {
     }
 
     const payload = {
-      SenderId: (options.senderIdOverride || config.senderId || "EASTPORTINT").substring(0, 11),
-      ApiKey: config.apiKey,
-      ClientId: config.clientId,
+      SenderId: safeSenderId,
+      ApiKey: safeApiKey,
+      ClientId: safeClientId,
       MessageParameters: validParameters.map(p => ({
         Number: p.Number,
         Text: p.Text
@@ -340,7 +348,7 @@ export class OnfonSmsService {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "AccessKey": config.accessKey,
+          "AccessKey": safeAccessKey,
           "Accept": "application/json"
         },
         body: JSON.stringify(payload),
@@ -436,7 +444,12 @@ export class OnfonSmsService {
     }
 
     try {
-      const url = `https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=${encodeURIComponent(config.apiKey)}&ClientId=${encodeURIComponent(config.clientId)}`;
+      const isCleanAscii = (val?: string) => Boolean(val && typeof val === "string" && !val.includes("•") && !val.includes("*") && /^[\x00-\x7F]+$/.test(val));
+      const safeApiKey = isCleanAscii(config.apiKey) ? config.apiKey.trim() : (process.env.ONFON_API_KEY || "").trim();
+      const safeClientId = (config.clientId || process.env.ONFON_CLIENT_ID || "eastportint").trim();
+      const safeAccessKey = isCleanAscii(config.accessKey) ? config.accessKey.trim() : (process.env.ONFON_ACCESS_KEY || safeClientId).trim();
+
+      const url = `https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=${encodeURIComponent(safeApiKey)}&ClientId=${encodeURIComponent(safeClientId)}`;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
@@ -444,7 +457,7 @@ export class OnfonSmsService {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          "AccessKey": config.accessKey,
+          "AccessKey": safeAccessKey,
           "Accept": "application/json"
         },
         signal: controller.signal

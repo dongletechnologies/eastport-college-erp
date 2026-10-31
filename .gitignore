@@ -12,3 +12,6 @@ test_extract/
 !.env.example
 !.env.production.example
 system/database/otp_settings.json
+exports/
+scratch/
+backups/

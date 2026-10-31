@@ -1902,8 +1902,8 @@ async function startServer() {
       } catch (e) {}
     }
 
-    // 3. Fallback to phone number
-    if (query.cleanPhone) {
+    // 3. Fallback to phone number ONLY when userId is not specified (prevents cross-user collisions)
+    if (query.cleanPhone && !query.userId) {
       const mem = activeOtpStore.get(`phone_${query.cleanPhone}`) || activeOtpStore.get(query.cleanPhone);
       if (mem) return mem;
       try {
@@ -2033,33 +2033,29 @@ async function startServer() {
           response: advData,
           details: firstResp?.["response-description"] || firstResp?.message || advData?.rawText || "Dispatched"
         };
-      } else if (cfg.provider === "OnfonMedia" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
-        // Onfon Media Gateway
-        const onfonUrl = "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS";
-        const onfonResp = await fetch(onfonUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "AccessKey": cfg.apiKey
-          },
-          body: JSON.stringify({
-            SenderId: cfg.senderId || "EASTPORTINT",
-            MessageParameters: [{ Number: cleanDigits, Text: messageText }],
-            ApiKey: cfg.apiKey,
-            ClientId: cfg.clientId || "ONFON_EITC_01"
-          })
+      } else if (cfg.provider === "OnfonMedia") {
+        // Onfon Media Gateway (Delegated to unified OnfonSmsService with strict header sanitization)
+        const outcome = await OnfonSmsService.sendSms([
+          {
+            to: cleanDigits,
+            message: messageText,
+            recipientName: "Eastport User",
+            referenceNo: `SMS-${Date.now()}`
+          }
+        ], {
+          senderIdOverride: cfg.senderId,
+          bypassDuplicateCheck: true,
+          customConfig: {
+            apiKey: cfg.apiKey,
+            clientId: cfg.clientId,
+            senderId: cfg.senderId
+          }
         });
-
-        const rawText = await onfonResp.text();
-        let onfonData: any;
-        try { onfonData = JSON.parse(rawText); } catch { onfonData = { rawText }; }
-        console.log(`[Onfon Media SMS Response] to ${normalized}:`, onfonData);
-        const isOnfonSuccess = onfonResp.ok && (onfonData?.ErrorCode === 0 || onfonData?.StatusCode === "1701" || onfonData?.Status === "Success");
         return {
-          success: Boolean(isOnfonSuccess),
-          providerUsed: "Onfon Media Bulk SMS",
-          response: onfonData,
-          details: onfonData?.ErrorMessage || onfonData?.Description || onfonData?.rawText || "Dispatched"
+          success: outcome.success,
+          providerUsed: outcome.providerUsed,
+          response: outcome,
+          details: outcome.details || outcome.error || "Dispatched"
         };
       } else if (cfg.provider === "CelcomAfrica" && cfg.apiKey && !cfg.apiKey.includes("mock") && cfg.apiKey.length > 5) {
         // Celcom Africa QuickSMS API
@@ -2427,8 +2423,14 @@ async function startServer() {
         }
       }
 
-      // If client provides an unmasked API key, update it
-      if (updates.apiKey && typeof updates.apiKey === "string" && !updates.apiKey.includes("•••") && !updates.apiKey.includes("****")) {
+      // If client provides an unmasked API key, update it (strictly reject any mask characters)
+      if (
+        updates.apiKey &&
+        typeof updates.apiKey === "string" &&
+        !updates.apiKey.includes("•") &&
+        !updates.apiKey.includes("*") &&
+        updates.apiKey.trim().length > 0
+      ) {
         serverOtpSettings.apiKey = updates.apiKey.trim();
       }
 
@@ -2483,8 +2485,9 @@ async function startServer() {
         });
       }
 
-      // Resend Cooldown Check (30 seconds)
-      const existing = await retrieveOtpRecord(norm.clean254);
+      // Resend Cooldown Check: Per-User and Per-Phone (30 seconds)
+      const cooldownQuery = userId ? { userId: String(userId).trim(), cleanPhone: norm.clean254 } : norm.clean254;
+      const existing = await retrieveOtpRecord(cooldownQuery);
       const now = Date.now();
       const cooldownMs = (serverOtpSettings.resendCooldownSeconds || 30) * 1000;
       if (existing && (now - existing.createdAt) < cooldownMs) {

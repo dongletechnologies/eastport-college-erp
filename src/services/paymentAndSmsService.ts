@@ -679,11 +679,19 @@ export class PaymentAndSmsService {
    * Saves Institutional SMS Settings
    */
   public static saveSmsSettings(settings: InstitutionalSmsSettings): void {
-    EastportCollegeDatabase.save("institutional_sms_settings", settings);
+    const currentSms = this.getSmsSettings();
+    const isMaskedKey = !settings.apiKey || settings.apiKey.includes("•") || settings.apiKey.includes("*") || settings.apiKey.trim().length === 0;
+    const effectiveApiKey = isMaskedKey ? currentSms.apiKey : settings.apiKey.trim();
+    const sanitizedSettings: InstitutionalSmsSettings = {
+      ...settings,
+      apiKey: effectiveApiKey
+    };
+
+    EastportCollegeDatabase.save("institutional_sms_settings", sanitizedSettings);
     EastportCollegeDatabase.logAction(
       "SMS Gateway Settings Updated",
       "System Admin",
-      `Configured Bulk SMS Provider: ${settings.provider}, Sender ID: ${settings.senderId}, Active Credits: ${settings.smsBalance}.`,
+      `Configured Bulk SMS Provider: ${sanitizedSettings.provider}, Sender ID: ${sanitizedSettings.senderId}, Active Credits: ${sanitizedSettings.smsBalance}.`,
       "Communication Settings"
     );
 
@@ -692,13 +700,13 @@ export class PaymentAndSmsService {
       const currentOtp = this.getOtpSettings();
       const updatedOtp: InstitutionalOtpSettings = {
         ...currentOtp,
-        provider: (settings.provider as any) || currentOtp.provider,
-        apiKey: settings.apiKey || currentOtp.apiKey,
-        username: settings.username || currentOtp.username,
-        senderId: settings.senderId || currentOtp.senderId,
-        partnerId: settings.partnerId || currentOtp.partnerId,
-        clientId: settings.clientId || settings.username || currentOtp.clientId,
-        customUrl: settings.endpointUrl || currentOtp.customUrl
+        provider: (sanitizedSettings.provider as any) || currentOtp.provider,
+        apiKey: effectiveApiKey || currentOtp.apiKey,
+        username: sanitizedSettings.username || currentOtp.username,
+        senderId: sanitizedSettings.senderId || currentOtp.senderId,
+        partnerId: sanitizedSettings.partnerId || currentOtp.partnerId,
+        clientId: sanitizedSettings.clientId || sanitizedSettings.username || currentOtp.clientId,
+        customUrl: sanitizedSettings.endpointUrl || currentOtp.customUrl
       };
       EastportCollegeDatabase.save("institutional_otp_settings", updatedOtp);
     } catch (e) {
@@ -707,18 +715,21 @@ export class PaymentAndSmsService {
 
     // Synchronize directly with backend server daemon
     if (typeof window !== "undefined" && window.fetch) {
+      const payload: any = {
+        provider: sanitizedSettings.provider,
+        username: sanitizedSettings.username,
+        senderId: sanitizedSettings.senderId,
+        partnerId: sanitizedSettings.partnerId,
+        clientId: sanitizedSettings.clientId || sanitizedSettings.username,
+        customUrl: sanitizedSettings.endpointUrl
+      };
+      if (!isMaskedKey) {
+        payload.apiKey = effectiveApiKey;
+      }
       fetch("/api/auth/otp-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: settings.provider,
-          apiKey: settings.apiKey,
-          username: settings.username,
-          senderId: settings.senderId,
-          partnerId: settings.partnerId,
-          clientId: settings.clientId || settings.username,
-          customUrl: settings.endpointUrl
-        })
+        body: JSON.stringify(payload)
       }).catch(err => console.warn("Failed to sync SMS settings to backend daemon:", err));
     }
   }
@@ -1973,20 +1984,32 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
    * Saves Institutional OTP Settings
    */
   public static saveOtpSettings(settings: InstitutionalOtpSettings, adminUser?: { role?: string; fullName?: string }): void {
-    EastportCollegeDatabase.save("institutional_otp_settings", settings);
+    const currentOtp = this.getOtpSettings();
+    const isMaskedKey = !settings.apiKey || settings.apiKey.includes("•") || settings.apiKey.includes("*") || settings.apiKey.trim().length === 0;
+    const effectiveApiKey = isMaskedKey ? currentOtp.apiKey : settings.apiKey.trim();
+    const sanitizedSettings: InstitutionalOtpSettings = {
+      ...settings,
+      apiKey: effectiveApiKey
+    };
+
+    EastportCollegeDatabase.save("institutional_otp_settings", sanitizedSettings);
     EastportCollegeDatabase.logAction(
       "OTP Security Settings Updated",
       adminUser?.fullName || "System Admin",
-      `Configured OTP Provider: ${settings.provider}, Sender ID: ${settings.senderId}, Length: ${settings.codeLength}-digits, TTL: ${settings.expiryMinutes}m, Security: STRICT PRODUCTION.`,
+      `Configured OTP Provider: ${sanitizedSettings.provider}, Sender ID: ${sanitizedSettings.senderId}, Length: ${sanitizedSettings.codeLength}-digits, TTL: ${sanitizedSettings.expiryMinutes}m, Security: STRICT PRODUCTION.`,
       "Authentication Security"
     );
 
     // Synchronize with server if fetch available
     if (typeof window !== "undefined" && window.fetch) {
+      const payloadToSync: any = { ...sanitizedSettings };
+      if (isMaskedKey) {
+        delete payloadToSync.apiKey;
+      }
       fetch("/api/auth/otp-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings)
+        body: JSON.stringify(payloadToSync)
       }).catch(err => console.warn("Failed to sync OTP settings with server daemon:", err));
     }
   }
@@ -2168,8 +2191,8 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
     message: string;
   }> {
     try {
-      const payload = { ...params };
-      if (payload.apiKey && (payload.apiKey.includes("•••") || payload.apiKey.includes("****"))) {
+      const payload: any = { ...params };
+      if (payload.apiKey && (payload.apiKey.includes("•") || payload.apiKey.includes("*") || payload.apiKey.trim().length === 0)) {
         delete payload.apiKey;
       }
       const resp = await fetch("/api/auth/test-sms-gateway", {
@@ -2197,10 +2220,14 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
     rawResponse?: any;
   }> {
     try {
+      const safeOverrides: any = { ...(overrides || {}) };
+      if (safeOverrides.apiKey && (safeOverrides.apiKey.includes("•") || safeOverrides.apiKey.includes("*") || safeOverrides.apiKey.trim().length === 0)) {
+        delete safeOverrides.apiKey;
+      }
       const resp = await fetch("/api/sms/account-balance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(overrides || {})
+        body: JSON.stringify(safeOverrides)
       });
       const data = await resp.json();
       if (data.success && data.remainingUnits !== undefined) {

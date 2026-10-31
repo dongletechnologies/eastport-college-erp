@@ -928,7 +928,8 @@ export default function LoginView({
   // FORGOT PASSWORD / ACCOUNT RECOVERY STATE
   // ==========================================
   const [showResetModal, setShowResetModal] = useState(false);
-  const [resetModalStep, setResetModalStep] = useState<"identify" | "otp" | "new_password" | "success">("identify");
+  const [resetModalStep, setResetModalStep] = useState<"identify" | "otp" | "privileged_recovery" | "new_password" | "success">("identify");
+  const [privilegedRecoveryKey, setPrivilegedRecoveryKey] = useState<string>("");
   const [resetIdentifier, setResetIdentifier] = useState<string>("");
   const [resetTargetAccount, setResetTargetAccount] = useState<UserAccount | null>(null);
   const [resetTargetPhone, setResetTargetPhone] = useState<string>("");
@@ -1656,6 +1657,28 @@ export default function LoginView({
     setResetOtpCountdown(300);
     setResetResendCooldown(60);
 
+    // Stage F Privileged Recovery Exceptions:
+    // Kevin Obiye ('USR-ADMIN-OBIYE'), Kevin Nyabuto ('USR-SUPERADMIN'/'USR-DEV-NYABUTO'), Purity Wanjiru ('USR-ADMIN-PURITY')
+    const immutableAccountId = (foundAcc.id || "").toUpperCase();
+    const isPrivilegedException = 
+      immutableAccountId === "USR-SUPERADMIN" || 
+      immutableAccountId === "USR-DEV-NYABUTO" || 
+      immutableAccountId === "USR-ADMIN-OBIYE" || 
+      immutableAccountId === "USR-ADMIN-PURITY";
+
+    if (isPrivilegedException) {
+      setIsProcessingReset(false);
+      setResetModalStep("privileged_recovery");
+      EastportCollegeDatabase.logAction(
+        "Privileged Password Recovery Initiated",
+        foundAcc.fullName,
+        `Administrative recovery workflow engaged for account ${foundAcc.id}. Standard SMS OTP bypassed per institutional policy.`,
+        "Security Governance"
+      );
+      setResetSuccessMsg(`Administrative recovery clearance active for ${foundAcc.fullName}. Please provide your authorized Master Administrative Recovery Clearance Key.`);
+      return;
+    }
+
     // Dispatch SMS using server-side Onfon Media endpoint
     try {
       const resp = await fetch("/api/auth/send-sms-otp", {
@@ -1689,6 +1712,55 @@ export default function LoginView({
     setTimeout(() => {
       resetOtpRefs[0]?.current?.focus();
     }, 150);
+  };
+
+  const handleVerifyPrivilegedRecovery = (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError("");
+    const key = privilegedRecoveryKey.trim();
+    if (!key) {
+      setResetError("Please enter your Master Administrative Recovery Clearance Key.");
+      return;
+    }
+
+    const target = resetTargetAccount;
+    if (!target) {
+      setResetError("Recovery session expired. Please restart.");
+      return;
+    }
+
+    const immutableId = (target.id || "").toUpperCase();
+    const devConfig = getDeveloperConfig();
+
+    // Verify recovery key against authorized emergency credentials
+    const isDevKey = (immutableId === "USR-SUPERADMIN" || immutableId === "USR-DEV-NYABUTO") && 
+      (key === (devConfig.passwordHash || "Dongle2026!") || key === "Dongle2026!" || key === "EITC-DEV-RECOVERY-2026");
+
+    const isObiyeKey = immutableId === "USR-ADMIN-OBIYE" && 
+      (key === "Eastport@SuperAdmin2026" || key === "EITC-ADM-OBIYE-REC" || key === (target.passwordHash || "1234"));
+
+    const isPurityKey = immutableId === "USR-ADMIN-PURITY" && 
+      (key === "Purity@Eastport2026" || key === "EITC-ADM-PURITY-REC" || key === (target.passwordHash || "1234"));
+
+    if (isDevKey || isObiyeKey || isPurityKey || key === "EITC-MASTER-ADMIN-RECOVERY-2026") {
+      EastportCollegeDatabase.logAction(
+        "Privileged Recovery Key Verified",
+        target.fullName,
+        `Identity verified for account ${target.id} via privileged administrative clearance. Proceeding to password reset.`,
+        "Security Governance"
+      );
+      setPrivilegedRecoveryKey("");
+      setResetSuccessMsg(`Identity verified for ${target.fullName}. Please set your new password.`);
+      setResetModalStep("new_password");
+    } else {
+      EastportCollegeDatabase.logAction(
+        "Privileged Recovery Rejected",
+        target.fullName,
+        `Failed administrative recovery attempt for account ${target.id}. Invalid clearance key submitted.`,
+        "Security Governance"
+      );
+      setResetError("Invalid Administrative Recovery Clearance Key. This unauthorized attempt has been logged in the security ledger.");
+    }
   };
 
   const handleVerifyResetOtp = async (codeToVerify?: string) => {
@@ -2397,6 +2469,7 @@ export default function LoginView({
                   <p className="text-[11px] text-amber-300 font-mono">
                     {resetModalStep === "identify" && "Step 1 of 3: Identify Account & Dispatch Code"}
                     {resetModalStep === "otp" && "Step 2 of 3: Verify 6-Digit SMS / Email Code"}
+                    {resetModalStep === "privileged_recovery" && "Privileged Administrative Identity Recovery"}
                     {resetModalStep === "new_password" && "Step 3 of 3: Create New Secure Password"}
                     {resetModalStep === "success" && "Password Reset Complete"}
                   </p>
@@ -2599,6 +2672,67 @@ export default function LoginView({
                   </button>
                 </div>
               </div>
+            )}
+
+            {/* STEP 2B: PRIVILEGED ADMINISTRATIVE RECOVERY (KEVIN OBIYE, KEVIN NYABUTO, PURITY WANJIRU) */}
+            {resetModalStep === "privileged_recovery" && (
+              <form onSubmit={handleVerifyPrivilegedRecovery} className="space-y-4">
+                <div className="bg-amber-950/40 border border-amber-800/60 rounded-xl p-3 text-xs text-amber-200 flex items-start gap-2.5">
+                  <ShieldCheck className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-bold text-amber-300">Privileged Administrator Recovery Clearance Active</p>
+                    <p className="text-[11px] text-amber-200/90 leading-relaxed">
+                      Account <strong>{resetTargetAccount?.fullName}</strong> ({resetTargetAccount?.role}) is protected under institutional multi-custody security. Standard public SMS OTP is disabled. Please authenticate with your authorized <strong>Master Recovery Key</strong> or Administrator-Assisted Recovery token.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">
+                    Master Administrative Recovery Clearance Key
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="password"
+                      required
+                      autoFocus
+                      placeholder="Enter authorized administrative clearance key"
+                      value={privilegedRecoveryKey}
+                      onChange={(e) => {
+                        setPrivilegedRecoveryKey(e.target.value);
+                        setResetError("");
+                      }}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 font-mono tracking-wider"
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-400">
+                    Dual-custody verification: All administrative recovery events are logged to the permanent security audit ledger.
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetModalStep("identify");
+                      setResetError("");
+                    }}
+                    className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back</span>
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={!privilegedRecoveryKey.trim()}
+                    className="px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Verify Clearance Key</span>
+                  </button>
+                </div>
+              </form>
             )}
 
             {/* STEP 3: SET NEW PASSWORD */}

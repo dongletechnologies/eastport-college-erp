@@ -832,7 +832,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-[#1b2a6b] selection:text-white flex flex-col">
       {/* 1. TOP OFFICIAL CONTACT & UTILITY STRIP (LIGHT, CLEAN & RESPONSIVE) */}
       <div className="bg-slate-50 text-slate-700 text-xs py-1.5 sm:py-2 px-3 sm:px-4 border-b border-slate-200 shrink-0">
-        <div className="max-w-7xl mx-auto flex items-center justify-end gap-2 sm:gap-3 text-[11px] flex-wrap">
+        <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto flex items-center justify-end gap-2 sm:gap-3 text-[11px] flex-wrap px-4 sm:px-6 lg:px-10 2xl:px-16">
           {/* Quick Actions, Hotlines & Portal Login */}
           <div className="flex items-center gap-2 sm:gap-3 text-[11px] flex-wrap justify-end w-full sm:w-auto">
             {/* Social Media Integration */}
@@ -910,7 +910,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
       {/* 2. USER-FRIENDLY STREAMLINED STICKY NAVBAR */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4">
+        <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4">
           {/* Institutional Brand Seal & Titles */}
           <button
             type="button"
@@ -1211,7 +1211,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </button>
               )}
 
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                   <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
                     <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight font-serif text-slate-950">
@@ -1354,7 +1354,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
             {/* Photographic Campus Facilities Carousel / Grid */}
             <section className="py-16 bg-white border-b border-slate-200">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-10">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
                   <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     World-Class Training Environment
@@ -1507,7 +1507,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* SECTION: VOICES OF EASTPORT - REAL STUDENT & ALUMNI SUCCESS STORIES */}
             {/* ========================================================================= */}
             <section className="py-16 sm:py-20 bg-slate-50/70 border-b border-slate-200">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-3">
                   <span className="text-[11px] font-mono font-black text-[#1b2a6b] uppercase tracking-widest bg-[#1b2a6b]/8 border border-[#1b2a6b]/20 px-3 py-1 rounded-full inline-block">
                     Student &amp; Alumni Journeys
@@ -1672,7 +1672,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* SECTION: PERSONAL WELCOME FROM CAMPUS LEADERSHIP */}
             {/* ========================================================================= */}
             <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
                   <span className="text-[11px] font-mono font-black text-amber-700 uppercase tracking-widest bg-amber-50 border border-amber-200 px-3 py-1 rounded-full inline-block">
                     Institutional Leadership
@@ -1750,7 +1750,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* ========================================================================= */}
             <section className="py-16 sm:py-20 bg-slate-900 text-white relative overflow-hidden">
               <div className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none" style={{ backgroundImage: "url('/eastport_campus_bg.jpg')" }} />
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 relative z-10">
                 <div className="bg-gradient-to-r from-slate-900 via-[#0b192c] to-slate-900 rounded-3xl p-8 sm:p-12 border border-indigo-500/30 shadow-2xl">
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     <div className="lg:col-span-8 space-y-4">
@@ -1840,7 +1840,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </button>
               )}
 
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 relative z-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-6 relative z-10">
                 <div className="space-y-3 max-w-4xl">
                   <h1 className="text-3xl sm:text-5xl font-black font-serif text-slate-950 tracking-tight leading-tight">
                     About Eastport International Training College
@@ -1909,7 +1909,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* SECTION 1: VISION, MISSION, CORE VALUES & LEADERSHIP */}
             {/* =================================================================== */}
             <section id="vision-mission" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
                   <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     Strategic Direction &amp; Philosophy
@@ -1975,7 +1975,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* SECTION 2: CAMPUS PROFILE & STATUTORY ACCREDITATIONS */}
             {/* =================================================================== */}
             <section id="campus-profile" className="py-16 bg-slate-50/60 border-b border-slate-200 scroll-mt-20">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                   <div className="lg:col-span-7 space-y-4">
                     <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
@@ -2041,7 +2041,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* SECTION 3: ACADEMIC CATALOG - QUALIFICATIONS & SHORT COURSES */}
             {/* =================================================================== */}
             <section id="courses-catalog" className="py-16 bg-white border-b border-slate-200 scroll-mt-20">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-8">
                 <div className="text-center max-w-3xl mx-auto space-y-2">
                   <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     Official Academic Catalog &amp; Training Programs
@@ -2173,7 +2173,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 2xl:gap-6">
                     {paginatedCourses.map((c) => {
                       const cleanSchool = c.school.replace(/^\d+\.\s*SCHOOL OF\s*/i, "").trim();
                       const acc = getCourseAccreditationCategory(c);
@@ -2313,7 +2313,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* SECTION 4: CAMPUS LIFE, TRAINING FACILITIES & HOSTELS */}
             {/* =================================================================== */}
             <section id="campus-life" className="py-16 bg-slate-50/50 border-b border-slate-200 scroll-mt-20">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-12">
                 <div className="text-center max-w-2xl mx-auto space-y-2">
                   <p className="text-xs font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
                     World-Class Training Environment
@@ -2511,7 +2511,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               />
               <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-white/20 lg:from-white/88 lg:via-white/50 lg:to-transparent pointer-events-none" />
 
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-4 relative z-10">
                 <div className="flex items-center justify-end gap-2 flex-wrap">
                   {isCmsEditorActive && (
                     <button
@@ -2552,7 +2552,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+            <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-16 space-y-16">
               {/* 4 Steps */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
@@ -2664,7 +2664,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               />
               <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-white/20 lg:from-white/88 lg:via-white/50 lg:to-transparent pointer-events-none" />
 
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-4 relative z-10">
                 <div className="flex items-center justify-end gap-2 flex-wrap">
                   {isCmsEditorActive && (
                     <button
@@ -2687,7 +2687,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
+            <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-16 space-y-12">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                 {/* Paybill Card */}
                 <div className="bg-white border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
@@ -2785,7 +2785,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               />
               <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-white/20 lg:from-white/88 lg:via-white/50 lg:to-transparent pointer-events-none" />
 
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-4 relative z-10">
                 <div className="flex items-center justify-end gap-2 flex-wrap">
                   {isCmsEditorActive && (
                     <button
@@ -2808,7 +2808,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+            <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-16 space-y-16">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                 {/* Left: Contact Info */}
                 <div className="lg:col-span-5 space-y-4">
@@ -3144,7 +3144,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               />
               <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-white/20 lg:from-white/88 lg:via-white/50 lg:to-transparent pointer-events-none" />
 
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 relative z-10">
+              <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-4 relative z-10">
                 <div className="flex items-center justify-end gap-2 flex-wrap">
                   {isCmsEditorActive && (
                     <button
@@ -3172,7 +3172,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             </section>
 
             {/* Blog Main Content & Filters */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+            <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-12 space-y-10">
               {/* Category Filter Pills & Search */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 border border-slate-200 p-4 rounded-3xl shadow-3xs">
                 {/* Categories */}
@@ -3490,7 +3490,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         {/* Deep Slate / Indigo overlay with high photography visibility */}
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/70 to-[#001133]/60 pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto relative z-10 space-y-8">
+        <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 relative z-10 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-white/10">
             <div className="space-y-3 max-w-2xl text-white">
               <p className="text-xs font-mono font-black text-amber-300 uppercase tracking-widest flex items-center gap-2">
@@ -3583,7 +3583,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
       {/* 5. ACADEMIC FOOTER - Clean White Dominant Palette */}
       <footer className="bg-white text-slate-600 py-14 border-t border-slate-200 text-xs shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="space-y-3">
               <div>

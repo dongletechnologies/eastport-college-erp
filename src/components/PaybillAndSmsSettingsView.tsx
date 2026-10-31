@@ -683,11 +683,12 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
   const handleSaveSmsSettings = (e: React.FormEvent) => {
     e.preventDefault();
     PaymentAndSmsService.saveSmsSettings(smsSettings);
-    // Automatically update OTP gateway local state as well
+    // Automatically update OTP gateway local state as well, preserving genuine OTP key if SMS key is masked
+    const isSmsKeyMasked = !smsSettings.apiKey || smsSettings.apiKey.includes("•") || smsSettings.apiKey.includes("*") || smsSettings.apiKey.trim().length === 0;
     setOtpSettings(prev => ({
       ...prev,
       provider: (smsSettings.provider as any) || prev.provider,
-      apiKey: smsSettings.apiKey || prev.apiKey,
+      apiKey: isSmsKeyMasked ? prev.apiKey : smsSettings.apiKey,
       username: smsSettings.username || prev.username,
       senderId: smsSettings.senderId || prev.senderId,
       partnerId: smsSettings.partnerId || prev.partnerId,
@@ -3161,10 +3162,11 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                     <button
                       type="button"
                       onClick={() => {
+                        const isSmsKeyMasked = !smsSettings.apiKey || smsSettings.apiKey.includes("•") || smsSettings.apiKey.includes("*") || smsSettings.apiKey.trim().length === 0;
                         setOtpSettings(prev => ({
                           ...prev,
                           provider: (smsSettings.provider as any) || prev.provider,
-                          apiKey: smsSettings.apiKey || prev.apiKey,
+                          apiKey: isSmsKeyMasked ? prev.apiKey : smsSettings.apiKey,
                           username: smsSettings.username || prev.username,
                           senderId: smsSettings.senderId || prev.senderId,
                           partnerId: smsSettings.partnerId || prev.partnerId,
