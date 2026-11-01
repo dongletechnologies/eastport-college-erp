@@ -55,7 +55,7 @@ import {
 
 // Real Institutional Background Scenes for Login View
 const LOGIN_SCENES = [
-  { name: "Chai Plaza Campus Exterior", url: "/eastport_campus_bg.jpg" },
+  { name: "Eastport Campus Exterior", url: "/eastport_campus_bg.jpg" },
   { name: "Student Life & Gala 2026", url: "/photos/_DSC3720.jpg" },
   { name: "Creative Arts Showcase", url: "/photos/_DSC3722.jpg" },
   { name: "Annual Talent Celebration", url: "/photos/_DSC3732.jpg" }
@@ -814,15 +814,30 @@ export default function LoginView({
 
   // Live resolution as user types
   useEffect(() => {
-    if (credentialNo.trim()) {
-      const { foundAcc, isBlockedMethod, blockedReason } = resolveUserAndPhone(credentialNo);
+    const trimmedInput = credentialNo.trim();
+    if (trimmedInput) {
+      const { foundAcc, isBlockedMethod, blockedReason } = resolveUserAndPhone(trimmedInput);
       setLiveResolvedAccount(foundAcc);
-      setLiveBlockedNotice(isBlockedMethod ? blockedReason : null);
+      
+      const upper = trimmedInput.toUpperCase();
+      const isStudentAdm = foundAcc?.role === UserRole.STUDENT || (upper.startsWith("EITC/") && !upper.includes("/ST") && !upper.includes("/STF"));
+
+      if (isBlockedMethod) {
+        setLiveBlockedNotice(blockedReason);
+      } else if (activePortalTab === "staff" && isStudentAdm) {
+        setLiveBlockedNotice("Student admission numbers cannot be used in the Staff portal. Please switch to the Student tab above.");
+      } else if (activePortalTab === "student" && foundAcc && foundAcc.role !== UserRole.STUDENT && foundAcc.role !== UserRole.PARENT) {
+        setLiveBlockedNotice("Staff credentials cannot be used in the Student portal. Please switch to the Staff tab above.");
+      } else if (activePortalTab === "admin" && isStudentAdm) {
+        setLiveBlockedNotice("Student admission numbers cannot be used in the Executive portal. Please switch to the Student tab above.");
+      } else {
+        setLiveBlockedNotice(null);
+      }
     } else {
       setLiveResolvedAccount(null);
       setLiveBlockedNotice(null);
     }
-  }, [credentialNo, userAccounts, staff, students, parents]);
+  }, [credentialNo, activePortalTab, userAccounts, staff, students, parents]);
 
   // Timer intervals for OTP expiration countdown & resend cooldown
   useEffect(() => {
@@ -1357,6 +1372,34 @@ export default function LoginView({
       setIsSubmittingCredentials(false);
       setError("Account not found. Students must sign in using their official Admission Number (e.g. EITC/CG/001/025). Staff should use their Staff ID Number.");
       return;
+    }
+
+    // Role Tab Validation: strictly reject students attempting to use Staff/Executive tabs
+    const upperInput = inputVal.toUpperCase();
+    const isStudentFormat = targetAccount.role === UserRole.STUDENT || (upperInput.startsWith("EITC/") && !upperInput.includes("/ST") && !upperInput.includes("/STF"));
+
+    if (activePortalTab === "staff") {
+      if (isStudentFormat) {
+        setIsSubmittingCredentials(false);
+        setError("Student admission numbers cannot be used in the Staff portal. Please switch to the Student tab.");
+        return;
+      }
+    }
+
+    if (activePortalTab === "student") {
+      if (targetAccount.role !== UserRole.STUDENT && targetAccount.role !== UserRole.PARENT) {
+        setIsSubmittingCredentials(false);
+        setError("Staff and Administrator credentials cannot be used in the Student portal. Please switch to the Staff or Executive tab.");
+        return;
+      }
+    }
+
+    if (activePortalTab === "admin") {
+      if (isStudentFormat) {
+        setIsSubmittingCredentials(false);
+        setError("Student admission numbers cannot be used in the Executive portal. Please switch to the Student tab.");
+        return;
+      }
     }
 
     // 2. Check if account is suspended
@@ -2032,95 +2075,62 @@ export default function LoginView({
   return (
     <div className="min-h-screen w-full font-sans relative flex items-center justify-center p-3 sm:p-6 md:p-10 selection:bg-amber-500 selection:text-white overflow-x-hidden bg-slate-950">
       
-      {/* Full-Screen High-Res Eastport Background Photo with Gentle Scale and Transition */}
+      {/* Full-Screen High-Res Eastport Background Photo with Gentle Transition */}
       <div 
         key={activeSceneIndex}
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat opacity-45 pointer-events-none transition-all duration-1000 scale-105"
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat opacity-60 pointer-events-none transition-all duration-1000 scale-105"
         style={{
           backgroundImage: `url('${LOGIN_SCENES[activeSceneIndex].url}')`
         }}
       />
-      {/* Atmospheric Multi-Layer Dark Gradient for Superior Contrast & Readability */}
-      <div className="fixed inset-0 bg-gradient-to-br from-[#050B1B]/95 via-[#0B1533]/88 to-[#030612]/96 pointer-events-none z-0" />
-      <div 
-        className="fixed inset-0 pointer-events-none z-0 opacity-70"
-        style={{
-          backgroundImage: `radial-gradient(circle at 15% 20%, rgba(245, 158, 11, 0.15), transparent 45%), radial-gradient(circle at 85% 80%, rgba(30, 58, 138, 0.25), transparent 50%)`
-        }}
-      />
+      {/* Dark Backdrop Gradient Overlay for Readability */}
+      <div className="fixed inset-0 bg-gradient-to-t from-[#070D1E]/85 via-[#070D1E]/55 to-[#070D1E]/35 pointer-events-none z-0" />
 
-      {/* Main Split Login Card Container — Dynamically responsive from mobile to 4K */}
-      <div className="w-full max-w-xl md:max-w-4xl lg:max-w-5xl 2xl:max-w-6xl bg-[#0B132A]/85 backdrop-blur-2xl rounded-3xl shadow-[0_30px_90px_rgba(0,0,0,0.85)] border border-white/10 overflow-hidden grid grid-cols-1 md:grid-cols-12 relative z-10 my-auto transition-all">
+      {/* Main Split Login Card Container */}
+      <div className="w-full max-w-[960px] bg-[#0B132A]/90 backdrop-blur-md rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 relative z-10 border border-[#1B2A72]/60 my-auto">
         
         {/* LEFT PANEL: Official Eastport Navy & Laurel Gold Gradient Banner */}
-        <div className="md:col-span-5 relative bg-gradient-to-br from-[#0f1d46]/95 via-[#132252]/90 to-[#080d21]/95 backdrop-blur-md p-6 sm:p-8 lg:p-10 flex flex-col justify-between text-center text-white overflow-hidden border-b md:border-b-0 md:border-r border-white/10">
+        <div className="md:col-span-5 relative bg-gradient-to-br from-[#172554]/95 via-[#1B2A72]/90 to-[#0A1128]/95 backdrop-blur-sm p-6 sm:p-8 flex flex-col justify-between text-center text-white min-h-[440px] md:min-h-[520px] overflow-hidden border-b md:border-b-0 md:border-r border-[#1B2A72]/50">
           
           {/* Subtle Background Radial Glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(245,158,11,0.2),transparent)] pointer-events-none" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(232,138,26,0.12),transparent)] pointer-events-none" />
 
-          {/* Top Section: Institutional Hierarchy */}
+          {/* Top Section: Welcome Header */}
           <div className="relative z-10 space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-300">
-              <Sparkles className="w-3 h-3 text-amber-400" />
-              <span>Campus Management System</span>
-            </div>
-            <h1 className="text-lg sm:text-xl lg:text-2xl font-black tracking-tight uppercase text-white font-serif mt-2">
-              Eastport International Training College
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-wider uppercase drop-shadow-sm font-sans text-white">
+              WELCOME TO
             </h1>
-            <div className="w-20 h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent mx-auto rounded-full" />
+            <div className="w-20 h-0.5 bg-amber-500/80 mx-auto rounded-full shadow-xs" />
           </div>
 
-          {/* Middle Section: Elevated Seal / Logo Emblem */}
-          <div className="relative z-10 my-6 flex flex-col items-center justify-center">
-            <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full p-3 bg-white/95 shadow-[0_0_50px_rgba(245,158,11,0.25)] ring-4 ring-amber-400/40 ring-offset-4 ring-offset-[#0B132A] mx-auto flex items-center justify-center transition-transform hover:scale-105 duration-300">
+          {/* Middle Section: Clean Seal / Logo Emblem */}
+          <div className="relative z-10 my-4 flex flex-col items-center justify-center">
+            <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden flex items-center justify-center p-4 bg-white border-4 border-amber-500/80 shadow-2xl">
               <img
                 src="/eastport_sidebar_logo.png"
-                alt="Eastport International Training College Official Logo"
+                alt="Eastport International Training College Logo"
                 className="w-full h-full object-contain"
               />
             </div>
-            <h2 className="text-xs sm:text-sm font-black tracking-wide text-amber-400 drop-shadow-sm mt-3 uppercase font-sans">
-              TVET Centre of Excellence • Kericho
+            <h2 className="text-xs sm:text-sm font-black tracking-wide text-amber-400 drop-shadow-sm mt-3 uppercase">
+              World Class Training College
             </h2>
-            
-            {/* Accreditation Badges Stack */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3 max-w-xs">
-              <span className="text-[9px] font-bold bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                TVETA Regulated
-              </span>
-              <span className="text-[9px] font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
-                <ShieldCheck className="w-2.5 h-2.5 text-amber-400" />
-                CDACC / KNEC Centre
-              </span>
-              <span className="text-[9px] font-bold bg-indigo-950/80 border border-indigo-500/40 text-indigo-300 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
-                <Building className="w-2.5 h-2.5 text-indigo-400" />
-                253 Accredited Courses
-              </span>
-            </div>
           </div>
 
           {/* Bottom Info & Address */}
-          <div className="relative z-10 space-y-2.5 pt-2 text-center">
-            <div className="text-[11px] font-medium leading-relaxed text-slate-300 max-w-xs mx-auto flex items-center justify-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>Chai Plaza 2nd Floor, Kenyatta St, Kericho CBD</span>
-            </div>
+          <div className="relative z-10 space-y-2 pt-1 text-center">
+            <p className="text-[11px] font-bold leading-relaxed text-slate-200 max-w-xs mx-auto drop-shadow-xs">
+              Chai Plaza 2nd Floor (Kipchimatt Building), Kenyatta Street, Kericho CBD
+            </p>
             <p className="text-[10px] font-mono text-emerald-400 font-semibold">
               P.O. Box 2112 - 20200, Kericho, Kenya
             </p>
-            <div className="text-[10px] font-mono text-amber-300/90 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              <span className="flex items-center gap-1">
-                <Phone className="w-3 h-3 text-amber-400" />
-                0757 478 077
-              </span>
-              <span className="flex items-center gap-1">
-                <Mail className="w-3 h-3 text-amber-400" />
-                info@eastportinternationalcollege.ac.ke
-              </span>
+            <div className="text-[10px] font-mono text-amber-300/90 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
+              <span>0757 478 077</span>
+              <span>Info@eastportinternationalcollege.ac.ke</span>
             </div>
 
-            {/* Direct Link to Public College Website */}
+            {/* Direct Link to College Website */}
             <div className="pt-2">
               <button
                 type="button"
@@ -2128,48 +2138,29 @@ export default function LoginView({
                   sessionStorage.removeItem("eastport_view_mode");
                   window.location.hash = "#/website";
                 }}
-                className="w-full py-2.5 px-4 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/35 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98 group"
+                className="w-full py-2 px-3 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/35 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
               >
-                <Globe className="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition-transform" />
-                <span>Visit Public College Website</span>
+                <span>Visit College Website</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* RIGHT PANEL: Form Container with Stakeholder Role Guidance */}
-        <div className="md:col-span-7 bg-[#0b1226]/95 backdrop-blur-xl p-6 sm:p-8 md:p-10 flex flex-col justify-center space-y-5 text-left relative">
+        {/* RIGHT PANEL: Form Container */}
+        <div className="md:col-span-7 bg-[#0F172A]/95 backdrop-blur-md p-6 sm:p-8 md:p-10 flex flex-col justify-center space-y-4 text-left relative">
           
-          {/* Top Switcher: Return to College Website & Live Status */}
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                sessionStorage.removeItem("eastport_view_mode");
-                window.location.hash = "#/website";
-              }}
-              className="text-[11px] text-amber-400 hover:text-amber-300 flex items-center gap-1 font-bold transition-colors cursor-pointer group"
-            >
-              <span>&larr; College Website</span>
-            </button>
-            <span className="text-[10px] text-emerald-400 font-mono font-bold flex items-center gap-1 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Chai Plaza Portal Online
-            </span>
-          </div>
-
           {/* Top Header */}
-          <div className="text-center space-y-1">
+          <div className="text-center space-y-1.5">
             <div className="inline-flex items-center gap-2 bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider">
               <Shield className="w-3.5 h-3.5 text-amber-400" />
-              <span>Campus Portal Login</span>
+              <span>Campus Portal</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">
-              Sign In to Your Workspace
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
+              {profile?.name || "Eastport International Training College"}
             </h2>
             <p className="text-xs text-slate-400 font-medium">
               {loginStep === "credentials" 
-                ? "Select your stakeholder role and sign in with your official ID" 
+                ? "Sign in with your official ID" 
                 : "Enter the SMS Verification Code sent to your mobile phone"}
             </p>
           </div>
@@ -2200,15 +2191,18 @@ export default function LoginView({
           {loginStep === "credentials" && (
             <div className="space-y-4 max-w-md mx-auto w-full animate-in fade-in duration-150">
               
-              {/* Stakeholder Role Switcher Tabs (Guided Experience) */}
-              <div className="grid grid-cols-3 gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800 text-xs font-bold">
+              {/* Stakeholder Role Switcher Tabs (Student | Staff | Executive) */}
+              <div className="grid grid-cols-3 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-bold">
                 <button
                   type="button"
-                  onClick={() => setActivePortalTab("student")}
-                  className={`py-2 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  onClick={() => {
+                    setActivePortalTab("student");
+                    setError("");
+                  }}
+                  className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     activePortalTab === "student"
-                      ? "bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20"
-                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-xs"
+                      : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
                   }`}
                 >
                   <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -2216,23 +2210,29 @@ export default function LoginView({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActivePortalTab("staff")}
-                  className={`py-2 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  onClick={() => {
+                    setActivePortalTab("staff");
+                    setError("");
+                  }}
+                  className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     activePortalTab === "staff"
-                      ? "bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20"
-                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-xs"
+                      : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
                   }`}
                 >
                   <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Faculty</span>
+                  <span className="truncate">Staff</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActivePortalTab("admin")}
-                  className={`py-2 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  onClick={() => {
+                    setActivePortalTab("admin");
+                    setError("");
+                  }}
+                  className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     activePortalTab === "admin"
-                      ? "bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20"
-                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-xs"
+                      : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -2244,37 +2244,31 @@ export default function LoginView({
                 
                 {/* Input 1: Staff ID No. / Student Adm No. */}
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between px-1">
-                    <label className="text-[11px] font-bold text-amber-200/90 uppercase tracking-wider block">
-                      {activePortalTab === "student"
-                        ? "Student Admission No."
-                        : activePortalTab === "staff"
-                        ? "Staff Employee ID / Email"
-                        : "Administrator / Management ID"}
-                    </label>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {activePortalTab === "student" ? "Format: EITC/..." : activePortalTab === "staff" ? "Format: EITC/STF/..." : "Executive Login"}
-                    </span>
-                  </div>
-
-                  <div className="w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500 focus-within:border-amber-400 focus-within:bg-slate-900">
-                    <User className="w-4 h-4 text-amber-400 shrink-0" />
+                  <label className="text-[11px] font-bold text-amber-200/90 uppercase tracking-wider block px-1">
+                    {activePortalTab === "student"
+                      ? "Admission Number"
+                      : activePortalTab === "staff"
+                      ? "Staff ID Number"
+                      : "Administrator ID"}
+                  </label>
+                  <div className="w-full bg-[#e8eef8] border border-slate-300 rounded-full px-4 py-2.5 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500/60 focus-within:bg-white">
+                    <User className="w-4 h-4 text-slate-600 shrink-0" />
                     <input
                       type="text"
                       required
                       placeholder={
                         activePortalTab === "student"
-                          ? "Student Adm No. (e.g. EITC/CG/001/025)"
+                          ? "e.g. EITC/CG/001/025"
                           : activePortalTab === "staff"
-                          ? "Staff ID / Email (e.g. EITC/STF/001/026)"
-                          : "Admin ID (e.g. DEV-001 or admin username)"
+                          ? "e.g. EITC/001/ST/025"
+                          : "e.g. DEV-001 or admin username"
                       }
                       value={credentialNo}
                       onChange={(e) => {
                         setCredentialNo(e.target.value);
                         setError("");
                       }}
-                      className="w-full bg-transparent text-white text-xs sm:text-sm font-semibold placeholder-slate-500 outline-none"
+                      className="w-full bg-transparent text-slate-900 text-xs sm:text-sm font-bold placeholder-slate-500 outline-none"
                     />
                   </div>
 
@@ -2288,18 +2282,18 @@ export default function LoginView({
 
                   {/* Live Account Recognition Badge */}
                   {liveResolvedAccount && !liveBlockedNotice && (
-                    <div className="p-2 rounded-xl bg-slate-900/95 border border-emerald-500/40 text-xs flex items-center justify-between animate-in fade-in shadow-xs">
-                      <span className="font-bold text-emerald-300 flex items-center gap-1.5 truncate">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <div className="p-2 rounded-xl bg-slate-900/90 border border-amber-500/30 text-xs flex items-center justify-between animate-in fade-in">
+                      <span className="font-bold text-amber-300 flex items-center gap-1.5 truncate">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span className="truncate">{liveResolvedAccount.fullName}</span>
                       </span>
-                      <span className="text-[10px] bg-emerald-500/20 text-emerald-200 font-bold px-2 py-0.5 rounded-full shrink-0">
+                      <span className="text-[10px] bg-amber-500/20 text-amber-200 font-bold px-2 py-0.5 rounded-full shrink-0">
                         {liveResolvedAccount.role === UserRole.SUPER_ADMIN ? (
                           "Super Admin • Full Access"
                         ) : liveResolvedAccount.role === UserRole.SYSTEM_DEVELOPER ? (
                           "Developer • Full Access"
                         ) : liveResolvedAccount.role === UserRole.STUDENT ? (
-                          "Student • Verified"
+                          "Student • ADM Verified"
                         ) : liveResolvedAccount.role === UserRole.PARENT ? (
                           "Parent • Verified"
                         ) : (
@@ -2315,8 +2309,8 @@ export default function LoginView({
                   <label className="text-[11px] font-bold text-amber-200/90 uppercase tracking-wider block px-1">
                     Password / Security PIN
                   </label>
-                  <div className="w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500 focus-within:border-amber-400 focus-within:bg-slate-900">
-                    <LockIcon className="w-4 h-4 text-amber-400 shrink-0" />
+                  <div className="w-full bg-[#e8eef8] border border-slate-300 rounded-full px-4 py-2.5 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500/60 focus-within:bg-white">
+                    <LockIcon className="w-4 h-4 text-slate-600 shrink-0" />
                     <input
                       type={showPassword ? "text" : "password"}
                       required
@@ -2326,12 +2320,12 @@ export default function LoginView({
                         setPassword(e.target.value);
                         setError("");
                       }}
-                      className="w-full bg-transparent text-white text-xs sm:text-sm font-semibold placeholder-slate-500 outline-none"
+                      className="w-full bg-transparent text-slate-900 text-xs sm:text-sm font-semibold placeholder-slate-500 outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer p-1"
+                      className="text-slate-500 hover:text-slate-800 transition-colors shrink-0 cursor-pointer p-1"
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -2340,7 +2334,7 @@ export default function LoginView({
                 </div>
 
                 {/* Remember & Forgot Password Row */}
-                <div className="flex items-center justify-between text-xs text-slate-300 px-1 pt-0.5">
+                <div className="flex items-center justify-between text-xs text-slate-300 px-2 pt-0.5">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input 
                       type="checkbox" 
@@ -2348,7 +2342,7 @@ export default function LoginView({
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-amber-500 focus:ring-offset-slate-900" 
                     />
-                    <span className="font-bold text-white">Remember my ID</span>
+                    <span className="font-bold text-white">Remember me</span>
                   </label>
 
                   <button 
@@ -2390,16 +2384,16 @@ export default function LoginView({
                 <button
                   type="submit"
                   disabled={isSubmittingCredentials}
-                  className="w-full bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-slate-950 font-black text-sm py-3.5 px-6 rounded-2xl shadow-xl shadow-amber-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-60 mt-1"
+                  className="w-full bg-gradient-to-r from-[#172554] via-[#1B2A72] to-[#1e2b7b] hover:from-[#1e2b7b] hover:to-[#172554] text-white font-extrabold text-sm py-3 px-6 rounded-full border border-amber-500/40 shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-60"
                 >
                   {isSubmittingCredentials ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin text-slate-950" />
+                      <RefreshCw className="w-4 h-4 animate-spin text-amber-400" />
                       <span>Verifying Credentials...</span>
                     </>
                   ) : (
                     <>
-                      <LogIn className="w-4 h-4 text-slate-950" />
+                      <LogIn className="w-4 h-4 text-amber-400" />
                       <span className="tracking-wide">Sign In to Campus Portal</span>
                     </>
                   )}

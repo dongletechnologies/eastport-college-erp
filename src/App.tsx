@@ -1756,37 +1756,23 @@ export default function App() {
         {/* Top Navbar matching Eastport College design */}
         <header id="top-navbar" className="py-4 border-b border-slate-200 bg-white px-6 md:px-8 flex flex-col md:flex-row md:items-center justify-between shrink-0 shadow-2xs font-sans gap-4">
           
-          {/* Left part: Title, Hamburger menu, and Mobile Quick Logout */}
-          <div className="flex items-center justify-between w-full md:w-auto">
-            <div className="flex items-center gap-3">
-              {/* Hamburger menu button for mobile screens */}
-              <button
-                type="button"
-                onClick={() => setMobileSidebarOpen(true)}
-                className="lg:hidden p-2 hover:bg-slate-50 text-slate-600 rounded-xl transition-all border border-slate-200/65 shadow-3xs cursor-pointer shrink-0"
-                aria-label="Open sidebar menu"
-              >
-                <Menu className="w-5 h-5 text-slate-700" />
-              </button>
-
-              <div className="flex flex-col">
-                <span className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight font-serif">
-                  {getHeaderTitle()}
-                </span>
-              </div>
-            </div>
-
-            {/* Prominent Mobile-Only Quick Logout Button */}
+          {/* Left part: Title and Hamburger menu */}
+          <div className="flex items-center gap-3 w-full md:w-auto">
+            {/* Hamburger menu button for mobile screens */}
             <button
               type="button"
-              onClick={handleLogout}
-              className="md:hidden flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
-              title="Sign Out / Log Out"
-              aria-label="Log Out"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-2 hover:bg-slate-50 text-slate-600 rounded-xl transition-all border border-slate-200/65 shadow-3xs cursor-pointer shrink-0"
+              aria-label="Open sidebar menu"
             >
-              <LogOut className="w-3.5 h-3.5 text-rose-600" />
-              <span>Log Out</span>
+              <Menu className="w-5 h-5 text-slate-700" />
             </button>
+
+            <div className="flex flex-col">
+              <span className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight font-serif">
+                {getHeaderTitle()}
+              </span>
+            </div>
           </div>
 
           {/* Right part: Search, pill status, bell, plus and profile block matching photo */}
