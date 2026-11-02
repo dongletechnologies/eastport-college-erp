@@ -2090,55 +2090,58 @@ export default function LoginView({
       <div className="w-full max-w-[960px] bg-[#0B132A]/90 backdrop-blur-md rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 relative z-10 border border-[#1B2A72]/60 my-auto">
         
         {/* LEFT PANEL: Official Eastport Navy & Laurel Gold Gradient Banner */}
-        <div className="md:col-span-5 relative bg-gradient-to-br from-[#172554]/95 via-[#1B2A72]/90 to-[#0A1128]/95 backdrop-blur-sm p-6 sm:p-8 flex flex-col justify-between text-center text-white min-h-[440px] md:min-h-[520px] overflow-hidden border-b md:border-b-0 md:border-r border-[#1B2A72]/50">
+        <div className="md:col-span-5 relative bg-gradient-to-br from-[#172554]/95 via-[#1B2A72]/90 to-[#0A1128]/95 backdrop-blur-sm p-4 sm:p-6 md:p-8 flex flex-col justify-between text-center text-white min-h-0 md:min-h-[520px] overflow-hidden border-b md:border-b-0 md:border-r border-[#1B2A72]/50">
           
           {/* Subtle Background Radial Glow */}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(232,138,26,0.12),transparent)] pointer-events-none" />
 
           {/* Top Section: Welcome Header */}
-          <div className="relative z-10 space-y-1.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-wider uppercase drop-shadow-sm font-sans text-white">
+          <div className="relative z-10 space-y-1">
+            <h1 className="text-lg sm:text-2xl font-extrabold tracking-wider uppercase drop-shadow-sm font-sans text-white">
               WELCOME TO
             </h1>
-            <div className="w-20 h-0.5 bg-amber-500/80 mx-auto rounded-full shadow-xs" />
+            <div className="w-16 sm:w-20 h-0.5 bg-amber-500/80 mx-auto rounded-full shadow-xs" />
           </div>
 
           {/* Middle Section: Clean Seal / Logo Emblem */}
-          <div className="relative z-10 my-4 flex flex-col items-center justify-center">
-            <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden flex items-center justify-center p-4 bg-white border-4 border-amber-500/80 shadow-2xl">
+          <div className="relative z-10 my-2 sm:my-4 flex flex-col items-center justify-center">
+            <div className="relative w-24 h-24 sm:w-32 sm:h-32 md:w-44 md:h-44 rounded-full overflow-hidden flex items-center justify-center p-2.5 sm:p-3.5 md:p-4 bg-white border-3 md:border-4 border-amber-500/80 shadow-2xl">
               <img
                 src="/eastport_sidebar_logo.png"
                 alt="Eastport International Training College Logo"
                 className="w-full h-full object-contain"
               />
             </div>
-            <h2 className="text-xs sm:text-sm font-black tracking-wide text-amber-400 drop-shadow-sm mt-3 uppercase">
+            <h2 className="text-[11px] sm:text-sm font-black tracking-wide text-amber-400 drop-shadow-sm mt-2 sm:mt-3 uppercase">
               World Class Training College
             </h2>
           </div>
 
           {/* Bottom Info & Address */}
-          <div className="relative z-10 space-y-2 pt-1 text-center">
-            <p className="text-[11px] font-bold leading-relaxed text-slate-200 max-w-xs mx-auto drop-shadow-xs">
+          <div className="relative z-10 space-y-1.5 pt-1 text-center">
+            <p className="text-[11px] font-bold leading-relaxed text-slate-200 max-w-xs mx-auto drop-shadow-xs hidden sm:block">
               Chai Plaza 2nd Floor (Kipchimatt Building), Kenyatta Street, Kericho CBD
             </p>
-            <p className="text-[10px] font-mono text-emerald-400 font-semibold">
+            <p className="text-[10px] font-medium text-slate-300 sm:hidden">
+              Chai Plaza 2nd Floor, Kericho CBD
+            </p>
+            <p className="text-[10px] font-mono text-emerald-400 font-semibold hidden sm:block">
               P.O. Box 2112 - 20200, Kericho, Kenya
             </p>
             <div className="text-[10px] font-mono text-amber-300/90 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
               <span>0757 478 077</span>
-              <span>Info@eastportinternationalcollege.ac.ke</span>
+              <span className="hidden sm:inline">Info@eastportinternationalcollege.ac.ke</span>
             </div>
 
             {/* Direct Link to College Website */}
-            <div className="pt-2">
+            <div className="pt-1.5 sm:pt-2">
               <button
                 type="button"
                 onClick={() => {
                   sessionStorage.removeItem("eastport_view_mode");
                   window.location.hash = "#/website";
                 }}
-                className="w-full py-2 px-3 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/35 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
+                className="w-full py-1.5 sm:py-2 px-3 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/35 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
               >
                 <span>Visit College Website</span>
               </button>
@@ -2147,7 +2150,7 @@ export default function LoginView({
         </div>
 
         {/* RIGHT PANEL: Form Container */}
-        <div className="md:col-span-7 bg-[#0F172A]/95 backdrop-blur-md p-6 sm:p-8 md:p-10 flex flex-col justify-center space-y-4 text-left relative">
+        <div className="md:col-span-7 bg-[#0F172A]/95 backdrop-blur-md p-4 sm:p-8 md:p-10 flex flex-col justify-center space-y-4 text-left relative">
           
           {/* Top Header */}
           <div className="text-center space-y-1.5">

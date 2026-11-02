@@ -22,6 +22,7 @@ import VpsDatabaseDiagnosticWidget from "./components/VpsDatabaseDiagnosticWidge
 import { UserProfileModal } from "./components/UserProfileModal";
 import { DirectUserPortalAccessModal } from "./components/DirectUserPortalAccessModal";
 import { WebsiteCmsModal } from "./components/WebsiteCmsModal";
+import { MobileBottomNav } from "./components/MobileBottomNav";
 import { isTopSystemAdmin } from "./lib/accessControl";
 import { getProfilePhotoUrl } from "./lib/avatarUtils";
 import { getUserProfile } from "./lib/userProfileSync";
@@ -1754,29 +1755,121 @@ export default function App() {
         )}
 
         {/* Top Navbar matching Eastport College design */}
-        <header id="top-navbar" className="py-4 border-b border-slate-200 bg-white px-6 md:px-8 flex flex-col md:flex-row md:items-center justify-between shrink-0 shadow-2xs font-sans gap-4">
+        <header id="top-navbar" className="py-2.5 sm:py-3 md:py-4 border-b border-slate-200 bg-white px-3 sm:px-6 md:px-8 flex items-center justify-between shrink-0 shadow-2xs font-sans">
           
-          {/* Left part: Title and Hamburger menu */}
-          <div className="flex items-center gap-3 w-full md:w-auto">
+          {/* Left part: Title, Crest and Hamburger menu */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {/* Hamburger menu button for mobile screens */}
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 hover:bg-slate-50 text-slate-600 rounded-xl transition-all border border-slate-200/65 shadow-3xs cursor-pointer shrink-0"
+              className="lg:hidden p-2 hover:bg-slate-100 text-slate-700 rounded-xl transition-all border border-slate-200/80 shadow-3xs cursor-pointer shrink-0 touch-press active:scale-95"
               aria-label="Open sidebar menu"
             >
               <Menu className="w-5 h-5 text-slate-700" />
             </button>
 
-            <div className="flex flex-col">
-              <span className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight font-serif">
+            {/* Mobile Eastport Crest Emblem Badge */}
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900 border border-amber-500/60 p-0.5 shrink-0 md:hidden flex items-center justify-center overflow-hidden shadow-xs">
+              <img
+                src="/eastport_sidebar_logo.png"
+                alt="Eastport"
+                className="w-full h-full object-contain"
+              />
+            </div>
+
+            <div className="flex flex-col min-w-0">
+              <span className="text-base sm:text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight font-serif truncate max-w-[170px] xs:max-w-[240px] sm:max-w-none">
                 {getHeaderTitle()}
+              </span>
+              <span className="text-[9px] text-amber-600 font-extrabold uppercase tracking-wider block md:hidden truncate">
+                Eastport Campus Portal
               </span>
             </div>
           </div>
 
-          {/* Right part: Search, pill status, bell, plus and profile block matching photo */}
-          <div className="flex flex-col items-start md:items-end gap-1.5 shrink-0">
+          {/* Right part: Mobile Quick Action Cluster (< md) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 md:hidden shrink-0">
+            {/* Mobile Search Button */}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all border border-slate-200/80 shadow-3xs cursor-pointer touch-press active:scale-95"
+              title="Search school modules (⌘K)"
+              aria-label="Search"
+            >
+              <Search className="w-4 h-4 text-slate-600" />
+            </button>
+
+            {/* Mobile Notification Bell */}
+            {(() => {
+              const currentRoleNotifs = getRoleNotifications(simulatedRole, dms);
+              const unreadNotifCount = currentRoleNotifs.filter(n => !readNotificationIds.includes(n.id)).length;
+              const hasHighPriority = currentRoleNotifs.some(n => n.priority === "high" && !readNotificationIds.includes(n.id));
+
+              return (
+                <div className="relative">
+                  <NotificationBellButton
+                    isOpen={notificationsOpen}
+                    unreadCount={unreadNotifCount}
+                    hasHighPriority={hasHighPriority}
+                    simulatedRole={simulatedRole}
+                    onClick={() => {
+                      setNotificationsOpen(!notificationsOpen);
+                      if (!notificationsOpen) {
+                        handleLogActionAndAudit("Notifications Checked", `Opened notifications popover for role ${simulatedRole}`);
+                      }
+                    }}
+                  />
+
+                  <NotificationPopover
+                    isOpen={notificationsOpen}
+                    onClose={() => setNotificationsOpen(false)}
+                    simulatedRole={simulatedRole}
+                    onNavigate={(tabId) => setActiveTab(tabId)}
+                    handleLogActionAndAudit={handleLogActionAndAudit}
+                    readNotificationIds={readNotificationIds}
+                    onMarkAsRead={(id) => {
+                      if (!readNotificationIds.includes(id)) {
+                        setReadNotificationIds(prev => [...prev, id]);
+                      }
+                    }}
+                    onMarkAllAsRead={(ids) => {
+                      setReadNotificationIds(prev => Array.from(new Set([...prev, ...ids])));
+                    }}
+                    dms={dms}
+                  />
+                </div>
+              );
+            })()}
+
+            {/* Mobile Profile Avatar Button (Opens User Profile Dossier) */}
+            {(() => {
+              const { name: currentSimName, photoUrl: currentSimPhoto } = getSimulatedUserDetails(simulatedRole);
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserProfileModalOpen(true);
+                    handleLogActionAndAudit("Profile View", "Opened user profile modal from mobile header avatar");
+                  }}
+                  title="View Profile Dossier"
+                  className="w-8 h-8 rounded-full bg-slate-800 text-white overflow-hidden shadow-xs border border-slate-300 touch-press active:scale-95 shrink-0 ml-0.5 cursor-pointer"
+                  aria-label="View Profile Dossier"
+                >
+                  <img
+                    src={getProfilePhotoUrl(currentSimName, undefined, simulatedRole, currentSimPhoto || currentUser?.photoUrl)}
+                    alt={currentSimName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              );
+            })()}
+          </div>
+
+          {/* Right part: Desktop Cluster (>= md) */}
+          <div className="hidden md:flex flex-col items-end gap-1.5 shrink-0">
             {/* Date-subtitle straight above the online status and search bar */}
             <span className="text-[10px] md:text-[11px] font-bold text-slate-500 tracking-wider flex items-center gap-1.5 select-none mb-0.5 md:mr-1">
               <Calendar className="w-3 h-3 text-indigo-600 shrink-0" />
@@ -1813,8 +1906,6 @@ export default function App() {
               <Globe className="w-3.5 h-3.5 text-indigo-600" />
               <span className="hidden sm:inline">College Website</span>
             </button>
-
-
 
             {/* Quick Action Notification & User Profile buttons matching layout */}
             <div className="flex items-center gap-2">
@@ -1955,12 +2046,12 @@ export default function App() {
                     </div>
                   </button>
 
-                  {/* Top Navbar Direct Sign Out / Log Out Button */}
+                  {/* Top Navbar Direct Sign Out / Log Out Button (Desktop only) */}
                   <button
                     type="button"
                     onClick={handleLogout}
                     title="Sign Out / Log Out"
-                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200/80 transition-all flex items-center justify-center shrink-0 shadow-3xs cursor-pointer ml-1"
+                    className="hidden md:flex p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200/80 transition-all items-center justify-center shrink-0 shadow-3xs cursor-pointer ml-1"
                     aria-label="Sign Out"
                   >
                     <LogOut className="w-4 h-4 text-rose-500" />
@@ -1975,8 +2066,8 @@ export default function App() {
         </div>
       </header>
 
-        {/* Content canvas with desktop-first fluid alignment */}
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8">
+        {/* Content canvas with desktop-first fluid alignment and bottom nav clearance on mobile */}
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-3 sm:p-6 lg:p-8 pb-24 md:pb-8">
           <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto space-y-6">
 
             {/* Connection Warning Banner */}
@@ -2284,6 +2375,18 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      {/* Dynamic Native-App-Style Mobile Bottom Navigation Bar (< md) */}
+      <MobileBottomNav
+        currentTab={activeTab}
+        onTabChange={(tabId) => {
+          setActiveTab(tabId);
+          handleLogActionAndAudit("Mobile Navigation", `Switched to module: [${tabId}]`);
+        }}
+        role={simulatedRole}
+        onOpenMenu={() => setMobileSidebarOpen(true)}
+        unreadNotificationsCount={getRoleNotifications(simulatedRole, dms).filter(n => !readNotificationIds.includes(n.id)).length}
+      />
 
       {/* Live Real-time System Popups / Notification Toasts */}
       <aside aria-label="System Notifications" className="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm pointer-events-none">

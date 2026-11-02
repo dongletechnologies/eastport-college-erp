@@ -398,3 +398,32 @@ html {
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Mobile App Experience Enhancements */
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+body {
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Safe area support for iOS home indicators & Android navigation bars */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+}
+
+/* Touch active scale effect */
+.touch-press {
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out;
+}
+.touch-press:active {
+  transform: scale(0.96);
+  opacity: 0.9;
+}
