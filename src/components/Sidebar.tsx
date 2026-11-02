@@ -194,7 +194,6 @@ export default function Sidebar({
       name: "College Operations",
       modules: [
         { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["System Developer"] },
-        { id: "student_onboarding", name: "Existing Scholars Onboarding", icon: UserCheck, rolesAllowed: ["System Developer"] },
         { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["System Developer"] },
         { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["System Developer"] },
         { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["System Developer"] },
@@ -250,7 +249,6 @@ export default function Sidebar({
         { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "student_onboarding", name: "Existing Scholars Onboarding", icon: UserCheck, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["School Admin", "Principal / Director"] },
         { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal / Director"] },
@@ -320,7 +318,6 @@ export default function Sidebar({
         { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Receptionist", "Security Guard", "System Auditor"] },
         { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Receptionist", "Marketer", "System Auditor"] },
         { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Receptionist", "Marketer", "System Auditor"] },
-        { id: "student_onboarding", name: "Existing Scholars Onboarding", icon: UserCheck, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Receptionist", "System Auditor"] },
         { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Receptionist", "System Auditor"] },
         { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Receptionist", "Accountant / Bursar", "System Auditor"] },
         { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "System Auditor"] },
