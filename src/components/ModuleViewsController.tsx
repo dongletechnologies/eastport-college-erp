@@ -834,6 +834,71 @@ export default function ModuleViewsController(props: ControllerProps) {
   const [newstPaymentRef, setNewstPaymentRef] = useState<string>("");
   const [newstPaymentDate, setNewstPaymentDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
   const [newstOnboardSuccessMsg, setNewstOnboardSuccessMsg] = useState<string>("");
+
+  // Multiple offline receipts capture per student for onboarding
+  const [newstBillingScope, setNewstBillingScope] = useState<"FULL_COHORT" | "ANNUAL" | "SINGLE_TERM">("FULL_COHORT");
+  const [newstReceipts, setNewstReceipts] = useState<Array<{
+    id: string;
+    manualReceiptNumber?: string;
+    amount: number | "";
+    method: string;
+    reference: string;
+    date: string;
+    paymentReason?: string;
+    allocatedTermId?: string;
+  }>>([
+    {
+      id: "rec-init-1",
+      manualReceiptNumber: "",
+      amount: "",
+      method: "Bank Deposit / Slip",
+      reference: "",
+      date: new Date().toISOString().split("T")[0],
+      paymentReason: "Tuition & Cohort Levies",
+      allocatedTermId: ""
+    }
+  ]);
+
+  const handleAddReceiptRow = () => {
+    setNewstReceipts(prev => [
+      ...prev,
+      {
+        id: `rec-${Date.now()}-${prev.length + 1}`,
+        manualReceiptNumber: "",
+        amount: "",
+        method: "Bank Deposit / Slip",
+        reference: "",
+        date: newstAdmissionDate || new Date().toISOString().split("T")[0],
+        paymentReason: "Tuition & Cohort Levies",
+        allocatedTermId: ""
+      }
+    ]);
+  };
+
+  const handleUpdateReceiptRow = (id: string, field: string, value: any) => {
+    setNewstReceipts(prev =>
+      prev.map(r => (r.id === id ? { ...r, [field]: value } : r))
+    );
+  };
+
+  const handleRemoveReceiptRow = (id: string) => {
+    if (newstReceipts.length <= 1) {
+      setNewstReceipts([
+        {
+          id: `rec-${Date.now()}`,
+          manualReceiptNumber: "",
+          amount: "",
+          method: "Bank Deposit / Slip",
+          reference: "",
+          date: newstAdmissionDate || new Date().toISOString().split("T")[0],
+          paymentReason: "Tuition & Cohort Levies",
+          allocatedTermId: ""
+        }
+      ]);
+      return;
+    }
+    setNewstReceipts(prev => prev.filter(r => r.id !== id));
+  };
   const [selectedExamIdForReports, setSelectedExamIdForReports] = useState<string>("EX-02");
 
   // Staff Leave Management State (Kenyan Employment Standards)
@@ -2662,7 +2727,22 @@ export default function ModuleViewsController(props: ControllerProps) {
       ? newstCustomAdmNo.trim().toUpperCase()
       : getNextAdmissionNumber(props.students, newstClassId || "CBM", newstAdmissionYear);
 
-    const paidNum = typeof newstAmountPaid === "number" ? Math.max(0, newstAmountPaid) : 0;
+    // Resolve all valid receipts from multi-receipt entries (including offline receipt numbers & term allocations)
+    const validPayments = newstReceipts
+      .filter((r) => typeof r.amount === "number" && r.amount > 0)
+      .map((r, idx) => ({
+        manualReceiptNumber: r.manualReceiptNumber?.trim() || undefined,
+        amount: Number(r.amount),
+        method: r.method || "Bank Deposit / Slip",
+        reference: r.reference.trim() || (r.manualReceiptNumber ? `REC-${r.manualReceiptNumber.trim()}` : `INIT-${Date.now().toString().slice(-6)}-${idx + 1}`),
+        date: r.date || newstAdmissionDate,
+        description: r.paymentReason || "Fee payment recorded during student onboarding",
+        paymentReason: r.paymentReason || "Tuition & Cohort Levies",
+        allocatedTermId: r.allocatedTermId || undefined
+      }));
+
+    const totalPaidAcrossReceipts = validPayments.reduce((sum, p) => sum + p.amount, 0);
+    const paidNum = totalPaidAcrossReceipts > 0 ? totalPaidAcrossReceipts : (typeof newstAmountPaid === "number" ? Math.max(0, newstAmountPaid) : 0);
     const tuitionNum = typeof newstTuitionFeeOverride === "number" && newstTuitionFeeOverride > 0 ? newstTuitionFeeOverride : undefined;
 
     const poolingResult = DataPoolingService.poolNewStudentEnrollment({
@@ -2695,9 +2775,11 @@ export default function ModuleViewsController(props: ControllerProps) {
       graduationYear: newstStatus === StudentStatus.GRADUATED ? newstGraduationYear : undefined,
       customTuitionFee: tuitionNum,
       initialPaymentAmount: paidNum,
-      paymentMethod: newstPaymentMethod,
-      paymentReference: newstPaymentRef.trim() || undefined,
-      paymentDate: newstPaymentDate || newstAdmissionDate
+      paymentsList: validPayments,
+      billingScope: newstBillingScope,
+      paymentMethod: validPayments[0]?.method || newstPaymentMethod,
+      paymentReference: validPayments[0]?.reference || newstPaymentRef.trim() || undefined,
+      paymentDate: validPayments[0]?.date || newstPaymentDate || newstAdmissionDate
     });
 
     props.onUpdateStudents(poolingResult.updatedStudents);
@@ -2732,6 +2814,18 @@ export default function ModuleViewsController(props: ControllerProps) {
       setNewstEmergencyContactName("");
       setNewstEmergencyContactPhone("");
       setNewstPrevSchool("");
+      setNewstReceipts([
+        {
+          id: `rec-${Date.now()}`,
+          manualReceiptNumber: "",
+          amount: "",
+          method: "Bank Deposit / Slip",
+          reference: "",
+          date: newstAdmissionDate || new Date().toISOString().split("T")[0],
+          paymentReason: "Tuition & Cohort Levies",
+          allocatedTermId: ""
+        }
+      ]);
       setNewstOnboardSuccessMsg(savedSummary);
       // Auto-focus the Name field
       setTimeout(() => {
@@ -2759,6 +2853,18 @@ export default function ModuleViewsController(props: ControllerProps) {
       setNewstPaymentRef("");
       setNewstCustomAdmNo("");
       setNewstUseCustomAdmNo(false);
+      setNewstReceipts([
+        {
+          id: "rec-init-1",
+          manualReceiptNumber: "",
+          amount: "",
+          method: "Bank Deposit / Slip",
+          reference: "",
+          date: new Date().toISOString().split("T")[0],
+          paymentReason: "Tuition & Cohort Levies",
+          allocatedTermId: ""
+        }
+      ]);
       setNewstOnboardSuccessMsg("");
       setShowAddStudentField(false);
       alert(savedSummary);
@@ -12571,8 +12677,70 @@ export default function ModuleViewsController(props: ControllerProps) {
             const defaultTuition = selectedCourse ? selectedCourse.tuitionFee : 24000;
             const effectiveTuition = typeof newstTuitionFeeOverride === "number" && newstTuitionFeeOverride >= 0 ? newstTuitionFeeOverride : defaultTuition;
             const mandatoryLevies = 6000;
-            const totalBilledPreview = effectiveTuition + mandatoryLevies;
-            const currentPaidPreview = typeof newstAmountPaid === "number" ? Math.max(0, newstAmountPaid) : 0;
+
+            const intakeYearNum = parseInt(newstAdmissionYear || "2026", 10) || 2026;
+            const isGraduated = newstStatus === StudentStatus.GRADUATED;
+            const completionYearNum = isGraduated && newstGraduationYear
+              ? parseInt(newstGraduationYear, 10)
+              : (intakeYearNum + (selectedCourse?.duration?.includes("1 Year") || selectedCourse?.duration?.includes("Artisan") || selectedCourse?.duration?.includes("Higher Diploma") ? 0 : 1));
+
+            const termTuitionCalculated = Math.round(effectiveTuition / 3);
+
+            interface PreviewTerm {
+              termId: string;
+              termName: string;
+              year: number;
+              termNum: number;
+              tuition: number;
+              levies: number;
+              total: number;
+            }
+            const cohortTermsPreview: PreviewTerm[] = [];
+
+            if (newstBillingScope === "SINGLE_TERM") {
+              cohortTermsPreview.push({
+                termId: `Y${intakeYearNum}-T1`,
+                termName: `Term 1 ${intakeYearNum} (Intake Term)`,
+                year: intakeYearNum,
+                termNum: 1,
+                tuition: termTuitionCalculated,
+                levies: mandatoryLevies,
+                total: termTuitionCalculated + mandatoryLevies
+              });
+            } else if (newstBillingScope === "ANNUAL") {
+              for (let t = 1; t <= 3; t++) {
+                const lev = (t === 1) ? mandatoryLevies : 0;
+                cohortTermsPreview.push({
+                  termId: `Y${intakeYearNum}-T${t}`,
+                  termName: `Term ${t} ${intakeYearNum}${t === 1 ? ' (Intake)' : ''}`,
+                  year: intakeYearNum,
+                  termNum: t,
+                  tuition: termTuitionCalculated,
+                  levies: lev,
+                  total: termTuitionCalculated + lev
+                });
+              }
+            } else {
+              // FULL_COHORT
+              for (let yr = intakeYearNum; yr <= completionYearNum; yr++) {
+                for (let t = 1; t <= 3; t++) {
+                  const lev = (yr === intakeYearNum && t === 1) ? mandatoryLevies : 0;
+                  cohortTermsPreview.push({
+                    termId: `Y${yr}-T${t}`,
+                    termName: `Term ${t} ${yr}${yr === intakeYearNum && t === 1 ? ' (Intake)' : ''}`,
+                    year: yr,
+                    termNum: t,
+                    tuition: termTuitionCalculated,
+                    levies: lev,
+                    total: termTuitionCalculated + lev
+                  });
+                }
+              }
+            }
+
+            const totalBilledPreview = cohortTermsPreview.reduce((sum, ct) => sum + ct.total, 0);
+            const sumReceipts = newstReceipts.reduce((sum, r) => sum + (typeof r.amount === "number" ? Math.max(0, r.amount) : 0), 0);
+            const currentPaidPreview = sumReceipts > 0 ? sumReceipts : (typeof newstAmountPaid === "number" ? Math.max(0, newstAmountPaid) : 0);
             const balancePreview = Math.max(0, totalBilledPreview - currentPaidPreview);
 
             return (
@@ -12726,6 +12894,38 @@ export default function ModuleViewsController(props: ControllerProps) {
                       </div>
                     )}
                   </div>
+
+                  <div className="bg-sky-50 border border-sky-200 p-2.5 rounded-xl flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-sky-700 shrink-0" />
+                      <span className="font-bold text-sky-950">
+                        Academic Cohort: <strong className="text-emerald-900">{intakeYearNum} Intake Cohort</strong>
+                        {isGraduated ? ` — Graduated Class of ${completionYearNum} (Alumni Directory Indexed)` : ` — Est. Completion: ${completionYearNum}`}
+                      </span>
+                    </div>
+                    <span className="bg-sky-200/80 text-sky-900 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
+                      {cohortTermsPreview.length} Cohort Terms Scheduled
+                    </span>
+                  </div>
+
+                  {newstStatus === StudentStatus.GRADUATED && (
+                    <div className="bg-purple-50 border border-purple-200 text-purple-950 p-3 rounded-xl flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Award className="w-5 h-5 text-purple-700 shrink-0" />
+                        <div>
+                          <span className="font-extrabold text-xs block text-purple-950">
+                            Automatic Alumni Directory &amp; Clearance Hub Routing
+                          </span>
+                          <span className="text-[11px] text-purple-800">
+                            Upon saving, this learner will automatically be routed into the official <strong>Alumni Directory (Class of {newstGraduationYear})</strong> with completion credentials, clearance ledger, and certificate tracking.
+                          </span>
+                        </div>
+                      </div>
+                      <span className="bg-purple-200/80 text-purple-950 px-2 py-1 rounded-md text-[10px] font-bold font-mono shrink-0">
+                        Class of {newstGraduationYear}
+                      </span>
+                    </div>
+                  )}
 
                   {/* System Generated Admission Number Box */}
                   <div className="bg-emerald-50/80 border border-emerald-200 p-3.5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -12903,7 +13103,20 @@ export default function ModuleViewsController(props: ControllerProps) {
                       </select>
                     </div>
 
-                    {newstStatus === StudentStatus.GRADUATED && (
+                    <div className="bg-sky-50 border border-sky-200 p-2.5 rounded-xl flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-sky-700 shrink-0" />
+                      <span className="font-bold text-sky-950">
+                        Academic Cohort: <strong className="text-emerald-900">{intakeYearNum} Intake Cohort</strong>
+                        {isGraduated ? ` — Graduated Class of ${completionYearNum} (Alumni Directory Indexed)` : ` — Est. Completion: ${completionYearNum}`}
+                      </span>
+                    </div>
+                    <span className="bg-sky-200/80 text-sky-900 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
+                      {cohortTermsPreview.length} Cohort Terms Scheduled
+                    </span>
+                  </div>
+
+                  {newstStatus === StudentStatus.GRADUATED && (
                       <div>
                         <label htmlFor="st-onboard-natid-grad" className="block text-slate-700 font-bold mb-1">
                           National ID / Birth Cert No.
@@ -12989,86 +13202,269 @@ export default function ModuleViewsController(props: ControllerProps) {
                   </div>
                 </div>
 
-                {/* SECTION 4: HISTORICAL & INITIAL FEE PAYMENTS CAPTURE */}
+                {/* SECTION 4: HISTORICAL & INITIAL FEE PAYMENTS CAPTURE (COHORT TERMS ALLOCATION & OFFLINE RECEIPTS) */}
                 <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-slate-100 gap-2">
                     <div className="flex items-center gap-1.5 text-slate-800 font-bold text-xs">
                       <CreditCard className="w-4 h-4 text-emerald-600" />
-                      <span>4. Fee Invoicing &amp; Historical Payments Recorded to Date</span>
+                      <span>
+                        4. Fee Invoicing, Cohort Terms Allocation &amp; Offline Payment Receipts ({newstReceipts.length} {newstReceipts.length === 1 ? "Receipt" : "Receipts"})
+                      </span>
                     </div>
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold uppercase">
-                      Instant Ledger Credit
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold uppercase">
+                        Instant Ledger Credit
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleAddReceiptRow}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Another Receipt</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
-                    <div>
-                      <label htmlFor="st-onboard-tuition" className="block text-slate-700 font-bold mb-1">
-                        Base Tuition Fee (KES)
-                      </label>
-                      <input
-                        id="st-onboard-tuition"
-                        type="number"
-                        placeholder={`Default: KES ${defaultTuition.toLocaleString()}`}
-                        value={newstTuitionFeeOverride}
-                        onChange={(e) => setNewstTuitionFeeOverride(e.target.value ? Number(e.target.value) : "")}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900"
-                      />
-                      <span className="text-[10px] text-slate-500 block mt-0.5">
-                        Plus KES 6,000 standard registration levies.
+                  {/* Cohort Terms Invoicing Scope Selector & Tuition Override */}
+                  <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/90 space-y-3">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div>
+                        <span className="text-slate-800 font-black text-xs block">
+                          Academic Cohort Billing Scope ({intakeYearNum} Intake — {selectedCourse ? selectedCourse.name : "Selected Course"})
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          Defines how terms are scheduled and billed across the student&apos;s lifecycle.
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 self-start md:self-auto shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setNewstBillingScope("FULL_COHORT")}
+                          className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
+                            newstBillingScope === "FULL_COHORT"
+                              ? "bg-emerald-700 text-white shadow-2xs"
+                              : "text-slate-600 hover:bg-slate-100"
+                          }`}
+                        >
+                          Full Cohort Lifecycle ({cohortTermsPreview.length} Terms)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewstBillingScope("ANNUAL")}
+                          className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
+                            newstBillingScope === "ANNUAL"
+                              ? "bg-emerald-700 text-white shadow-2xs"
+                              : "text-slate-600 hover:bg-slate-100"
+                          }`}
+                        >
+                          1st Year Only (3 Terms)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewstBillingScope("SINGLE_TERM")}
+                          className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
+                            newstBillingScope === "SINGLE_TERM"
+                              ? "bg-emerald-700 text-white shadow-2xs"
+                              : "text-slate-600 hover:bg-slate-100"
+                          }`}
+                        >
+                          Single Term (1 Term)
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-200/60">
+                      <div>
+                        <label htmlFor="st-onboard-tuition" className="block text-slate-700 font-bold mb-0.5 text-xs">
+                          Base Course Tuition Fee (KES per Year / Program)
+                        </label>
+                        <input
+                          id="st-onboard-tuition"
+                          type="number"
+                          placeholder={`Default: KES ${defaultTuition.toLocaleString()}`}
+                          value={newstTuitionFeeOverride}
+                          onChange={(e) => setNewstTuitionFeeOverride(e.target.value ? Number(e.target.value) : "")}
+                          className="w-full bg-white p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900"
+                        />
+                        <span className="text-[10px] text-slate-500 block mt-0.5">
+                          Term rate auto-calculates to KES {termTuitionCalculated.toLocaleString()} per term. One-time levies (+ KES 6,000) apply on Term 1.
+                        </span>
+                      </div>
+
+                      <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
+                        <span className="text-[10px] font-black uppercase text-slate-500 block mb-1">
+                          Cohort Terms Fee Schedule Breakdown
+                        </span>
+                        <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                          {cohortTermsPreview.map((ct) => (
+                            <span
+                              key={ct.termId}
+                              className="bg-slate-50 border border-slate-200 text-slate-800 px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-1"
+                              title={`${ct.termName}: Tuition KES ${ct.tuition.toLocaleString()}${ct.levies > 0 ? ` + Levies KES ${ct.levies.toLocaleString()}` : ''}`}
+                            >
+                              <span className="font-semibold">{ct.termName}:</span>
+                              <strong className="text-emerald-900">KES {ct.total.toLocaleString()}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Multi-Receipt Repeater List with Offline Physical Receipt No */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                          Offline Physical Receipt Entries
+                        </span>
+                        <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono font-bold">
+                          Receipt Book Serials &amp; Term Credit
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-slate-400">
+                        Enter physical paper receipt numbers (e.g. 608, 619, REC-0412) or leave blank for system numbering
                       </span>
                     </div>
 
-                    <div>
-                      <label htmlFor="st-onboard-paid" className="block text-emerald-900 font-black mb-1">
-                        Total Amount Paid to Date (KES)
-                      </label>
-                      <input
-                        id="st-onboard-paid"
-                        type="number"
-                        min="0"
-                        placeholder="e.g. 25000 or 0"
-                        value={newstAmountPaid}
-                        onChange={(e) => setNewstAmountPaid(e.target.value ? Number(e.target.value) : "")}
-                        className="w-full bg-emerald-50 border-2 border-emerald-400 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-black text-emerald-950 shadow-inner"
-                      />
-                      <span className="text-[10px] text-emerald-700 font-medium block mt-0.5">
-                        Amount student has already paid.
-                      </span>
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-paymethod" className="block text-slate-700 font-bold mb-1">
-                        Payment Method
-                      </label>
-                      <select
-                        id="st-onboard-paymethod"
-                        value={newstPaymentMethod}
-                        onChange={(e) => setNewstPaymentMethod(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
+                    {newstReceipts.map((rec, rIdx) => (
+                      <div
+                        key={rec.id}
+                        className="bg-slate-50/60 p-3.5 rounded-xl border border-slate-200 space-y-2.5 relative group hover:border-slate-300 transition-colors"
                       >
-                        <option value="Bank Deposit / Slip">Bank Deposit / Slip</option>
-                        <option value="M-Pesa">M-Pesa Paybill / STK</option>
-                        <option value="Cash">Cash at Bursar Office</option>
-                        <option value="CDF / County Bursary">CDF / County Bursary</option>
-                        <option value="HELB / HEF">HELB / Higher Education Fund</option>
-                        <option value="Direct Bank Transfer">Direct Bank Transfer</option>
-                      </select>
-                    </div>
+                        <div className="flex items-center justify-between border-b border-slate-200/60 pb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="bg-emerald-700 text-white font-mono font-bold text-[10px] px-2 py-0.5 rounded-md">
+                              Receipt #{rIdx + 1}
+                            </span>
+                            {rec.manualReceiptNumber && (
+                              <span className="bg-amber-100 text-amber-900 border border-amber-300 font-mono font-bold text-[10px] px-2 py-0.5 rounded-md">
+                                Offline Book Serial: #{rec.manualReceiptNumber}
+                              </span>
+                            )}
+                            {typeof rec.amount === "number" && rec.amount > 0 && (
+                              <span className="font-mono font-black text-emerald-800 text-xs">
+                                KES {rec.amount.toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveReceiptRow(rec.id)}
+                            className="text-slate-400 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 transition-colors cursor-pointer"
+                            title={newstReceipts.length > 1 ? "Remove this receipt" : "Clear receipt fields"}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
 
-                    <div>
-                      <label htmlFor="st-onboard-payref" className="block text-slate-700 font-bold mb-1">
-                        Reference / Slip / Receipt No.
-                      </label>
-                      <input
-                        id="st-onboard-payref"
-                        type="text"
-                        placeholder="e.g. KCB-DEP-4991 or QK89..."
-                        value={newstPaymentRef}
-                        onChange={(e) => setNewstPaymentRef(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
-                      />
-                    </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-2.5">
+                          <div>
+                            <label className="block text-slate-800 font-bold mb-1 text-[11px]">
+                              Offline Receipt No.
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. 608 or REC-0412"
+                              value={rec.manualReceiptNumber || ""}
+                              onChange={(e) => handleUpdateReceiptRow(rec.id, "manualReceiptNumber", e.target.value)}
+                              className="w-full bg-white border border-slate-300 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-slate-900 shadow-2xs"
+                              title="Physical paper receipt book number"
+                            />
+                            <span className="text-[9px] text-slate-400 block mt-0.5">Auto-generates if empty</span>
+                          </div>
+
+                          <div>
+                            <label className="block text-emerald-950 font-bold mb-1 text-[11px]">
+                              Amount Paid (KES) *
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="e.g. 15000"
+                              value={rec.amount}
+                              onChange={(e) => handleUpdateReceiptRow(rec.id, "amount", e.target.value ? Number(e.target.value) : "")}
+                              className="w-full bg-white border border-emerald-400 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-black text-emerald-950 shadow-2xs"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
+                              Payment Method *
+                            </label>
+                            <select
+                              value={rec.method}
+                              onChange={(e) => handleUpdateReceiptRow(rec.id, "method", e.target.value)}
+                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
+                            >
+                              <option value="Bank Deposit / Slip">Bank Deposit / Slip</option>
+                              <option value="M-Pesa">M-Pesa Paybill / STK</option>
+                              <option value="Cash">Cash at Bursar Office</option>
+                              <option value="CDF / County Bursary">CDF / County Bursary</option>
+                              <option value="HELB / HEF">HELB / Higher Education Fund</option>
+                              <option value="Direct Bank Transfer">Direct Bank Transfer</option>
+                              <option value="Cheque">Cheque Deposit</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
+                              Slip / Reference No. *
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. KCB-DEP-4991, QK89..."
+                              value={rec.reference}
+                              onChange={(e) => handleUpdateReceiptRow(rec.id, "reference", e.target.value)}
+                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
+                              Payment Date *
+                            </label>
+                            <input
+                              type="date"
+                              value={rec.date}
+                              onChange={(e) => handleUpdateReceiptRow(rec.id, "date", e.target.value)}
+                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
+                              Allocated Cohort Term
+                            </label>
+                            <select
+                              value={rec.allocatedTermId || ""}
+                              onChange={(e) => handleUpdateReceiptRow(rec.id, "allocatedTermId", e.target.value)}
+                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
+                            >
+                              <option value="">Auto-Waterfall (Oldest Unpaid Term)</option>
+                              {cohortTermsPreview.map((ct) => (
+                                <option key={ct.termId} value={ct.termId}>
+                                  {ct.termName} (KES {ct.total.toLocaleString()})
+                                </option>
+                              ))}
+                              <option value="LEVIES">Registration Levies (KES 6,000)</option>
+                              <option value="GENERAL">General Cohort Credit</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={handleAddReceiptRow}
+                      className="w-full py-2.5 rounded-xl border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4 text-emerald-700" />
+                      <span>+ Add Another Offline Fee Receipt (Bank Slip, M-Pesa, Cash, or Bursary)</span>
+                    </button>
                   </div>
 
                   {/* Live Financial Ledger Preview */}
@@ -13082,7 +13478,12 @@ export default function ModuleViewsController(props: ControllerProps) {
                       </div>
                       <span className="text-slate-300 font-mono text-base">-</span>
                       <div>
-                        <span className="text-[10px] text-emerald-700 block uppercase font-bold">Total Paid</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] text-emerald-700 block uppercase font-bold">Total Paid</span>
+                          <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded font-mono font-bold">
+                            {newstReceipts.filter(r => typeof r.amount === "number" && r.amount > 0).length} receipts
+                          </span>
+                        </div>
                         <span className="font-mono font-extrabold text-emerald-800 text-sm">
                           KES {currentPaidPreview.toLocaleString()}
                         </span>

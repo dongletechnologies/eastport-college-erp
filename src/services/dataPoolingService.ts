@@ -46,7 +46,8 @@ import {
   BookIssue,
   Book,
   DormBed,
-  StudentMealSubscription
+  StudentMealSubscription,
+  AlumniRecord
 } from "../types";
 import {
   EastportCollegeDatabase,
@@ -131,6 +132,25 @@ export class DataPoolingService {
     paymentMethod?: string;
     paymentReference?: string;
     paymentDate?: string;
+    paymentsList?: Array<{
+      manualReceiptNumber?: string;
+      amount: number;
+      method?: string;
+      reference?: string;
+      date?: string;
+      description?: string;
+      paymentReason?: string;
+      allocatedTermId?: string;
+    }>;
+    billingScope?: "FULL_COHORT" | "ANNUAL" | "SINGLE_TERM";
+    cohortFeeSchedule?: Array<{
+      termId: string;
+      termName: string;
+      academicYearId: string;
+      tuitionAmount: number;
+      leviesAmount: number;
+      totalTermAmount: number;
+    }>;
   }): {
     newStudent: Student;
     updatedStudents: Student[];
@@ -138,7 +158,9 @@ export class DataPoolingService {
     updatedFeeBills: StudentFeeBill[];
     updatedExamMarks: ExamMark[];
     generatedBill: StudentFeeBill;
+    generatedBills?: StudentFeeBill[];
     newReceipt?: FeeReceipt;
+    newReceipts: FeeReceipt[];
     updatedReceipts: FeeReceipt[];
   } {
     const {
@@ -175,7 +197,10 @@ export class DataPoolingService {
       initialPaymentAmount = 0,
       paymentMethod = "Bank Deposit / Slip",
       paymentReference,
-      paymentDate
+      paymentDate,
+      paymentsList,
+      billingScope = "FULL_COHORT",
+      cohortFeeSchedule
     } = params;
 
     // Collision & Double-Onboarding Detection:
@@ -206,6 +231,7 @@ export class DataPoolingService {
         updatedFeeBills: currentFeeBills,
         updatedExamMarks: currentExamMarks,
         generatedBill: existingBill,
+        newReceipts: [],
         updatedReceipts: currentReceipts
       };
     }
@@ -295,53 +321,223 @@ export class DataPoolingService {
       .filter(f => f.isMandatory && f.category.includes("One-Time"))
       .reduce((sum, f) => sum + f.amount, 0) || 6000;
 
-    const totalInvoiceAmount = baseTuition + mandatoryLeviesTotal;
-    const initialPaid = Math.max(0, initialPaymentAmount);
-    const netBalance = Math.max(0, totalInvoiceAmount - initialPaid);
+    // Cohort Terms Fee Allocation Schedule Resolution:
+    interface ResolvedCohortTerm {
+      termId: string;
+      termName: string;
+      academicYearId: string;
+      tuitionAmount: number;
+      leviesAmount: number;
+      totalTermAmount: number;
+    }
 
-    // 3. Generate Fee Bill
-    const billId = `BILL-${activeYearId}-${activeTermId}-${admissionNo.replace(/[^A-Za-z0-9]/g, "")}`;
-    const newFeeBill: StudentFeeBill = {
-      id: billId,
+    let resolvedCohortTerms: ResolvedCohortTerm[] = [];
+
+    if (cohortFeeSchedule && cohortFeeSchedule.length > 0) {
+      resolvedCohortTerms = cohortFeeSchedule.map(ct => ({
+        termId: ct.termId,
+        termName: ct.termName,
+        academicYearId: ct.academicYearId,
+        tuitionAmount: ct.tuitionAmount,
+        leviesAmount: ct.leviesAmount,
+        totalTermAmount: ct.totalTermAmount
+      }));
+    } else {
+      const intakeYear = parseInt(activeYearId || "2026", 10) || 2026;
+      const isGrad = effectiveStatus === StudentStatus.GRADUATED;
+      const completionYear = isGrad && explicitGraduationYear
+        ? parseInt(explicitGraduationYear, 10)
+        : (intakeYear + (course.duration.includes("1 Year") || course.duration.includes("Artisan") || course.duration.includes("Higher Diploma") ? 0 : 1));
+
+      const termTuition = Math.round(baseTuition / 3);
+
+      if (billingScope === "SINGLE_TERM") {
+        resolvedCohortTerms = [
+          {
+            termId: activeTermId,
+            termName: `Term 1 ${intakeYear}`,
+            academicYearId: String(intakeYear),
+            tuitionAmount: termTuition,
+            leviesAmount: mandatoryLeviesTotal,
+            totalTermAmount: termTuition + mandatoryLeviesTotal
+          }
+        ];
+      } else if (billingScope === "ANNUAL") {
+        for (let t = 1; t <= 3; t++) {
+          const levies = (t === 1) ? mandatoryLeviesTotal : 0;
+          resolvedCohortTerms.push({
+            termId: `Y${intakeYear}-T${t}`,
+            termName: `Term ${t} ${intakeYear}`,
+            academicYearId: String(intakeYear),
+            tuitionAmount: termTuition,
+            leviesAmount: levies,
+            totalTermAmount: termTuition + levies
+          });
+        }
+      } else {
+        // FULL_COHORT: iterate from intakeYear to completionYear
+        for (let yr = intakeYear; yr <= completionYear; yr++) {
+          for (let t = 1; t <= 3; t++) {
+            const levies = (yr === intakeYear && t === 1) ? mandatoryLeviesTotal : 0;
+            resolvedCohortTerms.push({
+              termId: `Y${yr}-T${t}`,
+              termName: `Term ${t} ${yr}`,
+              academicYearId: String(yr),
+              tuitionAmount: termTuition,
+              leviesAmount: levies,
+              totalTermAmount: termTuition + levies
+            });
+          }
+        }
+      }
+    }
+
+    const totalInvoiceAmount = resolvedCohortTerms.reduce((sum, ct) => sum + ct.totalTermAmount, 0);
+
+    // Multi-Receipt and Historical Payments Resolution:
+    // Support recording multiple offline receipts per student with physical receipt numbers
+    interface PreparedPayment {
+      manualReceiptNumber?: string;
+      amount: number;
+      method: string;
+      reference: string;
+      date: string;
+      description?: string;
+      paymentReason?: string;
+      allocatedTermId?: string;
+    }
+    const resolvedPayments: PreparedPayment[] = [];
+
+    if (paymentsList && paymentsList.length > 0) {
+      paymentsList.forEach((p, idx) => {
+        const amt = Math.max(0, Number(p.amount) || 0);
+        if (amt > 0) {
+          resolvedPayments.push({
+            manualReceiptNumber: p.manualReceiptNumber?.trim() || undefined,
+            amount: amt,
+            method: p.method || paymentMethod || "Bank Deposit / Slip",
+            reference: p.reference?.trim() || (p.manualReceiptNumber ? `REC-${p.manualReceiptNumber.trim()}` : `INIT-${Date.now().toString().slice(-6)}-${idx + 1}`),
+            date: p.date || paymentDate || effectiveAdmissionDate,
+            description: p.description || `Offline fee receipt #${p.manualReceiptNumber || idx + 1} (${p.method || paymentMethod || "Deposit"})`,
+            paymentReason: p.paymentReason || "Tuition & Cohort Levies",
+            allocatedTermId: p.allocatedTermId
+          });
+        }
+      });
+    } else if (initialPaymentAmount && initialPaymentAmount > 0) {
+      resolvedPayments.push({
+        amount: Math.max(0, initialPaymentAmount),
+        method: paymentMethod || "Bank Deposit / Slip",
+        reference: paymentReference?.trim() || `INIT-${Date.now().toString().slice(-6)}`,
+        date: paymentDate || effectiveAdmissionDate,
+        description: `Initial/Historical fee payment recorded during student onboarding (${paymentMethod || "Direct Payment"})`,
+        paymentReason: "Tuition & Standard Levies"
+      });
+    }
+
+    const totalPaid = resolvedPayments.reduce((sum, p) => sum + p.amount, 0);
+
+    // 3. Generate Fee Bills for all terms in the cohort schedule
+    const generatedCohortBills: StudentFeeBill[] = resolvedCohortTerms.map(ct => ({
+      id: `BILL-${ct.academicYearId}-${ct.termId}-${admissionNo.replace(/[^A-Za-z0-9]/g, "")}`,
       studentId: studentId,
-      termId: activeTermId,
-      academicYearId: activeYearId,
-      totalBilled: totalInvoiceAmount,
-      totalAmount: totalInvoiceAmount,
-      paidAmount: initialPaid,
-      balance: netBalance,
-      status: netBalance <= 0 ? "PAID" : (initialPaid > 0 ? "PARTIAL" : "UNPAID"),
+      termId: ct.termId,
+      academicYearId: ct.academicYearId,
+      totalBilled: ct.totalTermAmount,
+      totalAmount: ct.totalTermAmount,
+      paidAmount: 0,
+      balance: ct.totalTermAmount,
+      status: "UNPAID",
       createdDate: effectiveAdmissionDate
-    };
+    }));
 
-    const updatedFeeBills = [newFeeBill, ...currentFeeBills];
+    // Credit payments to specific allocated terms or waterfall FIFO
+    const remainingPayments = resolvedPayments.map(p => ({ ...p, unallocatedAmount: p.amount }));
 
-    // Initial / Historical Payment Receipt Generation
-    let createdReceipt: FeeReceipt | undefined = undefined;
+    // Step A: First apply to specifically allocated terms
+    remainingPayments.forEach(p => {
+      if (p.allocatedTermId && p.unallocatedAmount > 0) {
+        const targetBill = generatedCohortBills.find(b => b.termId === p.allocatedTermId);
+        if (targetBill && targetBill.balance > 0) {
+          const credit = Math.min(targetBill.balance, p.unallocatedAmount);
+          targetBill.paidAmount += credit;
+          targetBill.balance = Math.max(0, targetBill.totalBilled - targetBill.paidAmount);
+          targetBill.status = targetBill.balance <= 0 ? "PAID" : "PARTIAL";
+          p.unallocatedAmount -= credit;
+        }
+      }
+    });
+
+    // Step B: Waterfall any unallocated payments sequentially through unpaid terms
+    remainingPayments.forEach(p => {
+      if (p.unallocatedAmount > 0) {
+        for (const bill of generatedCohortBills) {
+          if (p.unallocatedAmount <= 0) break;
+          if (bill.balance > 0) {
+            const credit = Math.min(bill.balance, p.unallocatedAmount);
+            bill.paidAmount += credit;
+            bill.balance = Math.max(0, bill.totalBilled - bill.paidAmount);
+            bill.status = bill.balance <= 0 ? "PAID" : "PARTIAL";
+            p.unallocatedAmount -= credit;
+          }
+        }
+      }
+    });
+
+    const netBalance = Math.max(0, totalInvoiceAmount - totalPaid);
+    const updatedFeeBills = [...generatedCohortBills, ...currentFeeBills];
+
+    // Multi-Receipt Generation with physical/offline receipt numbers
+    const createdReceipts: FeeReceipt[] = [];
     let updatedReceiptsList = [...currentReceipts];
 
-    if (initialPaid > 0) {
-      const receiptId = `REC-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
-      const receiptNo = `EITC/REC/${activeYearId}/${Math.floor(1000 + Math.random() * 9000)}`;
-      createdReceipt = {
+    resolvedPayments.forEach((pay, idx) => {
+      const receiptId = `REC-${Date.now()}-${Math.floor(100 + Math.random() * 900)}-${idx + 1}`;
+      const recYear = pay.date ? pay.date.substring(0, 4) : activeYearId;
+      const sysGeneratedRecNo = `EITC/REC/${recYear}/${Math.floor(1000 + Math.random() * 9000)}`;
+
+      // Use offline receipt book serial if entered, otherwise fallback to system format
+      const effectiveReceiptNo = (pay.manualReceiptNumber && pay.manualReceiptNumber.trim())
+        ? pay.manualReceiptNumber.trim().toUpperCase()
+        : sysGeneratedRecNo;
+
+      const associatedBill = (pay.allocatedTermId && generatedCohortBills.find(b => b.termId === pay.allocatedTermId))
+        || generatedCohortBills[0];
+
+      const newRec: FeeReceipt = {
         id: receiptId,
-        receiptNumber: receiptNo,
+        receiptNumber: effectiveReceiptNo,
+        manualReceiptNumber: pay.manualReceiptNumber ? pay.manualReceiptNumber.trim().toUpperCase() : effectiveReceiptNo,
         studentId: studentId,
-        studentName: fullName.trim(),
-        admissionNo: admissionNo,
-        amount: initialPaid,
-        paymentMethod: (paymentMethod as any) || "Bank Deposit / Slip",
-        referenceNumber: paymentReference || `INIT-${Date.now().toString().slice(-6)}`,
-        transactionDate: paymentDate || effectiveAdmissionDate,
-        termId: activeTermId,
-        academicYearId: activeYearId,
-        description: `Initial/Historical fee payment recorded during student onboarding (${paymentMethod || "Direct Payment"})`,
-        status: "COMPLETED",
+        billId: associatedBill ? associatedBill.id : `BILL-${activeYearId}-${activeTermId}-${admissionNo.replace(/[^A-Za-z0-9]/g, "")}`,
+        amountPaid: pay.amount,
+        paymentMethod: pay.method,
+        referenceNo: pay.reference,
+        date: pay.date,
         receivedBy: "Admissions & Finance Desk",
         payerName: cleanParentName || fullName.trim(),
-        channel: paymentMethod?.toLowerCase().includes("mpesa") ? "M-PESA" : "BANK"
+        paymentReason: pay.paymentReason || "Tuition & Cohort Levies",
+        term: pay.allocatedTermId || associatedBill?.termId || activeTermId,
+        notes: pay.description || `Offline receipt #${effectiveReceiptNo} (${pay.method})`
       };
-      updatedReceiptsList = [createdReceipt, ...currentReceipts];
+
+      // Backward-compatible properties for views referencing different schemas
+      (newRec as any).studentName = fullName.trim();
+      (newRec as any).admissionNo = admissionNo;
+      (newRec as any).amount = pay.amount;
+      (newRec as any).referenceNumber = pay.reference;
+      (newRec as any).transactionDate = pay.date;
+      (newRec as any).termId = newRec.term;
+      (newRec as any).academicYearId = recYear;
+      (newRec as any).description = newRec.notes;
+      (newRec as any).status = "COMPLETED";
+      (newRec as any).channel = pay.method.toLowerCase().includes("mpesa") ? "M-PESA" : "BANK";
+
+      createdReceipts.push(newRec);
+      updatedReceiptsList = [newRec, ...updatedReceiptsList];
+    });
+
+    if (createdReceipts.length > 0) {
       try {
         EastportCollegeDatabase.save("fee_receipts", updatedReceiptsList);
       } catch (err) {
@@ -375,37 +571,55 @@ export class DataPoolingService {
       status: effectiveStatus,
       admissionDate: effectiveAdmissionDate,
       balance: netBalance,
-      prepaid: initialPaid > totalInvoiceAmount ? (initialPaid - totalInvoiceAmount) : 0,
+      prepaid: totalPaid > totalInvoiceAmount ? (totalPaid - totalInvoiceAmount) : 0,
       photoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=150&h=150"
     };
 
     const updatedStudents = [newStudent, ...currentStudents];
 
-    // If student has graduated, index into alumni records
+    // If student has graduated, index directly into alumni records
     if (effectiveStatus === StudentStatus.GRADUATED) {
       try {
-        const alumniRecords = EastportCollegeDatabase.get<any[]>("alumni_records") || [];
-        if (!alumniRecords.some(a => a.studentId === studentId || (a.admissionNo && a.admissionNo.toLowerCase() === admissionNo.toLowerCase()))) {
-          alumniRecords.push({
-            id: `ALUM-${studentId}`,
-            studentId: studentId,
-            admissionNo: admissionNo,
-            fullName: fullName.trim(),
-            gender: gender,
-            courseName: course?.name || classId,
-            courseId: classId,
-            school: course?.school || "Academic Faculty",
-            graduationYear: explicitGraduationYear || activeYearId,
-            enrollmentYear: activeYearId || "2024",
-            clearanceStatus: netBalance <= 0 ? "CLEARED" : "PENDING_FEES",
-            transcriptIssued: true,
-            certificateNo: `EITC/CERT/${explicitGraduationYear || activeYearId}/${Math.floor(1000 + Math.random() * 9000)}`,
-            completionDate: paymentDate || effectiveAdmissionDate,
-            contactPhone: studentPhone || phone || cleanParentPhone,
-            contactEmail: studentEmail || email
-          });
-          EastportCollegeDatabase.save("alumni_records", alumniRecords);
+        const alumniRecords = EastportCollegeDatabase.get<AlumniRecord[]>("alumni_records") || [];
+        const gradYearNum = parseInt(explicitGraduationYear || activeYearId || "2024", 10) || 2024;
+        const enrollYearNum = parseInt(activeYearId || "2022", 10) || 2022;
+
+        const newAlumniRecord: AlumniRecord = {
+          id: `ALUM-${studentId}`,
+          studentId: studentId,
+          admissionNo: admissionNo,
+          fullName: fullName.trim(),
+          gender: gender,
+          nationalId: nationalIdNo || undefined,
+          phone: studentPhone || phone || cleanParentPhone,
+          email: studentEmail || email || `${admissionNo.toLowerCase().replace(/[^a-z0-9]/g, "_")}@alumni.eastport.ac.ke`,
+          photoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=150&h=150",
+          courseId: classId,
+          courseName: course?.name || classId,
+          departmentId: course?.school || "Academic Faculty",
+          departmentName: course?.school || "Academic Faculty",
+          enrollmentYear: enrollYearNum,
+          graduationYear: gradYearNum,
+          graduationDate: paymentDate || effectiveAdmissionDate || `${gradYearNum}-11-28`,
+          cohort: `Class of ${gradYearNum}`,
+          awardLevel: (course?.level as any) || "Diploma",
+          finalGrade: "Distinction",
+          clearanceStatus: netBalance <= 0 ? "Fully Cleared" : "Pending Clearance",
+          certificateStatus: netBalance <= 0 ? "Ready for Collection" : "Not Issued",
+          certificateSerialNo: `EITC/CERT/${gradYearNum}/${Math.floor(1000 + Math.random() * 9000)}`,
+          employmentStatus: "Employed",
+          notes: `Historical graduate onboarded from intake year ${activeYearId}. Total receipts recorded: ${createdReceipts.length}.`
+        };
+
+        const existingIdx = alumniRecords.findIndex(a => a.studentId === studentId || (a.admissionNo && a.admissionNo.toLowerCase() === admissionNo.toLowerCase()));
+        let updatedAlumni: AlumniRecord[];
+        if (existingIdx >= 0) {
+          updatedAlumni = [...alumniRecords];
+          updatedAlumni[existingIdx] = { ...updatedAlumni[existingIdx], ...newAlumniRecord };
+        } else {
+          updatedAlumni = [newAlumniRecord, ...alumniRecords];
         }
+        EastportCollegeDatabase.save("alumni_records", updatedAlumni);
       } catch (err) {
         console.warn("Alumni record save note:", err);
       }
@@ -459,7 +673,7 @@ export class DataPoolingService {
     EastportCollegeDatabase.logAction(
       "Comprehensive Student Onboarding",
       "Admissions Desk",
-      `Enrolled ${fullName} (${admissionNo}) into ${course.name}. Status: ${effectiveStatus}. Initial Payment: KES ${initialPaid.toLocaleString()} (Bal: KES ${netBalance.toLocaleString()}). Portal user account provisioned with first-time login enforcement.`,
+      `Enrolled ${fullName} (${admissionNo}) into ${course.name}. Status: ${effectiveStatus}. Initial Payment: KES ${totalPaid.toLocaleString()} across ${createdReceipts.length} receipt(s) (Bal: KES ${netBalance.toLocaleString()}). Portal user account provisioned with first-time login enforcement.`,
       "Admissions"
     );
 
@@ -469,8 +683,10 @@ export class DataPoolingService {
       updatedParents,
       updatedFeeBills,
       updatedExamMarks,
-      generatedBill: newFeeBill,
-      newReceipt: createdReceipt,
+      generatedBill: generatedCohortBills[0],
+      generatedBills: generatedCohortBills,
+      newReceipt: createdReceipts[0],
+      newReceipts: createdReceipts,
       updatedReceipts: updatedReceiptsList
     };
   }
