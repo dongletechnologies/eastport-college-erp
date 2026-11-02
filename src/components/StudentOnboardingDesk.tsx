@@ -86,6 +86,7 @@ export interface StudentOnboardingDeskProps {
   isAdminUser?: boolean;
   isStandalone?: boolean;
   onClose?: () => void;
+  previousTab?: string;
 }
 
 const getNextSequentialReceiptNumber = (recNo?: string): string => {
@@ -122,8 +123,18 @@ export default function StudentOnboardingDesk({
   onSwitchTab,
   isAdminUser = true,
   isStandalone = false,
-  onClose
+  onClose,
+  previousTab
 }: StudentOnboardingDeskProps) {
+  const resolvedBackTab = previousTab || "students";
+  const resolvedBackLabel =
+    resolvedBackTab === "admissions"
+      ? "Admissions Desk"
+      : resolvedBackTab === "alumni"
+      ? "Alumni Hub"
+      : resolvedBackTab === "dashboard"
+      ? "Dashboard"
+      : "Students Directory";
   // Sticky Presets Setting (stored in localStorage for persistent registrar speed)
   const [stickyPresets, setStickyPresets] = useState<boolean>(() => {
     try {
@@ -545,16 +556,26 @@ export default function StudentOnboardingDesk({
 
   return (
     <div className="space-y-4 font-sans animate-fadeIn">
-      {/* Compact Top Control Bar */}
+      {/* Compact Top Control Bar with Guided Navigation */}
       {isStandalone && (
         <div className="bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-              <UserCheck className="w-4 h-4 text-emerald-700" />
-            </div>
+            {/* Guided Back Button returning user to their source module */}
+            <button
+              type="button"
+              onClick={() => onSwitchTab?.(resolvedBackTab)}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold border border-slate-300 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-98"
+              title={`Return to ${resolvedBackLabel}`}
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-slate-700" />
+              <span>Back to {resolvedBackLabel}</span>
+            </button>
+
+            <span className="text-slate-300 font-mono hidden sm:inline">|</span>
+
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-extrabold text-slate-900 text-sm tracking-tight">
-                Existing Scholars Rapid Onboarding Desk
+                Existing Scholars Rapid Onboarding
               </span>
               <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold">
                 TVETA Standard
@@ -583,7 +604,12 @@ export default function StudentOnboardingDesk({
             <button
               type="button"
               onClick={() => onSwitchTab?.("students")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              className={`px-3 py-1.5 rounded-lg font-bold border text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                resolvedBackTab === "students"
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+              }`}
+              title="Open Student Directory"
             >
               <Users className="w-3.5 h-3.5 text-slate-500" />
               <span>Directory</span>
@@ -592,7 +618,12 @@ export default function StudentOnboardingDesk({
             <button
               type="button"
               onClick={() => onSwitchTab?.("admissions")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              className={`px-3 py-1.5 rounded-lg font-bold border text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                resolvedBackTab === "admissions"
+                  ? "bg-teal-50 text-teal-800 border-teal-300"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+              }`}
+              title="Open Admissions Desk"
             >
               <UserPlus className="w-3.5 h-3.5 text-slate-500" />
               <span>Admissions</span>
@@ -601,7 +632,12 @@ export default function StudentOnboardingDesk({
             <button
               type="button"
               onClick={() => onSwitchTab?.("alumni")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              className={`px-3 py-1.5 rounded-lg font-bold border text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                resolvedBackTab === "alumni"
+                  ? "bg-amber-50 text-amber-800 border-amber-300"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+              }`}
+              title="Open Alumni Hub"
             >
               <GraduationCap className="w-3.5 h-3.5 text-slate-500" />
               <span>Alumni</span>
@@ -1507,11 +1543,11 @@ export default function StudentOnboardingDesk({
           {isStandalone ? (
             <button
               type="button"
-              onClick={() => onSwitchTab?.("students")}
-              className="px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 font-bold text-slate-700 transition-colors cursor-pointer text-xs w-full sm:w-auto flex items-center justify-center gap-1.5"
+              onClick={() => onSwitchTab?.(resolvedBackTab)}
+              className="px-4 py-2 rounded-xl bg-slate-200/90 hover:bg-slate-300 font-extrabold text-slate-800 transition-colors cursor-pointer text-xs w-full sm:w-auto flex items-center justify-center gap-1.5 shadow-2xs"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Student Directory</span>
+              <ArrowLeft className="w-3.5 h-3.5 text-slate-700" />
+              <span>Back to {resolvedBackLabel}</span>
             </button>
           ) : (
             <button

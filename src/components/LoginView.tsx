@@ -130,8 +130,8 @@ export default function LoginView({
   const [error, setError] = useState("");
   const [isSubmittingCredentials, setIsSubmittingCredentials] = useState(false);
 
-  // Active Stakeholder Portal Tab Guidance ("student" | "staff" | "admin")
-  const [activePortalTab, setActivePortalTab] = useState<"student" | "staff" | "admin">("student");
+  // Active Stakeholder Portal Tab Guidance ("student" | "staff")
+  const [activePortalTab, setActivePortalTab] = useState<"student" | "staff">("student");
 
   // Dynamic Background Scene Selector (Chai Plaza & TalentSplash 2026 Real Photos)
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
@@ -827,9 +827,7 @@ export default function LoginView({
       } else if (activePortalTab === "staff" && isStudentAdm) {
         setLiveBlockedNotice("Student admission numbers cannot be used in the Staff portal. Please switch to the Student tab above.");
       } else if (activePortalTab === "student" && foundAcc && foundAcc.role !== UserRole.STUDENT && foundAcc.role !== UserRole.PARENT) {
-        setLiveBlockedNotice("Staff credentials cannot be used in the Student portal. Please switch to the Staff tab above.");
-      } else if (activePortalTab === "admin" && isStudentAdm) {
-        setLiveBlockedNotice("Student admission numbers cannot be used in the Executive portal. Please switch to the Student tab above.");
+        setLiveBlockedNotice("Staff and Administrator credentials cannot be used in the Student portal. Please switch to the Staff tab above.");
       } else {
         setLiveBlockedNotice(null);
       }
@@ -1374,7 +1372,7 @@ export default function LoginView({
       return;
     }
 
-    // Role Tab Validation: strictly reject students attempting to use Staff/Executive tabs
+    // Role Tab Validation: strictly reject students attempting to use Staff/Admin tabs
     const upperInput = inputVal.toUpperCase();
     const isStudentFormat = targetAccount.role === UserRole.STUDENT || (upperInput.startsWith("EITC/") && !upperInput.includes("/ST") && !upperInput.includes("/STF"));
 
@@ -1389,15 +1387,7 @@ export default function LoginView({
     if (activePortalTab === "student") {
       if (targetAccount.role !== UserRole.STUDENT && targetAccount.role !== UserRole.PARENT) {
         setIsSubmittingCredentials(false);
-        setError("Staff and Administrator credentials cannot be used in the Student portal. Please switch to the Staff or Executive tab.");
-        return;
-      }
-    }
-
-    if (activePortalTab === "admin") {
-      if (isStudentFormat) {
-        setIsSubmittingCredentials(false);
-        setError("Student admission numbers cannot be used in the Executive portal. Please switch to the Student tab.");
+        setError("Staff and Administrator credentials cannot be used in the Student portal. Please switch to the Staff tab.");
         return;
       }
     }
@@ -2194,22 +2184,22 @@ export default function LoginView({
           {loginStep === "credentials" && (
             <div className="space-y-4 max-w-md mx-auto w-full animate-in fade-in duration-150">
               
-              {/* Stakeholder Role Switcher Tabs (Student | Staff | Executive) */}
-              <div className="grid grid-cols-3 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-bold">
+              {/* Stakeholder Role Switcher Tabs (Student | Staff & Administration) */}
+              <div className="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => {
                     setActivePortalTab("student");
                     setError("");
                   }}
-                  className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activePortalTab === "student"
                       ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-xs"
                       : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
                   }`}
                 >
-                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Student</span>
+                  <GraduationCap className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Student / Learner</span>
                 </button>
                 <button
                   type="button"
@@ -2217,29 +2207,14 @@ export default function LoginView({
                     setActivePortalTab("staff");
                     setError("");
                   }}
-                  className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activePortalTab === "staff"
                       ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-xs"
                       : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
                   }`}
                 >
-                  <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Staff</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActivePortalTab("admin");
-                    setError("");
-                  }}
-                  className={`py-2 px-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    activePortalTab === "admin"
-                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-xs"
-                      : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Executive</span>
+                  <UserCheck className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Staff &amp; Admins</span>
                 </button>
               </div>
 
@@ -2250,9 +2225,7 @@ export default function LoginView({
                   <label className="text-[11px] font-bold text-amber-200/90 uppercase tracking-wider block px-1">
                     {activePortalTab === "student"
                       ? "Admission Number"
-                      : activePortalTab === "staff"
-                      ? "Staff ID Number"
-                      : "Administrator ID"}
+                      : "Staff ID Number / Admin Username"}
                   </label>
                   <div className="w-full bg-[#e8eef8] border border-slate-300 rounded-full px-4 py-2.5 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500/60 focus-within:bg-white">
                     <User className="w-4 h-4 text-slate-600 shrink-0" />
@@ -2262,9 +2235,7 @@ export default function LoginView({
                       placeholder={
                         activePortalTab === "student"
                           ? "e.g. EITC/CG/001/025"
-                          : activePortalTab === "staff"
-                          ? "e.g. EITC/001/ST/025"
-                          : "e.g. DEV-001 or admin username"
+                          : "e.g. EITC/001/ST/025 or admin username (e.g. nyabuto, obiye, purity)"
                       }
                       value={credentialNo}
                       onChange={(e) => {

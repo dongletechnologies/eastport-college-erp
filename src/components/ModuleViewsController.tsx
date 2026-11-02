@@ -422,6 +422,19 @@ export default function ModuleViewsController(props: ControllerProps) {
     return props.currentTab || "dashboard";
   })();
   const currentTab = normalizedTab;
+
+  // Track previous tab for contextual Back button guidance
+  const [previousSidebarTab, setPreviousSidebarTab] = useState<string>("students");
+  const prevTabRef = useRef<string>(currentTab);
+
+  useEffect(() => {
+    if (prevTabRef.current !== currentTab) {
+      if (prevTabRef.current !== "student_onboarding") {
+        setPreviousSidebarTab(prevTabRef.current);
+      }
+      prevTabRef.current = currentTab;
+    }
+  }, [currentTab]);
   const brand = getSchoolBrandOptions(props.profile);
   const tenantName = props.profile?.name || "Eastport International Training College";
 
@@ -13117,6 +13130,7 @@ export default function ModuleViewsController(props: ControllerProps) {
             onSwitchTab={props.onSwitchTab}
             isAdminUser={isAdminUser}
             isStandalone={true}
+            previousTab={previousSidebarTab}
           />
         </div>
       )}
