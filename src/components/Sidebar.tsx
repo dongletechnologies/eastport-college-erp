@@ -524,47 +524,6 @@ export default function Sidebar({
                     const Icon = mod.icon;
                     const isActive = currentTab === mod.id;
 
-                    // Resolve live dynamic badges calculated directly from canonical database
-                    let badgeValue = "";
-                    let badgeStyle = "";
-                    if (mod.id === "students") {
-                      badgeValue = studentsCount.toLocaleString();
-                      badgeStyle = "bg-blue-50 text-blue-700 font-bold border border-blue-200/60";
-                    } else if (mod.id === "parents") {
-                      badgeValue = parentsCount.toLocaleString();
-                      badgeStyle = "bg-purple-50 text-purple-700 font-bold border border-purple-200/60";
-                    } else if (mod.id === "teachers") {
-                      badgeValue = teachersCount.toLocaleString();
-                      badgeStyle = "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/60";
-                    } else if (mod.id === "non_teaching_staff") {
-                      badgeValue = nonTeachingCount.toLocaleString();
-                      badgeStyle = "bg-slate-100 text-slate-700 font-bold border border-slate-200";
-                    } else if (mod.id === "attendance" || mod.id === "admin_attendance") {
-                      badgeValue = "Live";
-                      badgeStyle = "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/60";
-                    } else if (mod.id === "exams") {
-                      badgeValue = "Term CATs";
-                      badgeStyle = "bg-amber-50 text-amber-700 font-bold border border-amber-200/60";
-                    } else if (mod.id === "timetabling") {
-                      badgeValue = isSchoolAdminOrPrincipal ? "3 Units" : "Active";
-                      badgeStyle = isSchoolAdminOrPrincipal ? "bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/60" : "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/60";
-                    } else if (mod.id === "developer_controls") {
-                      badgeValue = "Core";
-                      badgeStyle = "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/60";
-                    } else if (mod.id === "data_consistency") {
-                      badgeValue = "Hub";
-                      badgeStyle = "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/60";
-                    } else if (mod.id === "auto_scheduler") {
-                      badgeValue = "AI Engine";
-                      badgeStyle = "bg-[#0b3c5d]/10 text-[#0b3c5d] font-bold border border-[#0b3c5d]/20";
-                    } else if (mod.id === "alumni") {
-                      badgeValue = alumniCount > 0 ? `${alumniCount}` : "Hub";
-                      badgeStyle = "bg-amber-50 text-amber-800 font-bold border border-amber-200/70";
-                    } else if (mod.id === "student_onboarding") {
-                      badgeValue = "Rapid Entry";
-                      badgeStyle = "bg-teal-50 text-teal-700 font-bold border border-teal-200/70";
-                    }
-
                     return (
                       <button
                         key={mod.id}
@@ -582,11 +541,6 @@ export default function Sidebar({
                       >
                         {Icon && <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#1b2a6b]" : "text-slate-400 group-hover:text-slate-600"}`} />}
                         <span className="truncate">{mod.name}</span>
-                        {badgeValue && (
-                          <span className={`ml-auto text-[9px] px-1.5 py-0.5 rounded-full ${badgeStyle}`}>
-                            {badgeValue}
-                          </span>
-                        )}
                       </button>
                     );
                   })}

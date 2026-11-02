@@ -8196,30 +8196,27 @@ export default function ModuleViewsController(props: ControllerProps) {
           return (
             <div className="space-y-3.5 animate-fadeIn">
               {/* Existing Scholars Onboarding Gateway Callout Banner */}
-              <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-[#1b2a6b] text-white p-4 rounded-2xl shadow-sm border border-emerald-700/40 flex flex-col md:flex-row md:items-center justify-between gap-3.5 font-sans">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                    <UserCheck className="w-5 h-5 text-emerald-300" />
+              <div className="bg-emerald-50/90 border border-emerald-200/90 text-emerald-950 px-4 py-2.5 rounded-xl shadow-2xs flex flex-wrap items-center justify-between gap-3 font-sans">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                    <UserCheck className="w-4 h-4 text-emerald-700" />
                   </div>
-                  <div>
-                    <h4 className="font-extrabold text-sm text-white flex flex-wrap items-center gap-2">
-                      <span>Onboarding Existing Enrolled Scholars or Past Intake Cohorts?</span>
-                      <span className="bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[9px] px-2 py-0.5 rounded-full font-mono uppercase font-bold">
-                        Dedicated Registrar Desk
-                      </span>
-                    </h4>
-                    <p className="text-[11px] text-emerald-100/80 mt-0.5 leading-relaxed">
-                      This Admissions module manages prospective applicants &amp; inquiries. For current students already in class, past batches, manual paper receipt books, or cohort term allocations, use the <strong>Existing Scholars Rapid Onboarding Hub</strong>.
-                    </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-extrabold text-slate-800 text-xs">
+                      Enrolling Existing Scholars or Past Batches?
+                    </span>
+                    <span className="text-[11px] text-slate-500 hidden md:inline">
+                      Use the dedicated Rapid Onboarding Desk for offline receipt books &amp; cohort terms.
+                    </span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => props.onSwitchTab?.("student_onboarding")}
-                  className="bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shrink-0 shadow-sm transition-all cursor-pointer active:scale-98 self-start md:self-auto"
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shrink-0 shadow-2xs transition-all cursor-pointer"
                 >
-                  <UserPlus className="w-4 h-4 text-emerald-950" />
-                  <span>Open Existing Scholars Hub</span>
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Open Onboarding Desk</span>
                 </button>
               </div>
               {false ? (
@@ -12585,29 +12582,26 @@ export default function ModuleViewsController(props: ControllerProps) {
         <div className="space-y-4 font-sans animate-fadeIn">
           {/* Dedicated Rapid Onboarding Hub Callout Banner */}
           {!isStudentOrParentRole && (
-            <div className="bg-gradient-to-r from-teal-950 via-slate-900 to-[#1b2a6b] text-white p-4 rounded-2xl shadow-sm border border-teal-800/40 flex flex-col md:flex-row md:items-center justify-between gap-3 font-sans">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                  <UserCheck className="w-5 h-5 text-teal-300" />
+            <div className="bg-teal-50/90 border border-teal-200/90 text-teal-950 px-4 py-2.5 rounded-xl shadow-2xs flex flex-wrap items-center justify-between gap-3 font-sans">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
+                  <UserCheck className="w-4 h-4 text-teal-700" />
                 </div>
-                <div>
-                  <h4 className="font-extrabold text-sm text-white flex flex-wrap items-center gap-2">
-                    <span>Rapid Data Entry for Enrolled &amp; Historical Scholars</span>
-                    <span className="bg-teal-500/20 text-teal-200 border border-teal-400/40 text-[9px] px-2 py-0.5 rounded-full font-mono uppercase font-bold">
-                      Full Desk Mode
-                    </span>
-                  </h4>
-                  <p className="text-[11px] text-teal-100/80 mt-0.5 leading-relaxed">
-                    Entering students one by one from physical files? Use the dedicated <strong>Existing Scholars Onboarding Hub</strong> for sticky presets, receipt auto-increment, and real-time session batch reconciliation.
-                  </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-extrabold text-slate-800 text-xs">
+                    Manual Scholar Data Entry Desk:
+                  </span>
+                  <span className="text-[11px] text-slate-500 hidden md:inline">
+                    Continuous entry for enrolled students, historical receipts &amp; alumni routing.
+                  </span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => props.onSwitchTab?.("student_onboarding")}
-                className="bg-teal-400 hover:bg-teal-300 text-teal-950 font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shrink-0 shadow-sm transition-all cursor-pointer active:scale-98 self-start md:self-auto"
+                className="bg-teal-700 hover:bg-teal-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shrink-0 shadow-2xs transition-all cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-teal-950" />
+                <Plus className="w-3.5 h-3.5" />
                 <span>Launch Onboarding Hub</span>
               </button>
             </div>

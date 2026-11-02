@@ -545,112 +545,67 @@ export default function StudentOnboardingDesk({
 
   return (
     <div className="space-y-4 font-sans animate-fadeIn">
-      {/* Top Context & Switcher Header (Displayed in Standalone Desk View) */}
+      {/* Compact Top Control Bar */}
       {isStandalone && (
-        <div className="space-y-3.5">
-          <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-[#1b2a6b] text-white p-5 sm:p-6 rounded-2xl shadow-md border border-emerald-700/40">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
-                  <UserCheck className="w-6 h-6 text-emerald-300" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                      Existing Scholars Rapid Onboarding Hub
-                    </h2>
-                    <span className="bg-emerald-400/20 text-emerald-200 border border-emerald-300/40 text-[10px] px-2.5 py-0.5 rounded-full font-mono uppercase font-bold">
-                      Registrar Desk Terminal
-                    </span>
-                  </div>
-                  <p className="text-xs text-emerald-100/80 mt-1 max-w-2xl leading-relaxed">
-                    Continuous high-speed data entry terminal for currently enrolled and past cohort scholars. Captures historical intake years, physical paper receipt books, cohort term fee allocations, and auto-generates TVETA admission numbers &amp; portal login credentials.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 mt-3 text-[10.5px]">
-                    <span className="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg border border-white/10 text-emerald-100 font-medium">
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      Offline Receipts Auto-Increment
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg border border-white/10 text-emerald-100 font-medium">
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      Cohort FIFO Term Scheduling
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg border border-white/10 text-emerald-100 font-medium">
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      Direct Alumni Clearance Routing
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg border border-white/10 text-emerald-100 font-medium">
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      First-Time Login PIN Enforced
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Switcher & Toolbar */}
-              <div className="flex flex-wrap lg:flex-col items-stretch gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setStickyPresets(!stickyPresets)}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-between gap-2 shadow-2xs cursor-pointer ${
-                    stickyPresets
-                      ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/30"
-                      : "bg-white/10 text-slate-300 border-white/20 hover:bg-white/20"
-                  }`}
-                  title="Toggle whether course, cohort, tuition, and payment method remain sticky between consecutive student entries"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>Sticky Presets:</span>
-                  </span>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
-                    stickyPresets ? "bg-emerald-400 text-emerald-950" : "bg-slate-700 text-slate-300"
-                  }`}>
-                    {stickyPresets ? "ON (Recommended)" : "OFF"}
-                  </span>
-                </button>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSwitchTab?.("students")}
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold border border-white/20 text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Users className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>Student Directory</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSwitchTab?.("admissions")}
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold border border-white/20 text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 text-teal-300" />
-                    <span>Admissions Leads</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSwitchTab?.("alumni")}
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold border border-white/20 text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <GraduationCap className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Alumni Hub</span>
-                  </button>
-                </div>
-              </div>
+        <div className="bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+              <UserCheck className="w-4 h-4 text-emerald-700" />
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-extrabold text-slate-900 text-sm tracking-tight">
+                Existing Scholars Rapid Onboarding Desk
+              </span>
+              <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold">
+                TVETA Standard
+              </span>
+              <span className="text-[11px] text-slate-500 font-medium hidden md:inline">
+                • Press <kbd className="px-1.5 py-0.5 bg-slate-100 rounded text-[10px] font-mono border border-slate-200 font-bold text-slate-800">Ctrl + Enter</kbd> to save &amp; advance
+              </span>
             </div>
           </div>
 
-          {/* Keyboard Shortcut Banner */}
-          <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between shadow-2xs font-sans">
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>
-                <strong>Rapid Entry Mode Active:</strong> Press <kbd className="px-1.5 py-0.5 bg-amber-200/80 rounded font-mono font-bold text-amber-950 border border-amber-300 text-[11px]">Ctrl + Enter</kbd> (or <kbd className="px-1.5 py-0.5 bg-amber-200/80 rounded font-mono font-bold text-amber-950 border border-amber-300 text-[11px]">Cmd + Enter</kbd>) anywhere in the form to instantly save the scholar and prepare the next record.
-              </span>
-            </div>
-            <span className="text-[10px] font-mono text-amber-700 hidden sm:inline-block font-semibold">
-              Auto-increments receipt numbers &amp; preserves course presets
-            </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setStickyPresets(!stickyPresets)}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+                stickyPresets
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100"
+                  : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+              }`}
+              title="Toggle sticky presets between consecutive entries"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Presets: <strong>{stickyPresets ? "ON" : "OFF"}</strong></span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSwitchTab?.("students")}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span>Directory</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSwitchTab?.("admissions")}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5 text-slate-500" />
+              <span>Admissions</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSwitchTab?.("alumni")}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-slate-500" />
+              <span>Alumni</span>
+            </button>
           </div>
         </div>
       )}
@@ -665,13 +620,13 @@ export default function StudentOnboardingDesk({
             handleSubmit(e, true);
           }
         }}
-        className="bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-md space-y-5 text-xs animate-fadeIn"
+        className="bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-md space-y-4 text-xs animate-fadeIn"
       >
         {/* Consecutive Entry Toast Notification */}
         {newstOnboardSuccessMsg && (
-          <div className="bg-emerald-50 border-2 border-emerald-400 text-emerald-900 p-3.5 rounded-xl flex items-center justify-between shadow-xs">
+          <div className="bg-emerald-50 border-2 border-emerald-400 text-emerald-900 p-3 rounded-xl flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="font-bold text-xs">{newstOnboardSuccessMsg}</span>
             </div>
             <button
@@ -684,32 +639,30 @@ export default function StudentOnboardingDesk({
           </div>
         )}
 
-        {/* Header */}
-        <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-xs shrink-0">
-              <UserPlus className="w-5 h-5" />
+        {/* Compact Form Title Bar */}
+        <div className="border-b border-slate-200/80 pb-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-2xs">
+              <UserPlus className="w-4 h-4" />
             </div>
-            <div>
-              <h4 className="font-black text-slate-900 text-sm tracking-tight">
-                {isStandalone ? "Scholar Intake & Ledger Master Entry Form" : "Onboard Learner Profile (Current Students, Past Intakes & Alumni)"}
+            <div className="min-w-0">
+              <h4 className="font-extrabold text-slate-900 text-xs tracking-tight uppercase truncate">
+                {isStandalone ? "Scholar Intake & Ledger Master Entry" : "Onboard Learner Profile"}
               </h4>
-              <p className="text-slate-500 text-[11px]">
-                Captures bio records, fee ledger &amp; past payments, auto-generates TVETA admission number, and provisions portal credentials with first-time login enforcement.
-              </p>
+              <span className="text-slate-500 text-[10.5px] truncate block">
+                Biodata, TVETA admission number, cohort terms, offline receipt books &amp; portal login
+              </span>
             </div>
           </div>
-          {!isStandalone && (
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <button
-                type="button"
-                onClick={onClose}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
-                title="Close Form"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+          {!isStandalone && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
+              title="Close Form"
+            >
+              <X className="w-4 h-4" />
+            </button>
           )}
         </div>
 
@@ -734,7 +687,7 @@ export default function StudentOnboardingDesk({
                 id="st-onboard-status"
                 value={newstStatus}
                 onChange={(e) => setNewstStatus(e.target.value as StudentStatus)}
-                className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900"
+                className="w-full bg-slate-50/80 p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900 shadow-2xs"
               >
                 <option value={StudentStatus.ACTIVE}>Active (Currently in School)</option>
                 <option value={StudentStatus.GRADUATED}>Graduated (Alumni Completed Studies)</option>
@@ -752,16 +705,24 @@ export default function StudentOnboardingDesk({
               <select
                 id="st-onboard-year"
                 value={newstAdmissionYear}
-                onChange={(e) => setNewstAdmissionYear(e.target.value)}
-                className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900 font-mono"
+                onChange={(e) => {
+                  const yr = e.target.value;
+                  setNewstAdmissionYear(yr);
+                  if (newstAdmissionDate.endsWith("-01-15") || !newstAdmissionDate) {
+                    setNewstAdmissionDate(`${yr}-01-15`);
+                  }
+                }}
+                className="w-full bg-slate-50/80 p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900 font-mono shadow-2xs"
               >
                 <option value="2026">2026 (Current Academic Year)</option>
-                <option value="2025">2025 Intake</option>
-                <option value="2024">2024 Intake</option>
-                <option value="2023">2023 Intake</option>
-                <option value="2022">2022 Intake</option>
-                <option value="2021">2021 Intake</option>
-                <option value="2020">2020 Intake</option>
+                <option value="2025">2025 Intake Cohort</option>
+                <option value="2024">2024 Intake Cohort</option>
+                <option value="2023">2023 Intake Cohort</option>
+                <option value="2022">2022 Intake Cohort</option>
+                <option value="2021">2021 Intake Cohort</option>
+                <option value="2020">2020 Intake Cohort</option>
+                <option value="2019">2019 Intake Cohort</option>
+                <option value="2018">2018 Intake Cohort</option>
               </select>
             </div>
 
@@ -775,27 +736,30 @@ export default function StudentOnboardingDesk({
                 required
                 value={newstAdmissionDate}
                 onChange={(e) => setNewstAdmissionDate(e.target.value)}
-                className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900"
+                className="w-full bg-slate-50/80 p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900 shadow-2xs"
               />
             </div>
 
             {newstStatus === StudentStatus.GRADUATED ? (
               <div>
-                <label htmlFor="st-onboard-graddate" className="block text-emerald-800 font-bold mb-1">
+                <label htmlFor="st-onboard-graddate" className="block text-purple-900 font-bold mb-1">
                   Graduation Year *
                 </label>
                 <select
                   id="st-onboard-graddate"
                   value={newstGraduationYear}
                   onChange={(e) => setNewstGraduationYear(e.target.value)}
-                  className="w-full bg-emerald-50 border border-emerald-300 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-emerald-950"
+                  className="w-full bg-purple-50 border border-purple-300 p-2 rounded-lg focus:ring-1 focus:ring-purple-500 font-mono text-xs font-bold text-purple-950 shadow-2xs"
                 >
-                  <option value="2026">2026</option>
-                  <option value="2025">2025</option>
-                  <option value="2024">2024</option>
-                  <option value="2023">2023</option>
-                  <option value="2022">2022</option>
-                  <option value="2021">2021</option>
+                  <option value="2026">Class of 2026</option>
+                  <option value="2025">Class of 2025</option>
+                  <option value="2024">Class of 2024</option>
+                  <option value="2023">Class of 2023</option>
+                  <option value="2022">Class of 2022</option>
+                  <option value="2021">Class of 2021</option>
+                  <option value="2020">Class of 2020</option>
+                  <option value="2019">Class of 2019</option>
+                  <option value="2018">Class of 2018</option>
                 </select>
               </div>
             ) : (
@@ -809,7 +773,7 @@ export default function StudentOnboardingDesk({
                   placeholder="e.g. 38472910 or BC/2005/01"
                   value={newstNationalId}
                   onChange={(e) => setNewstNationalId(e.target.value)}
-                  className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                  className="w-full bg-slate-50/80 p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900 shadow-2xs"
                 />
               </div>
             )}
@@ -920,7 +884,7 @@ export default function StudentOnboardingDesk({
                 id="st-onboard-gender"
                 value={newstGender}
                 onChange={(e) => setNewstGender(e.target.value)}
-                className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-medium text-slate-900"
+                className="w-full bg-slate-50/80 p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-semibold text-slate-900 shadow-2xs"
               >
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
@@ -1006,20 +970,22 @@ export default function StudentOnboardingDesk({
                 id="st-onboard-kcse-grade"
                 value={newstKcseGrade}
                 onChange={(e) => setNewstKcseGrade(e.target.value)}
-                className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-bold text-slate-900"
+                className="w-full bg-slate-50/80 p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-bold text-slate-900 shadow-2xs"
               >
-                <option value="A">A</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B">B</option>
-                <option value="B-">B-</option>
-                <option value="C+">C+</option>
-                <option value="C">C</option>
-                <option value="C-">C-</option>
-                <option value="D+">D+</option>
-                <option value="D">D</option>
-                <option value="D-">D-</option>
-                <option value="E">E</option>
+                <option value="">-- Select Grade (Optional) --</option>
+                <option value="A">Grade A (Plain)</option>
+                <option value="A-">Grade A- (Minus)</option>
+                <option value="B+">Grade B+ (Plus)</option>
+                <option value="B">Grade B (Plain)</option>
+                <option value="B-">Grade B- (Minus)</option>
+                <option value="C+">Grade C+ (Plus)</option>
+                <option value="C">Grade C (Plain)</option>
+                <option value="C-">Grade C- (Minus)</option>
+                <option value="D+">Grade D+ (Plus)</option>
+                <option value="D">Grade D (Plain)</option>
+                <option value="D-">Grade D- (Minus)</option>
+                <option value="E">Grade E</option>
+                <option value="Other / Non-KCSE">Other / Non-KCSE / Mature Entry</option>
               </select>
             </div>
 
@@ -1063,7 +1029,7 @@ export default function StudentOnboardingDesk({
                   const matchingSt = streams.find((st) => st.classId === classVal);
                   if (matchingSt) setNewstStreamId(matchingSt.id);
                 }}
-                className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:bg-white font-semibold text-slate-800 text-xs shadow-2xs"
+                className="w-full bg-slate-50/80 p-2.5 border border-slate-300 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:bg-white font-bold text-slate-900 text-xs shadow-2xs"
               >
                 <option value="">-- Select Enrolled Course / Program --</option>
                 {EASTPORT_SCHOOLS_DEPARTMENTS.map((sch) => {
@@ -1079,6 +1045,20 @@ export default function StudentOnboardingDesk({
                     </optgroup>
                   );
                 })}
+                {(() => {
+                  const catalogIds = new Set(EASTPORT_COURSES_CATALOG.map((c) => c.id));
+                  const extraClasses = classes.filter((c) => !catalogIds.has(c.id));
+                  if (extraClasses.length === 0) return null;
+                  return (
+                    <optgroup label="Additional Campus Programs">
+                      {extraClasses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })()}
               </select>
               <span className="text-[10px] text-slate-500 block mt-1">
                 Selecting a program automatically links syllabus modules, TVETA curriculum, and credit hours.
@@ -1294,7 +1274,7 @@ export default function StudentOnboardingDesk({
                     <select
                       value={rec.method}
                       onChange={(e) => handleUpdateReceiptRow(rec.id, "method", e.target.value)}
-                      className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
+                      className="w-full bg-white p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900 shadow-2xs"
                     >
                       <option value="Bank Deposit / Slip">Bank Deposit / Slip</option>
                       <option value="M-Pesa">M-Pesa Paybill / STK</option>
@@ -1315,7 +1295,7 @@ export default function StudentOnboardingDesk({
                       placeholder="e.g. KCB-DEP-4991, QK89..."
                       value={rec.reference}
                       onChange={(e) => handleUpdateReceiptRow(rec.id, "reference", e.target.value)}
-                      className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                      className="w-full bg-white p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900 shadow-2xs"
                     />
                   </div>
 
@@ -1327,7 +1307,7 @@ export default function StudentOnboardingDesk({
                       type="date"
                       value={rec.date}
                       onChange={(e) => handleUpdateReceiptRow(rec.id, "date", e.target.value)}
-                      className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                      className="w-full bg-white p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900 shadow-2xs"
                     />
                   </div>
 
@@ -1338,7 +1318,7 @@ export default function StudentOnboardingDesk({
                     <select
                       value={rec.allocatedTermId || ""}
                       onChange={(e) => handleUpdateReceiptRow(rec.id, "allocatedTermId", e.target.value)}
-                      className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
+                      className="w-full bg-white p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900 shadow-2xs"
                     >
                       <option value="">Auto-Waterfall (Oldest Unpaid Term)</option>
                       {cohortTermsPreview.map((ct) => (
