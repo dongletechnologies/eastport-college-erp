@@ -55,6 +55,7 @@ import {
 } from "../services/websiteCmsService";
 import { UserPortalGatewayView } from "./UserPortalGatewayView";
 import { WebsiteCmsModuleView } from "./WebsiteCmsModuleView";
+import StudentOnboardingDesk from "./StudentOnboardingDesk";
 
 import {
   Server,
@@ -399,6 +400,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     if (t === "visitor_ingress" || t === "visitor_badge") return "visitor_gate_book";
     if (t === "reception_calls") return "reception";
     if (t === "admissions_intake" || t === "admissions_interview") return "admissions";
+    if (t === "student_onboarding" || t === "students_onboarding" || t === "existing_students" || t === "existing_scholars") return "student_onboarding";
     if (t === "students_dossier" || t === "students_cards") return "students";
     if (t === "attendance_rollbook") return "attendance";
     if (t === "admin_attendance" || t === "admin_attendance_control") return "admin_attendance";
@@ -837,6 +839,41 @@ export default function ModuleViewsController(props: ControllerProps) {
 
   // Multiple offline receipts capture per student for onboarding
   const [newstBillingScope, setNewstBillingScope] = useState<"FULL_COHORT" | "ANNUAL" | "SINGLE_TERM">("FULL_COHORT");
+  const [stickyPresets, setStickyPresets] = useState<boolean>(true);
+
+  // Session Onboarded Scholars Register (Live Batch Tracking for Manual Data Entry Desk)
+  interface SessionOnboardedRecord {
+    id: string;
+    admissionNo: string;
+    fullName: string;
+    className: string;
+    classId: string;
+    intakeYear: string;
+    status: StudentStatus;
+    billsCount: number;
+    totalBilled: number;
+    totalPaid: number;
+    balance: number;
+    receiptCount: number;
+    receiptSummaries: string[];
+    timestamp: string;
+  }
+  const [sessionOnboardedList, setSessionOnboardedList] = useState<SessionOnboardedRecord[]>([]);
+
+  const getNextSequentialReceiptNumber = (recNo?: string): string => {
+    if (!recNo) return "";
+    const trimmed = recNo.trim();
+    const match = trimmed.match(/^(.*?)(\d+)$/);
+    if (match) {
+      const prefix = match[1];
+      const numStr = match[2];
+      const nextNum = (parseInt(numStr, 10) + 1).toString();
+      const padded = nextNum.padStart(numStr.length, "0");
+      return `${prefix}${padded}`;
+    }
+    return "";
+  };
+
   const [newstReceipts, setNewstReceipts] = useState<Array<{
     id: string;
     manualReceiptNumber?: string;
@@ -860,19 +897,23 @@ export default function ModuleViewsController(props: ControllerProps) {
   ]);
 
   const handleAddReceiptRow = () => {
-    setNewstReceipts(prev => [
-      ...prev,
-      {
-        id: `rec-${Date.now()}-${prev.length + 1}`,
-        manualReceiptNumber: "",
-        amount: "",
-        method: "Bank Deposit / Slip",
-        reference: "",
-        date: newstAdmissionDate || new Date().toISOString().split("T")[0],
-        paymentReason: "Tuition & Cohort Levies",
-        allocatedTermId: ""
-      }
-    ]);
+    setNewstReceipts(prev => {
+      const lastRec = prev[prev.length - 1];
+      const suggestedRecNo = lastRec?.manualReceiptNumber ? getNextSequentialReceiptNumber(lastRec.manualReceiptNumber) : "";
+      return [
+        ...prev,
+        {
+          id: `rec-${Date.now()}-${prev.length + 1}`,
+          manualReceiptNumber: suggestedRecNo,
+          amount: "",
+          method: lastRec?.method || "Bank Deposit / Slip",
+          reference: "",
+          date: lastRec?.date || newstAdmissionDate || new Date().toISOString().split("T")[0],
+          paymentReason: "Tuition & Cohort Levies",
+          allocatedTermId: ""
+        }
+      ];
+    });
   };
 
   const handleUpdateReceiptRow = (id: string, field: string, value: any) => {
@@ -2799,8 +2840,36 @@ export default function ModuleViewsController(props: ControllerProps) {
 
     const savedSummary = `✓ Successfully enrolled ${newstName} (${poolingResult.newStudent.admissionNo}) — Status: ${newstStatus}. Portal Login ready.`;
 
-    if (andAddAnother) {
-      // Keep course, cohort, intake year, status, payment method for fast continuous entry
+    const enteredReceiptNumbers = validPayments
+      .map(p => p.manualReceiptNumber ? `#${p.manualReceiptNumber}` : p.reference)
+      .filter(Boolean);
+
+    const sessionRecord: SessionOnboardedRecord = {
+      id: poolingResult.newStudent.id,
+      admissionNo: poolingResult.newStudent.admissionNo,
+      fullName: poolingResult.newStudent.fullName,
+      className: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name || poolingResult.newStudent.classId,
+      classId: poolingResult.newStudent.classId,
+      intakeYear: newstAdmissionYear || "2026",
+      status: poolingResult.newStudent.status,
+      billsCount: poolingResult.generatedBills.length,
+      totalBilled: poolingResult.generatedBills.reduce((acc, b) => acc + b.billedAmount, 0),
+      totalPaid: paidNum,
+      balance: poolingResult.newStudent.balance,
+      receiptCount: poolingResult.newReceipts.length,
+      receiptSummaries: enteredReceiptNumbers,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    };
+    setSessionOnboardedList(prev => [sessionRecord, ...prev]);
+
+    // Find last manual receipt number to propose auto-increment for next student
+    const lastEnteredManualRec = [...validPayments].reverse().find(p => p.manualReceiptNumber)?.manualReceiptNumber;
+    const nextSuggestedReceiptNo = lastEnteredManualRec ? getNextSequentialReceiptNumber(lastEnteredManualRec) : "";
+
+    const isStandaloneOnboarding = currentTab === "student_onboarding";
+
+    if (andAddAnother || isStandaloneOnboarding) {
+      // Clear personal fields
       setNewstName("");
       setNewstPhone("");
       setNewstEmail("");
@@ -2814,12 +2883,20 @@ export default function ModuleViewsController(props: ControllerProps) {
       setNewstEmergencyContactName("");
       setNewstEmergencyContactPhone("");
       setNewstPrevSchool("");
+      if (!stickyPresets) {
+        setNewstClassId("");
+        setNewstStreamId("");
+        setNewstAdmissionYear("2026");
+        setNewstStatus(StudentStatus.ACTIVE);
+        setNewstGraduationYear("2025");
+        setNewstTuitionFeeOverride("");
+      }
       setNewstReceipts([
         {
           id: `rec-${Date.now()}`,
-          manualReceiptNumber: "",
+          manualReceiptNumber: nextSuggestedReceiptNo,
           amount: "",
-          method: "Bank Deposit / Slip",
+          method: validPayments[0]?.method || newstPaymentMethod || "Bank Deposit / Slip",
           reference: "",
           date: newstAdmissionDate || new Date().toISOString().split("T")[0],
           paymentReason: "Tuition & Cohort Levies",
@@ -2827,7 +2904,6 @@ export default function ModuleViewsController(props: ControllerProps) {
         }
       ]);
       setNewstOnboardSuccessMsg(savedSummary);
-      // Auto-focus the Name field
       setTimeout(() => {
         const el = document.getElementById("st-onboard-name");
         if (el) el.focus();
@@ -8119,6 +8195,33 @@ export default function ModuleViewsController(props: ControllerProps) {
 
           return (
             <div className="space-y-3.5 animate-fadeIn">
+              {/* Existing Scholars Onboarding Gateway Callout Banner */}
+              <div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-[#1b2a6b] text-white p-4 rounded-2xl shadow-sm border border-emerald-700/40 flex flex-col md:flex-row md:items-center justify-between gap-3.5 font-sans">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+                    <UserCheck className="w-5 h-5 text-emerald-300" />
+                  </div>
+                  <div>
+                    <h4 className="font-extrabold text-sm text-white flex flex-wrap items-center gap-2">
+                      <span>Onboarding Existing Enrolled Scholars or Past Intake Cohorts?</span>
+                      <span className="bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[9px] px-2 py-0.5 rounded-full font-mono uppercase font-bold">
+                        Dedicated Registrar Desk
+                      </span>
+                    </h4>
+                    <p className="text-[11px] text-emerald-100/80 mt-0.5 leading-relaxed">
+                      This Admissions module manages prospective applicants &amp; inquiries. For current students already in class, past batches, manual paper receipt books, or cohort term allocations, use the <strong>Existing Scholars Rapid Onboarding Hub</strong>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => props.onSwitchTab?.("student_onboarding")}
+                  className="bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shrink-0 shadow-sm transition-all cursor-pointer active:scale-98 self-start md:self-auto"
+                >
+                  <UserPlus className="w-4 h-4 text-emerald-950" />
+                  <span>Open Existing Scholars Hub</span>
+                </button>
+              </div>
               {false ? (
                 <form
                   onSubmit={handleAddApplicant}
@@ -12480,6 +12583,35 @@ export default function ModuleViewsController(props: ControllerProps) {
           ===================================================== */}
       {currentTab === "students" && (
         <div className="space-y-4 font-sans animate-fadeIn">
+          {/* Dedicated Rapid Onboarding Hub Callout Banner */}
+          {!isStudentOrParentRole && (
+            <div className="bg-gradient-to-r from-teal-950 via-slate-900 to-[#1b2a6b] text-white p-4 rounded-2xl shadow-sm border border-teal-800/40 flex flex-col md:flex-row md:items-center justify-between gap-3 font-sans">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+                  <UserCheck className="w-5 h-5 text-teal-300" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-sm text-white flex flex-wrap items-center gap-2">
+                    <span>Rapid Data Entry for Enrolled &amp; Historical Scholars</span>
+                    <span className="bg-teal-500/20 text-teal-200 border border-teal-400/40 text-[9px] px-2 py-0.5 rounded-full font-mono uppercase font-bold">
+                      Full Desk Mode
+                    </span>
+                  </h4>
+                  <p className="text-[11px] text-teal-100/80 mt-0.5 leading-relaxed">
+                    Entering students one by one from physical files? Use the dedicated <strong>Existing Scholars Onboarding Hub</strong> for sticky presets, receipt auto-increment, and real-time session batch reconciliation.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => props.onSwitchTab?.("student_onboarding")}
+                className="bg-teal-400 hover:bg-teal-300 text-teal-950 font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shrink-0 shadow-sm transition-all cursor-pointer active:scale-98 self-start md:self-auto"
+              >
+                <Plus className="w-4 h-4 text-teal-950" />
+                <span>Launch Onboarding Hub</span>
+              </button>
+            </div>
+          )}
           {/* Privacy Access Banner for Student & Parent Roles */}
           {isStudentOrParentRole && (
             <div className="bg-sky-50 border border-sky-200 text-sky-900 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
@@ -12668,999 +12800,30 @@ export default function ModuleViewsController(props: ControllerProps) {
           </div>
 
           {/* Student Onboarding Panel Form */}
-          {showAddStudentField && (() => {
-            const calculatedAdmNo = newstUseCustomAdmNo && newstCustomAdmNo.trim()
-              ? newstCustomAdmNo.trim().toUpperCase()
-              : getNextAdmissionNumber(props.students, newstClassId || "CBM", newstAdmissionYear);
-
-            const selectedCourse = EASTPORT_COURSES_CATALOG.find(c => c.id === newstClassId);
-            const defaultTuition = selectedCourse ? selectedCourse.tuitionFee : 24000;
-            const effectiveTuition = typeof newstTuitionFeeOverride === "number" && newstTuitionFeeOverride >= 0 ? newstTuitionFeeOverride : defaultTuition;
-            const mandatoryLevies = 6000;
-
-            const intakeYearNum = parseInt(newstAdmissionYear || "2026", 10) || 2026;
-            const isGraduated = newstStatus === StudentStatus.GRADUATED;
-            const completionYearNum = isGraduated && newstGraduationYear
-              ? parseInt(newstGraduationYear, 10)
-              : (intakeYearNum + (selectedCourse?.duration?.includes("1 Year") || selectedCourse?.duration?.includes("Artisan") || selectedCourse?.duration?.includes("Higher Diploma") ? 0 : 1));
-
-            const termTuitionCalculated = Math.round(effectiveTuition / 3);
-
-            interface PreviewTerm {
-              termId: string;
-              termName: string;
-              year: number;
-              termNum: number;
-              tuition: number;
-              levies: number;
-              total: number;
-            }
-            const cohortTermsPreview: PreviewTerm[] = [];
-
-            if (newstBillingScope === "SINGLE_TERM") {
-              cohortTermsPreview.push({
-                termId: `Y${intakeYearNum}-T1`,
-                termName: `Term 1 ${intakeYearNum} (Intake Term)`,
-                year: intakeYearNum,
-                termNum: 1,
-                tuition: termTuitionCalculated,
-                levies: mandatoryLevies,
-                total: termTuitionCalculated + mandatoryLevies
-              });
-            } else if (newstBillingScope === "ANNUAL") {
-              for (let t = 1; t <= 3; t++) {
-                const lev = (t === 1) ? mandatoryLevies : 0;
-                cohortTermsPreview.push({
-                  termId: `Y${intakeYearNum}-T${t}`,
-                  termName: `Term ${t} ${intakeYearNum}${t === 1 ? ' (Intake)' : ''}`,
-                  year: intakeYearNum,
-                  termNum: t,
-                  tuition: termTuitionCalculated,
-                  levies: lev,
-                  total: termTuitionCalculated + lev
-                });
-              }
-            } else {
-              // FULL_COHORT
-              for (let yr = intakeYearNum; yr <= completionYearNum; yr++) {
-                for (let t = 1; t <= 3; t++) {
-                  const lev = (yr === intakeYearNum && t === 1) ? mandatoryLevies : 0;
-                  cohortTermsPreview.push({
-                    termId: `Y${yr}-T${t}`,
-                    termName: `Term ${t} ${yr}${yr === intakeYearNum && t === 1 ? ' (Intake)' : ''}`,
-                    year: yr,
-                    termNum: t,
-                    tuition: termTuitionCalculated,
-                    levies: lev,
-                    total: termTuitionCalculated + lev
-                  });
-                }
-              }
-            }
-
-            const totalBilledPreview = cohortTermsPreview.reduce((sum, ct) => sum + ct.total, 0);
-            const sumReceipts = newstReceipts.reduce((sum, r) => sum + (typeof r.amount === "number" ? Math.max(0, r.amount) : 0), 0);
-            const currentPaidPreview = sumReceipts > 0 ? sumReceipts : (typeof newstAmountPaid === "number" ? Math.max(0, newstAmountPaid) : 0);
-            const balancePreview = Math.max(0, totalBilledPreview - currentPaidPreview);
-
-            return (
-              <form
-                id="add-student-onboard-form"
-                onSubmit={(e) => handleAddStudentOnboard(e, false)}
-                className="bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-md space-y-5 text-xs animate-fadeIn"
-              >
-                {/* Consecutive Entry Toast Notification */}
-                {newstOnboardSuccessMsg && (
-                  <div className="bg-emerald-50 border-2 border-emerald-400 text-emerald-900 p-3.5 rounded-xl flex items-center justify-between shadow-xs">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                      <span className="font-bold text-xs">{newstOnboardSuccessMsg}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setNewstOnboardSuccessMsg("")}
-                      className="text-emerald-700 hover:text-emerald-900 text-xs font-black p-1 hover:bg-emerald-100 rounded-lg cursor-pointer"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                )}
-
-                {/* Header */}
-                <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-xs shrink-0">
-                      <UserPlus className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-black text-slate-900 text-sm tracking-tight">
-                        Onboard Learner Profile (Current Students, Past Intakes &amp; Alumni)
-                      </h4>
-                      <p className="text-slate-500 text-[11px]">
-                        Captures bio records, fee ledger &amp; past payments, auto-generates TVETA admission number, and provisions portal credentials with first-time login enforcement.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddStudentField(false)}
-                      className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
-                      title="Close Form"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* SECTION 1: ENROLLMENT STATUS, INTAKE COHORT & ADMISSION NUMBER */}
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <div className="flex items-center gap-1.5 text-slate-800 font-bold text-xs">
-                      <GraduationCap className="w-4 h-4 text-emerald-600" />
-                      <span>1. Academic Enrollment Status, Intake Year &amp; System Admission Number</span>
-                    </div>
-                    <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono font-bold">
-                      TVETA Kenya Standard
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
-                    <div>
-                      <label htmlFor="st-onboard-status" className="block text-slate-700 font-bold mb-1">
-                        Enrollment Status *
-                      </label>
-                      <select
-                        id="st-onboard-status"
-                        value={newstStatus}
-                        onChange={(e) => setNewstStatus(e.target.value as StudentStatus)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900"
-                      >
-                        <option value={StudentStatus.ACTIVE}>Active (Currently in School)</option>
-                        <option value={StudentStatus.GRADUATED}>Graduated (Alumni Completed Studies)</option>
-                        <option value="Completed Coursework">Completed Coursework (Pending Clearance)</option>
-                        <option value="On Attachment">On Attachment / Internship</option>
-                        <option value={StudentStatus.SUSPENDED}>Suspended / Deferred</option>
-                        <option value={StudentStatus.INACTIVE}>Inactive</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-year" className="block text-slate-700 font-bold mb-1">
-                        Intake / Enrollment Year *
-                      </label>
-                      <select
-                        id="st-onboard-year"
-                        value={newstAdmissionYear}
-                        onChange={(e) => setNewstAdmissionYear(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900 font-mono"
-                      >
-                        <option value="2026">2026 (Current Academic Year)</option>
-                        <option value="2025">2025 Intake</option>
-                        <option value="2024">2024 Intake</option>
-                        <option value="2023">2023 Intake</option>
-                        <option value="2022">2022 Intake</option>
-                        <option value="2021">2021 Intake</option>
-                        <option value="2020">2020 Intake</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-admdate" className="block text-slate-700 font-bold mb-1">
-                        Date of Admission *
-                      </label>
-                      <input
-                        id="st-onboard-admdate"
-                        type="date"
-                        required
-                        value={newstAdmissionDate}
-                        onChange={(e) => setNewstAdmissionDate(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900"
-                      />
-                    </div>
-
-                    {newstStatus === StudentStatus.GRADUATED ? (
-                      <div>
-                        <label htmlFor="st-onboard-graddate" className="block text-emerald-800 font-bold mb-1">
-                          Graduation Year *
-                        </label>
-                        <select
-                          id="st-onboard-graddate"
-                          value={newstGraduationYear}
-                          onChange={(e) => setNewstGraduationYear(e.target.value)}
-                          className="w-full bg-emerald-50 border border-emerald-300 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-emerald-950"
-                        >
-                          <option value="2026">2026</option>
-                          <option value="2025">2025</option>
-                          <option value="2024">2024</option>
-                          <option value="2023">2023</option>
-                          <option value="2022">2022</option>
-                          <option value="2021">2021</option>
-                        </select>
-                      </div>
-                    ) : (
-                      <div>
-                        <label htmlFor="st-onboard-natid" className="block text-slate-700 font-bold mb-1">
-                          National ID / Birth Cert No.
-                        </label>
-                        <input
-                          id="st-onboard-natid"
-                          type="text"
-                          placeholder="e.g. 38472910 or BC/2005/01"
-                          value={newstNationalId}
-                          onChange={(e) => setNewstNationalId(e.target.value)}
-                          className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="bg-sky-50 border border-sky-200 p-2.5 rounded-xl flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-sky-700 shrink-0" />
-                      <span className="font-bold text-sky-950">
-                        Academic Cohort: <strong className="text-emerald-900">{intakeYearNum} Intake Cohort</strong>
-                        {isGraduated ? ` — Graduated Class of ${completionYearNum} (Alumni Directory Indexed)` : ` — Est. Completion: ${completionYearNum}`}
-                      </span>
-                    </div>
-                    <span className="bg-sky-200/80 text-sky-900 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
-                      {cohortTermsPreview.length} Cohort Terms Scheduled
-                    </span>
-                  </div>
-
-                  {newstStatus === StudentStatus.GRADUATED && (
-                    <div className="bg-purple-50 border border-purple-200 text-purple-950 p-3 rounded-xl flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <Award className="w-5 h-5 text-purple-700 shrink-0" />
-                        <div>
-                          <span className="font-extrabold text-xs block text-purple-950">
-                            Automatic Alumni Directory &amp; Clearance Hub Routing
-                          </span>
-                          <span className="text-[11px] text-purple-800">
-                            Upon saving, this learner will automatically be routed into the official <strong>Alumni Directory (Class of {newstGraduationYear})</strong> with completion credentials, clearance ledger, and certificate tracking.
-                          </span>
-                        </div>
-                      </div>
-                      <span className="bg-purple-200/80 text-purple-950 px-2 py-1 rounded-md text-[10px] font-bold font-mono shrink-0">
-                        Class of {newstGraduationYear}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* System Generated Admission Number Box */}
-                  <div className="bg-emerald-50/80 border border-emerald-200 p-3.5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded">
-                          System Allocated Admission Number
-                        </span>
-                        <span className="text-[10px] text-emerald-700 font-bold">Auto-Generated by System</span>
-                      </div>
-                      <div className="text-base sm:text-lg font-black font-mono text-emerald-950 mt-1">
-                        {calculatedAdmNo}
-                      </div>
-                      <div className="text-[10px] text-emerald-700">
-                        {newstUseCustomAdmNo 
-                          ? "Custom legacy admission number active. System will bind this exact ID to user login & bills."
-                          : `Automatically sequential for ${selectedCourse ? selectedCourse.name : "Selected Program"} (${newstAdmissionYear} Cohort). Guaranteed collision-free.`}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 shrink-0">
-                      <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-emerald-300 text-xs font-bold text-emerald-900 shadow-2xs">
-                        <input
-                          type="checkbox"
-                          checked={newstUseCustomAdmNo}
-                          onChange={(e) => setNewstUseCustomAdmNo(e.target.checked)}
-                          className="rounded text-emerald-600 focus:ring-emerald-500"
-                        />
-                        <span>Enter Custom / Legacy Adm No</span>
-                      </label>
-                      {newstUseCustomAdmNo && (
-                        <input
-                          type="text"
-                          placeholder="e.g. EITC/HLTH/014/024"
-                          value={newstCustomAdmNo}
-                          onChange={(e) => setNewstCustomAdmNo(e.target.value)}
-                          className="bg-white border-2 border-emerald-400 p-1.5 rounded-lg font-mono text-xs font-bold text-emerald-950 w-48 shadow-inner"
-                        />
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* SECTION 2: SCHOLAR BIO & DEMOGRAPHICS */}
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
-                    <User className="w-4 h-4 text-emerald-600" />
-                    <span>2. Scholar Biodata &amp; Contact Demographics</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    <div>
-                      <label htmlFor="st-onboard-name" className="block text-slate-700 font-bold mb-1">
-                        Full Student Name *
-                      </label>
-                      <input
-                        id="st-onboard-name"
-                        type="text"
-                        required
-                        placeholder="e.g. Cynthia Mwende"
-                        value={newstName}
-                        onChange={(e) => setNewstName(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-semibold text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-gender" className="block text-slate-700 font-bold mb-1">
-                        Gender *
-                      </label>
-                      <select
-                        id="st-onboard-gender"
-                        value={newstGender}
-                        onChange={(e) => setNewstGender(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-medium text-slate-900"
-                      >
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-dob" className="block text-slate-700 font-bold mb-1">
-                        Date of Birth *
-                      </label>
-                      <input
-                        id="st-onboard-dob"
-                        type="date"
-                        required
-                        value={newstDob}
-                        onChange={(e) => setNewstDob(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-phone" className="block text-slate-700 font-bold mb-1 flex items-center justify-between">
-                        <span>Student Mobile Phone</span>
-                        <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.2 rounded font-bold uppercase">For SMS OTP</span>
-                      </label>
-                      <input
-                        id="st-onboard-phone"
-                        type="text"
-                        placeholder="e.g. 0712345678 or +254 712 345 678"
-                        value={newstPhone}
-                        onChange={(e) => setNewstPhone(e.target.value)}
-                        className="w-full bg-emerald-50/40 p-2 border border-emerald-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-email" className="block text-slate-700 font-bold mb-1">
-                        Student Email
-                      </label>
-                      <input
-                        id="st-onboard-email"
-                        type="email"
-                        placeholder="e.g. student@gmail.com"
-                        value={newstEmail}
-                        onChange={(e) => setNewstEmail(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-prev" className="block text-slate-700 font-bold mb-1">
-                        Previous Institution / School
-                      </label>
-                      <input
-                        id="st-onboard-prev"
-                        type="text"
-                        placeholder="e.g. KMTC / Kabianga High School"
-                        value={newstPrevSchool}
-                        onChange={(e) => setNewstPrevSchool(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-kcse-idx" className="block text-slate-700 font-bold mb-1">
-                        KCSE Index Number
-                      </label>
-                      <input
-                        id="st-onboard-kcse-idx"
-                        type="text"
-                        placeholder="e.g. 12345678001/2023"
-                        value={newstKcseIndex}
-                        onChange={(e) => setNewstKcseIndex(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-kcse-grade" className="block text-slate-700 font-bold mb-1">
-                        KCSE Mean Grade
-                      </label>
-                      <select
-                        id="st-onboard-kcse-grade"
-                        value={newstKcseGrade}
-                        onChange={(e) => setNewstKcseGrade(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-bold text-slate-900"
-                      >
-                        <option value="A">A</option>
-                        <option value="A-">A-</option>
-                        <option value="B+">B+</option>
-                        <option value="B">B</option>
-                        <option value="B-">B-</option>
-                        <option value="C+">C+</option>
-                        <option value="C">C</option>
-                        <option value="C-">C-</option>
-                        <option value="D+">D+</option>
-                        <option value="D">D</option>
-                        <option value="D-">D-</option>
-                        <option value="E">E</option>
-                      </select>
-                    </div>
-
-                    <div className="bg-sky-50 border border-sky-200 p-2.5 rounded-xl flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-sky-700 shrink-0" />
-                      <span className="font-bold text-sky-950">
-                        Academic Cohort: <strong className="text-emerald-900">{intakeYearNum} Intake Cohort</strong>
-                        {isGraduated ? ` — Graduated Class of ${completionYearNum} (Alumni Directory Indexed)` : ` — Est. Completion: ${completionYearNum}`}
-                      </span>
-                    </div>
-                    <span className="bg-sky-200/80 text-sky-900 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
-                      {cohortTermsPreview.length} Cohort Terms Scheduled
-                    </span>
-                  </div>
-
-                  {newstStatus === StudentStatus.GRADUATED && (
-                      <div>
-                        <label htmlFor="st-onboard-natid-grad" className="block text-slate-700 font-bold mb-1">
-                          National ID / Birth Cert No.
-                        </label>
-                        <input
-                          id="st-onboard-natid-grad"
-                          type="text"
-                          placeholder="e.g. 38472910"
-                          value={newstNationalId}
-                          onChange={(e) => setNewstNationalId(e.target.value)}
-                          className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* SECTION 3: ACADEMIC PROGRAM & STUDY DELIVERY */}
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
-                    <BookOpen className="w-4 h-4 text-indigo-600" />
-                    <span>3. Enrolled Academic Course &amp; Study Delivery Mode</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label htmlFor="st-onboard-class" className="block text-slate-700 font-bold">
-                          Academic Course / Program *
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setShowQuickAddCourseModal(true)}
-                          className="text-[10px] font-bold text-indigo-700 hover:text-indigo-900 hover:underline flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 cursor-pointer"
-                        >
-                          <Plus className="w-3 h-3" />
-                          <span>+ Add Course</span>
-                        </button>
-                      </div>
-                      <select
-                        id="st-onboard-class"
-                        required
-                        value={newstClassId}
-                        onChange={(e) => {
-                          const classVal = e.target.value;
-                          setNewstClassId(classVal);
-                          const matchingSt = props.streams.find((st) => st.classId === classVal);
-                          if (matchingSt) setNewstStreamId(matchingSt.id);
-                        }}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:bg-white font-semibold text-slate-800 text-xs shadow-2xs"
-                      >
-                        <option value="">-- Select Enrolled Course / Program --</option>
-                        {EASTPORT_SCHOOLS_DEPARTMENTS.map((sch) => {
-                          const schoolCourses = EASTPORT_COURSES_CATALOG.filter((c) => c.school === sch);
-                          if (schoolCourses.length === 0) return null;
-                          return (
-                            <optgroup key={sch} label={sch}>
-                              {schoolCourses.map((crs) => (
-                                <option key={crs.id} value={crs.id}>
-                                  {crs.name} ({crs.duration} — {crs.level})
-                                </option>
-                              ))}
-                            </optgroup>
-                          );
-                        })}
-                      </select>
-                      <span className="text-[10px] text-slate-500 block mt-1">
-                        Selecting a program automatically links syllabus modules, TVETA curriculum, and credit hours.
-                      </span>
-                    </div>
-
-                    <div>
-                      <LectureVenueCohortPicker
-                        streams={props.streams}
-                        classes={props.classes}
-                        selectedClassId={newstClassId}
-                        value={newstStreamId}
-                        onChange={(val) => setNewstStreamId(val)}
-                        label="Lecture Venue / Study Mode / Cohort"
-                        required={false}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* SECTION 4: HISTORICAL & INITIAL FEE PAYMENTS CAPTURE (COHORT TERMS ALLOCATION & OFFLINE RECEIPTS) */}
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-slate-100 gap-2">
-                    <div className="flex items-center gap-1.5 text-slate-800 font-bold text-xs">
-                      <CreditCard className="w-4 h-4 text-emerald-600" />
-                      <span>
-                        4. Fee Invoicing, Cohort Terms Allocation &amp; Offline Payment Receipts ({newstReceipts.length} {newstReceipts.length === 1 ? "Receipt" : "Receipts"})
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold uppercase">
-                        Instant Ledger Credit
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleAddReceiptRow}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add Another Receipt</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Cohort Terms Invoicing Scope Selector & Tuition Override */}
-                  <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/90 space-y-3">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                      <div>
-                        <span className="text-slate-800 font-black text-xs block">
-                          Academic Cohort Billing Scope ({intakeYearNum} Intake — {selectedCourse ? selectedCourse.name : "Selected Course"})
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          Defines how terms are scheduled and billed across the student&apos;s lifecycle.
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 self-start md:self-auto shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setNewstBillingScope("FULL_COHORT")}
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
-                            newstBillingScope === "FULL_COHORT"
-                              ? "bg-emerald-700 text-white shadow-2xs"
-                              : "text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          Full Cohort Lifecycle ({cohortTermsPreview.length} Terms)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setNewstBillingScope("ANNUAL")}
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
-                            newstBillingScope === "ANNUAL"
-                              ? "bg-emerald-700 text-white shadow-2xs"
-                              : "text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          1st Year Only (3 Terms)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setNewstBillingScope("SINGLE_TERM")}
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-all ${
-                            newstBillingScope === "SINGLE_TERM"
-                              ? "bg-emerald-700 text-white shadow-2xs"
-                              : "text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          Single Term (1 Term)
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-200/60">
-                      <div>
-                        <label htmlFor="st-onboard-tuition" className="block text-slate-700 font-bold mb-0.5 text-xs">
-                          Base Course Tuition Fee (KES per Year / Program)
-                        </label>
-                        <input
-                          id="st-onboard-tuition"
-                          type="number"
-                          placeholder={`Default: KES ${defaultTuition.toLocaleString()}`}
-                          value={newstTuitionFeeOverride}
-                          onChange={(e) => setNewstTuitionFeeOverride(e.target.value ? Number(e.target.value) : "")}
-                          className="w-full bg-white p-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900"
-                        />
-                        <span className="text-[10px] text-slate-500 block mt-0.5">
-                          Term rate auto-calculates to KES {termTuitionCalculated.toLocaleString()} per term. One-time levies (+ KES 6,000) apply on Term 1.
-                        </span>
-                      </div>
-
-                      <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
-                        <span className="text-[10px] font-black uppercase text-slate-500 block mb-1">
-                          Cohort Terms Fee Schedule Breakdown
-                        </span>
-                        <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                          {cohortTermsPreview.map((ct) => (
-                            <span
-                              key={ct.termId}
-                              className="bg-slate-50 border border-slate-200 text-slate-800 px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-1"
-                              title={`${ct.termName}: Tuition KES ${ct.tuition.toLocaleString()}${ct.levies > 0 ? ` + Levies KES ${ct.levies.toLocaleString()}` : ''}`}
-                            >
-                              <span className="font-semibold">{ct.termName}:</span>
-                              <strong className="text-emerald-900">KES {ct.total.toLocaleString()}</strong>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Multi-Receipt Repeater List with Offline Physical Receipt No */}
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                          Offline Physical Receipt Entries
-                        </span>
-                        <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono font-bold">
-                          Receipt Book Serials &amp; Term Credit
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-400">
-                        Enter physical paper receipt numbers (e.g. 608, 619, REC-0412) or leave blank for system numbering
-                      </span>
-                    </div>
-
-                    {newstReceipts.map((rec, rIdx) => (
-                      <div
-                        key={rec.id}
-                        className="bg-slate-50/60 p-3.5 rounded-xl border border-slate-200 space-y-2.5 relative group hover:border-slate-300 transition-colors"
-                      >
-                        <div className="flex items-center justify-between border-b border-slate-200/60 pb-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="bg-emerald-700 text-white font-mono font-bold text-[10px] px-2 py-0.5 rounded-md">
-                              Receipt #{rIdx + 1}
-                            </span>
-                            {rec.manualReceiptNumber && (
-                              <span className="bg-amber-100 text-amber-900 border border-amber-300 font-mono font-bold text-[10px] px-2 py-0.5 rounded-md">
-                                Offline Book Serial: #{rec.manualReceiptNumber}
-                              </span>
-                            )}
-                            {typeof rec.amount === "number" && rec.amount > 0 && (
-                              <span className="font-mono font-black text-emerald-800 text-xs">
-                                KES {rec.amount.toLocaleString()}
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveReceiptRow(rec.id)}
-                            className="text-slate-400 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 transition-colors cursor-pointer"
-                            title={newstReceipts.length > 1 ? "Remove this receipt" : "Clear receipt fields"}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-2.5">
-                          <div>
-                            <label className="block text-slate-800 font-bold mb-1 text-[11px]">
-                              Offline Receipt No.
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="e.g. 608 or REC-0412"
-                              value={rec.manualReceiptNumber || ""}
-                              onChange={(e) => handleUpdateReceiptRow(rec.id, "manualReceiptNumber", e.target.value)}
-                              className="w-full bg-white border border-slate-300 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-slate-900 shadow-2xs"
-                              title="Physical paper receipt book number"
-                            />
-                            <span className="text-[9px] text-slate-400 block mt-0.5">Auto-generates if empty</span>
-                          </div>
-
-                          <div>
-                            <label className="block text-emerald-950 font-bold mb-1 text-[11px]">
-                              Amount Paid (KES) *
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              placeholder="e.g. 15000"
-                              value={rec.amount}
-                              onChange={(e) => handleUpdateReceiptRow(rec.id, "amount", e.target.value ? Number(e.target.value) : "")}
-                              className="w-full bg-white border border-emerald-400 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-black text-emerald-950 shadow-2xs"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
-                              Payment Method *
-                            </label>
-                            <select
-                              value={rec.method}
-                              onChange={(e) => handleUpdateReceiptRow(rec.id, "method", e.target.value)}
-                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
-                            >
-                              <option value="Bank Deposit / Slip">Bank Deposit / Slip</option>
-                              <option value="M-Pesa">M-Pesa Paybill / STK</option>
-                              <option value="Cash">Cash at Bursar Office</option>
-                              <option value="CDF / County Bursary">CDF / County Bursary</option>
-                              <option value="HELB / HEF">HELB / Higher Education Fund</option>
-                              <option value="Direct Bank Transfer">Direct Bank Transfer</option>
-                              <option value="Cheque">Cheque Deposit</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
-                              Slip / Reference No. *
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="e.g. KCB-DEP-4991, QK89..."
-                              value={rec.reference}
-                              onChange={(e) => handleUpdateReceiptRow(rec.id, "reference", e.target.value)}
-                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
-                              Payment Date *
-                            </label>
-                            <input
-                              type="date"
-                              value={rec.date}
-                              onChange={(e) => handleUpdateReceiptRow(rec.id, "date", e.target.value)}
-                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-slate-700 font-bold mb-1 text-[11px]">
-                              Allocated Cohort Term
-                            </label>
-                            <select
-                              value={rec.allocatedTermId || ""}
-                              onChange={(e) => handleUpdateReceiptRow(rec.id, "allocatedTermId", e.target.value)}
-                              className="w-full bg-white p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
-                            >
-                              <option value="">Auto-Waterfall (Oldest Unpaid Term)</option>
-                              {cohortTermsPreview.map((ct) => (
-                                <option key={ct.termId} value={ct.termId}>
-                                  {ct.termName} (KES {ct.total.toLocaleString()})
-                                </option>
-                              ))}
-                              <option value="LEVIES">Registration Levies (KES 6,000)</option>
-                              <option value="GENERAL">General Cohort Credit</option>
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-
-                    <button
-                      type="button"
-                      onClick={handleAddReceiptRow}
-                      className="w-full py-2.5 rounded-xl border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4 text-emerald-700" />
-                      <span>+ Add Another Offline Fee Receipt (Bank Slip, M-Pesa, Cash, or Bursary)</span>
-                    </button>
-                  </div>
-
-                  {/* Live Financial Ledger Preview */}
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-4">
-                      <div>
-                        <span className="text-[10px] text-slate-500 block uppercase font-bold">Total Invoiced</span>
-                        <span className="font-mono font-extrabold text-slate-800 text-sm">
-                          KES {totalBilledPreview.toLocaleString()}
-                        </span>
-                      </div>
-                      <span className="text-slate-300 font-mono text-base">-</span>
-                      <div>
-                        <div className="flex items-center gap-1">
-                          <span className="text-[10px] text-emerald-700 block uppercase font-bold">Total Paid</span>
-                          <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded font-mono font-bold">
-                            {newstReceipts.filter(r => typeof r.amount === "number" && r.amount > 0).length} receipts
-                          </span>
-                        </div>
-                        <span className="font-mono font-extrabold text-emerald-800 text-sm">
-                          KES {currentPaidPreview.toLocaleString()}
-                        </span>
-                      </div>
-                      <span className="text-slate-300 font-mono text-base">=</span>
-                      <div>
-                        <span className="text-[10px] text-slate-500 block uppercase font-bold">Remaining Balance</span>
-                        <span className={`font-mono font-black text-sm ${balancePreview <= 0 ? "text-emerald-700" : "text-amber-800"}`}>
-                          KES {balancePreview.toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    {balancePreview <= 0 && currentPaidPreview > 0 && (
-                      <span className="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 border border-emerald-300">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Cleared / Fully Paid</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* SECTION 5: RELATIONAL PARENT / GUARDIAN ACCOUNT */}
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
-                  <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
-                    <Heart className="w-4 h-4 text-rose-500" />
-                    <span>5. Relational Parent / Guardian Account &amp; Emergency Contacts</span>
-                  </div>
-
-                  {/* Searchable Parent Picker */}
-                  <div>
-                    <ParentSearchPicker
-                      parents={props.parents}
-                      selectedParentId={newstGuardianId}
-                      onSelectParent={(parent) => {
-                        if (parent) {
-                          setNewstGuardianId(parent.id);
-                          setNewstEmergencyContactName(parent.fullName);
-                          setNewstEmergencyContactPhone(parent.phone);
-                          setNewstIsSelfSponsored(false);
-                        } else {
-                          setNewstGuardianId("");
-                        }
-                      }}
-                      onParentCreated={(newParent) => {
-                        props.onUpdateParents([newParent, ...props.parents]);
-                        setNewstGuardianId(newParent.id);
-                        setNewstEmergencyContactName(newParent.fullName);
-                        setNewstEmergencyContactPhone(newParent.phone);
-                      }}
-                      allowSelfSponsored={true}
-                      isSelfSponsored={newstIsSelfSponsored}
-                      onToggleSelfSponsored={(val) => {
-                        setNewstIsSelfSponsored(val);
-                        if (val) {
-                          setNewstGuardianId("");
-                          setNewstEmergencyContactName(newstName || "Self");
-                          setNewstEmergencyContactPhone(newstPhone || "+254 700 000 000");
-                        }
-                      }}
-                      studentNameContext={newstName || "New Scholar"}
-                      label="Link Registered Parent / Guardian Account"
-                      required={!newstIsSelfSponsored}
-                    />
-                  </div>
-
-                  {/* Supplementary Emergency & Medical Fields */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1 border-t border-slate-100">
-                    <div>
-                      <label htmlFor="st-onboard-emname" className="block text-slate-700 font-bold mb-1">
-                        Emergency Contact Name
-                      </label>
-                      <input
-                        id="st-onboard-emname"
-                        type="text"
-                        placeholder="e.g. Jane Kimani (Next of Kin)"
-                        value={newstEmergencyContactName}
-                        onChange={(e) => setNewstEmergencyContactName(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-emphone" className="block text-slate-700 font-bold mb-1">
-                        Emergency Contact Phone
-                      </label>
-                      <input
-                        id="st-onboard-emphone"
-                        type="text"
-                        placeholder="e.g. +254 711 000 111"
-                        value={newstEmergencyContactPhone}
-                        onChange={(e) => setNewstEmergencyContactPhone(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="st-onboard-allergies" className="block text-slate-700 font-bold mb-1">
-                        Allergies (comma-separated list)
-                      </label>
-                      <input
-                        id="st-onboard-allergies"
-                        type="text"
-                        placeholder="e.g. Penicillin, Dust"
-                        value={newstAllergies}
-                        onChange={(e) => setNewstAllergies(e.target.value)}
-                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* SECTION 6: AUTOMATIC PORTAL LOGIN CREDENTIALS CALLOUT */}
-                <div className="bg-sky-50/80 border border-sky-200 p-4 rounded-xl flex items-start gap-3">
-                  <div className="p-2 bg-sky-100 text-sky-800 rounded-lg shrink-0 mt-0.5">
-                    <ShieldCheck className="w-5 h-5 text-sky-700" />
-                  </div>
-                  <div className="space-y-1">
-                    <h5 className="font-extrabold text-sky-950 text-xs flex items-center gap-2">
-                      <span>Automatic Portal Login Credentials &amp; First-Time Login Enforced</span>
-                      <span className="bg-sky-200/80 text-sky-900 px-2 py-0.5 rounded text-[10px] font-mono">
-                        Security Policy
-                      </span>
-                    </h5>
-                    <p className="text-[11px] text-sky-800 leading-relaxed">
-                      Upon saving, an active student account will automatically be provisioned in the user directory with:
-                    </p>
-                    <div className="flex flex-wrap items-center gap-4 text-xs font-mono pt-1 text-sky-900">
-                      <div>
-                        <span className="text-[10px] text-sky-600 font-sans block font-bold uppercase">Username / ID</span>
-                        <strong className="text-sky-950">{calculatedAdmNo}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-sky-600 font-sans block font-bold uppercase">Default PIN</span>
-                        <strong className="text-sky-950">1234</strong>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-sky-600 font-sans block font-bold uppercase">First-Time Login</span>
-                        <strong className="text-emerald-800">ENFORCED (Mandatory PIN change &amp; phone link)</strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer Actions */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddStudentField(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 font-bold text-slate-700 transition-colors cursor-pointer text-xs w-full sm:w-auto"
-                  >
-                    Cancel Onboard
-                  </button>
-
-                  <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      onClick={(e) => handleAddStudentOnboard(e, true)}
-                      className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-bold border border-emerald-300 transition-all cursor-pointer text-xs flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
-                      title="Saves student, prints credentials, and keeps course/cohort ready for the next entry"
-                    >
-                      <Plus className="w-4 h-4 text-emerald-700" />
-                      <span>Save &amp; Add Next Student</span>
-                    </button>
-
-                    <button
-                      type="submit"
-                      className="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold shadow-sm hover:shadow transition-all cursor-pointer text-xs flex items-center justify-center gap-2 active:scale-98"
-                    >
-                      <UserPlus className="w-4 h-4" />
-                      <span>Confirm &amp; Complete</span>
-                    </button>
-                  </div>
-                </div>
-              </form>
-            );
-          })()}
+          {showAddStudentField && (
+            <StudentOnboardingDesk
+              students={props.students}
+              classes={props.classes}
+              streams={props.streams}
+              parents={props.parents}
+              feeBills={props.feeBills}
+              feeReceipts={props.feeReceipts}
+              examMarks={props.examMarks}
+              profile={props.profile}
+              role={props.role}
+              currentUser={props.currentUser}
+              onUpdateStudents={props.onUpdateStudents}
+              onUpdateParents={props.onUpdateParents}
+              onUpdateFeeBills={props.onUpdateFeeBills}
+              onUpdateExamMarks={props.onUpdateExamMarks}
+              onUpdateFeeReceipts={props.onUpdateFeeReceipts}
+              logAction={logAction}
+              onSwitchTab={props.onSwitchTab}
+              isAdminUser={isAdminUser}
+              isStandalone={false}
+              onClose={() => setShowAddStudentField(false)}
+            />
+          )}
 
           {/* Directory Table Display */}
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-3xs font-sans">
@@ -13931,6 +13094,35 @@ export default function ModuleViewsController(props: ControllerProps) {
             streams={props.streams}
             profile={props.profile}
             initialSelectedStudentIds={preSelectedStudentIdsForMass}
+          />
+        </div>
+      )}
+
+      {/* =====================================================
+          3b. EXISTING SCHOLARS RAPID ONBOARDING HUB
+          ===================================================== */}
+      {currentTab === "student_onboarding" && (
+        <div className="space-y-4 font-sans animate-fadeIn">
+          <StudentOnboardingDesk
+            students={props.students}
+            classes={props.classes}
+            streams={props.streams}
+            parents={props.parents}
+            feeBills={props.feeBills}
+            feeReceipts={props.feeReceipts}
+            examMarks={props.examMarks}
+            profile={props.profile}
+            role={props.role}
+            currentUser={props.currentUser}
+            onUpdateStudents={props.onUpdateStudents}
+            onUpdateParents={props.onUpdateParents}
+            onUpdateFeeBills={props.onUpdateFeeBills}
+            onUpdateExamMarks={props.onUpdateExamMarks}
+            onUpdateFeeReceipts={props.onUpdateFeeReceipts}
+            logAction={logAction}
+            onSwitchTab={props.onSwitchTab}
+            isAdminUser={isAdminUser}
+            isStandalone={true}
           />
         </div>
       )}
