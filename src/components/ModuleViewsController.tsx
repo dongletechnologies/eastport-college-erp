@@ -817,6 +817,23 @@ export default function ModuleViewsController(props: ControllerProps) {
   const [newstEmergencyContactPhone, setNewstEmergencyContactPhone] =
     useState("");
   const [newstPrevSchool, setNewstPrevSchool] = useState("");
+
+  // Enhanced Onboarding Attributes for Past & Current Students & Alumni
+  const [newstAdmissionYear, setNewstAdmissionYear] = useState<string>("2026");
+  const [newstAdmissionDate, setNewstAdmissionDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
+  const [newstStatus, setNewstStatus] = useState<StudentStatus>(StudentStatus.ACTIVE);
+  const [newstGraduationYear, setNewstGraduationYear] = useState<string>("2025");
+  const [newstNationalId, setNewstNationalId] = useState("");
+  const [newstKcseIndex, setNewstKcseIndex] = useState("");
+  const [newstKcseGrade, setNewstKcseGrade] = useState("C");
+  const [newstUseCustomAdmNo, setNewstUseCustomAdmNo] = useState<boolean>(false);
+  const [newstCustomAdmNo, setNewstCustomAdmNo] = useState<string>("");
+  const [newstTuitionFeeOverride, setNewstTuitionFeeOverride] = useState<number | "">("");
+  const [newstAmountPaid, setNewstAmountPaid] = useState<number | "">("");
+  const [newstPaymentMethod, setNewstPaymentMethod] = useState<string>("Bank Deposit / Slip");
+  const [newstPaymentRef, setNewstPaymentRef] = useState<string>("");
+  const [newstPaymentDate, setNewstPaymentDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
+  const [newstOnboardSuccessMsg, setNewstOnboardSuccessMsg] = useState<string>("");
   const [selectedExamIdForReports, setSelectedExamIdForReports] = useState<string>("EX-02");
 
   // Staff Leave Management State (Kenyan Employment Standards)
@@ -2625,14 +2642,14 @@ export default function ModuleViewsController(props: ControllerProps) {
 
 
   // Student Actions & Onboarding Handlers
-  const handleAddStudentOnboard = (e: React.FormEvent) => {
+  const handleAddStudentOnboard = (e: React.FormEvent, andAddAnother = false) => {
     e.preventDefault();
     if (!isAdminUser) {
       alert("Access Denied: Only administrators can onboard new students.");
       return;
     }
-    if (!newstName || !newstDob) {
-      alert("Please enter Name and Date of Birth.");
+    if (!newstName.trim() || !newstDob) {
+      alert("Please enter Student Full Name and Date of Birth.");
       return;
     }
 
@@ -2641,8 +2658,15 @@ export default function ModuleViewsController(props: ControllerProps) {
     const resolvedGuardianName = selectedGuardianObj ? selectedGuardianObj.fullName : (newstEmergencyContactName || (newstIsSelfSponsored ? newstName : "Parent / Guardian"));
     const resolvedGuardianPhone = selectedGuardianObj ? selectedGuardianObj.phone : (newstEmergencyContactPhone || (newstIsSelfSponsored ? (newstPhone || "+254 700 000 000") : "+254 700 000 000"));
 
+    const finalAdmNo = newstUseCustomAdmNo && newstCustomAdmNo.trim()
+      ? newstCustomAdmNo.trim().toUpperCase()
+      : getNextAdmissionNumber(props.students, newstClassId || "CBM", newstAdmissionYear);
+
+    const paidNum = typeof newstAmountPaid === "number" ? Math.max(0, newstAmountPaid) : 0;
+    const tuitionNum = typeof newstTuitionFeeOverride === "number" && newstTuitionFeeOverride > 0 ? newstTuitionFeeOverride : undefined;
+
     const poolingResult = DataPoolingService.poolNewStudentEnrollment({
-      fullName: newstName,
+      fullName: newstName.trim(),
       gender: newstGender as Gender,
       dateOfBirth: newstDob,
       classId: newstClassId || props.classes[0]?.id || "C8",
@@ -2653,14 +2677,27 @@ export default function ModuleViewsController(props: ControllerProps) {
       isSelfSponsored: newstIsSelfSponsored,
       studentPhone: newstPhone.trim() || undefined,
       studentEmail: newstEmail.trim() || undefined,
-      previousSchool: newstPrevSchool || "None",
+      nationalIdNo: newstNationalId.trim() || undefined,
+      kcseGrade: newstKcseGrade || undefined,
+      kcseIndexNo: newstKcseIndex.trim() || undefined,
+      previousSchool: newstPrevSchool || "Secondary School",
       allergies: newstAllergies ? newstAllergies.split(",").map((a) => a.trim()) : [],
       currentStudents: props.students,
       currentParents: props.parents,
       currentFeeBills: props.feeBills,
       currentExamMarks: props.examMarks,
-      activeYearId: props.profile?.currentYearId || "2026",
-      activeTermId: props.profile?.currentTermId || "Y2026-T1"
+      currentReceipts: props.feeReceipts,
+      activeYearId: newstAdmissionYear || "2026",
+      activeTermId: `Y${newstAdmissionYear || "2026"}-T1`,
+      admissionNo: finalAdmNo,
+      admissionDate: newstAdmissionDate,
+      status: newstStatus,
+      graduationYear: newstStatus === StudentStatus.GRADUATED ? newstGraduationYear : undefined,
+      customTuitionFee: tuitionNum,
+      initialPaymentAmount: paidNum,
+      paymentMethod: newstPaymentMethod,
+      paymentReference: newstPaymentRef.trim() || undefined,
+      paymentDate: newstPaymentDate || newstAdmissionDate
     });
 
     props.onUpdateStudents(poolingResult.updatedStudents);
@@ -2669,28 +2706,63 @@ export default function ModuleViewsController(props: ControllerProps) {
     if (props.onUpdateExamMarks) {
       props.onUpdateExamMarks(poolingResult.updatedExamMarks);
     }
+    if (props.onUpdateFeeReceipts && poolingResult.updatedReceipts) {
+      props.onUpdateFeeReceipts(poolingResult.updatedReceipts);
+    }
 
     logAction(
       "Student Onboarded & Fully Pooled",
-      `Registered new student: ${newstName} (${poolingResult.newStudent.admissionNo}). Auto-pooled into Financial Invoicing (Bill: KES ${poolingResult.generatedBill.totalBilled.toLocaleString()}), Parent Directory, Student Portals, and Academic Scorebooks. Guardian: ${resolvedGuardianName} (${resolvedGuardianPhone}). Phone registered for SMS OTP: ${newstPhone || "N/A"}`,
+      `Enrolled student: ${newstName} (${poolingResult.newStudent.admissionNo}). Status: ${newstStatus}. Intake: ${newstAdmissionYear}. Paid to date: KES ${paidNum.toLocaleString()} (Bal: KES ${poolingResult.newStudent.balance.toLocaleString()}). Portal user account provisioned with first-time login enforcement. Guardian: ${resolvedGuardianName} (${resolvedGuardianPhone}).`,
     );
 
-    // Reset Form
-    setNewstName("");
-    setNewstPhone("");
-    setNewstEmail("");
-    setNewstGender("Male");
-    setNewstDob("2005-01-01");
-    setNewstClassId("");
-    setNewstStreamId("");
-    setNewstGuardianId("");
-    setNewstIsSelfSponsored(false);
-    setNewstAllergies("");
-    setNewstEmergencyContactName("");
-    setNewstEmergencyContactPhone("");
-    setNewstPrevSchool("");
-    setShowAddStudentField(false);
-    alert(`Successfully onboarded student: ${newstName} (${poolingResult.newStudent.admissionNo})`);
+    const savedSummary = `✓ Successfully enrolled ${newstName} (${poolingResult.newStudent.admissionNo}) — Status: ${newstStatus}. Portal Login ready.`;
+
+    if (andAddAnother) {
+      // Keep course, cohort, intake year, status, payment method for fast continuous entry
+      setNewstName("");
+      setNewstPhone("");
+      setNewstEmail("");
+      setNewstNationalId("");
+      setNewstKcseIndex("");
+      setNewstAmountPaid("");
+      setNewstPaymentRef("");
+      setNewstCustomAdmNo("");
+      setNewstUseCustomAdmNo(false);
+      setNewstAllergies("");
+      setNewstEmergencyContactName("");
+      setNewstEmergencyContactPhone("");
+      setNewstPrevSchool("");
+      setNewstOnboardSuccessMsg(savedSummary);
+      // Auto-focus the Name field
+      setTimeout(() => {
+        const el = document.getElementById("st-onboard-name");
+        if (el) el.focus();
+      }, 100);
+    } else {
+      // Full reset and close
+      setNewstName("");
+      setNewstPhone("");
+      setNewstEmail("");
+      setNewstGender("Male");
+      setNewstDob("2005-01-01");
+      setNewstClassId("");
+      setNewstStreamId("");
+      setNewstGuardianId("");
+      setNewstIsSelfSponsored(false);
+      setNewstAllergies("");
+      setNewstEmergencyContactName("");
+      setNewstEmergencyContactPhone("");
+      setNewstPrevSchool("");
+      setNewstNationalId("");
+      setNewstKcseIndex("");
+      setNewstAmountPaid("");
+      setNewstPaymentRef("");
+      setNewstCustomAdmNo("");
+      setNewstUseCustomAdmNo(false);
+      setNewstOnboardSuccessMsg("");
+      setShowAddStudentField(false);
+      alert(savedSummary);
+    }
   };
 
   const handleCycleStudentStatus = (stId: string) => {
@@ -12490,352 +12562,704 @@ export default function ModuleViewsController(props: ControllerProps) {
           </div>
 
           {/* Student Onboarding Panel Form */}
-          {showAddStudentField && (
-            <form
-              id="add-student-onboard-form"
-              onSubmit={handleAddStudentOnboard}
-              className="bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-md space-y-5 text-xs animate-fadeIn"
-            >
-              {/* Header */}
-              <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-xs shrink-0">
-                    <UserPlus className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-black text-slate-900 text-sm tracking-tight">
-                      Onboard Standard Learner Profile
-                    </h4>
-                    <p className="text-slate-500 text-[11px]">
-                      Create a verified student dossier, auto-allocate modular units, and link guardian accounts.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="bg-emerald-50 text-emerald-950 px-2.5 py-1 rounded-md text-[11px] font-bold border border-emerald-200">
-                    Allocated Adm No: <span className="font-mono text-emerald-900">{getNextAdmissionNumber(props.students, newstClassId || "CBM", 2026)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddStudentField(false)}
-                    className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
-                    title="Close Form"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+          {showAddStudentField && (() => {
+            const calculatedAdmNo = newstUseCustomAdmNo && newstCustomAdmNo.trim()
+              ? newstCustomAdmNo.trim().toUpperCase()
+              : getNextAdmissionNumber(props.students, newstClassId || "CBM", newstAdmissionYear);
 
-              {/* SECTION 1: SCHOLAR BIO & DEMOGRAPHICS */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
-                  <User className="w-4 h-4 text-emerald-600" />
-                  <span>1. Scholar Bio & Contact Demographics</span>
-                </div>
+            const selectedCourse = EASTPORT_COURSES_CATALOG.find(c => c.id === newstClassId);
+            const defaultTuition = selectedCourse ? selectedCourse.tuitionFee : 24000;
+            const effectiveTuition = typeof newstTuitionFeeOverride === "number" && newstTuitionFeeOverride >= 0 ? newstTuitionFeeOverride : defaultTuition;
+            const mandatoryLevies = 6000;
+            const totalBilledPreview = effectiveTuition + mandatoryLevies;
+            const currentPaidPreview = typeof newstAmountPaid === "number" ? Math.max(0, newstAmountPaid) : 0;
+            const balancePreview = Math.max(0, totalBilledPreview - currentPaidPreview);
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  <div>
-                    <label
-                      htmlFor="st-onboard-name"
-                      className="block text-slate-700 font-bold mb-1"
-                    >
-                      Full Student Name *
-                    </label>
-                    <input
-                      id="st-onboard-name"
-                      type="text"
-                      required
-                      placeholder="e.g. Cynthia Mwende"
-                      value={newstName}
-                      onChange={(e) => setNewstName(e.target.value)}
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-semibold text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="st-onboard-gender"
-                      className="block text-slate-700 font-bold mb-1"
-                    >
-                      Gender *
-                    </label>
-                    <select
-                      id="st-onboard-gender"
-                      value={newstGender}
-                      onChange={(e) => setNewstGender(e.target.value)}
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-medium text-slate-900"
-                    >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="st-onboard-dob"
-                      className="block text-slate-700 font-bold mb-1"
-                    >
-                      Date of Birth *
-                    </label>
-                    <input
-                      id="st-onboard-dob"
-                      type="date"
-                      required
-                      value={newstDob}
-                      onChange={(e) => setNewstDob(e.target.value)}
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="st-onboard-phone"
-                      className="block text-slate-700 font-bold mb-1 flex items-center justify-between"
-                    >
-                      <span>Student Mobile Phone</span>
-                      <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.2 rounded font-bold uppercase">For SMS OTP</span>
-                    </label>
-                    <input
-                      id="st-onboard-phone"
-                      type="text"
-                      placeholder="e.g. 0712345678 or +254 712 345 678"
-                      value={newstPhone}
-                      onChange={(e) => setNewstPhone(e.target.value)}
-                      className="w-full bg-emerald-50/40 p-2 border border-emerald-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="st-onboard-email"
-                      className="block text-slate-700 font-bold mb-1"
-                    >
-                      Student Email
-                    </label>
-                    <input
-                      id="st-onboard-email"
-                      type="email"
-                      placeholder="e.g. student@gmail.com or personal email"
-                      value={newstEmail}
-                      onChange={(e) => setNewstEmail(e.target.value)}
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="st-onboard-prev"
-                      className="block text-slate-700 font-bold mb-1"
-                    >
-                      Previous Institution
-                    </label>
-                    <input
-                      id="st-onboard-prev"
-                      type="text"
-                      placeholder="e.g. KMTC / Secondary School"
-                      value={newstPrevSchool}
-                      onChange={(e) => setNewstPrevSchool(e.target.value)}
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 2: ACADEMIC PROGRAM & STUDY DELIVERY */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
-                  <BookOpen className="w-4 h-4 text-indigo-600" />
-                  <span>2. Enrolled Academic Course & Study Delivery Mode</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label
-                        htmlFor="st-onboard-class"
-                        className="block text-slate-700 font-bold"
-                      >
-                        Academic Course / Program *
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setShowQuickAddCourseModal(true)}
-                        className="text-[10px] font-bold text-indigo-700 hover:text-indigo-900 hover:underline flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 cursor-pointer"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>+ Add Course</span>
-                      </button>
+            return (
+              <form
+                id="add-student-onboard-form"
+                onSubmit={(e) => handleAddStudentOnboard(e, false)}
+                className="bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-md space-y-5 text-xs animate-fadeIn"
+              >
+                {/* Consecutive Entry Toast Notification */}
+                {newstOnboardSuccessMsg && (
+                  <div className="bg-emerald-50 border-2 border-emerald-400 text-emerald-900 p-3.5 rounded-xl flex items-center justify-between shadow-xs">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                      <span className="font-bold text-xs">{newstOnboardSuccessMsg}</span>
                     </div>
-                    <select
-                      id="st-onboard-class"
-                      required
-                      value={newstClassId}
-                      onChange={(e) => {
-                        const classVal = e.target.value;
-                        setNewstClassId(classVal);
-                        const matchingSt = props.streams.find(
-                          (st) => st.classId === classVal,
-                        );
-                        if (matchingSt) setNewstStreamId(matchingSt.id);
-                      }}
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:bg-white font-semibold text-slate-800 text-xs shadow-2xs"
+                    <button
+                      type="button"
+                      onClick={() => setNewstOnboardSuccessMsg("")}
+                      className="text-emerald-700 hover:text-emerald-900 text-xs font-black p-1 hover:bg-emerald-100 rounded-lg cursor-pointer"
                     >
-                      <option value="">-- Select Enrolled Course / Program --</option>
-                      {EASTPORT_SCHOOLS_DEPARTMENTS.map((sch) => {
-                        const schoolCourses = EASTPORT_COURSES_CATALOG.filter((c) => c.school === sch);
-                        if (schoolCourses.length === 0) return null;
-                        return (
-                          <optgroup key={sch} label={sch}>
-                            {schoolCourses.map((crs) => (
-                              <option key={crs.id} value={crs.id}>
-                                {crs.name} ({crs.duration} — {crs.level})
-                              </option>
-                            ))}
-                          </optgroup>
-                        );
-                      })}
-                    </select>
-                    <span className="text-[10px] text-slate-500 block mt-1">
-                      Selecting a program automatically links syllabus modules, TVETA curriculum, and credit hours.
+                      Dismiss
+                    </button>
+                  </div>
+                )}
+
+                {/* Header */}
+                <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-xs shrink-0">
+                      <UserPlus className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-black text-slate-900 text-sm tracking-tight">
+                        Onboard Learner Profile (Current Students, Past Intakes &amp; Alumni)
+                      </h4>
+                      <p className="text-slate-500 text-[11px]">
+                        Captures bio records, fee ledger &amp; past payments, auto-generates TVETA admission number, and provisions portal credentials with first-time login enforcement.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 self-end sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddStudentField(false)}
+                      className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
+                      title="Close Form"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* SECTION 1: ENROLLMENT STATUS, INTAKE COHORT & ADMISSION NUMBER */}
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <div className="flex items-center gap-1.5 text-slate-800 font-bold text-xs">
+                      <GraduationCap className="w-4 h-4 text-emerald-600" />
+                      <span>1. Academic Enrollment Status, Intake Year &amp; System Admission Number</span>
+                    </div>
+                    <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono font-bold">
+                      TVETA Kenya Standard
                     </span>
                   </div>
 
-                  <div>
-                    <LectureVenueCohortPicker
-                      streams={props.streams}
-                      classes={props.classes}
-                      selectedClassId={newstClassId}
-                      value={newstStreamId}
-                      onChange={(val) => setNewstStreamId(val)}
-                      label="Lecture Venue / Study Mode / Cohort"
-                      required={false}
-                    />
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+                    <div>
+                      <label htmlFor="st-onboard-status" className="block text-slate-700 font-bold mb-1">
+                        Enrollment Status *
+                      </label>
+                      <select
+                        id="st-onboard-status"
+                        value={newstStatus}
+                        onChange={(e) => setNewstStatus(e.target.value as StudentStatus)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900"
+                      >
+                        <option value={StudentStatus.ACTIVE}>Active (Currently in School)</option>
+                        <option value={StudentStatus.GRADUATED}>Graduated (Alumni Completed Studies)</option>
+                        <option value="Completed Coursework">Completed Coursework (Pending Clearance)</option>
+                        <option value="On Attachment">On Attachment / Internship</option>
+                        <option value={StudentStatus.SUSPENDED}>Suspended / Deferred</option>
+                        <option value={StudentStatus.INACTIVE}>Inactive</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-year" className="block text-slate-700 font-bold mb-1">
+                        Intake / Enrollment Year *
+                      </label>
+                      <select
+                        id="st-onboard-year"
+                        value={newstAdmissionYear}
+                        onChange={(e) => setNewstAdmissionYear(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-bold text-xs text-slate-900 font-mono"
+                      >
+                        <option value="2026">2026 (Current Academic Year)</option>
+                        <option value="2025">2025 Intake</option>
+                        <option value="2024">2024 Intake</option>
+                        <option value="2023">2023 Intake</option>
+                        <option value="2022">2022 Intake</option>
+                        <option value="2021">2021 Intake</option>
+                        <option value="2020">2020 Intake</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-admdate" className="block text-slate-700 font-bold mb-1">
+                        Date of Admission *
+                      </label>
+                      <input
+                        id="st-onboard-admdate"
+                        type="date"
+                        required
+                        value={newstAdmissionDate}
+                        onChange={(e) => setNewstAdmissionDate(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900"
+                      />
+                    </div>
+
+                    {newstStatus === StudentStatus.GRADUATED ? (
+                      <div>
+                        <label htmlFor="st-onboard-graddate" className="block text-emerald-800 font-bold mb-1">
+                          Graduation Year *
+                        </label>
+                        <select
+                          id="st-onboard-graddate"
+                          value={newstGraduationYear}
+                          onChange={(e) => setNewstGraduationYear(e.target.value)}
+                          className="w-full bg-emerald-50 border border-emerald-300 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-emerald-950"
+                        >
+                          <option value="2026">2026</option>
+                          <option value="2025">2025</option>
+                          <option value="2024">2024</option>
+                          <option value="2023">2023</option>
+                          <option value="2022">2022</option>
+                          <option value="2021">2021</option>
+                        </select>
+                      </div>
+                    ) : (
+                      <div>
+                        <label htmlFor="st-onboard-natid" className="block text-slate-700 font-bold mb-1">
+                          National ID / Birth Cert No.
+                        </label>
+                        <input
+                          id="st-onboard-natid"
+                          type="text"
+                          placeholder="e.g. 38472910 or BC/2005/01"
+                          value={newstNationalId}
+                          onChange={(e) => setNewstNationalId(e.target.value)}
+                          className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* System Generated Admission Number Box */}
+                  <div className="bg-emerald-50/80 border border-emerald-200 p-3.5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded">
+                          System Allocated Admission Number
+                        </span>
+                        <span className="text-[10px] text-emerald-700 font-bold">Auto-Generated by System</span>
+                      </div>
+                      <div className="text-base sm:text-lg font-black font-mono text-emerald-950 mt-1">
+                        {calculatedAdmNo}
+                      </div>
+                      <div className="text-[10px] text-emerald-700">
+                        {newstUseCustomAdmNo 
+                          ? "Custom legacy admission number active. System will bind this exact ID to user login & bills."
+                          : `Automatically sequential for ${selectedCourse ? selectedCourse.name : "Selected Program"} (${newstAdmissionYear} Cohort). Guaranteed collision-free.`}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 shrink-0">
+                      <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-emerald-300 text-xs font-bold text-emerald-900 shadow-2xs">
+                        <input
+                          type="checkbox"
+                          checked={newstUseCustomAdmNo}
+                          onChange={(e) => setNewstUseCustomAdmNo(e.target.checked)}
+                          className="rounded text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <span>Enter Custom / Legacy Adm No</span>
+                      </label>
+                      {newstUseCustomAdmNo && (
+                        <input
+                          type="text"
+                          placeholder="e.g. EITC/HLTH/014/024"
+                          value={newstCustomAdmNo}
+                          onChange={(e) => setNewstCustomAdmNo(e.target.value)}
+                          className="bg-white border-2 border-emerald-400 p-1.5 rounded-lg font-mono text-xs font-bold text-emerald-950 w-48 shadow-inner"
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* SECTION 3: GUARDIAN LIAISON & EMERGENCY WELLBEING */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
-                <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
-                  <Heart className="w-4 h-4 text-rose-500" />
-                  <span>3. Relational Parent / Guardian Account & Emergency Contacts</span>
+                {/* SECTION 2: SCHOLAR BIO & DEMOGRAPHICS */}
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
+                    <User className="w-4 h-4 text-emerald-600" />
+                    <span>2. Scholar Biodata &amp; Contact Demographics</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    <div>
+                      <label htmlFor="st-onboard-name" className="block text-slate-700 font-bold mb-1">
+                        Full Student Name *
+                      </label>
+                      <input
+                        id="st-onboard-name"
+                        type="text"
+                        required
+                        placeholder="e.g. Cynthia Mwende"
+                        value={newstName}
+                        onChange={(e) => setNewstName(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-semibold text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-gender" className="block text-slate-700 font-bold mb-1">
+                        Gender *
+                      </label>
+                      <select
+                        id="st-onboard-gender"
+                        value={newstGender}
+                        onChange={(e) => setNewstGender(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-medium text-slate-900"
+                      >
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-dob" className="block text-slate-700 font-bold mb-1">
+                        Date of Birth *
+                      </label>
+                      <input
+                        id="st-onboard-dob"
+                        type="date"
+                        required
+                        value={newstDob}
+                        onChange={(e) => setNewstDob(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-phone" className="block text-slate-700 font-bold mb-1 flex items-center justify-between">
+                        <span>Student Mobile Phone</span>
+                        <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.2 rounded font-bold uppercase">For SMS OTP</span>
+                      </label>
+                      <input
+                        id="st-onboard-phone"
+                        type="text"
+                        placeholder="e.g. 0712345678 or +254 712 345 678"
+                        value={newstPhone}
+                        onChange={(e) => setNewstPhone(e.target.value)}
+                        className="w-full bg-emerald-50/40 p-2 border border-emerald-300 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-bold text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-email" className="block text-slate-700 font-bold mb-1">
+                        Student Email
+                      </label>
+                      <input
+                        id="st-onboard-email"
+                        type="email"
+                        placeholder="e.g. student@gmail.com"
+                        value={newstEmail}
+                        onChange={(e) => setNewstEmail(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-prev" className="block text-slate-700 font-bold mb-1">
+                        Previous Institution / School
+                      </label>
+                      <input
+                        id="st-onboard-prev"
+                        type="text"
+                        placeholder="e.g. KMTC / Kabianga High School"
+                        value={newstPrevSchool}
+                        onChange={(e) => setNewstPrevSchool(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-kcse-idx" className="block text-slate-700 font-bold mb-1">
+                        KCSE Index Number
+                      </label>
+                      <input
+                        id="st-onboard-kcse-idx"
+                        type="text"
+                        placeholder="e.g. 12345678001/2023"
+                        value={newstKcseIndex}
+                        onChange={(e) => setNewstKcseIndex(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-kcse-grade" className="block text-slate-700 font-bold mb-1">
+                        KCSE Mean Grade
+                      </label>
+                      <select
+                        id="st-onboard-kcse-grade"
+                        value={newstKcseGrade}
+                        onChange={(e) => setNewstKcseGrade(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-bold text-slate-900"
+                      >
+                        <option value="A">A</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B">B</option>
+                        <option value="B-">B-</option>
+                        <option value="C+">C+</option>
+                        <option value="C">C</option>
+                        <option value="C-">C-</option>
+                        <option value="D+">D+</option>
+                        <option value="D">D</option>
+                        <option value="D-">D-</option>
+                        <option value="E">E</option>
+                      </select>
+                    </div>
+
+                    {newstStatus === StudentStatus.GRADUATED && (
+                      <div>
+                        <label htmlFor="st-onboard-natid-grad" className="block text-slate-700 font-bold mb-1">
+                          National ID / Birth Cert No.
+                        </label>
+                        <input
+                          id="st-onboard-natid-grad"
+                          type="text"
+                          placeholder="e.g. 38472910"
+                          value={newstNationalId}
+                          onChange={(e) => setNewstNationalId(e.target.value)}
+                          className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Searchable Parent Picker */}
-                <div>
-                  <ParentSearchPicker
-                    parents={props.parents}
-                    selectedParentId={newstGuardianId}
-                    onSelectParent={(parent) => {
-                      if (parent) {
-                        setNewstGuardianId(parent.id);
-                        setNewstEmergencyContactName(parent.fullName);
-                        setNewstEmergencyContactPhone(parent.phone);
-                        setNewstIsSelfSponsored(false);
-                      } else {
-                        setNewstGuardianId("");
-                      }
-                    }}
-                    onParentCreated={(newParent) => {
-                      props.onUpdateParents([newParent, ...props.parents]);
-                      setNewstGuardianId(newParent.id);
-                      setNewstEmergencyContactName(newParent.fullName);
-                      setNewstEmergencyContactPhone(newParent.phone);
-                    }}
-                    allowSelfSponsored={true}
-                    isSelfSponsored={newstIsSelfSponsored}
-                    onToggleSelfSponsored={(val) => {
-                      setNewstIsSelfSponsored(val);
-                      if (val) {
-                        setNewstGuardianId("");
-                        setNewstEmergencyContactName(newstName || "Self");
-                        setNewstEmergencyContactPhone(newstPhone || "+254 700 000 000");
-                      }
-                    }}
-                    studentNameContext={newstName || "New Scholar"}
-                    label="Link Registered Parent / Guardian Account"
-                    required={!newstIsSelfSponsored}
-                  />
+                {/* SECTION 3: ACADEMIC PROGRAM & STUDY DELIVERY */}
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
+                    <BookOpen className="w-4 h-4 text-indigo-600" />
+                    <span>3. Enrolled Academic Course &amp; Study Delivery Mode</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label htmlFor="st-onboard-class" className="block text-slate-700 font-bold">
+                          Academic Course / Program *
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setShowQuickAddCourseModal(true)}
+                          className="text-[10px] font-bold text-indigo-700 hover:text-indigo-900 hover:underline flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>+ Add Course</span>
+                        </button>
+                      </div>
+                      <select
+                        id="st-onboard-class"
+                        required
+                        value={newstClassId}
+                        onChange={(e) => {
+                          const classVal = e.target.value;
+                          setNewstClassId(classVal);
+                          const matchingSt = props.streams.find((st) => st.classId === classVal);
+                          if (matchingSt) setNewstStreamId(matchingSt.id);
+                        }}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:bg-white font-semibold text-slate-800 text-xs shadow-2xs"
+                      >
+                        <option value="">-- Select Enrolled Course / Program --</option>
+                        {EASTPORT_SCHOOLS_DEPARTMENTS.map((sch) => {
+                          const schoolCourses = EASTPORT_COURSES_CATALOG.filter((c) => c.school === sch);
+                          if (schoolCourses.length === 0) return null;
+                          return (
+                            <optgroup key={sch} label={sch}>
+                              {schoolCourses.map((crs) => (
+                                <option key={crs.id} value={crs.id}>
+                                  {crs.name} ({crs.duration} — {crs.level})
+                                </option>
+                              ))}
+                            </optgroup>
+                          );
+                        })}
+                      </select>
+                      <span className="text-[10px] text-slate-500 block mt-1">
+                        Selecting a program automatically links syllabus modules, TVETA curriculum, and credit hours.
+                      </span>
+                    </div>
+
+                    <div>
+                      <LectureVenueCohortPicker
+                        streams={props.streams}
+                        classes={props.classes}
+                        selectedClassId={newstClassId}
+                        value={newstStreamId}
+                        onChange={(val) => setNewstStreamId(val)}
+                        label="Lecture Venue / Study Mode / Cohort"
+                        required={false}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                {/* Supplementary Emergency & Medical Fields */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1 border-t border-slate-100">
+                {/* SECTION 4: HISTORICAL & INITIAL FEE PAYMENTS CAPTURE */}
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <div className="flex items-center gap-1.5 text-slate-800 font-bold text-xs">
+                      <CreditCard className="w-4 h-4 text-emerald-600" />
+                      <span>4. Fee Invoicing &amp; Historical Payments Recorded to Date</span>
+                    </div>
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold uppercase">
+                      Instant Ledger Credit
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+                    <div>
+                      <label htmlFor="st-onboard-tuition" className="block text-slate-700 font-bold mb-1">
+                        Base Tuition Fee (KES)
+                      </label>
+                      <input
+                        id="st-onboard-tuition"
+                        type="number"
+                        placeholder={`Default: KES ${defaultTuition.toLocaleString()}`}
+                        value={newstTuitionFeeOverride}
+                        onChange={(e) => setNewstTuitionFeeOverride(e.target.value ? Number(e.target.value) : "")}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-semibold text-slate-900"
+                      />
+                      <span className="text-[10px] text-slate-500 block mt-0.5">
+                        Plus KES 6,000 standard registration levies.
+                      </span>
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-paid" className="block text-emerald-900 font-black mb-1">
+                        Total Amount Paid to Date (KES)
+                      </label>
+                      <input
+                        id="st-onboard-paid"
+                        type="number"
+                        min="0"
+                        placeholder="e.g. 25000 or 0"
+                        value={newstAmountPaid}
+                        onChange={(e) => setNewstAmountPaid(e.target.value ? Number(e.target.value) : "")}
+                        className="w-full bg-emerald-50 border-2 border-emerald-400 p-2 rounded-lg focus:ring-1 focus:ring-emerald-500 font-mono text-xs font-black text-emerald-950 shadow-inner"
+                      />
+                      <span className="text-[10px] text-emerald-700 font-medium block mt-0.5">
+                        Amount student has already paid.
+                      </span>
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-paymethod" className="block text-slate-700 font-bold mb-1">
+                        Payment Method
+                      </label>
+                      <select
+                        id="st-onboard-paymethod"
+                        value={newstPaymentMethod}
+                        onChange={(e) => setNewstPaymentMethod(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-semibold text-slate-900"
+                      >
+                        <option value="Bank Deposit / Slip">Bank Deposit / Slip</option>
+                        <option value="M-Pesa">M-Pesa Paybill / STK</option>
+                        <option value="Cash">Cash at Bursar Office</option>
+                        <option value="CDF / County Bursary">CDF / County Bursary</option>
+                        <option value="HELB / HEF">HELB / Higher Education Fund</option>
+                        <option value="Direct Bank Transfer">Direct Bank Transfer</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-payref" className="block text-slate-700 font-bold mb-1">
+                        Reference / Slip / Receipt No.
+                      </label>
+                      <input
+                        id="st-onboard-payref"
+                        type="text"
+                        placeholder="e.g. KCB-DEP-4991 or QK89..."
+                        value={newstPaymentRef}
+                        onChange={(e) => setNewstPaymentRef(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 text-xs font-mono font-semibold text-slate-900"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live Financial Ledger Preview */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-4">
+                      <div>
+                        <span className="text-[10px] text-slate-500 block uppercase font-bold">Total Invoiced</span>
+                        <span className="font-mono font-extrabold text-slate-800 text-sm">
+                          KES {totalBilledPreview.toLocaleString()}
+                        </span>
+                      </div>
+                      <span className="text-slate-300 font-mono text-base">-</span>
+                      <div>
+                        <span className="text-[10px] text-emerald-700 block uppercase font-bold">Total Paid</span>
+                        <span className="font-mono font-extrabold text-emerald-800 text-sm">
+                          KES {currentPaidPreview.toLocaleString()}
+                        </span>
+                      </div>
+                      <span className="text-slate-300 font-mono text-base">=</span>
+                      <div>
+                        <span className="text-[10px] text-slate-500 block uppercase font-bold">Remaining Balance</span>
+                        <span className={`font-mono font-black text-sm ${balancePreview <= 0 ? "text-emerald-700" : "text-amber-800"}`}>
+                          KES {balancePreview.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {balancePreview <= 0 && currentPaidPreview > 0 && (
+                      <span className="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 border border-emerald-300">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Cleared / Fully Paid</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* SECTION 5: RELATIONAL PARENT / GUARDIAN ACCOUNT */}
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+                  <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 text-slate-800 font-bold text-xs">
+                    <Heart className="w-4 h-4 text-rose-500" />
+                    <span>5. Relational Parent / Guardian Account &amp; Emergency Contacts</span>
+                  </div>
+
+                  {/* Searchable Parent Picker */}
                   <div>
-                    <label
-                      htmlFor="st-onboard-emname"
-                      className="block text-slate-700 font-bold mb-1"
+                    <ParentSearchPicker
+                      parents={props.parents}
+                      selectedParentId={newstGuardianId}
+                      onSelectParent={(parent) => {
+                        if (parent) {
+                          setNewstGuardianId(parent.id);
+                          setNewstEmergencyContactName(parent.fullName);
+                          setNewstEmergencyContactPhone(parent.phone);
+                          setNewstIsSelfSponsored(false);
+                        } else {
+                          setNewstGuardianId("");
+                        }
+                      }}
+                      onParentCreated={(newParent) => {
+                        props.onUpdateParents([newParent, ...props.parents]);
+                        setNewstGuardianId(newParent.id);
+                        setNewstEmergencyContactName(newParent.fullName);
+                        setNewstEmergencyContactPhone(newParent.phone);
+                      }}
+                      allowSelfSponsored={true}
+                      isSelfSponsored={newstIsSelfSponsored}
+                      onToggleSelfSponsored={(val) => {
+                        setNewstIsSelfSponsored(val);
+                        if (val) {
+                          setNewstGuardianId("");
+                          setNewstEmergencyContactName(newstName || "Self");
+                          setNewstEmergencyContactPhone(newstPhone || "+254 700 000 000");
+                        }
+                      }}
+                      studentNameContext={newstName || "New Scholar"}
+                      label="Link Registered Parent / Guardian Account"
+                      required={!newstIsSelfSponsored}
+                    />
+                  </div>
+
+                  {/* Supplementary Emergency & Medical Fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1 border-t border-slate-100">
+                    <div>
+                      <label htmlFor="st-onboard-emname" className="block text-slate-700 font-bold mb-1">
+                        Emergency Contact Name
+                      </label>
+                      <input
+                        id="st-onboard-emname"
+                        type="text"
+                        placeholder="e.g. Jane Kimani (Next of Kin)"
+                        value={newstEmergencyContactName}
+                        onChange={(e) => setNewstEmergencyContactName(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-emphone" className="block text-slate-700 font-bold mb-1">
+                        Emergency Contact Phone
+                      </label>
+                      <input
+                        id="st-onboard-emphone"
+                        type="text"
+                        placeholder="e.g. +254 711 000 111"
+                        value={newstEmergencyContactPhone}
+                        onChange={(e) => setNewstEmergencyContactPhone(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="st-onboard-allergies" className="block text-slate-700 font-bold mb-1">
+                        Allergies (comma-separated list)
+                      </label>
+                      <input
+                        id="st-onboard-allergies"
+                        type="text"
+                        placeholder="e.g. Penicillin, Dust"
+                        value={newstAllergies}
+                        onChange={(e) => setNewstAllergies(e.target.value)}
+                        className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 6: AUTOMATIC PORTAL LOGIN CREDENTIALS CALLOUT */}
+                <div className="bg-sky-50/80 border border-sky-200 p-4 rounded-xl flex items-start gap-3">
+                  <div className="p-2 bg-sky-100 text-sky-800 rounded-lg shrink-0 mt-0.5">
+                    <ShieldCheck className="w-5 h-5 text-sky-700" />
+                  </div>
+                  <div className="space-y-1">
+                    <h5 className="font-extrabold text-sky-950 text-xs flex items-center gap-2">
+                      <span>Automatic Portal Login Credentials &amp; First-Time Login Enforced</span>
+                      <span className="bg-sky-200/80 text-sky-900 px-2 py-0.5 rounded text-[10px] font-mono">
+                        Security Policy
+                      </span>
+                    </h5>
+                    <p className="text-[11px] text-sky-800 leading-relaxed">
+                      Upon saving, an active student account will automatically be provisioned in the user directory with:
+                    </p>
+                    <div className="flex flex-wrap items-center gap-4 text-xs font-mono pt-1 text-sky-900">
+                      <div>
+                        <span className="text-[10px] text-sky-600 font-sans block font-bold uppercase">Username / ID</span>
+                        <strong className="text-sky-950">{calculatedAdmNo}</strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-sky-600 font-sans block font-bold uppercase">Default PIN</span>
+                        <strong className="text-sky-950">1234</strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-sky-600 font-sans block font-bold uppercase">First-Time Login</span>
+                        <strong className="text-emerald-800">ENFORCED (Mandatory PIN change &amp; phone link)</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddStudentField(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 font-bold text-slate-700 transition-colors cursor-pointer text-xs w-full sm:w-auto"
+                  >
+                    Cancel Onboard
+                  </button>
+
+                  <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={(e) => handleAddStudentOnboard(e, true)}
+                      className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-bold border border-emerald-300 transition-all cursor-pointer text-xs flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
+                      title="Saves student, prints credentials, and keeps course/cohort ready for the next entry"
                     >
-                      Emergency Contact Name
-                    </label>
-                    <input
-                      id="st-onboard-emname"
-                      type="text"
-                      placeholder="e.g. Jane Kimani (Guardian / Next of Kin)"
-                      value={newstEmergencyContactName}
-                      onChange={(e) =>
-                        setNewstEmergencyContactName(e.target.value)
-                      }
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                    />
-                  </div>
+                      <Plus className="w-4 h-4 text-emerald-700" />
+                      <span>Save &amp; Add Next Student</span>
+                    </button>
 
-                  <div>
-                    <label
-                      htmlFor="st-onboard-emphone"
-                      className="block text-slate-700 font-bold mb-1"
+                    <button
+                      type="submit"
+                      className="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold shadow-sm hover:shadow transition-all cursor-pointer text-xs flex items-center justify-center gap-2 active:scale-98"
                     >
-                      Emergency Contact Phone
-                    </label>
-                    <input
-                      id="st-onboard-emphone"
-                      type="text"
-                      placeholder="e.g. +254 711 000 111"
-                      value={newstEmergencyContactPhone}
-                      onChange={(e) =>
-                        setNewstEmergencyContactPhone(e.target.value)
-                      }
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs font-mono text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="st-onboard-allergies"
-                      className="block text-slate-700 font-bold mb-1"
-                    >
-                      Allergies (comma-separated list)
-                    </label>
-                    <input
-                      id="st-onboard-allergies"
-                      type="text"
-                      placeholder="e.g. Peanuts, Penicillin, Dust"
-                      value={newstAllergies}
-                      onChange={(e) => setNewstAllergies(e.target.value)}
-                      className="w-full bg-slate-50/60 p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:bg-white text-xs text-slate-900"
-                    />
+                      <UserPlus className="w-4 h-4" />
+                      <span>Confirm &amp; Complete</span>
+                    </button>
                   </div>
                 </div>
-              </div>
-
-              {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setShowAddStudentField(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 font-bold text-slate-700 transition-colors cursor-pointer text-xs"
-                >
-                  Cancel Onboard
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold shadow-sm hover:shadow transition-all cursor-pointer text-xs flex items-center gap-2"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>Confirm Student Onboarding</span>
-                </button>
-              </div>
-            </form>
-          )}
+              </form>
+            );
+          })()}
 
           {/* Directory Table Display */}
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-3xs font-sans">

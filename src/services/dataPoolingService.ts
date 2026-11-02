@@ -119,10 +119,18 @@ export class DataPoolingService {
     currentParents: Parent[];
     currentFeeBills: StudentFeeBill[];
     currentExamMarks?: ExamMark[];
+    currentReceipts?: FeeReceipt[];
     activeYearId?: string;
     activeTermId?: string;
+    admissionNo?: string;
+    admissionDate?: string;
+    status?: StudentStatus;
+    graduationYear?: string;
+    customTuitionFee?: number;
     initialPaymentAmount?: number;
     paymentMethod?: string;
+    paymentReference?: string;
+    paymentDate?: string;
   }): {
     newStudent: Student;
     updatedStudents: Student[];
@@ -130,6 +138,8 @@ export class DataPoolingService {
     updatedFeeBills: StudentFeeBill[];
     updatedExamMarks: ExamMark[];
     generatedBill: StudentFeeBill;
+    newReceipt?: FeeReceipt;
+    updatedReceipts: FeeReceipt[];
   } {
     const {
       fullName,
@@ -154,9 +164,18 @@ export class DataPoolingService {
       currentParents,
       currentFeeBills,
       currentExamMarks = [],
+      currentReceipts = [],
       activeYearId = "2026",
       activeTermId = "Y2026-T1",
-      initialPaymentAmount = 0
+      admissionNo: explicitAdmissionNo,
+      admissionDate: explicitAdmissionDate,
+      status: explicitStatus,
+      graduationYear: explicitGraduationYear,
+      customTuitionFee,
+      initialPaymentAmount = 0,
+      paymentMethod = "Bank Deposit / Slip",
+      paymentReference,
+      paymentDate
     } = params;
 
     // Collision & Double-Onboarding Detection:
@@ -186,13 +205,18 @@ export class DataPoolingService {
         updatedParents: currentParents,
         updatedFeeBills: currentFeeBills,
         updatedExamMarks: currentExamMarks,
-        generatedBill: existingBill
+        generatedBill: existingBill,
+        updatedReceipts: currentReceipts
       };
     }
 
     const studentId = `S-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
-    const admissionNo = getNextAdmissionNumber(currentStudents, classId, activeYearId);
     const today = new Date().toISOString().split("T")[0];
+    const admissionNo = (explicitAdmissionNo && explicitAdmissionNo.trim())
+      ? explicitAdmissionNo.trim().toUpperCase()
+      : getNextAdmissionNumber(currentStudents, classId, activeYearId);
+    const effectiveAdmissionDate = explicitAdmissionDate || today;
+    const effectiveStatus = explicitStatus || StudentStatus.ACTIVE;
 
     // 1. Parent Linking or Creation
     let targetGuardianId = "";
@@ -262,7 +286,9 @@ export class DataPoolingService {
       c => c.id === classId || c.code === classId || c.name.toLowerCase().includes(classId.toLowerCase())
     ) || EASTPORT_COURSES_CATALOG[0];
 
-    const baseTuition = course ? course.tuitionFee : 24000;
+    const baseTuition = (customTuitionFee !== undefined && customTuitionFee >= 0)
+      ? customTuitionFee
+      : (course ? course.tuitionFee : 24000);
     
     // Mandatory one-time admission levies (Admission reg: 2000, ID Card: 1000, Caution: 1500, Handbook: 500, Medical: 1000 = 6000)
     const mandatoryLeviesTotal = INITIAL_STANDARD_FEES
@@ -271,7 +297,7 @@ export class DataPoolingService {
 
     const totalInvoiceAmount = baseTuition + mandatoryLeviesTotal;
     const initialPaid = Math.max(0, initialPaymentAmount);
-    const netBalance = totalInvoiceAmount - initialPaid;
+    const netBalance = Math.max(0, totalInvoiceAmount - initialPaid);
 
     // 3. Generate Fee Bill
     const billId = `BILL-${activeYearId}-${activeTermId}-${admissionNo.replace(/[^A-Za-z0-9]/g, "")}`;
@@ -285,10 +311,43 @@ export class DataPoolingService {
       paidAmount: initialPaid,
       balance: netBalance,
       status: netBalance <= 0 ? "PAID" : (initialPaid > 0 ? "PARTIAL" : "UNPAID"),
-      createdDate: today
+      createdDate: effectiveAdmissionDate
     };
 
     const updatedFeeBills = [newFeeBill, ...currentFeeBills];
+
+    // Initial / Historical Payment Receipt Generation
+    let createdReceipt: FeeReceipt | undefined = undefined;
+    let updatedReceiptsList = [...currentReceipts];
+
+    if (initialPaid > 0) {
+      const receiptId = `REC-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+      const receiptNo = `EITC/REC/${activeYearId}/${Math.floor(1000 + Math.random() * 9000)}`;
+      createdReceipt = {
+        id: receiptId,
+        receiptNumber: receiptNo,
+        studentId: studentId,
+        studentName: fullName.trim(),
+        admissionNo: admissionNo,
+        amount: initialPaid,
+        paymentMethod: (paymentMethod as any) || "Bank Deposit / Slip",
+        referenceNumber: paymentReference || `INIT-${Date.now().toString().slice(-6)}`,
+        transactionDate: paymentDate || effectiveAdmissionDate,
+        termId: activeTermId,
+        academicYearId: activeYearId,
+        description: `Initial/Historical fee payment recorded during student onboarding (${paymentMethod || "Direct Payment"})`,
+        status: "COMPLETED",
+        receivedBy: "Admissions & Finance Desk",
+        payerName: cleanParentName || fullName.trim(),
+        channel: paymentMethod?.toLowerCase().includes("mpesa") ? "M-PESA" : "BANK"
+      };
+      updatedReceiptsList = [createdReceipt, ...currentReceipts];
+      try {
+        EastportCollegeDatabase.save("fee_receipts", updatedReceiptsList);
+      } catch (err) {
+        console.warn("Fee receipts save note:", err);
+      }
+    }
 
     // 4. Create Student
     const newStudent: Student = {
@@ -313,8 +372,8 @@ export class DataPoolingService {
         emergencyContactName: cleanParentName,
         emergencyContactPhone: cleanParentPhone
       },
-      status: StudentStatus.ACTIVE,
-      admissionDate: today,
+      status: effectiveStatus,
+      admissionDate: effectiveAdmissionDate,
       balance: netBalance,
       prepaid: initialPaid > totalInvoiceAmount ? (initialPaid - totalInvoiceAmount) : 0,
       photoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=150&h=150"
@@ -322,7 +381,37 @@ export class DataPoolingService {
 
     const updatedStudents = [newStudent, ...currentStudents];
 
-    // 5. User Account Provisioning
+    // If student has graduated, index into alumni records
+    if (effectiveStatus === StudentStatus.GRADUATED) {
+      try {
+        const alumniRecords = EastportCollegeDatabase.get<any[]>("alumni_records") || [];
+        if (!alumniRecords.some(a => a.studentId === studentId || (a.admissionNo && a.admissionNo.toLowerCase() === admissionNo.toLowerCase()))) {
+          alumniRecords.push({
+            id: `ALUM-${studentId}`,
+            studentId: studentId,
+            admissionNo: admissionNo,
+            fullName: fullName.trim(),
+            gender: gender,
+            courseName: course?.name || classId,
+            courseId: classId,
+            school: course?.school || "Academic Faculty",
+            graduationYear: explicitGraduationYear || activeYearId,
+            enrollmentYear: activeYearId || "2024",
+            clearanceStatus: netBalance <= 0 ? "CLEARED" : "PENDING_FEES",
+            transcriptIssued: true,
+            certificateNo: `EITC/CERT/${explicitGraduationYear || activeYearId}/${Math.floor(1000 + Math.random() * 9000)}`,
+            completionDate: paymentDate || effectiveAdmissionDate,
+            contactPhone: studentPhone || phone || cleanParentPhone,
+            contactEmail: studentEmail || email
+          });
+          EastportCollegeDatabase.save("alumni_records", alumniRecords);
+        }
+      } catch (err) {
+        console.warn("Alumni record save note:", err);
+      }
+    }
+
+    // 5. User Account Provisioning - Strict First-Time Login Enforced
     try {
       const existingAccounts = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || INITIAL_USER_ACCOUNTS;
       const finalStudentEmail = studentEmail || email || undefined;
@@ -343,9 +432,8 @@ export class DataPoolingService {
         status: "Active",
         createdAt: new Date().toISOString()
       };
-      if (!existingAccounts.some(u => u.id === newAccount.id || u.admissionNo === admissionNo)) {
-        EastportCollegeDatabase.save("user_accounts", [newAccount, ...existingAccounts]);
-      }
+      const filtered = existingAccounts.filter(u => u.id !== newAccount.id && (u.admissionNo || "").toLowerCase() !== admissionNo.toLowerCase());
+      EastportCollegeDatabase.save("user_accounts", [newAccount, ...filtered]);
     } catch (err) {
       console.warn("User account provisioning note:", err);
     }
@@ -371,7 +459,7 @@ export class DataPoolingService {
     EastportCollegeDatabase.logAction(
       "Comprehensive Student Onboarding",
       "Admissions Desk",
-      `Enrolled ${fullName} (${admissionNo}) into ${course.name}. Auto-pooled into Finance (Bill: KES ${totalInvoiceAmount.toLocaleString()}), Parent Directory, User Portals & Exam Scorebook.`,
+      `Enrolled ${fullName} (${admissionNo}) into ${course.name}. Status: ${effectiveStatus}. Initial Payment: KES ${initialPaid.toLocaleString()} (Bal: KES ${netBalance.toLocaleString()}). Portal user account provisioned with first-time login enforcement.`,
       "Admissions"
     );
 
@@ -381,7 +469,9 @@ export class DataPoolingService {
       updatedParents,
       updatedFeeBills,
       updatedExamMarks,
-      generatedBill: newFeeBill
+      generatedBill: newFeeBill,
+      newReceipt: createdReceipt,
+      updatedReceipts: updatedReceiptsList
     };
   }
 
