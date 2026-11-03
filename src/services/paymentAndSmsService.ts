@@ -24,7 +24,12 @@ export interface BroadcastRecipient {
   name: string;
   phone: string;
   roleOrClass: string;
-  category: "Staff" | "Administrator" | "Student" | "Parent" | "Custom";
+  category: "Staff" | "Administrator" | "Student" | "Parent" | "Custom" | "Student Credentials";
+  admissionNo?: string;
+  tempPin?: string;
+  portalUrl?: string;
+  courseName?: string;
+  balance?: number;
 }
 
 export type BroadcastTargetGroup =
@@ -34,6 +39,7 @@ export type BroadcastTargetGroup =
   | "ADMINISTRATORS"
   | "ALL_STUDENTS"
   | "STUDENT_CLASS"
+  | "STUDENT_LOGIN_CREDENTIALS"
   | "STUDENT_DEBTORS"
   | "ALL_PARENTS"
   | "CUSTOM_NUMBERS";
@@ -1691,6 +1697,43 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
   }
 
   /**
+   * Dispatches instant welcome SMS with login credentials to an onboarded scholar or guardian
+   */
+  public static dispatchStudentWelcomeCredentialsSms(student: {
+    fullName: string;
+    admissionNo: string;
+    phone?: string;
+    guardianPhone?: string;
+    courseName?: string;
+  }, initialPin = "1234"): { success: boolean; message: string; log?: SmsLogEntry; smsText: string } {
+    const targetPhone = student.phone || student.guardianPhone;
+    if (!targetPhone) {
+      return {
+        success: false,
+        message: "No phone number available for student or guardian.",
+        smsText: ""
+      };
+    }
+    const portalUrl = "portal.eastportinternationalcollege.ac.ke";
+    const smsText = `Dear ${student.fullName}, welcome to Eastport International College! Your Admission No is ${student.admissionNo}. Access your student portal at https://${portalUrl} with initial PIN: ${initialPin}. Please change your PIN upon first login.`;
+
+    const res = this.dispatchSingleSms({
+      to: targetPhone,
+      recipientName: student.fullName,
+      message: smsText,
+      category: "Admission",
+      referenceNo: `ADM-CRED-${student.admissionNo.replace(/[^a-zA-Z0-9]/g, "")}`
+    });
+
+    return {
+      success: res.success,
+      message: `Welcome & Login PIN SMS dispatched to ${student.fullName} (${targetPhone}).`,
+      log: res.log,
+      smsText
+    };
+  }
+
+  /**
    * Resolves target broadcast audience
    */
   public static getBroadcastAudience(
@@ -1810,11 +1853,46 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
                 name: s.fullName,
                 phone: contact.phone,
                 roleOrClass: `${s.classId} (${s.admissionNo || s.id})`,
-                category: "Student"
+                category: "Student",
+                admissionNo: s.admissionNo,
+                courseName: s.classId
               });
             }
           });
         break;
+
+      case "STUDENT_LOGIN_CREDENTIALS": {
+        const portalUrl = "portal.eastportinternationalcollege.ac.ke";
+        studentList
+          .filter(s => !filterParam || filterParam === "ALL" || s.classId === filterParam || (s.admissionNo && s.admissionNo.includes(filterParam)))
+          .forEach(s => {
+            const userAcc = userList.find(u => 
+              (u.admissionNo && s.admissionNo && u.admissionNo.toLowerCase() === s.admissionNo.toLowerCase()) || 
+              u.id === `usr-${s.id}` ||
+              u.id === s.id
+            );
+            const targetPhone = s.phone || (s as any).studentPhone || s.guardianPhone;
+            if (targetPhone) {
+              const cleanP = String(targetPhone).replace(/\s+/g, "").replace(/-/g, "");
+              if (cleanP.length >= 9) {
+                const normP = cleanP.startsWith("0") ? "+254" + cleanP.substring(1) : (cleanP.startsWith("+") ? cleanP : "+254" + cleanP);
+                addRecipient({
+                  id: s.id,
+                  name: s.fullName,
+                  phone: normP,
+                  roleOrClass: `${s.admissionNo || "EITC"} - ${s.classId || "Course"}`,
+                  category: "Student Credentials",
+                  admissionNo: s.admissionNo,
+                  tempPin: userAcc?.rawPasswordHint || userAcc?.password || "1234",
+                  portalUrl,
+                  courseName: s.classId,
+                  balance: s.balance || 0
+                });
+              }
+            }
+          });
+        break;
+      }
 
       case "STUDENT_DEBTORS": {
         const minBal = Number(filterParam) || 1;
@@ -1915,7 +1993,14 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
         ROLE: r.roleOrClass,
         PAYBILL: paymentSettings.paybillNumber,
         DATE: today,
-        COLLEGE_NAME: "Eastport International Training College"
+        COLLEGE_NAME: "Eastport International Training College",
+        ADM_NO: r.admissionNo || "EITC",
+        ADMISSION_NO: r.admissionNo || "EITC",
+        PIN: r.tempPin || "1234",
+        TEMP_PIN: r.tempPin || "1234",
+        PORTAL_URL: r.portalUrl || "portal.eastportinternationalcollege.ac.ke",
+        COURSE: r.courseName || r.roleOrClass || "Course",
+        BALANCE: r.balance !== undefined ? r.balance.toLocaleString() : "0"
       });
 
       const res = this.dispatchSingleSms({

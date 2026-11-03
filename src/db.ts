@@ -79206,7 +79206,7 @@ export class EastportCollegeDatabase {
     return defData;
   }
 
-  public static save<T>(key: string, data: T): void {
+  public static save<T>(key: string, data: T, options?: { skipServerPush?: boolean }): void {
     const isGlobal = this.GLOBAL_KEYS.includes(key);
     const activeSchoolId = (typeof window !== "undefined" && window.localStorage) ? this.getActiveSchoolId() : "school-1";
     const memKey = isGlobal ? key : `${activeSchoolId}_${key}`;
@@ -79245,6 +79245,23 @@ export class EastportCollegeDatabase {
       } catch {
         // Safe in-memory retention: avoids crashing the entire React render tree
         console.warn(`[EastportCollegeDatabase] Storage quota fallback to in-memory for '${storageKey}'`);
+      }
+    }
+
+    // Server-Side Sticky Persistence: Asynchronously push to /api/sync/push to write to VPS PostgreSQL & cluster
+    if (!options?.skipServerPush) {
+      try {
+        if (typeof window !== "undefined" && typeof fetch === "function") {
+          fetch("/api/sync/push", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key, data })
+          }).catch(() => {
+            // Non-blocking offline fallback
+          });
+        }
+      } catch {
+        // ignore
       }
     }
   }

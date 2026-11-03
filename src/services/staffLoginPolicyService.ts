@@ -134,7 +134,17 @@ export class StaffLoginPolicyService {
       cleanInput === "254704247729" ||
       cleanInput === "kevin.obiye@eastportcollege.ac.ke" ||
       cleanInput === "usr-admin-obiye" ||
-      cleanInput === "adm-obiye-001"
+      cleanInput === "adm-obiye-001" ||
+      cleanInput === "purity" ||
+      cleanInput === "purity wanjiru" ||
+      cleanInput === "purity.wanjiru@dongletechnologies.co.ke" ||
+      cleanInput === "purity@eastportcollege.ac.ke" ||
+      cleanInput === "usr-admin-purity" ||
+      cleanInput === "dng-adm-002" ||
+      cleanInput === "adm-purity-002" ||
+      cleanInput === "0795227216" ||
+      cleanInput === "+254795227216" ||
+      cleanInput === "254795227216"
     ) {
       return true;
     }
@@ -143,8 +153,28 @@ export class StaffLoginPolicyService {
     if (account) {
       if (account.role === UserRole.SUPER_ADMIN || account.role === UserRole.SYSTEM_DEVELOPER) return true;
       if (typeof account.role === "string" && ((account.role as string).toLowerCase().includes("super admin") || (account.role as string).toLowerCase().includes("system developer"))) return true;
-      if (account.id === "USR-ADMIN-OBIYE" || account.id === "USR-SUPERADMIN" || account.phone === "0701863116" || account.phone === "0704247729" || (account.fullName && (account.fullName.toLowerCase().includes("obiye") || account.fullName.toLowerCase().includes("nyabuto")))) return true;
-      if (account.email && (account.email.toLowerCase() === "dongletechnologies@gmail.com" || account.email.toLowerCase() === "nyabuto@eastportcollege.ac.ke" || account.email.toLowerCase() === "admin@eastportcollege.ac.ke" || account.email.toLowerCase() === "obiye@eastportcollege.ac.ke" || account.email.toLowerCase() === "kevin.obiye@eastportcollege.ac.ke")) return true;
+      if (
+        account.id === "USR-ADMIN-OBIYE" ||
+        account.id === "USR-SUPERADMIN" ||
+        account.id === "USR-ADMIN-PURITY" ||
+        account.employeeNo === "DNG-ADM-002" ||
+        account.employeeNo === "ADM-PURITY-002" ||
+        account.phone === "0701863116" ||
+        account.phone === "0704247729" ||
+        account.phone === "0795227216" ||
+        (account.fullName && (account.fullName.toLowerCase().includes("obiye") || account.fullName.toLowerCase().includes("nyabuto") || account.fullName.toLowerCase().includes("purity")))
+      ) return true;
+      if (
+        account.email && (
+          account.email.toLowerCase() === "dongletechnologies@gmail.com" ||
+          account.email.toLowerCase() === "nyabuto@eastportcollege.ac.ke" ||
+          account.email.toLowerCase() === "admin@eastportcollege.ac.ke" ||
+          account.email.toLowerCase() === "obiye@eastportcollege.ac.ke" ||
+          account.email.toLowerCase() === "kevin.obiye@eastportcollege.ac.ke" ||
+          account.email.toLowerCase().includes("purity.wanjiru") ||
+          account.email.toLowerCase().includes("purity@eastportcollege")
+        )
+      ) return true;
       if (devConfig.email && account.email && account.email.toLowerCase() === devConfig.email.toLowerCase()) return true;
       if (devConfig.phone && account.phone && account.phone.replace(/\D/g, "") === devConfig.phone.replace(/\D/g, "")) return true;
     }

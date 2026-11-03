@@ -9,14 +9,14 @@
 import React, { useState, useEffect } from "react";
 import {
   Student,
-  ClassGrade,
+  SchoolClass,
   ClassStream,
   Parent,
-  FeeBill,
+  StudentFeeBill,
   FeeReceipt,
-  StudentExamMark,
+  ExamMark,
   SchoolProfile,
-  User,
+  UserAccount,
   StudentStatus,
   Gender
 } from "../types";
@@ -40,9 +40,11 @@ import {
   BookOpen,
   User as UserIcon,
   Heart,
-  ClipboardList
+  ClipboardList,
+  Award
 } from "lucide-react";
 import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS, EastportCollegeDatabase } from "../db";
+import { PaymentAndSmsService } from "../services/paymentAndSmsService";
 import { getNextAdmissionNumber } from "../utils/idFormatter";
 import { DataPoolingService } from "../services/dataPoolingService";
 import ParentSearchPicker from "./ParentSearchPicker";
@@ -192,6 +194,19 @@ export default function StudentOnboardingDesk({
   const [newstTuitionFeeOverride, setNewstTuitionFeeOverride] = useState<number | "">("");
   const [newstBillingScope, setNewstBillingScope] = useState<"FULL_COHORT" | "ANNUAL" | "SINGLE_TERM">("FULL_COHORT");
   const [newstOnboardSuccessMsg, setNewstOnboardSuccessMsg] = useState<string>("");
+  const [newstSendInstantSms, setNewstSendInstantSms] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("eastport_onboard_instant_sms");
+      if (saved !== null) return JSON.parse(saved);
+    } catch (e) {}
+    return true;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("eastport_onboard_instant_sms", JSON.stringify(newstSendInstantSms));
+    } catch (e) {}
+  }, [newstSendInstantSms]);
 
   // Multi-Receipt Entries with Offline Receipt Numbers
   const [newstReceipts, setNewstReceipts] = useState<Array<{
@@ -446,7 +461,25 @@ export default function StudentOnboardingDesk({
       `Enrolled student: ${newstName} (${poolingResult.newStudent.admissionNo}). Status: ${newstStatus}. Intake: ${newstAdmissionYear}. Paid to date: KES ${paidNum.toLocaleString()} (Bal: KES ${poolingResult.newStudent.balance.toLocaleString()}). Portal user account provisioned with first-time login enforcement. Guardian: ${resolvedGuardianName} (${resolvedGuardianPhone}).`
     );
 
-    const savedSummary = `✓ Successfully enrolled ${newstName} (${poolingResult.newStudent.admissionNo}) — Status: ${newstStatus}. Portal Login ready.`;
+    let instantSmsNotice = "";
+    if (newstSendInstantSms) {
+      try {
+        const smsRes = PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+          fullName: poolingResult.newStudent.fullName,
+          admissionNo: poolingResult.newStudent.admissionNo,
+          phone: poolingResult.newStudent.phone || newstPhone.trim(),
+          guardianPhone: resolvedGuardianPhone,
+          courseName: classes.find((c) => c.id === poolingResult.newStudent.classId)?.name
+        }, "1234");
+        if (smsRes.success) {
+          instantSmsNotice = " 📱 SMS Login Credentials Dispatched to Student.";
+        }
+      } catch (smsErr) {
+        console.warn("[Onboarding Instant SMS Notice]:", smsErr);
+      }
+    }
+
+    const savedSummary = `✓ Successfully enrolled ${newstName} (${poolingResult.newStudent.admissionNo}) — Status: ${newstStatus}. Portal Login ready.${instantSmsNotice}`;
 
     const enteredReceiptNumbers = validPayments
       .map((p) => (p.manualReceiptNumber ? `#${p.manualReceiptNumber}` : p.reference))
@@ -461,7 +494,7 @@ export default function StudentOnboardingDesk({
       intakeYear: newstAdmissionYear || "2026",
       status: poolingResult.newStudent.status,
       billsCount: poolingResult.generatedBills.length,
-      totalBilled: poolingResult.generatedBills.reduce((acc, b) => acc + b.billedAmount, 0),
+      totalBilled: poolingResult.generatedBills.reduce((acc, b) => acc + (b.totalAmount || (b as any).billedAmount || 0), 0),
       totalPaid: paidNum,
       balance: poolingResult.newStudent.balance,
       receiptCount: poolingResult.newReceipts.length,
@@ -1575,6 +1608,20 @@ export default function StudentOnboardingDesk({
           )}
 
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setNewstSendInstantSms(!newstSendInstantSms)}
+              className={`px-3 py-2 rounded-xl border text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                newstSendInstantSms
+                  ? "bg-indigo-50 text-indigo-900 border-indigo-300 hover:bg-indigo-100"
+                  : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200"
+              }`}
+              title="Automatically dispatch welcome SMS with TVETA Admission Number & temporary PIN 1234 upon entry"
+            >
+              <Zap className={`w-3.5 h-3.5 ${newstSendInstantSms ? "text-indigo-600" : "text-slate-400"}`} />
+              <span>Instant SMS PIN: {newstSendInstantSms ? "ON" : "OFF"}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setStickyPresets(!stickyPresets)}

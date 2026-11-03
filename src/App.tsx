@@ -559,6 +559,11 @@ export default function App() {
     const handleRealtimeDbSync = (data: any) => {
       console.log("Real-time Socket Event: Database Sync", data);
       if (data?.stores) {
+        Object.entries(data.stores).forEach(([k, v]) => {
+          try {
+            EastportCollegeDatabase.save(k, v, { skipServerPush: true });
+          } catch {}
+        });
         if (data.stores.students) setStudents(data.stores.students);
         if (data.stores.fee_bills) setFeeBills(data.stores.fee_bills);
         if (data.stores.fee_receipts) setFeeReceipts(data.stores.fee_receipts);
@@ -566,6 +571,19 @@ export default function App() {
         if (data.stores.parents) setParents(data.stores.parents);
         if (data.stores.exam_marks) setExamMarks(data.stores.exam_marks);
         if (data.stores.attendance) setStudentAttendance(data.stores.attendance);
+        if (data.stores.user_accounts) {
+          try {
+            const rawCur = localStorage.getItem("eastport_college_current_user");
+            if (rawCur) {
+              const cur = JSON.parse(rawCur);
+              const freshMe = (data.stores.user_accounts as UserAccount[]).find(u => u.id === cur.id);
+              if (freshMe) {
+                setCurrentUser(freshMe);
+                localStorage.setItem("eastport_college_current_user", JSON.stringify(freshMe));
+              }
+            }
+          } catch {}
+        }
       }
     };
 

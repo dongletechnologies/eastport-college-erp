@@ -359,7 +359,12 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
 
   // Resolved Audience for Group Broadcast
   const rawAudience = useMemo(() => {
-    const filterVal = broadcastGroup === "STUDENT_CLASS" ? broadcastClassFilter : broadcastGroup === "STUDENT_DEBTORS" ? String(broadcastMinBalance) : undefined;
+    const filterVal =
+      broadcastGroup === "STUDENT_CLASS" || broadcastGroup === "STUDENT_LOGIN_CREDENTIALS"
+        ? broadcastClassFilter
+        : broadcastGroup === "STUDENT_DEBTORS"
+        ? String(broadcastMinBalance)
+        : undefined;
     return PaymentAndSmsService.getBroadcastAudience(broadcastGroup, filterVal, broadcastCustomPhones);
   }, [broadcastGroup, broadcastClassFilter, broadcastMinBalance, broadcastCustomPhones]);
 
@@ -558,6 +563,10 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
         break;
       case "HOLIDAY_NOTICE":
         setBroadcastMessage("Dear {NAME}, the college will break for mid-term holidays starting Friday. Normal operations and lectures will resume on schedule. Have a safe recess. Eastport College.");
+        break;
+      case "LOGIN_CREDENTIALS":
+      case "STUDENT_LOGIN_CREDENTIALS":
+        setBroadcastMessage("Dear {NAME}, your Eastport International College student portal account has been provisioned. Admission No: {ADM_NO}. Login at https://portal.eastportinternationalcollege.ac.ke with initial PIN: {PIN}. Change your PIN on first login.");
         break;
     }
   };
@@ -1442,6 +1451,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                       { id: "ADMINISTRATORS", label: "Administrators & HODs" },
                       { id: "ALL_STUDENTS", label: "All Registered Students" },
                       { id: "STUDENT_CLASS", label: "Specific Class / Course" },
+                      { id: "STUDENT_LOGIN_CREDENTIALS", label: "🔑 Student Login Credentials (All or by Cohort)" },
                       { id: "STUDENT_DEBTORS", label: "Students in Arrears" },
                       { id: "ALL_PARENTS", label: "Parents & Guardians" },
                       { id: "CUSTOM_NUMBERS", label: "Custom Phone Numbers" }
@@ -1449,7 +1459,13 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                       <button
                         key={g.id}
                         type="button"
-                        onClick={() => setBroadcastGroup(g.id as BroadcastTargetGroup)}
+                        onClick={() => {
+                          const targetGrp = g.id as BroadcastTargetGroup;
+                          setBroadcastGroup(targetGrp);
+                          if (targetGrp === "STUDENT_LOGIN_CREDENTIALS") {
+                            setBroadcastMessage("Dear {NAME}, your Eastport International College student portal account has been provisioned. Admission No: {ADM_NO}. Login at https://portal.eastportinternationalcollege.ac.ke with initial PIN: {PIN}. Change your PIN on first login.");
+                          }
+                        }}
                         className={`p-3 rounded-xl border text-left font-bold transition-all cursor-pointer ${
                           broadcastGroup === g.id
                             ? "bg-slate-900 text-white border-slate-900 shadow-sm"
@@ -1463,15 +1479,19 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                 </div>
 
                 {/* Contextual Filters for Class / Balance / Custom Phones */}
-                {broadcastGroup === "STUDENT_CLASS" && (
+                {(broadcastGroup === "STUDENT_CLASS" || broadcastGroup === "STUDENT_LOGIN_CREDENTIALS") && (
                   <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-2 animate-fadeIn">
-                    <label className="block text-xs font-bold text-indigo-950">Select Academic Course / Program:</label>
+                    <label className="block text-xs font-bold text-indigo-950">
+                      {broadcastGroup === "STUDENT_LOGIN_CREDENTIALS"
+                        ? "Filter Credentials Broadcast by Academic Program / Cohort:"
+                        : "Select Academic Course / Program:"}
+                    </label>
                     <select
                       value={broadcastClassFilter}
                       onChange={e => setBroadcastClassFilter(e.target.value)}
                       className="w-full bg-white border border-indigo-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:outline-none"
                     >
-                      <option value="ALL">All Classes &amp; Programs</option>
+                      <option value="ALL">All Enrolled Students across All Cohorts</option>
                       {dbClasses.map(c => (
                         <option key={c.id} value={c.id}>{c.name} ({c.id})</option>
                       ))}
@@ -1522,6 +1542,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {[
+                      { type: "LOGIN_CREDENTIALS", label: "Student Portal Credentials", icon: <Key className="w-3.5 h-3.5 text-indigo-600" /> },
                       { type: "STAFF_MEETING", label: "Staff Meeting", icon: <Users className="w-3.5 h-3.5 text-indigo-500" /> },
                       { type: "STUDENT_NOTICE", label: "Lecture Resume", icon: <GraduationCap className="w-3.5 h-3.5 text-blue-500" /> },
                       { type: "FEE_DEADLINE", label: "Fee Deadline", icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> },
@@ -1556,9 +1577,28 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
                     placeholder="Type your official announcement here..."
                   />
-                  <div className="text-[10px] text-slate-400 flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold">Dynamic Tags:</span>
-                    <code>{'{NAME}'}</code>, <code>{'{ROLE}'}</code>, <code>{'{PAYBILL}'}</code>, <code>{'{DATE}'}</code>, <code>{'{COLLEGE_NAME}'}</code>
+                  <div className="text-[10px] text-slate-500 flex items-center gap-1.5 flex-wrap">
+                    <span className="font-bold text-slate-700">Dynamic Tags (click to insert):</span>
+                    {[
+                      { tag: "{NAME}", desc: "Student/Staff Full Name" },
+                      { tag: "{ADM_NO}", desc: "Admission Number" },
+                      { tag: "{PIN}", desc: "Portal PIN (1234)" },
+                      { tag: "{PORTAL_URL}", desc: "Portal URL" },
+                      { tag: "{COURSE}", desc: "Course Name" },
+                      { tag: "{BALANCE}", desc: "Fee Balance" },
+                      { tag: "{PAYBILL}", desc: "Paybill Number" },
+                      { tag: "{DATE}", desc: "Current Date" }
+                    ].map(t => (
+                      <button
+                        key={t.tag}
+                        type="button"
+                        onClick={() => setBroadcastMessage(prev => prev + (prev.endsWith(" ") || prev === "" ? "" : " ") + t.tag)}
+                        className="px-1.5 py-0.5 bg-slate-200/80 hover:bg-indigo-100 hover:text-indigo-800 text-slate-700 rounded font-mono font-bold text-[10px] transition-colors cursor-pointer border border-slate-300"
+                        title={`Click to insert ${t.desc}`}
+                      >
+                        {t.tag}
+                      </button>
+                    ))}
                   </div>
                 </div>
 

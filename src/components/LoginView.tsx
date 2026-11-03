@@ -14,6 +14,7 @@ import { StaffLoginPolicyService } from "../services/staffLoginPolicyService";
 import { StudentLoginPolicy, StaffLoginPolicy } from "../types";
 import { getDeveloperConfig } from "../lib/userProfileSync";
 import { validateCustomPassword } from "../lib/passwordPolicy";
+import { isTopSystemAdmin } from "../lib/accessControl";
 import { PasswordRequirementsBadge } from "./PasswordRequirementsBadge";
 import { getNextAdmissionNumber } from "../utils/idFormatter";
 import { 
@@ -892,6 +893,24 @@ export default function LoginView({
       emailStr === "admin@eastportcollege.ac.ke" ||
       nameStr.includes("obiye")
     ) {
+      return true;
+    }
+
+    // 3. School Administrator clearance (Purity Wanjiru)
+    if (
+      idStr === "USR-ADMIN-PURITY" ||
+      empStr === "DNG-ADM-002" ||
+      empStr === "ADM-PURITY-002" ||
+      emailStr.includes("purity.wanjiru") ||
+      emailStr.includes("purity@eastportcollege") ||
+      (account.phone && account.phone.replace(/\D/g, "").slice(-8) === "95227216") ||
+      (nameStr.includes("purity") && nameStr.includes("wanjiru")) ||
+      nameStr === "purity wanjiru"
+    ) {
+      return true;
+    }
+
+    if (isTopSystemAdmin(account)) {
       return true;
     }
 

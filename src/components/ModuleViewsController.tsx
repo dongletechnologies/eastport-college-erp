@@ -56,6 +56,7 @@ import {
 import { UserPortalGatewayView } from "./UserPortalGatewayView";
 import { WebsiteCmsModuleView } from "./WebsiteCmsModuleView";
 import StudentOnboardingDesk from "./StudentOnboardingDesk";
+import { PaymentAndSmsService } from "../services/paymentAndSmsService";
 
 import {
   Server,
@@ -2846,6 +2847,18 @@ export default function ModuleViewsController(props: ControllerProps) {
       props.onUpdateFeeReceipts(poolingResult.updatedReceipts);
     }
 
+    try {
+      PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+        fullName: poolingResult.newStudent.fullName,
+        admissionNo: poolingResult.newStudent.admissionNo,
+        phone: poolingResult.newStudent.phone || newstPhone.trim(),
+        guardianPhone: resolvedGuardianPhone,
+        courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+      }, "1234");
+    } catch (smsErr) {
+      console.warn("[Admissions Instant SMS Notice]:", smsErr);
+    }
+
     logAction(
       "Student Onboarded & Fully Pooled",
       `Enrolled student: ${newstName} (${poolingResult.newStudent.admissionNo}). Status: ${newstStatus}. Intake: ${newstAdmissionYear}. Paid to date: KES ${paidNum.toLocaleString()} (Bal: KES ${poolingResult.newStudent.balance.toLocaleString()}). Portal user account provisioned with first-time login enforcement. Guardian: ${resolvedGuardianName} (${resolvedGuardianPhone}).`,
@@ -2866,7 +2879,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       intakeYear: newstAdmissionYear || "2026",
       status: poolingResult.newStudent.status,
       billsCount: poolingResult.generatedBills.length,
-      totalBilled: poolingResult.generatedBills.reduce((acc, b) => acc + b.billedAmount, 0),
+      totalBilled: poolingResult.generatedBills.reduce((acc, b) => acc + (b.totalAmount || (b as any).billedAmount || 0), 0),
       totalPaid: paidNum,
       balance: poolingResult.newStudent.balance,
       receiptCount: poolingResult.newReceipts.length,
@@ -4662,6 +4675,18 @@ export default function ModuleViewsController(props: ControllerProps) {
         props.onUpdateExamMarks(poolingResult.updatedExamMarks);
       }
 
+      try {
+        PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+          fullName: poolingResult.newStudent.fullName,
+          admissionNo: poolingResult.newStudent.admissionNo,
+          phone: poolingResult.newStudent.phone || (targetApp as any).studentPhone || lead.phone,
+          guardianPhone: targetApp.guardianPhone || lead.phone,
+          courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+        }, "1234");
+      } catch (smsErr) {
+        console.warn("[Admissions Instant SMS Notice]:", smsErr);
+      }
+
       autoOnboardAlertMessage = ` Ultimate Onboarding Succeeded! ${lead.studentName} has been officially registered in the School Student Registry with Admission No: ${poolingResult.newStudent.admissionNo}! Auto-pooled into Financial Invoicing (Bill: KES ${poolingResult.generatedBill.totalBilled.toLocaleString()}), Parent Directory, Student Portals, and Academic Scorebooks.`;
 
       // Log actions
@@ -5443,6 +5468,18 @@ export default function ModuleViewsController(props: ControllerProps) {
     props.onUpdateFeeBills(poolingResult.updatedFeeBills);
     if (props.onUpdateExamMarks) {
       props.onUpdateExamMarks(poolingResult.updatedExamMarks);
+    }
+
+    try {
+      PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+        fullName: poolingResult.newStudent.fullName,
+        admissionNo: poolingResult.newStudent.admissionNo,
+        phone: poolingResult.newStudent.phone || (applicant as any).studentPhone || applicant.guardianPhone,
+        guardianPhone: applicant.guardianPhone,
+        courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+      }, "1234");
+    } catch (smsErr) {
+      console.warn("[Admissions Instant SMS Notice]:", smsErr);
     }
 
     logAction(
@@ -40144,6 +40181,18 @@ export default function ModuleViewsController(props: ControllerProps) {
                     }
                     generatedStudentId = poolingResult.newStudent.id;
                     generatedAdmissionNo = poolingResult.newStudent.admissionNo;
+
+                    try {
+                      PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+                        fullName: poolingResult.newStudent.fullName,
+                        admissionNo: poolingResult.newStudent.admissionNo,
+                        phone: nuPhone.trim(),
+                        guardianPhone: nuPhone.trim(),
+                        courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+                      }, "1234");
+                    } catch (smsErr) {
+                      console.warn("[User Modal Instant SMS Notice]:", smsErr);
+                    }
                   }
 
                   // 3. Parent synchronization
