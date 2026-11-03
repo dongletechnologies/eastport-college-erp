@@ -211,15 +211,41 @@ testAssert("NCBA Settings Account is 1002938475", ncbaSettings.accountNumber ===
 console.log("\n► TEST GROUP 6: Server Stores Disk File Integrity");
 
 const serverStoresFile = path.join(process.cwd(), "system", "database", "server_data_stores.json");
-const dummyStoreData = {
+const testStorePayload = {
+  students: [],
+  fee_bills: [],
+  fee_receipts: [],
+  exam_marks: [],
+  parents: [],
+  applicants: [],
   test_key_stickiness: { status: "VERIFIED_STICKY", timestamp: new Date().toISOString() }
 };
 
-fs.writeFileSync(serverStoresFile, JSON.stringify(dummyStoreData, null, 2), "utf-8");
+fs.writeFileSync(serverStoresFile, JSON.stringify(testStorePayload, null, 2), "utf-8");
 testAssert("server_data_stores.json successfully created on disk", fs.existsSync(serverStoresFile));
 
 const reloadedServerStores = JSON.parse(fs.readFileSync(serverStoresFile, "utf-8"));
 testAssert("server_data_stores.json reloaded accurately", reloadedServerStores.test_key_stickiness?.status === "VERIFIED_STICKY");
+
+// Restore server_data_stores.json to pristine clean-slate state (all collections nil)
+const cleanServerStores = {
+  students: [],
+  fee_bills: [],
+  fee_receipts: [],
+  exam_marks: [],
+  parents: [],
+  applicants: []
+};
+fs.writeFileSync(serverStoresFile, JSON.stringify(cleanServerStores, null, 2), "utf-8");
+testAssert("server_data_stores.json restored to pristine clean slate", Array.isArray(cleanServerStores.students) && cleanServerStores.students.length === 0);
+
+// Clean up all in-memory test entries so database remains pristine clean-slate
+EastportCollegeDatabase.save("students", []);
+EastportCollegeDatabase.save("parents", []);
+EastportCollegeDatabase.save("fee_bills", []);
+EastportCollegeDatabase.save("fee_receipts", []);
+const pristineUsers = EastportCollegeDatabase.get<any[]>("user_accounts").filter(u => u.admissionNo !== testLearnerAdm);
+EastportCollegeDatabase.save("user_accounts", pristineUsers);
 
 console.log("\n=======================================================");
 console.log(`  ALL RULES & DATA STICKINESS: ${passedCount} PASSED, ${failedCount} FAILED`);

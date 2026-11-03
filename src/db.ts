@@ -3586,63 +3586,7 @@ export const INITIAL_PARENTS: Parent[] = [];
 export const INITIAL_STUDENTS: Student[] = [];
 
 
-export const INITIAL_APPLICANTS: Applicant[] = [
-  {
-    id: "A-01",
-    fullName: "Ryan Kiprono Omwamba",
-    gender: Gender.MALE,
-    dateOfBirth: "2003-04-18",
-    classApplied: "HLTH-C-CNA",
-    streamApplied: "HLTH-C-CNA-M",
-        guardianPhone: "+254 799 111 222",
-    guardianEmail: "robert@omwamba.com",
-    interviewScore: 88,
-    interviewRemarks: "Excellent KCSE mean grade and high aptitude in basic sciences and caregiver dedication.",
-    status: "Passed",
-    appliedDate: "2026-01-12",
-    yearOfEntry: "Year 1",
-    isTransferStudent: false,
-    transcriptsAudited: true,
-    transferLetterAudited: true,
-    documentAttached: "KCSE_Certificate_Ryan.pdf"
-  },
-  {
-    id: "A-02",
-    fullName: "Fatuma Chebet Ali",
-    gender: Gender.FEMALE,
-    dateOfBirth: "2004-02-28",
-    classApplied: "ICT-D-ICT",
-    streamApplied: "ICT-D-ICT-M",
-        guardianPhone: "+254 711 000 333",
-    guardianEmail: "ali@mohamed.com",
-    status: "Pending",
-    appliedDate: "2026-01-15",
-    yearOfEntry: "Year 1",
-    isTransferStudent: false,
-    transcriptsAudited: true,
-    transferLetterAudited: true,
-    documentAttached: "KCSE_Result_Slip_Fatuma.pdf"
-  },
-  {
-    id: "A-03",
-    fullName: "Geoffrey Kipkoech Rono",
-    gender: Gender.MALE,
-    dateOfBirth: "2002-10-10",
-    classApplied: "BUS-D-BM",
-    streamApplied: "BUS-D-BM-M",
-        guardianPhone: "+254 722 888 777",
-    guardianEmail: "hillary.rono@gmail.com",
-    interviewScore: 80,
-    interviewRemarks: "Strong business mindset and mathematical proficiency.",
-    status: "Passed",
-    appliedDate: "2026-01-18",
-    yearOfEntry: "Year 1",
-    isTransferStudent: false,
-    transcriptsAudited: true,
-    transferLetterAudited: true,
-    documentAttached: "KCSE_Certificate_Geoffrey.pdf"
-  }
-];
+export const INITIAL_APPLICANTS: Applicant[] = [];
 export const INITIAL_TEACHER_SUBJECTS: TeacherSubjectAllocation[] = [
   // Institutional Common Units (Cross-Cutting across College)
   { id: "TSA-CU-01", staffId: "ST-JRN", classId: "HLTH-C-CNA", streamId: "HLTH-C-CNA-M", subjectId: "CU-COMM-101" },
@@ -77423,10 +77367,7 @@ const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   { id: "ANN-02", title: "Faculty Course Syllabus & Practical Lab Review Meeting", content: "All Department Heads and Lecturers to assemble in the Main Boardroom tomorrow at 4:00 PM for TVET CDACC curriculum progression mapping and practical logbook moderation.", recipientType: "Teachers", date: "2026-02-14", author: "JACKLINE CHEROTICH (Academic Dean)" }
 ];
 
-const INITIAL_DMS: DirectMessage[] = [
-  { id: "DM-1", senderId: "ST-PRIN", senderName: "KIPKOECH MUTAI (Principal)", recipientId: "P-01", recipientName: "John Kamau Kuria", subject: "Kelvin Kuria's Academic Progress & Clinical Attachment", content: "Dear Sponsor, Kelvin Kuria scored 86% in Certified Nurse Assistant Core Practical. His clinical ward etiquette and patient attendance are exemplary.", date: "2026-02-16 14:22:00", isRead: true },
-  { id: "DM-2", senderId: "P-01", senderName: "John Kamau Kuria", recipientId: "ST-FIN", recipientName: "SHARON BOWEN (Bursar)", subject: "Semester 1 Fee Clearance Acknowledgment", content: "Dear Bursar Sharon, confirming that M-Pesa receipt RFF91XN892 (KES 20,000) has cleared the remaining tuition balance for Kelvin Kuria.", date: "2026-02-17 09:12:00", isRead: true }
-];
+const INITIAL_DMS: DirectMessage[] = [];
 
 const INITIAL_BOOKS: Book[] = [
   { id: "BK-01", title: "Fundamentals of Nursing & Patient Care Practice", author: "Dr. Patricia Potter & Anne Perry", isbn: "978-0323677", category: "Health Sciences", totalCopies: 40, availableCopies: 39, locationRack: "Health-Rack 1" },
@@ -77437,30 +77378,7 @@ const INITIAL_BOOKS: Book[] = [
   { id: "BK-06", title: "Broadcast Journalism & Multimedia Storytelling", author: "Mark Briggs", isbn: "978-1506315", category: "Journalism & Media", totalCopies: 20, availableCopies: 20, locationRack: "JRN-Rack 6" }
 ];
 
-const INITIAL_BOOK_ISSUES: BookIssue[] = [
-  {
-    "id": "BI-01",
-    "bookId": "BK-01",
-    "borrowerType": "Student",
-    "borrowerId": "S-001",
-    "borrowerName": "PHILLIS CHEPKOECH",
-    "issueDate": "2026-02-02",
-    "dueDate": "2026-02-16",
-    "fineAmount": 0,
-    "status": "Issued"
-  },
-  {
-    "id": "BI-02",
-    "bookId": "BK-02",
-    "borrowerType": "Student",
-    "borrowerId": "S-017",
-    "borrowerName": "PRISCILLAR CHUMBIN CHEPNGOKO",
-    "issueDate": "2026-02-05",
-    "dueDate": "2026-02-19",
-    "fineAmount": 0,
-    "status": "Issued"
-  }
-];
+const INITIAL_BOOK_ISSUES: BookIssue[] = [];
 
 const INITIAL_ASSETS: SchoolAsset[] = [
   { id: "AST-01", name: "Lenovo ThinkCentre Core i5 Workstation (CL1)", category: "Computers", quantity: 35, onHandQuantity: 35, status: "Operational", purchasedDate: "2024-01-15", supplier: "Copy Cat Ltd" },
@@ -77483,20 +77401,7 @@ const INITIAL_ROUTES: TransportRoute[] = [
   { id: "RT-02", name: "Route 2 - Litein & Kapsoit Express", routeStops: ["Chai Plaza Campus Gate", "Kapsoit Junction", "Kapsuser Market", "Litein Town Bus Park"], feeAmount: 7500 }
 ];
 
-const INITIAL_STUDENT_TRANSPORT: StudentTransportAssignment[] = [
-  {
-    "id": "TSA-1",
-    "studentId": "S-002",
-    "routeId": "RT-01",
-    "pickupPoint": "Brooke Center Stopover"
-  },
-  {
-    "id": "TSA-2",
-    "studentId": "S-004",
-    "routeId": "RT-02",
-    "pickupPoint": "Kapsuser Market"
-  }
-];
+const INITIAL_STUDENT_TRANSPORT: StudentTransportAssignment[] = [];
 
 const INITIAL_DORMS: Dormitory[] = [];
 
@@ -77521,8 +77426,8 @@ const INITIAL_FILES: SchoolFile[] = [
 ];
 
 const INITIAL_AUDIT_LOGS: SystemAuditLog[] = [
-  { id: "LOG-01", timestamp: "2026-02-15 08:30:15", user: "KIPKOECH MUTAI", role: "School Admin", action: "Approved new intake registration for Kelvin Kuria Kamau", module: "Admissions", ipAddress: "192.168.1.10" },
-  { id: "LOG-02", timestamp: "2026-02-15 09:15:22", user: "SHARON BOWEN", role: "Accountant / Bursar", action: "Issued official M-Pesa fee receipt REC-2026-00104 for Ksh 20,000", module: "Finance & Fee Collection", ipAddress: "192.168.1.12" },
+  { id: "LOG-01", timestamp: "2026-02-15 08:30:15", user: "KIPKOECH MUTAI", role: "School Admin", action: "Verified TVETA modular curriculum accreditation & course catalog", module: "Curriculum", ipAddress: "192.168.1.10" },
+  { id: "LOG-02", timestamp: "2026-02-15 09:15:22", user: "SHARON BOWEN", role: "Accountant / Bursar", action: "Configured institutional fee structures and votehead distributions", module: "Finance & Fee Collection", ipAddress: "192.168.1.12" },
   { id: "LOG-03", timestamp: "2026-02-16 11:20:00", user: "WICKLIFF KIGEN", role: "Examination Master", action: "Generated 119 clash-free timetable sessions across 17 campus venues", module: "Timetabling", ipAddress: "192.168.1.20" },
   { id: "LOG-04", timestamp: "2026-09-28 17:00:00", user: "KEVIN NYABUTO", role: "Super Admin", action: "Enforced Student Profile 5-Field Registry Lockdown Policy (Full Name, Adm No, National ID, Phone, Email)", module: "Security Governance", ipAddress: "192.168.1.1" },
   { id: "LOG-05", timestamp: "2026-09-28 17:30:00", user: "KEVIN NYABUTO", role: "Super Admin", action: "Configured 3-Field Dedicated First-Time Onboarding Prompt with TVETA Sequential Admission Number Auto-Allocation (EITC/{COURSE}/{SEQ}/{YEAR})", module: "Admissions & Security", ipAddress: "192.168.1.1" },
@@ -77725,49 +77630,7 @@ export const INITIAL_ZKTECO_DEVICES: ZKTecoDevice[] = [
   }
 ];
 
-export const INITIAL_BIOMETRIC_GATE_LOGS: BiometricGateLog[] = [
-  {
-    "id": "GATE-LOG-001",
-    "userType": "Student",
-    "userId": "S-001",
-    "userName": "PHILLIS CHEPKOECH",
-    "userCode": "EITC/CG/001/025",
-    "deviceSn": "ZKT-MAIN-GATE-01",
-    "terminalLocation": "Chai Plaza Entrance - Turnstile A",
-    "timestamp": "2026-02-16 07:42:15",
-    "direction": "IN",
-    "authMode": "RFID Card",
-    "verificationStatus": "Access Granted",
-    "photoUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150&h=150"
-  },
-  {
-    "id": "GATE-LOG-002",
-    "userType": "Staff",
-    "userId": "ST-PRIN",
-    "userName": "KIPKOECH MUTAI",
-    "userCode": "EITC/001/ST/025",
-    "deviceSn": "ZKT-MAIN-GATE-01",
-    "terminalLocation": "Chai Plaza Entrance - Turnstile A",
-    "timestamp": "2026-02-16 07:45:00",
-    "direction": "IN",
-    "authMode": "Fingerprint",
-    "verificationStatus": "Access Granted"
-  },
-  {
-    "id": "GATE-LOG-003",
-    "userType": "Student",
-    "userId": "S-045",
-    "userName": "EMMANUEL KIPKIRUI",
-    "userCode": "EITC/SWD/045/025",
-    "deviceSn": "ZKT-LIB-GATE-02",
-    "terminalLocation": "Library Complex - Entrance Turnstile",
-    "timestamp": "2026-02-16 08:15:30",
-    "direction": "IN",
-    "authMode": "RFID Card",
-    "verificationStatus": "Access Granted",
-    "photoUrl": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=150&h=150"
-  }
-];
+export const INITIAL_BIOMETRIC_GATE_LOGS: BiometricGateLog[] = [];
 
 // ==========================================
 // CENTRAL DATABASE MANAGEMENT CLASS (LOCALSTORAGE API)

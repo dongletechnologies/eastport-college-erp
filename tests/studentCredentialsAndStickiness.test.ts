@@ -161,6 +161,11 @@ testAssert("Updated password sticks in database", retrievedAmina?.password === "
 testAssert("mustChangePassword stays false", retrievedAmina?.mustChangePassword === false);
 testAssert("isFirstLogin stays false", retrievedAmina?.isFirstLogin === false);
 
+// Clean up test students and restore initial user accounts
+EastportCollegeDatabase.save("students", []);
+EastportCollegeDatabase.save("user_accounts", INITIAL_USER_ACCOUNTS);
+testAssert("Database students cleaned to empty array", EastportCollegeDatabase.get<any[]>("students")?.length === 0);
+
 console.log("\n=======================================================");
 console.log(`  CREDENTIALS & STICKINESS TESTS: ${passedCount}/${passedCount + failedCount} PASSED (${failedCount} FAILED)`);
 console.log("=======================================================\n");

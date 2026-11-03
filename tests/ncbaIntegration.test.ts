@@ -148,6 +148,15 @@ PaymentAndSmsService.triggerNcbaStkPush({
   const allTxs = PaymentAndSmsService.getNcbaBankTransactions();
   testAssert("getNcbaBankTransactions returns an array with transactions", Array.isArray(allTxs) && allTxs.length >= 2);
 
+  // Clean up test student and test transactions to maintain pristine clean slate
+  EastportCollegeDatabase.save("students", []);
+  PaymentAndSmsService.saveNcbaBankTransactions([]);
+  const ncbaTxFile = path.join(process.cwd(), "system", "database", "ncba_transactions.json");
+  if (fs.existsSync(ncbaTxFile)) {
+    fs.writeFileSync(ncbaTxFile, "[]\n", "utf-8");
+  }
+  testAssert("ncba_transactions.json cleaned to empty array after test", fs.readFileSync(ncbaTxFile, "utf-8").trim() === "[]");
+
   console.log("\n=======================================================");
   console.log(`  NCBA TEST SUMMARY: ${passedCount} PASSED, ${failedCount} FAILED`);
   console.log("=======================================================\n");
