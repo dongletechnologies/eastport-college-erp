@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-24T12:54:04.611Z",
+  "timestamp": "2026-11-02T21:08:42.925Z",
   "institution": "Eastport International College",
   "tables": {
     "user_accounts": [
@@ -12674,7 +12674,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/001/25",
         "phone": "0700030308",
-        "email": "cinton.kemboi@eastportcollege.ac.ke"
+        "email": "cinton.kemboi@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-20"
       },
       {
         "id": "S-309",
@@ -12687,7 +12688,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/002/25",
         "phone": "0700030309",
-        "email": "shadrack.langat@eastportcollege.ac.ke"
+        "email": "shadrack.langat@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-04"
       },
       {
         "id": "S-310",
@@ -12700,7 +12702,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/003/25",
         "phone": "0700030310",
-        "email": "job.ayoti@eastportcollege.ac.ke"
+        "email": "job.ayoti@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-10"
       },
       {
         "id": "S-311",
@@ -12713,7 +12716,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/004/25",
         "phone": "0700030311",
-        "email": "joan.yegon@eastportcollege.ac.ke"
+        "email": "joan.yegon@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-10"
       },
       {
         "id": "S-312",
@@ -12726,7 +12730,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/005/25",
         "phone": "0700030312",
-        "email": "phena.chemutai@eastportcollege.ac.ke"
+        "email": "phena.chemutai@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-11"
       },
       {
         "id": "S-313",
@@ -12739,7 +12744,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/006/25",
         "phone": "0700030313",
-        "email": "amos.kipkirui@eastportcollege.ac.ke"
+        "email": "amos.kipkirui@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-17"
       },
       {
         "id": "S-314",
@@ -12752,7 +12758,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/007/25",
         "phone": "0700030314",
-        "email": "coliins.kipngeno@eastportcollege.ac.ke"
+        "email": "coliins.kipngeno@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-17"
       },
       {
         "id": "S-315",
@@ -12765,7 +12772,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/008/25",
         "phone": "0700030315",
-        "email": "damacline.vikendi@eastportcollege.ac.ke"
+        "email": "damacline.vikendi@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-03"
       },
       {
         "id": "S-316",
@@ -12778,7 +12786,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/009/25",
         "phone": "0700030316",
-        "email": "melvin.kiprotich@eastportcollege.ac.ke"
+        "email": "melvin.kiprotich@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-05"
       },
       {
         "id": "S-317",
@@ -12791,7 +12800,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/010/25",
         "phone": "0700030317",
-        "email": "joseph.sawe@eastportcollege.ac.ke"
+        "email": "joseph.sawe@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-06"
       },
       {
         "id": "S-318",
@@ -12804,7 +12814,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/011/25",
         "phone": "0700030318",
-        "email": "tikise.alex@eastportcollege.ac.ke"
+        "email": "tikise.alex@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-06"
       },
       {
         "id": "S-319",
@@ -12817,7 +12828,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/012/25",
         "phone": "0700030319",
-        "email": "emmanuel.toroitich@eastportcollege.ac.ke"
+        "email": "emmanuel.toroitich@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-11"
       },
       {
         "id": "S-320",
@@ -12830,7 +12842,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/013/25",
         "phone": "0700030320",
-        "email": "santhony.cherop@eastportcollege.ac.ke"
+        "email": "santhony.cherop@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-11"
       },
       {
         "id": "S-321",
@@ -12843,7 +12856,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/015/25",
         "phone": "0700030321",
-        "email": "peter.kibata@eastportcollege.ac.ke"
+        "email": "peter.kibata@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-12"
       },
       {
         "id": "S-322",
@@ -12856,7 +12870,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/MAR/016/25",
         "phone": "0700030322",
-        "email": "debrah.chelangat@eastportcollege.ac.ke"
+        "email": "debrah.chelangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-13"
       },
       {
         "id": "S-323",
@@ -12869,7 +12884,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/017/25",
         "phone": "0700030323",
-        "email": "alvin.kipyator@eastportcollege.ac.ke"
+        "email": "alvin.kipyator@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-13"
       },
       {
         "id": "S-324",
@@ -12882,7 +12898,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/018/25",
         "phone": "0700030324",
-        "email": "ephraim.macharia.ngari@eastportcollege.ac.ke"
+        "email": "ephraim.macharia.ngari@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-14"
       },
       {
         "id": "S-325",
@@ -12895,7 +12912,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/020/25",
         "phone": "0700030325",
-        "email": "stacy.on..gayo@eastportcollege.ac.ke"
+        "email": "stacy.on..gayo@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-17"
       },
       {
         "id": "S-326",
@@ -12908,7 +12926,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/021/25",
         "phone": "0700030326",
-        "email": "hillary.bett@eastportcollege.ac.ke"
+        "email": "hillary.bett@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-20"
       },
       {
         "id": "S-327",
@@ -12921,7 +12940,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/022/25",
         "phone": "0700030327",
-        "email": "dellan.kibet.rop@eastportcollege.ac.ke"
+        "email": "dellan.kibet.rop@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-24"
       },
       {
         "id": "S-328",
@@ -12934,7 +12954,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAR/023/25",
         "phone": "0700030328",
-        "email": "oscar.kiptoo.rotich@eastportcollege.ac.ke"
+        "email": "oscar.kiptoo.rotich@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-24"
       },
       {
         "id": "S-329",
@@ -12947,7 +12968,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APR/024/25",
         "phone": "0700030329",
-        "email": "glyford.kiptoo@eastportcollege.ac.ke"
+        "email": "glyford.kiptoo@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-24"
       },
       {
         "id": "S-330",
@@ -12960,7 +12982,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APR/025/25",
         "phone": "0700030330",
-        "email": "margaret.chemutai@eastportcollege.ac.ke"
+        "email": "margaret.chemutai@eastportcollege.ac.ke",
+        "admissionDate": "2025-04-14"
       },
       {
         "id": "S-331",
@@ -12973,7 +12996,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/027/025",
         "phone": "0700030331",
-        "email": "tony.kipkirui@eastportcollege.ac.ke"
+        "email": "tony.kipkirui@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-07"
       },
       {
         "id": "S-332",
@@ -12986,7 +13010,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/028/025",
         "phone": "0700030332",
-        "email": "metrine.cherono@eastportcollege.ac.ke"
+        "email": "metrine.cherono@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-09"
       },
       {
         "id": "S-333",
@@ -12999,7 +13024,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/029/025",
         "phone": "0700030333",
-        "email": "blavin.otieno.juma@eastportcollege.ac.ke"
+        "email": "blavin.otieno.juma@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-14"
       },
       {
         "id": "S-334",
@@ -13012,7 +13038,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/030/025",
         "phone": "0700030334",
-        "email": "brian.otieno.juma@eastportcollege.ac.ke"
+        "email": "brian.otieno.juma@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-14"
       },
       {
         "id": "S-335",
@@ -13025,7 +13052,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/032/025",
         "phone": "0700030335",
-        "email": "arnold.kipchirchir@eastportcollege.ac.ke"
+        "email": "arnold.kipchirchir@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-14"
       },
       {
         "id": "S-336",
@@ -13038,7 +13066,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/034/025",
         "phone": "0700030336",
-        "email": "maxwell.kiplangat@eastportcollege.ac.ke"
+        "email": "maxwell.kiplangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-26"
       },
       {
         "id": "S-337",
@@ -13051,7 +13080,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc /may/035/025",
         "phone": "0700030337",
-        "email": "joylyne...moraa@eastportcollege.ac.ke"
+        "email": "joylyne...moraa@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-26"
       },
       {
         "id": "S-338",
@@ -13064,7 +13094,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/may/036/025",
         "phone": "0700030338",
-        "email": "emmanuel.cheruiyot@eastportcollege.ac.ke"
+        "email": "emmanuel.cheruiyot@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-28"
       },
       {
         "id": "S-339",
@@ -13077,7 +13108,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/may/037/025",
         "phone": "0700030339",
-        "email": "felix.kipkirui@eastportcollege.ac.ke"
+        "email": "felix.kipkirui@eastportcollege.ac.ke",
+        "admissionDate": "2025-05-30"
       },
       {
         "id": "S-340",
@@ -13090,7 +13122,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/jun/038/025",
         "phone": "0700030340",
-        "email": "brian.kiptoo@eastportcollege.ac.ke"
+        "email": "brian.kiptoo@eastportcollege.ac.ke",
+        "admissionDate": "2025-06-03"
       },
       {
         "id": "S-341",
@@ -13103,7 +13136,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/jun/039/025",
         "phone": "0700030341",
-        "email": "lorne.awino@eastportcollege.ac.ke"
+        "email": "lorne.awino@eastportcollege.ac.ke",
+        "admissionDate": "2025-06-03"
       },
       {
         "id": "S-342",
@@ -13116,7 +13150,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUN/040/025",
         "phone": "0700030342",
-        "email": "tabitha.chebet@eastportcollege.ac.ke"
+        "email": "tabitha.chebet@eastportcollege.ac.ke",
+        "admissionDate": "2025-06-05"
       },
       {
         "id": "S-343",
@@ -13129,7 +13164,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUN/041/025",
         "phone": "0700030343",
-        "email": "winnie.chepkirui@eastportcollege.ac.ke"
+        "email": "winnie.chepkirui@eastportcollege.ac.ke",
+        "admissionDate": "2025-06-17"
       },
       {
         "id": "S-344",
@@ -13142,7 +13178,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/jul/042/025",
         "phone": "0700030344",
-        "email": "cyrus.chirchir@eastportcollege.ac.ke"
+        "email": "cyrus.chirchir@eastportcollege.ac.ke",
+        "admissionDate": "2025-07-08"
       },
       {
         "id": "S-345",
@@ -13155,7 +13192,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/jul/043/025",
         "phone": "0700030345",
-        "email": "fibian.cherotich@eastportcollege.ac.ke"
+        "email": "fibian.cherotich@eastportcollege.ac.ke",
+        "admissionDate": "2025-07-09"
       },
       {
         "id": "S-346",
@@ -13168,7 +13206,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/jul/044/025",
         "phone": "0700030346",
-        "email": "joy.ann.wanjiku@eastportcollege.ac.ke"
+        "email": "joy.ann.wanjiku@eastportcollege.ac.ke",
+        "admissionDate": "2025-07-09"
       },
       {
         "id": "S-347",
@@ -13181,7 +13220,8 @@
         "status": "Active",
         "upi": "Offline Ref: pc/jul/045/025",
         "phone": "0700030347",
-        "email": "emily.chelangat@eastportcollege.ac.ke"
+        "email": "emily.chelangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-07-14"
       },
       {
         "id": "S-348",
@@ -13194,7 +13234,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUL/046/025",
         "phone": "0700030348",
-        "email": "kiprotich.bismack@eastportcollege.ac.ke"
+        "email": "kiprotich.bismack@eastportcollege.ac.ke",
+        "admissionDate": "2025-01-13"
       },
       {
         "id": "S-349",
@@ -13207,7 +13248,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/AUG/048/025",
         "phone": "0700030349",
-        "email": "gladys.chebet@eastportcollege.ac.ke"
+        "email": "gladys.chebet@eastportcollege.ac.ke",
+        "admissionDate": "2025-08-01"
       },
       {
         "id": "S-350",
@@ -13220,7 +13262,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/AUG/049/025",
         "phone": "0700030350",
-        "email": "mercy.chebwogen.misik@eastportcollege.ac.ke"
+        "email": "mercy.chebwogen.misik@eastportcollege.ac.ke",
+        "admissionDate": "2025-08-08"
       },
       {
         "id": "S-351",
@@ -13233,7 +13276,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/SEP/050/025",
         "phone": "0700030351",
-        "email": "tabitha.chepkurui@eastportcollege.ac.ke"
+        "email": "tabitha.chepkurui@eastportcollege.ac.ke",
+        "admissionDate": "2025-04-15"
       },
       {
         "id": "S-352",
@@ -13246,7 +13290,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/SEP/051/025",
         "phone": "0700030352",
-        "email": "jescah.chemutai@eastportcollege.ac.ke"
+        "email": "jescah.chemutai@eastportcollege.ac.ke",
+        "admissionDate": "2025-09-01"
       },
       {
         "id": "S-353",
@@ -13259,7 +13304,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/SEP/052/025",
         "phone": "0700030353",
-        "email": "faith.chebet.koros@eastportcollege.ac.ke"
+        "email": "faith.chebet.koros@eastportcollege.ac.ke",
+        "admissionDate": "2025-09-01"
       },
       {
         "id": "S-354",
@@ -13272,7 +13318,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/SEP/053/025",
         "phone": "0700030354",
-        "email": "anita.cherono@eastportcollege.ac.ke"
+        "email": "anita.cherono@eastportcollege.ac.ke",
+        "admissionDate": "2025-09-03"
       },
       {
         "id": "S-355",
@@ -13285,7 +13332,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/SEP/054/025",
         "phone": "0700030355",
-        "email": "debra.chepkoech@eastportcollege.ac.ke"
+        "email": "debra.chepkoech@eastportcollege.ac.ke",
+        "admissionDate": "2025-09-04"
       },
       {
         "id": "S-356",
@@ -13298,7 +13346,8 @@
         "status": "Active",
         "upi": "Offline Ref: ETIC/PC/055/025",
         "phone": "0700030356",
-        "email": "sharon.cheruto@eastportcollege.ac.ke"
+        "email": "sharon.cheruto@eastportcollege.ac.ke",
+        "admissionDate": "2025-04-15"
       },
       {
         "id": "S-357",
@@ -13311,7 +13360,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/SEP/056/025",
         "phone": "0700030357",
-        "email": "fabian.kiplangat@eastportcollege.ac.ke"
+        "email": "fabian.kiplangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-09-23"
       },
       {
         "id": "S-358",
@@ -13324,7 +13374,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/SEP/060/025",
         "phone": "0700030358",
-        "email": "clinton.kipkirui@eastportcollege.ac.ke"
+        "email": "clinton.kipkirui@eastportcollege.ac.ke",
+        "admissionDate": "2025-07-10"
       },
       {
         "id": "S-359",
@@ -13337,7 +13388,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/OCT/061/025",
         "phone": "0700030359",
-        "email": "miriam.chepngetich@eastportcollege.ac.ke"
+        "email": "miriam.chepngetich@eastportcollege.ac.ke",
+        "admissionDate": "2025-04-15"
       },
       {
         "id": "S-360",
@@ -13350,7 +13402,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/NOV/062/025",
         "phone": "0700030360",
-        "email": "susan.waweru@eastportcollege.ac.ke"
+        "email": "susan.waweru@eastportcollege.ac.ke",
+        "admissionDate": "2025-11-04"
       },
       {
         "id": "S-361",
@@ -13363,7 +13416,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/DEC/064/2025",
         "phone": "0700030361",
-        "email": "brown.kikwai@eastportcollege.ac.ke"
+        "email": "brown.kikwai@eastportcollege.ac.ke",
+        "admissionDate": "2025-12-01"
       },
       {
         "id": "S-362",
@@ -13376,7 +13430,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/066/026",
         "phone": "0700030362",
-        "email": "kiptoo.dennis.korir@eastportcollege.ac.ke"
+        "email": "kiptoo.dennis.korir@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-12"
       },
       {
         "id": "S-363",
@@ -13389,7 +13444,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/067/026",
         "phone": "0700030363",
-        "email": "leonard.kemei@eastportcollege.ac.ke"
+        "email": "leonard.kemei@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-13"
       },
       {
         "id": "S-364",
@@ -13402,7 +13458,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/068/026",
         "phone": "0700030364",
-        "email": "faith.chebet@eastportcollege.ac.ke"
+        "email": "faith.chebet@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-14"
       },
       {
         "id": "S-365",
@@ -13415,7 +13472,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/069/26",
         "phone": "0700030365",
-        "email": "vilevia.chepkirui@eastportcollege.ac.ke"
+        "email": "vilevia.chepkirui@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-15"
       },
       {
         "id": "S-366",
@@ -13428,7 +13486,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/070/26",
         "phone": "0700030366",
-        "email": "simon.lefaya.mololu@eastportcollege.ac.ke"
+        "email": "simon.lefaya.mololu@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-15"
       },
       {
         "id": "S-367",
@@ -13441,7 +13500,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/071/26",
         "phone": "0700030367",
-        "email": "lucia.wanjiku@eastportcollege.ac.ke"
+        "email": "lucia.wanjiku@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-20"
       },
       {
         "id": "S-368",
@@ -13454,7 +13514,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/072/26",
         "phone": "0700030368",
-        "email": "faith.chelangat@eastportcollege.ac.ke"
+        "email": "faith.chelangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-01-02"
       },
       {
         "id": "S-369",
@@ -13467,7 +13528,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/074/26",
         "phone": "0700030369",
-        "email": "daisy.chepngetich@eastportcollege.ac.ke"
+        "email": "daisy.chepngetich@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-22"
       },
       {
         "id": "S-370",
@@ -13480,7 +13542,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/075/26",
         "phone": "0700030370",
-        "email": "mike.obiri@eastportcollege.ac.ke"
+        "email": "mike.obiri@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-15"
       },
       {
         "id": "S-371",
@@ -13493,7 +13556,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/077",
         "phone": "0700030371",
-        "email": "festus.mutai@eastportcollege.ac.ke"
+        "email": "festus.mutai@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-29"
       },
       {
         "id": "S-372",
@@ -13506,7 +13570,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JAN/079",
         "phone": "0700030372",
-        "email": "margaret.wanjiru@eastportcollege.ac.ke"
+        "email": "margaret.wanjiru@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-15"
       },
       {
         "id": "S-373",
@@ -13519,7 +13584,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/080/026",
         "phone": "0700030373",
-        "email": "geoffrey.bett@eastportcollege.ac.ke"
+        "email": "geoffrey.bett@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-02"
       },
       {
         "id": "S-374",
@@ -13532,7 +13598,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/078/026",
         "phone": "0700030374",
-        "email": "marion.chepkirui@eastportcollege.ac.ke"
+        "email": "marion.chepkirui@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-02"
       },
       {
         "id": "S-375",
@@ -13545,7 +13612,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/DICT/017/25",
         "phone": "0700030375",
-        "email": "pricilla.chumbin@eastportcollege.ac.ke"
+        "email": "pricilla.chumbin@eastportcollege.ac.ke",
+        "admissionDate": "2026-01-31"
       },
       {
         "id": "S-376",
@@ -13558,7 +13626,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/CG/139/26",
         "phone": "0700030376",
-        "email": "nicholas.korir@eastportcollege.ac.ke"
+        "email": "nicholas.korir@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-04"
       },
       {
         "id": "S-377",
@@ -13571,7 +13640,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/FEB/082/26",
         "phone": "0700030377",
-        "email": "brian.mwita@eastportcollege.ac.ke"
+        "email": "brian.mwita@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-09"
       },
       {
         "id": "S-378",
@@ -13584,7 +13654,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/FEB/085/026",
         "phone": "0700030378",
-        "email": "basil.k..langat@eastportcollege.ac.ke"
+        "email": "basil.k..langat@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-10"
       },
       {
         "id": "S-379",
@@ -13597,7 +13668,8 @@
         "status": "Active",
         "upi": "Offline Ref: P/FEB/084/26",
         "phone": "0700030379",
-        "email": "samwel.maina@eastportcollege.ac.ke"
+        "email": "samwel.maina@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-10"
       },
       {
         "id": "S-380",
@@ -13610,7 +13682,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/086/26",
         "phone": "0700030380",
-        "email": "vera.moraa@eastportcollege.ac.ke"
+        "email": "vera.moraa@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-11"
       },
       {
         "id": "S-381",
@@ -13623,7 +13696,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/083/026",
         "phone": "0700030381",
-        "email": "brian.kiplangat@eastportcollege.ac.ke"
+        "email": "brian.kiplangat@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-09"
       },
       {
         "id": "S-382",
@@ -13636,7 +13710,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/087/026",
         "phone": "0700030382",
-        "email": "boniface.kiprono@eastportcollege.ac.ke"
+        "email": "boniface.kiprono@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-11"
       },
       {
         "id": "S-383",
@@ -13649,7 +13724,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/088/26",
         "phone": "0700030383",
-        "email": "lucy.kemunto@eastportcollege.ac.ke"
+        "email": "lucy.kemunto@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-16"
       },
       {
         "id": "S-384",
@@ -13662,7 +13738,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/090/026",
         "phone": "0700030384",
-        "email": "evans.kipngetich@eastportcollege.ac.ke"
+        "email": "evans.kipngetich@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-16"
       },
       {
         "id": "S-385",
@@ -13675,7 +13752,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/089/026",
         "phone": "0700030385",
-        "email": "wyclife.kiplangat@eastportcollege.ac.ke"
+        "email": "wyclife.kiplangat@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-16"
       },
       {
         "id": "S-386",
@@ -13688,7 +13766,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/FEB/091/26",
         "phone": "0700030386",
-        "email": "prisca.khale@eastportcollege.ac.ke"
+        "email": "prisca.khale@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-17"
       },
       {
         "id": "S-387",
@@ -13701,7 +13780,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/093/26",
         "phone": "0700030387",
-        "email": "chebet.mercy.bii@eastportcollege.ac.ke"
+        "email": "chebet.mercy.bii@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-02"
       },
       {
         "id": "S-388",
@@ -13714,7 +13794,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/094/26",
         "phone": "0700030388",
-        "email": "eston.kibet.masai@eastportcollege.ac.ke"
+        "email": "eston.kibet.masai@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-03"
       },
       {
         "id": "S-389",
@@ -13727,7 +13808,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/095/026",
         "phone": "0700030389",
-        "email": "mitchelle.chepngeno@eastportcollege.ac.ke"
+        "email": "mitchelle.chepngeno@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-04"
       },
       {
         "id": "S-390",
@@ -13740,7 +13822,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/096/026",
         "phone": "0700030390",
-        "email": "jackline.awuor@eastportcollege.ac.ke"
+        "email": "jackline.awuor@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-09"
       },
       {
         "id": "S-391",
@@ -13753,7 +13836,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/097/026",
         "phone": "0700030391",
-        "email": "joy.cherono@eastportcollege.ac.ke"
+        "email": "joy.cherono@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-09"
       },
       {
         "id": "S-392",
@@ -13766,7 +13850,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/098/026",
         "phone": "0700030392",
-        "email": "esther.wachuka@eastportcollege.ac.ke"
+        "email": "esther.wachuka@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-11"
       },
       {
         "id": "S-393",
@@ -13779,7 +13864,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/099/026",
         "phone": "0700030393",
-        "email": "ian.smith@eastportcollege.ac.ke"
+        "email": "ian.smith@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-11"
       },
       {
         "id": "S-394",
@@ -13792,7 +13878,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/100/026",
         "phone": "0700030394",
-        "email": "walter..chepkwony@eastportcollege.ac.ke"
+        "email": "walter..chepkwony@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-13"
       },
       {
         "id": "S-395",
@@ -13805,7 +13892,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/101/026",
         "phone": "0700030395",
-        "email": "deborah.chepngeno@eastportcollege.ac.ke"
+        "email": "deborah.chepngeno@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-13"
       },
       {
         "id": "S-396",
@@ -13818,7 +13906,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/102/26",
         "phone": "0700030396",
-        "email": "billy.bii@eastportcollege.ac.ke"
+        "email": "billy.bii@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-17"
       },
       {
         "id": "S-397",
@@ -13831,7 +13920,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MARCH/104/26",
         "phone": "0700030397",
-        "email": "alex.kipngeno.rono@eastportcollege.ac.ke"
+        "email": "alex.kipngeno.rono@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-18"
       },
       {
         "id": "S-398",
@@ -13844,7 +13934,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/105/026",
         "phone": "0700030398",
-        "email": "diana.chebet@eastportcollege.ac.ke"
+        "email": "diana.chebet@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-31"
       },
       {
         "id": "S-399",
@@ -13857,7 +13948,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/106/026",
         "phone": "0700030399",
-        "email": "miriam.chebet.koros@eastportcollege.ac.ke"
+        "email": "miriam.chebet.koros@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-01"
       },
       {
         "id": "S-400",
@@ -13870,7 +13962,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRL/107/026",
         "phone": "0700030400",
-        "email": "sarah.lukania@eastportcollege.ac.ke"
+        "email": "sarah.lukania@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-07"
       },
       {
         "id": "S-401",
@@ -13883,7 +13976,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/108/026",
         "phone": "0700030401",
-        "email": "feisha.atieno.odhiambo@eastportcollege.ac.ke"
+        "email": "feisha.atieno.odhiambo@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-09"
       },
       {
         "id": "S-402",
@@ -13896,7 +13990,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/109/026",
         "phone": "0700030402",
-        "email": "ivet.akoth.otieno@eastportcollege.ac.ke"
+        "email": "ivet.akoth.otieno@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-13"
       },
       {
         "id": "S-403",
@@ -13909,7 +14004,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/111/026",
         "phone": "0700030403",
-        "email": "victor.kiplangat.lessan@eastportcollege.ac.ke"
+        "email": "victor.kiplangat.lessan@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-13"
       },
       {
         "id": "S-404",
@@ -13922,7 +14018,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/110/026",
         "phone": "0700030404",
-        "email": "aron.cheruiyot@eastportcollege.ac.ke"
+        "email": "aron.cheruiyot@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-13"
       },
       {
         "id": "S-405",
@@ -13935,7 +14032,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRL/114/026",
         "phone": "0700030405",
-        "email": "abraham.yegon@eastportcollege.ac.ke"
+        "email": "abraham.yegon@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-09"
       },
       {
         "id": "S-406",
@@ -13948,7 +14046,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/115/026",
         "phone": "0700030406",
-        "email": "sophia.amunga.maron@eastportcollege.ac.ke"
+        "email": "sophia.amunga.maron@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-15"
       },
       {
         "id": "S-407",
@@ -13961,7 +14060,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/116/026",
         "phone": "0700030407",
-        "email": "sudi.kipchirchir@eastportcollege.ac.ke"
+        "email": "sudi.kipchirchir@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-15"
       },
       {
         "id": "S-408",
@@ -13974,7 +14074,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/116/026",
         "phone": "0700030408",
-        "email": "sheila.chelangat@eastportcollege.ac.ke"
+        "email": "sheila.chelangat@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-28"
       },
       {
         "id": "S-409",
@@ -13987,7 +14088,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/118/026",
         "phone": "0700030409",
-        "email": "abel.kipkurui@eastportcollege.ac.ke"
+        "email": "abel.kipkurui@eastportcollege.ac.ke",
+        "admissionDate": "2026-04-11"
       },
       {
         "id": "S-410",
@@ -14000,7 +14102,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/119/026",
         "phone": "0700030410",
-        "email": "kirui.brian.kipkoech@eastportcollege.ac.ke"
+        "email": "kirui.brian.kipkoech@eastportcollege.ac.ke",
+        "admissionDate": "2026-05-12"
       },
       {
         "id": "S-411",
@@ -14013,7 +14116,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/112/026",
         "phone": "0700030411",
-        "email": "lyne.cherono@eastportcollege.ac.ke"
+        "email": "lyne.cherono@eastportcollege.ac.ke",
+        "admissionDate": "2026-05-18"
       },
       {
         "id": "S-412",
@@ -14026,7 +14130,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/072/026",
         "phone": "0700030412",
-        "email": "cynthia.chepngetich@eastportcollege.ac.ke"
+        "email": "cynthia.chepngetich@eastportcollege.ac.ke",
+        "admissionDate": "2026-05-20"
       },
       {
         "id": "S-413",
@@ -14039,7 +14144,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/120/026",
         "phone": "0700030413",
-        "email": "joan.chepngeno@eastportcollege.ac.ke"
+        "email": "joan.chepngeno@eastportcollege.ac.ke",
+        "admissionDate": "2026-05-21"
       },
       {
         "id": "S-414",
@@ -14052,7 +14158,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/APRIL/113/26",
         "phone": "0700030414",
-        "email": "dyran.kiptoo.ngetich@eastportcollege.ac.ke"
+        "email": "dyran.kiptoo.ngetich@eastportcollege.ac.ke",
+        "admissionDate": "2026-05-22"
       },
       {
         "id": "S-415",
@@ -14065,7 +14172,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/MAY/122/026",
         "phone": "0700030415",
-        "email": "faith.lubasia@eastportcollege.ac.ke"
+        "email": "faith.lubasia@eastportcollege.ac.ke",
+        "admissionDate": "2026-05-26"
       },
       {
         "id": "S-416",
@@ -14078,7 +14186,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/123/26",
         "phone": "0700030416",
-        "email": "evans.kimeli@eastportcollege.ac.ke"
+        "email": "evans.kimeli@eastportcollege.ac.ke",
+        "admissionDate": "2026-05-21"
       },
       {
         "id": "S-417",
@@ -14091,7 +14200,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/124/026",
         "phone": "0700030417",
-        "email": "daisy.chepkemoi@eastportcollege.ac.ke"
+        "email": "daisy.chepkemoi@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-03"
       },
       {
         "id": "S-418",
@@ -14104,7 +14214,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/126/026",
         "phone": "0700030418",
-        "email": "faith.chepkurui@eastportcollege.ac.ke"
+        "email": "faith.chepkurui@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-03"
       },
       {
         "id": "S-419",
@@ -14117,7 +14228,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/125/026",
         "phone": "0700030419",
-        "email": "sapai.violet.kakenya@eastportcollege.ac.ke"
+        "email": "sapai.violet.kakenya@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-03"
       },
       {
         "id": "S-420",
@@ -14130,7 +14242,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/127/026",
         "phone": "0700030420",
-        "email": "velmax.chepkoech@eastportcollege.ac.ke"
+        "email": "velmax.chepkoech@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-12"
       },
       {
         "id": "S-421",
@@ -14143,7 +14256,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/129/026",
         "phone": "0700030421",
-        "email": "brian.cheruiyot@eastportcollege.ac.ke"
+        "email": "brian.cheruiyot@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-08"
       },
       {
         "id": "S-422",
@@ -14156,7 +14270,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/128/026",
         "phone": "0700030422",
-        "email": "cynthia.chepkemoi@eastportcollege.ac.ke"
+        "email": "cynthia.chepkemoi@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-08"
       },
       {
         "id": "S-423",
@@ -14169,7 +14284,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/131/026",
         "phone": "0700030423",
-        "email": "mildred.chepkemoi@eastportcollege.ac.ke"
+        "email": "mildred.chepkemoi@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-16"
       },
       {
         "id": "S-424",
@@ -14182,7 +14298,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JUNE/132/026",
         "phone": "0700030424",
-        "email": "peter.cheruiyot@eastportcollege.ac.ke"
+        "email": "peter.cheruiyot@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-23"
       },
       {
         "id": "S-425",
@@ -14195,7 +14312,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/133/026",
         "phone": "0700030425",
-        "email": "stacy.enzilimo@eastportcollege.ac.ke"
+        "email": "stacy.enzilimo@eastportcollege.ac.ke",
+        "admissionDate": "2026-06-29"
       },
       {
         "id": "S-426",
@@ -14208,7 +14326,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/134/026",
         "phone": "0700030426",
-        "email": "daisy.cherotich@eastportcollege.ac.ke"
+        "email": "daisy.cherotich@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-01"
       },
       {
         "id": "S-427",
@@ -14221,7 +14340,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/135/26",
         "phone": "0700030427",
-        "email": "samwel.ngugi@eastportcollege.ac.ke"
+        "email": "samwel.ngugi@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-06"
       },
       {
         "id": "S-428",
@@ -14234,7 +14354,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/136/026",
         "phone": "0700030428",
-        "email": "aaron.cheruiyot@eastportcollege.ac.ke"
+        "email": "aaron.cheruiyot@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-06"
       },
       {
         "id": "S-429",
@@ -14247,7 +14368,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/137/026",
         "phone": "0700030429",
-        "email": "mercy.chepchumba@eastportcollege.ac.ke"
+        "email": "mercy.chepchumba@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-08"
       },
       {
         "id": "S-430",
@@ -14260,7 +14382,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/138/26",
         "phone": "0700030430",
-        "email": "richard.owino@eastportcollege.ac.ke"
+        "email": "richard.owino@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-09"
       },
       {
         "id": "S-431",
@@ -14273,7 +14396,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/139/26",
         "phone": "0700030431",
-        "email": "daniel.tonui@eastportcollege.ac.ke"
+        "email": "daniel.tonui@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-09"
       },
       {
         "id": "S-432",
@@ -14286,7 +14410,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/140/26",
         "phone": "0700030432",
-        "email": "vincent.cheruiyot@eastportcollege.ac.ke"
+        "email": "vincent.cheruiyot@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-10"
       },
       {
         "id": "S-433",
@@ -14299,7 +14424,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/142/26",
         "phone": "0700030433",
-        "email": "loamy.chebet@eastportcollege.ac.ke"
+        "email": "loamy.chebet@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-14"
       },
       {
         "id": "S-434",
@@ -14312,7 +14438,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/143/26",
         "phone": "0700030434",
-        "email": "faith.koech@eastportcollege.ac.ke"
+        "email": "faith.koech@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-14"
       },
       {
         "id": "S-435",
@@ -14325,7 +14452,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/145/26",
         "phone": "0700030435",
-        "email": "victor.matara@eastportcollege.ac.ke"
+        "email": "victor.matara@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-14"
       },
       {
         "id": "S-436",
@@ -14338,7 +14466,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/144/26",
         "phone": "0700030436",
-        "email": "brenda.cherono@eastportcollege.ac.ke"
+        "email": "brenda.cherono@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-16"
       },
       {
         "id": "S-437",
@@ -14351,7 +14480,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/JULY/146/26",
         "phone": "0700030437",
-        "email": "xaviour.kiprono@eastportcollege.ac.ke"
+        "email": "xaviour.kiprono@eastportcollege.ac.ke",
+        "admissionDate": "2026-07-21"
       },
       {
         "id": "S-438",
@@ -14364,7 +14494,8 @@
         "status": "Active",
         "upi": "Offline Ref: PC/AUG/148/26",
         "phone": "0700030438",
-        "email": "valentine.chepkoech@eastportcollege.ac.ke"
+        "email": "valentine.chepkoech@eastportcollege.ac.ke",
+        "admissionDate": "2026-08-05"
       },
       {
         "id": "S-439",
@@ -14376,7 +14507,8 @@
         "streamId": "North",
         "status": "Active",
         "phone": "0700030439",
-        "email": "faith.kemunto@eastportcollege.ac.ke"
+        "email": "faith.kemunto@eastportcollege.ac.ke",
+        "admissionDate": "2026-03-15"
       },
       {
         "id": "S-440",
@@ -14388,7 +14520,8 @@
         "streamId": "North",
         "status": "Active",
         "phone": "0700030440",
-        "email": "aron.laboso@eastportcollege.ac.ke"
+        "email": "aron.laboso@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-02"
       },
       {
         "id": "S-441",
@@ -14400,7 +14533,8 @@
         "streamId": "North",
         "status": "Active",
         "phone": "0700030441",
-        "email": "enock.kipkoech@eastportcollege.ac.ke"
+        "email": "enock.kipkoech@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-24"
       },
       {
         "id": "S-442",
@@ -14412,7 +14546,8 @@
         "streamId": "North",
         "status": "Active",
         "phone": "0700030442",
-        "email": "damaris.dali@eastportcollege.ac.ke"
+        "email": "damaris.dali@eastportcollege.ac.ke",
+        "admissionDate": "2025-03-28"
       },
       {
         "id": "S-443",
@@ -14424,7 +14559,8 @@
         "streamId": "North",
         "status": "Active",
         "phone": "0700030443",
-        "email": "brian.ngeno@eastportcollege.ac.ke"
+        "email": "brian.ngeno@eastportcollege.ac.ke",
+        "admissionDate": "2025-02-05"
       },
       {
         "id": "S-444",
@@ -14437,7 +14573,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/DTG/084/025",
         "phone": "0700030444",
-        "email": "victor.kiprotich@eastportcollege.ac.ke"
+        "email": "victor.kiprotich@eastportcollege.ac.ke",
+        "admissionDate": "2025-07-29"
       },
       {
         "id": "S-445",
@@ -14450,7 +14587,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/DTGM/082/025",
         "phone": "0700030445",
-        "email": "margaret.mongina.kimoi@eastportcollege.ac.ke"
+        "email": "margaret.mongina.kimoi@eastportcollege.ac.ke",
+        "admissionDate": "2025-07-17"
       },
       {
         "id": "S-446",
@@ -14463,7 +14601,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/CICT/101/025",
         "phone": "0700030446",
-        "email": "nimrod.kiplangat@eastportcollege.ac.ke"
+        "email": "nimrod.kiplangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-09-01"
       },
       {
         "id": "S-447",
@@ -14475,7 +14614,8 @@
         "streamId": "North",
         "status": "Active",
         "phone": "0700030447",
-        "email": "lineth.chelangat@eastportcollege.ac.ke"
+        "email": "lineth.chelangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-11-25"
       },
       {
         "id": "S-448",
@@ -14487,7 +14627,8 @@
         "streamId": "North",
         "status": "Active",
         "phone": "0700030448",
-        "email": "naomi.chelangat@eastportcollege.ac.ke"
+        "email": "naomi.chelangat@eastportcollege.ac.ke",
+        "admissionDate": "2025-08-08"
       },
       {
         "id": "S-449",
@@ -14500,7 +14641,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/BT/090/025",
         "phone": "0700030449",
-        "email": "maxmilla.andeo.okanda@eastportcollege.ac.ke"
+        "email": "maxmilla.andeo.okanda@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-15"
       },
       {
         "id": "S-450",
@@ -14513,7 +14655,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/",
         "phone": "0700030450",
-        "email": "venessa.kavetsa@eastportcollege.ac.ke"
+        "email": "venessa.kavetsa@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-15"
       },
       {
         "id": "S-451",
@@ -14526,7 +14669,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/IELTS/146/026",
         "phone": "0700030451",
-        "email": "raymond.kiplangat@eastportcollege.ac.ke"
+        "email": "raymond.kiplangat@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-15"
       },
       {
         "id": "S-452",
@@ -14539,7 +14683,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/IELTS/178/026",
         "phone": "0700030452",
-        "email": "colins.kipkurui@eastportcollege.ac.ke"
+        "email": "colins.kipkurui@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-15"
       },
       {
         "id": "S-453",
@@ -14552,7 +14697,8 @@
         "status": "Active",
         "upi": "Offline Ref: EITC/IELTS/081/026",
         "phone": "0700030453",
-        "email": "sheilla.cheptoo@eastportcollege.ac.ke"
+        "email": "sheilla.cheptoo@eastportcollege.ac.ke",
+        "admissionDate": "2026-02-15"
       }
     ],
     "parents": [],
@@ -24164,168 +24310,7 @@
         "gradingType": "Tertiary"
       }
     ],
-    "exam_marks": [
-      {
-        "id": "M-S001-EX01-HLTH-CNA",
-        "examId": "EX-01",
-        "studentId": "S-001",
-        "subjectId": "HLTH-CNA",
-        "marksObtained": 86,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S001-EX01-CU-COMM",
-        "examId": "EX-01",
-        "studentId": "S-001",
-        "subjectId": "CU-COMM-101",
-        "marksObtained": 82,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S001-EX01-CU-ICT",
-        "examId": "EX-01",
-        "studentId": "S-001",
-        "subjectId": "CU-ICT-101",
-        "marksObtained": 78,
-        "remarks": "Credit"
-      },
-      {
-        "id": "M-S001-EX01-CU-FA",
-        "examId": "EX-01",
-        "studentId": "S-001",
-        "subjectId": "CU-FIRSTAID",
-        "marksObtained": 92,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S001-EX01-HLTH-HSS",
-        "examId": "EX-01",
-        "studentId": "S-001",
-        "subjectId": "HLTH-HSS",
-        "marksObtained": 84,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S001-EX02-HLTH-CNA",
-        "examId": "EX-02",
-        "studentId": "S-001",
-        "subjectId": "HLTH-CNA",
-        "marksObtained": 88,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S001-EX02-CU-FA",
-        "examId": "EX-02",
-        "studentId": "S-001",
-        "subjectId": "CU-FIRSTAID",
-        "marksObtained": 94,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S002-EX01-HLTH-CNA",
-        "examId": "EX-01",
-        "studentId": "S-002",
-        "subjectId": "HLTH-CNA",
-        "marksObtained": 85,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S002-EX01-CU-COMM",
-        "examId": "EX-01",
-        "studentId": "S-002",
-        "subjectId": "CU-COMM-101",
-        "marksObtained": 80,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S002-EX01-CU-FA",
-        "examId": "EX-01",
-        "studentId": "S-002",
-        "subjectId": "CU-FIRSTAID",
-        "marksObtained": 88,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S003-EX01-CU-COMM",
-        "examId": "EX-01",
-        "studentId": "S-003",
-        "subjectId": "CU-COMM-101",
-        "marksObtained": 94,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S004-EX01-BUS-BM",
-        "examId": "EX-01",
-        "studentId": "S-004",
-        "subjectId": "BUS-BM",
-        "marksObtained": 81,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S004-EX01-CU-ENTR",
-        "examId": "EX-01",
-        "studentId": "S-004",
-        "subjectId": "CU-ENTR-101",
-        "marksObtained": 79,
-        "remarks": "Credit"
-      },
-      {
-        "id": "M-S005-EX01-BUS-BM",
-        "examId": "EX-01",
-        "studentId": "S-005",
-        "subjectId": "BUS-BM",
-        "marksObtained": 87,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S005-EX01-BUS-ACC",
-        "examId": "EX-01",
-        "studentId": "S-005",
-        "subjectId": "BUS-ACC",
-        "marksObtained": 83,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S005-EX01-CU-NUM",
-        "examId": "EX-01",
-        "studentId": "S-005",
-        "subjectId": "CU-NUM-101",
-        "marksObtained": 91,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S006-EX01-BUS-ACC",
-        "examId": "EX-01",
-        "studentId": "S-006",
-        "subjectId": "BUS-ACC",
-        "marksObtained": 95,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S007-EX01-HLTH-HSS",
-        "examId": "EX-01",
-        "studentId": "S-007",
-        "subjectId": "HLTH-HSS",
-        "marksObtained": 88,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S017-EX01-ICT-CORE",
-        "examId": "EX-01",
-        "studentId": "S-017",
-        "subjectId": "ICT-CORE",
-        "marksObtained": 89,
-        "remarks": "Distinction"
-      },
-      {
-        "id": "M-S017-EX01-ICT-SOFT",
-        "examId": "EX-01",
-        "studentId": "S-017",
-        "subjectId": "ICT-SOFT",
-        "marksObtained": 84,
-        "remarks": "Distinction"
-      }
-    ],
+    "exam_marks": [],
     "fee_structures": [
       {
         "id": "FS-HLTH-C-CNA",
@@ -24493,7 +24478,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.565Z"
+        "lastUpdated": "2026-11-02T21:08:42.858Z"
       },
       {
         "id": "FS-ICT-D-ICT",
@@ -24649,7 +24634,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.565Z"
+        "lastUpdated": "2026-11-02T21:08:42.858Z"
       },
       {
         "id": "FS-BUS-D-BM",
@@ -24805,7 +24790,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.566Z"
+        "lastUpdated": "2026-11-02T21:08:42.858Z"
       },
       {
         "id": "FS-TECH-D-ELEC",
@@ -24972,7 +24957,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.566Z"
+        "lastUpdated": "2026-11-02T21:08:42.859Z"
       },
       {
         "id": "FS-HOSP-D-FB",
@@ -25141,7 +25126,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.566Z"
+        "lastUpdated": "2026-11-02T21:08:42.859Z"
       },
       {
         "id": "FS-HLTH-D-PTT",
@@ -25320,7 +25305,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.566Z"
+        "lastUpdated": "2026-11-02T21:08:42.859Z"
       },
       {
         "id": "FS-BUS-A-SM",
@@ -25465,7 +25450,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.566Z"
+        "lastUpdated": "2026-11-02T21:08:42.863Z"
       },
       {
         "id": "FS-HLTH-D-CHD",
@@ -25644,7 +25629,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.566Z"
+        "lastUpdated": "2026-11-02T21:08:42.864Z"
       },
       {
         "id": "FS-HLTH-S-PHLEB",
@@ -25794,7 +25779,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.567Z"
+        "lastUpdated": "2026-11-02T21:08:42.865Z"
       },
       {
         "id": "FS-HLTH-A-HSS",
@@ -25962,7 +25947,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.567Z"
+        "lastUpdated": "2026-11-02T21:08:42.866Z"
       },
       {
         "id": "FS-ICT-A-ICT",
@@ -26117,7 +26102,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.567Z"
+        "lastUpdated": "2026-11-02T21:08:42.866Z"
       },
       {
         "id": "FS-BUS-HD-BA",
@@ -26273,7 +26258,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.567Z"
+        "lastUpdated": "2026-11-02T21:08:42.866Z"
       },
       {
         "id": "FS-BUS-HD-SEC",
@@ -26429,7 +26414,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.866Z"
       },
       {
         "id": "FS-JRN-A-JMC",
@@ -26574,7 +26559,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.866Z"
       },
       {
         "id": "FS-HOSP-A-CAT",
@@ -26732,7 +26717,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HOSP-A-TOUR",
@@ -26890,7 +26875,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HLTH-D-HSS",
@@ -27069,7 +27054,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HLTH-D-SWCD",
@@ -27248,7 +27233,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HLTH-D-ND",
@@ -27427,7 +27412,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HLTH-D-CP",
@@ -27606,7 +27591,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HLTH-D-PH",
@@ -27785,7 +27770,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HLTH-C-PTT",
@@ -27953,7 +27938,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.867Z"
       },
       {
         "id": "FS-HLTH-C-HSS",
@@ -28121,7 +28106,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-C-ND",
@@ -28289,7 +28274,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-C-CHD",
@@ -28457,7 +28442,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-C-SWCD",
@@ -28625,7 +28610,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.568Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-C-CP",
@@ -28793,7 +28778,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-S-HBC",
@@ -28943,7 +28928,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-S-EC",
@@ -29093,7 +29078,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-S-CC",
@@ -29243,7 +29228,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-S-DS",
@@ -29393,7 +29378,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.868Z"
       },
       {
         "id": "FS-HLTH-S-PC",
@@ -29543,7 +29528,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.869Z"
       },
       {
         "id": "FS-HLTH-S-PAL",
@@ -29693,7 +29678,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.869Z"
       },
       {
         "id": "FS-HLTH-S-FA",
@@ -29843,7 +29828,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.869Z"
       },
       {
         "id": "FS-HLTH-S-BLS",
@@ -29993,7 +29978,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.869Z"
       },
       {
         "id": "FS-HLTH-S-IPC",
@@ -30143,7 +30128,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.869Z"
       },
       {
         "id": "FS-HLTH-S-OHS",
@@ -30293,7 +30278,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.869Z"
       },
       {
         "id": "FS-HLTH-S-PSS",
@@ -30443,7 +30428,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.869Z"
       },
       {
         "id": "FS-HLTH-S-CH",
@@ -30593,7 +30578,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.870Z"
       },
       {
         "id": "FS-HLTH-S-HP",
@@ -30743,7 +30728,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.569Z"
+        "lastUpdated": "2026-11-02T21:08:42.870Z"
       },
       {
         "id": "FS-HLTH-S-MR",
@@ -30893,7 +30878,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.870Z"
       },
       {
         "id": "FS-HLTH-S-HRM",
@@ -31043,7 +31028,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.870Z"
       },
       {
         "id": "FS-HLTH-S-TA",
@@ -31193,7 +31178,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.870Z"
       },
       {
         "id": "FS-HLTH-S-SIC",
@@ -31343,7 +31328,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.870Z"
       },
       {
         "id": "FS-ICT-D-IS",
@@ -31499,7 +31484,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-ICT-D-BIT",
@@ -31655,7 +31640,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-ICT-C-ICT",
@@ -31800,7 +31785,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-ICT-C-IS",
@@ -31945,7 +31930,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-ICT-C-BIT",
@@ -32090,7 +32075,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-SPEC-COMP",
@@ -32228,7 +32213,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-ICT-S-DL",
@@ -32366,7 +32351,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-ICT-S-GD",
@@ -32504,7 +32489,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.871Z"
       },
       {
         "id": "FS-ICT-S-SWD",
@@ -32649,7 +32634,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-ICT-S-CRM",
@@ -32787,7 +32772,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.570Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-ICT-S-EXC",
@@ -32925,7 +32910,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-ICT-S-DM",
@@ -33063,7 +33048,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-ICT-S-CAD",
@@ -33201,7 +33186,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-ICT-CCTV",
@@ -33339,7 +33324,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-ICT-PKG",
@@ -33477,7 +33462,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-BUS-D-BA",
@@ -33633,7 +33618,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.872Z"
       },
       {
         "id": "FS-BUS-D-HRM",
@@ -33789,7 +33774,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-SCM",
@@ -33945,7 +33930,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-PLM",
@@ -34101,7 +34086,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-MKT",
@@ -34257,7 +34242,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-SM",
@@ -34413,7 +34398,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-AF",
@@ -34569,7 +34554,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-BF",
@@ -34725,7 +34710,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-ENT",
@@ -34881,7 +34866,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.571Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-PM",
@@ -35037,7 +35022,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.873Z"
       },
       {
         "id": "FS-BUS-D-OA",
@@ -35193,7 +35178,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-D-SEC",
@@ -35349,7 +35334,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-D-INS",
@@ -35505,7 +35490,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-D-CM",
@@ -35661,7 +35646,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-D-RM",
@@ -35817,7 +35802,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-D-COOP",
@@ -35973,7 +35958,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-D-TLM",
@@ -36129,7 +36114,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-D-PA",
@@ -36285,7 +36270,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.572Z"
+        "lastUpdated": "2026-11-02T21:08:42.874Z"
       },
       {
         "id": "FS-BUS-C-BM",
@@ -36430,7 +36415,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.573Z"
+        "lastUpdated": "2026-11-02T21:08:42.875Z"
       },
       {
         "id": "FS-BUS-C-BA",
@@ -36575,7 +36560,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.573Z"
+        "lastUpdated": "2026-11-02T21:08:42.875Z"
       },
       {
         "id": "FS-BUS-C-HRM",
@@ -36720,7 +36705,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.573Z"
+        "lastUpdated": "2026-11-02T21:08:42.875Z"
       },
       {
         "id": "FS-BUS-C-SCM",
@@ -36865,7 +36850,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.875Z"
       },
       {
         "id": "FS-BUS-C-PROC",
@@ -37010,7 +36995,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.875Z"
       },
       {
         "id": "FS-BUS-C-SM",
@@ -37155,7 +37140,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.875Z"
       },
       {
         "id": "FS-BUS-C-ACCT",
@@ -37300,7 +37285,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.875Z"
       },
       {
         "id": "FS-BUS-C-ENT",
@@ -37445,7 +37430,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.876Z"
       },
       {
         "id": "FS-BUS-C-OA",
@@ -37590,7 +37575,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.876Z"
       },
       {
         "id": "FS-BUS-C-SEC",
@@ -37735,7 +37720,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.876Z"
       },
       {
         "id": "FS-BUS-C-STORE",
@@ -37880,7 +37865,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.879Z"
       },
       {
         "id": "FS-BUS-C-RM",
@@ -38025,7 +38010,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.879Z"
       },
       {
         "id": "FS-BUS-C-PM",
@@ -38170,7 +38155,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.574Z"
+        "lastUpdated": "2026-11-02T21:08:42.879Z"
       },
       {
         "id": "FS-BUS-C-COOP",
@@ -38315,7 +38300,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-C-INS",
@@ -38460,7 +38445,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-C-CM",
@@ -38605,7 +38590,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-S-CC",
@@ -38743,7 +38728,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-S-PM",
@@ -38881,7 +38866,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-S-PROC",
@@ -39019,7 +39004,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-S-RM",
@@ -39157,7 +39142,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-S-BK",
@@ -39295,7 +39280,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.880Z"
       },
       {
         "id": "FS-BUS-S-LM",
@@ -39433,7 +39418,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.881Z"
       },
       {
         "id": "FS-BUS-S-ME",
@@ -39571,7 +39556,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.575Z"
+        "lastUpdated": "2026-11-02T21:08:42.881Z"
       },
       {
         "id": "FS-PROF-KAS-CPA",
@@ -39718,7 +39703,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.576Z"
+        "lastUpdated": "2026-11-02T21:08:42.881Z"
       },
       {
         "id": "FS-PROF-KAS-CS",
@@ -39863,7 +39848,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.576Z"
+        "lastUpdated": "2026-11-02T21:08:42.881Z"
       },
       {
         "id": "FS-PROF-KAS-CIFA",
@@ -40008,7 +39993,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.576Z"
+        "lastUpdated": "2026-11-02T21:08:42.881Z"
       },
       {
         "id": "FS-PROF-KAS-CCP",
@@ -40153,7 +40138,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.576Z"
+        "lastUpdated": "2026-11-02T21:08:42.882Z"
       },
       {
         "id": "FS-PROF-KAS-CISSE",
@@ -40298,7 +40283,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.576Z"
+        "lastUpdated": "2026-11-02T21:08:42.882Z"
       },
       {
         "id": "FS-PROF-KAS-CQP",
@@ -40443,7 +40428,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.576Z"
+        "lastUpdated": "2026-11-02T21:08:42.882Z"
       },
       {
         "id": "FS-PROF-KAS-ATD",
@@ -40601,7 +40586,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.576Z"
+        "lastUpdated": "2026-11-02T21:08:42.882Z"
       },
       {
         "id": "FS-PROF-KAS-CAMS",
@@ -40748,7 +40733,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.577Z"
+        "lastUpdated": "2026-11-02T21:08:42.882Z"
       },
       {
         "id": "FS-PROF-KAS-DDMA",
@@ -40906,7 +40891,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.577Z"
+        "lastUpdated": "2026-11-02T21:08:42.882Z"
       },
       {
         "id": "FS-PROF-KAS-DCNSA",
@@ -41062,7 +41047,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.577Z"
+        "lastUpdated": "2026-11-02T21:08:42.883Z"
       },
       {
         "id": "FS-PROF-KAS-DQM",
@@ -41218,7 +41203,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.577Z"
+        "lastUpdated": "2026-11-02T21:08:42.883Z"
       },
       {
         "id": "FS-PROF-HR-CHRP",
@@ -41365,7 +41350,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.579Z"
+        "lastUpdated": "2026-11-02T21:08:42.884Z"
       },
       {
         "id": "FS-PROF-HR-GEN",
@@ -41510,7 +41495,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.579Z"
+        "lastUpdated": "2026-11-02T21:08:42.884Z"
       },
       {
         "id": "FS-PROF-HR-ADM",
@@ -41648,7 +41633,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.579Z"
+        "lastUpdated": "2026-11-02T21:08:42.884Z"
       },
       {
         "id": "FS-PROF-HR-REC",
@@ -41786,7 +41771,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.580Z"
+        "lastUpdated": "2026-11-02T21:08:42.884Z"
       },
       {
         "id": "FS-PROF-HR-PERF",
@@ -41924,7 +41909,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.580Z"
+        "lastUpdated": "2026-11-02T21:08:42.884Z"
       },
       {
         "id": "FS-PROF-HR-PAY",
@@ -42062,7 +42047,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.580Z"
+        "lastUpdated": "2026-11-02T21:08:42.885Z"
       },
       {
         "id": "FS-PROF-HR-LAB",
@@ -42200,7 +42185,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.581Z"
+        "lastUpdated": "2026-11-02T21:08:42.885Z"
       },
       {
         "id": "FS-PROF-HR-TRN",
@@ -42338,7 +42323,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.581Z"
+        "lastUpdated": "2026-11-02T21:08:42.885Z"
       },
       {
         "id": "FS-PROF-OTH-PSCM",
@@ -42483,7 +42468,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.581Z"
+        "lastUpdated": "2026-11-02T21:08:42.885Z"
       },
       {
         "id": "FS-PROF-OTH-FE",
@@ -42621,7 +42606,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.581Z"
+        "lastUpdated": "2026-11-02T21:08:42.886Z"
       },
       {
         "id": "FS-PROF-OTH-AML",
@@ -42759,7 +42744,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.581Z"
+        "lastUpdated": "2026-11-02T21:08:42.886Z"
       },
       {
         "id": "FS-PROF-OTH-RM",
@@ -42897,7 +42882,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.581Z"
+        "lastUpdated": "2026-11-02T21:08:42.886Z"
       },
       {
         "id": "FS-JRN-D-JMC",
@@ -43055,7 +43040,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.581Z"
+        "lastUpdated": "2026-11-02T21:08:42.886Z"
       },
       {
         "id": "FS-JRN-D-JMS",
@@ -43213,7 +43198,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.582Z"
+        "lastUpdated": "2026-11-02T21:08:42.886Z"
       },
       {
         "id": "FS-JRN-D-MC",
@@ -43371,7 +43356,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.582Z"
+        "lastUpdated": "2026-11-02T21:08:42.887Z"
       },
       {
         "id": "FS-JRN-D-PR",
@@ -43527,7 +43512,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.583Z"
+        "lastUpdated": "2026-11-02T21:08:42.887Z"
       },
       {
         "id": "FS-JRN-D-BJ",
@@ -43685,7 +43670,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.583Z"
+        "lastUpdated": "2026-11-02T21:08:42.887Z"
       },
       {
         "id": "FS-JRN-D-FTV",
@@ -43843,7 +43828,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.583Z"
+        "lastUpdated": "2026-11-02T21:08:42.887Z"
       },
       {
         "id": "FS-JRN-D-DM",
@@ -44001,7 +43986,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.583Z"
+        "lastUpdated": "2026-11-02T21:08:42.887Z"
       },
       {
         "id": "FS-JRN-D-CS",
@@ -44159,7 +44144,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.583Z"
+        "lastUpdated": "2026-11-02T21:08:42.887Z"
       },
       {
         "id": "FS-JRN-C-JRN",
@@ -44306,7 +44291,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.584Z"
+        "lastUpdated": "2026-11-02T21:08:42.888Z"
       },
       {
         "id": "FS-JRN-C-MC",
@@ -44453,7 +44438,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.584Z"
+        "lastUpdated": "2026-11-02T21:08:42.888Z"
       },
       {
         "id": "FS-JRN-C-PR",
@@ -44598,7 +44583,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.584Z"
+        "lastUpdated": "2026-11-02T21:08:42.888Z"
       },
       {
         "id": "FS-JRN-C-DM",
@@ -44745,7 +44730,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.584Z"
+        "lastUpdated": "2026-11-02T21:08:42.888Z"
       },
       {
         "id": "FS-JRN-C-RP",
@@ -44892,7 +44877,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.584Z"
+        "lastUpdated": "2026-11-02T21:08:42.888Z"
       },
       {
         "id": "FS-JRN-C-TP",
@@ -45039,7 +45024,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.584Z"
+        "lastUpdated": "2026-11-02T21:08:42.888Z"
       },
       {
         "id": "FS-JRN-C-FP",
@@ -45186,7 +45171,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.584Z"
+        "lastUpdated": "2026-11-02T21:08:42.889Z"
       },
       {
         "id": "FS-JRN-C-PHOTO",
@@ -45333,7 +45318,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.889Z"
       },
       {
         "id": "FS-JRN-S-NW",
@@ -45471,7 +45456,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.889Z"
       },
       {
         "id": "FS-JRN-S-FW",
@@ -45609,7 +45594,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.889Z"
       },
       {
         "id": "FS-JRN-S-RP",
@@ -45747,7 +45732,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.889Z"
       },
       {
         "id": "FS-JRN-S-TP",
@@ -45885,7 +45870,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.889Z"
       },
       {
         "id": "FS-JRN-S-FP",
@@ -46023,7 +46008,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.889Z"
       },
       {
         "id": "FS-JRN-S-PHOTO",
@@ -46161,7 +46146,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-PJ",
@@ -46299,7 +46284,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-DJ",
@@ -46437,7 +46422,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.585Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-SMM",
@@ -46575,7 +46560,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-PR",
@@ -46713,7 +46698,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-CC",
@@ -46851,7 +46836,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-POD",
@@ -46989,7 +46974,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-AP",
@@ -47127,7 +47112,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-VE",
@@ -47265,7 +47250,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.890Z"
       },
       {
         "id": "FS-JRN-S-BC",
@@ -47403,7 +47388,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-JRN-S-ME",
@@ -47541,7 +47526,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-JRN-S-VT",
@@ -47679,7 +47664,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.586Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-LANG-ENG-BUS",
@@ -47817,7 +47802,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-LANG-ENG-IELTS",
@@ -47955,7 +47940,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-LANG-FR-A1",
@@ -48093,7 +48078,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-LANG-FR-A2",
@@ -48231,7 +48216,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-LANG-FR-B1",
@@ -48369,7 +48354,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.891Z"
       },
       {
         "id": "FS-LANG-FR-B2",
@@ -48507,7 +48492,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.892Z"
       },
       {
         "id": "FS-LANG-GER-A1",
@@ -48645,7 +48630,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.892Z"
       },
       {
         "id": "FS-LANG-GER-A2",
@@ -48783,7 +48768,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.587Z"
+        "lastUpdated": "2026-11-02T21:08:42.892Z"
       },
       {
         "id": "FS-LANG-GER-B1",
@@ -48921,7 +48906,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.588Z"
+        "lastUpdated": "2026-11-02T21:08:42.892Z"
       },
       {
         "id": "FS-LANG-GER-B2",
@@ -49059,7 +49044,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.588Z"
+        "lastUpdated": "2026-11-02T21:08:42.892Z"
       },
       {
         "id": "FS-TECH-C-ELEC",
@@ -49226,7 +49211,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.588Z"
+        "lastUpdated": "2026-11-02T21:08:42.892Z"
       },
       {
         "id": "FS-TECH-A-ELEC",
@@ -49393,7 +49378,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.588Z"
+        "lastUpdated": "2026-11-02T21:08:42.892Z"
       },
       {
         "id": "FS-TECH-D-BC",
@@ -49560,7 +49545,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.588Z"
+        "lastUpdated": "2026-11-02T21:08:42.895Z"
       },
       {
         "id": "FS-TECH-C-BC",
@@ -49727,7 +49712,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.588Z"
+        "lastUpdated": "2026-11-02T21:08:42.896Z"
       },
       {
         "id": "FS-TECH-A-BC",
@@ -49894,7 +49879,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.588Z"
+        "lastUpdated": "2026-11-02T21:08:42.896Z"
       },
       {
         "id": "FS-TECH-D-PLUMB",
@@ -50061,7 +50046,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.896Z"
       },
       {
         "id": "FS-TECH-C-PLUMB",
@@ -50228,7 +50213,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.896Z"
       },
       {
         "id": "FS-TECH-A-PLUMB",
@@ -50395,7 +50380,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.896Z"
       },
       {
         "id": "FS-HOSP-D-HM",
@@ -50564,7 +50549,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.896Z"
       },
       {
         "id": "FS-HOSP-D-HOTEL",
@@ -50733,7 +50718,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.896Z"
       },
       {
         "id": "FS-HOSP-D-TOUR",
@@ -50902,7 +50887,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.897Z"
       },
       {
         "id": "FS-HOSP-D-CAT",
@@ -51071,7 +51056,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.897Z"
       },
       {
         "id": "FS-HOSP-D-TT",
@@ -51240,7 +51225,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.589Z"
+        "lastUpdated": "2026-11-02T21:08:42.897Z"
       },
       {
         "id": "FS-HOSP-D-EM",
@@ -51409,7 +51394,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.590Z"
+        "lastUpdated": "2026-11-02T21:08:42.897Z"
       },
       {
         "id": "FS-HOSP-D-IM",
@@ -51578,7 +51563,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.590Z"
+        "lastUpdated": "2026-11-02T21:08:42.897Z"
       },
       {
         "id": "FS-HOSP-C-HOSP",
@@ -51736,7 +51721,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.590Z"
+        "lastUpdated": "2026-11-02T21:08:42.897Z"
       },
       {
         "id": "FS-HOSP-C-HOTEL",
@@ -51894,7 +51879,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.590Z"
+        "lastUpdated": "2026-11-02T21:08:42.897Z"
       },
       {
         "id": "FS-HOSP-C-FB",
@@ -52052,7 +52037,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.590Z"
+        "lastUpdated": "2026-11-02T21:08:42.898Z"
       },
       {
         "id": "FS-HOSP-C-CA",
@@ -52210,7 +52195,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.591Z"
+        "lastUpdated": "2026-11-02T21:08:42.898Z"
       },
       {
         "id": "FS-HOSP-C-FP",
@@ -52368,7 +52353,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.591Z"
+        "lastUpdated": "2026-11-02T21:08:42.898Z"
       },
       {
         "id": "FS-HOSP-C-BP",
@@ -52526,7 +52511,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.591Z"
+        "lastUpdated": "2026-11-02T21:08:42.898Z"
       },
       {
         "id": "FS-HOSP-C-HK",
@@ -52682,7 +52667,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.591Z"
+        "lastUpdated": "2026-11-02T21:08:42.898Z"
       },
       {
         "id": "FS-HOSP-C-FO",
@@ -52840,7 +52825,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.591Z"
+        "lastUpdated": "2026-11-02T21:08:42.898Z"
       },
       {
         "id": "FS-HOSP-C-TOUR",
@@ -52998,7 +52983,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.591Z"
+        "lastUpdated": "2026-11-02T21:08:42.898Z"
       },
       {
         "id": "FS-HOSP-C-TO",
@@ -53156,7 +53141,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.591Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-BARISTA",
@@ -53307,7 +53292,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-FBS",
@@ -53458,7 +53443,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-FP",
@@ -53609,7 +53594,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-COOK",
@@ -53760,7 +53745,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-BAKE",
@@ -53911,7 +53896,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-CAKE",
@@ -54062,7 +54047,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-PASTRY",
@@ -54213,7 +54198,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.899Z"
       },
       {
         "id": "FS-HOSP-S-PATIS",
@@ -54364,7 +54349,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.592Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-HOSP-S-HK",
@@ -54513,7 +54498,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.593Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-HOSP-S-LAUNDRY",
@@ -54664,7 +54649,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.593Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-HOSP-S-FO",
@@ -54815,7 +54800,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.593Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-HOSP-S-WAIT",
@@ -54966,7 +54951,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.593Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-BEAU-C-HAIR",
@@ -55122,7 +55107,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.593Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-BEAU-C-BT",
@@ -55278,7 +55263,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.593Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-BEAU-C-NT",
@@ -55423,7 +55408,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.593Z"
+        "lastUpdated": "2026-11-02T21:08:42.900Z"
       },
       {
         "id": "FS-BEAU-C-COSM",
@@ -55579,7 +55564,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.594Z"
+        "lastUpdated": "2026-11-02T21:08:42.901Z"
       },
       {
         "id": "FS-BEAU-C-BARBER",
@@ -55724,7 +55709,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.594Z"
+        "lastUpdated": "2026-11-02T21:08:42.901Z"
       },
       {
         "id": "FS-BEAU-C-MUA",
@@ -55869,7 +55854,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.594Z"
+        "lastUpdated": "2026-11-02T21:08:42.901Z"
       },
       {
         "id": "FS-BEAU-C-SKIN",
@@ -56014,7 +55999,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.594Z"
+        "lastUpdated": "2026-11-02T21:08:42.901Z"
       },
       {
         "id": "FS-BEAU-C-FACIAL",
@@ -56152,7 +56137,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.594Z"
+        "lastUpdated": "2026-11-02T21:08:42.901Z"
       },
       {
         "id": "FS-BEAU-C-MASSAGE",
@@ -56297,7 +56282,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.594Z"
+        "lastUpdated": "2026-11-02T21:08:42.901Z"
       },
       {
         "id": "FS-BEAU-C-FD",
@@ -56453,7 +56438,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.594Z"
+        "lastUpdated": "2026-11-02T21:08:42.901Z"
       },
       {
         "id": "FS-BEAU-C-TAILOR",
@@ -56598,7 +56583,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.595Z"
+        "lastUpdated": "2026-11-02T21:08:42.902Z"
       },
       {
         "id": "FS-BEAU-C-GARMENT",
@@ -56754,7 +56739,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.595Z"
+        "lastUpdated": "2026-11-02T21:08:42.902Z"
       },
       {
         "id": "FS-BEAU-S-AN",
@@ -56892,7 +56877,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.595Z"
+        "lastUpdated": "2026-11-02T21:08:42.902Z"
       },
       {
         "id": "FS-BEAU-S-GN",
@@ -57030,7 +57015,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.595Z"
+        "lastUpdated": "2026-11-02T21:08:42.902Z"
       },
       {
         "id": "FS-BEAU-S-NA",
@@ -57168,7 +57153,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.595Z"
+        "lastUpdated": "2026-11-02T21:08:42.902Z"
       },
       {
         "id": "FS-BEAU-S-MANI",
@@ -57306,7 +57291,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.595Z"
+        "lastUpdated": "2026-11-02T21:08:42.902Z"
       },
       {
         "id": "FS-BEAU-S-BM",
@@ -57444,7 +57429,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.595Z"
+        "lastUpdated": "2026-11-02T21:08:42.902Z"
       },
       {
         "id": "FS-BEAU-S-HB",
@@ -57582,7 +57567,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.596Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-BEAU-S-HE",
@@ -57720,7 +57705,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.596Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-BEAU-S-SPA",
@@ -57858,7 +57843,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.596Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-ADM-C-OA",
@@ -58014,7 +57999,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.596Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-ADM-C-ASSIST",
@@ -58159,7 +58144,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.596Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-ADM-C-EXEC",
@@ -58317,7 +58302,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.596Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-ADM-C-FOA",
@@ -58462,7 +58447,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.596Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-ADM-S-REC",
@@ -58600,7 +58585,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.597Z"
+        "lastUpdated": "2026-11-02T21:08:42.903Z"
       },
       {
         "id": "FS-ADM-S-COMPOFF",
@@ -58738,7 +58723,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.597Z"
+        "lastUpdated": "2026-11-02T21:08:42.904Z"
       },
       {
         "id": "FS-ADM-S-BC",
@@ -58876,7 +58861,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.597Z"
+        "lastUpdated": "2026-11-02T21:08:42.904Z"
       },
       {
         "id": "FS-ADM-S-PA",
@@ -59016,7 +59001,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.597Z"
+        "lastUpdated": "2026-11-02T21:08:42.904Z"
       },
       {
         "id": "FS-ADM-S-EA",
@@ -59156,7 +59141,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.597Z"
+        "lastUpdated": "2026-11-02T21:08:42.904Z"
       },
       {
         "id": "FS-INT-ABMA-SUPP",
@@ -59314,7 +59299,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.597Z"
+        "lastUpdated": "2026-11-02T21:08:42.904Z"
       },
       {
         "id": "FS-INT-ABMA-OFF",
@@ -59472,7 +59457,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.598Z"
+        "lastUpdated": "2026-11-02T21:08:42.904Z"
       },
       {
         "id": "FS-INT-ABMA-PROC",
@@ -59630,7 +59615,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.598Z"
+        "lastUpdated": "2026-11-02T21:08:42.905Z"
       },
       {
         "id": "FS-INT-ABMA-PM",
@@ -59788,7 +59773,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.598Z"
+        "lastUpdated": "2026-11-02T21:08:42.905Z"
       },
       {
         "id": "FS-INT-ABMA-DEV",
@@ -59946,7 +59931,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.598Z"
+        "lastUpdated": "2026-11-02T21:08:42.905Z"
       },
       {
         "id": "FS-INT-ABMA-BUS",
@@ -60104,7 +60089,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.598Z"
+        "lastUpdated": "2026-11-02T21:08:42.905Z"
       },
       {
         "id": "FS-INT-ABMA-HR",
@@ -60262,7 +60247,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.598Z"
+        "lastUpdated": "2026-11-02T21:08:42.905Z"
       },
       {
         "id": "FS-INT-ABMA-COMP",
@@ -60420,7 +60405,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.598Z"
+        "lastUpdated": "2026-11-02T21:08:42.905Z"
       },
       {
         "id": "FS-INT-ABMA-JOURN",
@@ -60578,7 +60563,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.906Z"
       },
       {
         "id": "FS-INT-ABMA-HIV",
@@ -60736,7 +60721,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.906Z"
       },
       {
         "id": "FS-INT-ABE-BUS",
@@ -60894,7 +60879,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.906Z"
       },
       {
         "id": "FS-INT-ABE-HR",
@@ -61052,7 +61037,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.906Z"
       },
       {
         "id": "FS-INT-ABE-LEAD",
@@ -61210,7 +61195,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.906Z"
       },
       {
         "id": "FS-INT-ABE-PM",
@@ -61368,7 +61353,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.906Z"
       },
       {
         "id": "FS-INT-ABE-MKT",
@@ -61526,7 +61511,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.907Z"
       },
       {
         "id": "FS-INT-ICM-JRN",
@@ -61684,7 +61669,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.907Z"
       },
       {
         "id": "FS-INT-ICM-HAF",
@@ -61842,7 +61827,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.907Z"
       },
       {
         "id": "FS-INT-ICM-OFF",
@@ -62000,7 +61985,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.907Z"
       },
       {
         "id": "FS-INT-ICM-TOUR",
@@ -62158,7 +62143,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.599Z"
+        "lastUpdated": "2026-11-02T21:08:42.907Z"
       },
       {
         "id": "FS-INT-ICM-HOSP",
@@ -62316,7 +62301,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.600Z"
+        "lastUpdated": "2026-11-02T21:08:42.908Z"
       },
       {
         "id": "FS-INT-ICM-BAR",
@@ -62463,7 +62448,7 @@
         "status": "Approved",
         "approvedBy": "Academic Dean",
         "approvedDate": "2026-01-08",
-        "lastUpdated": "2026-10-24T12:54:04.600Z"
+        "lastUpdated": "2026-11-02T21:08:42.908Z"
       }
     ],
     "fee_bills": [

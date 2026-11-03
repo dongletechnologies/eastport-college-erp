@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Eastport International College Portal - Safe Production SQL Export Dump
--- Generated At: 2026-10-24T12:54:04.720Z
+-- Generated At: 2026-11-02T21:08:43.057Z
 -- Safe Idempotent Execution: ON CONFLICT DO NOTHING (Preserves existing data)
 -- =============================================================================
 
@@ -1526,26 +1526,6 @@ INSERT INTO staff (id, employee_no, full_name, email, phone, gender, type, role,
 INSERT INTO exams (id, name, term_id, academic_year_id, grading_type) VALUES ('EX-01', 'Semester 1 Mid-Semester Examination', 'Y2026-T1', '2026', 'Tertiary') ON CONFLICT (id) DO NOTHING;
 INSERT INTO exams (id, name, term_id, academic_year_id, grading_type) VALUES ('EX-02', 'Semester 1 Final Examination Series', 'Y2026-T1', '2026', 'Tertiary') ON CONFLICT (id) DO NOTHING;
 INSERT INTO exams (id, name, term_id, academic_year_id, grading_type) VALUES ('EX-CIE-01', 'National TVETA / CDACC Practical Modular Assessment', 'Y2026-T1', '2026', 'Tertiary') ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S001-EX01-HLTH-CNA', 'EX-01', 'S-001', 'HLTH-CNA', 86, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S001-EX01-CU-COMM', 'EX-01', 'S-001', 'CU-COMM-101', 82, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S001-EX01-CU-ICT', 'EX-01', 'S-001', 'CU-ICT-101', 78, NULL, 'Credit', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S001-EX01-CU-FA', 'EX-01', 'S-001', 'CU-FIRSTAID', 92, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S001-EX01-HLTH-HSS', 'EX-01', 'S-001', 'HLTH-HSS', 84, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S001-EX02-HLTH-CNA', 'EX-02', 'S-001', 'HLTH-CNA', 88, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S001-EX02-CU-FA', 'EX-02', 'S-001', 'CU-FIRSTAID', 94, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S002-EX01-HLTH-CNA', 'EX-01', 'S-002', 'HLTH-CNA', 85, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S002-EX01-CU-COMM', 'EX-01', 'S-002', 'CU-COMM-101', 80, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S002-EX01-CU-FA', 'EX-01', 'S-002', 'CU-FIRSTAID', 88, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S003-EX01-CU-COMM', 'EX-01', 'S-003', 'CU-COMM-101', 94, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S004-EX01-BUS-BM', 'EX-01', 'S-004', 'BUS-BM', 81, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S004-EX01-CU-ENTR', 'EX-01', 'S-004', 'CU-ENTR-101', 79, NULL, 'Credit', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S005-EX01-BUS-BM', 'EX-01', 'S-005', 'BUS-BM', 87, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S005-EX01-BUS-ACC', 'EX-01', 'S-005', 'BUS-ACC', 83, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S005-EX01-CU-NUM', 'EX-01', 'S-005', 'CU-NUM-101', 91, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S006-EX01-BUS-ACC', 'EX-01', 'S-006', 'BUS-ACC', 95, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S007-EX01-HLTH-HSS', 'EX-01', 'S-007', 'HLTH-HSS', 88, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S017-EX01-ICT-CORE', 'EX-01', 'S-017', 'ICT-CORE', 89, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
-INSERT INTO exam_marks (id, exam_id, student_id, subject_id, marks_obtained, rubric_value, remarks, approval_status) VALUES ('M-S017-EX01-ICT-SOFT', 'EX-01', 'S-017', 'ICT-SOFT', 84, NULL, 'Distinction', NULL) ON CONFLICT (id) DO NOTHING;
 INSERT INTO student_fee_bills (id, student_id, term_id, bill_date, total_billed, total_paid, balance_due, status) VALUES ('FB-001', 'S-001', 'Y2026-T1', NULL, 42500, undefined, undefined, 'PAID') ON CONFLICT (id) DO NOTHING;
 INSERT INTO student_fee_bills (id, student_id, term_id, bill_date, total_billed, total_paid, balance_due, status) VALUES ('FB-002', 'S-002', 'Y2026-T1', NULL, 42500, undefined, undefined, 'PAID') ON CONFLICT (id) DO NOTHING;
 INSERT INTO student_fee_bills (id, student_id, term_id, bill_date, total_billed, total_paid, balance_due, status) VALUES ('FB-003', 'S-003', 'Y2026-T1', NULL, 19500, undefined, undefined, 'PAID') ON CONFLICT (id) DO NOTHING;
