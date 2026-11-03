@@ -87,24 +87,14 @@ async function seedCanonicalToPostgres() {
       console.log('   ✓ Relational tables, app_data_stores, and indexes verified.');
     }
 
-    // 2. Run Base SQL Seeds (seeds.sql with 307 students, parents, voteheads)
+    // 2. Run Base SQL Seeds (seeds.sql with staff, classes, voteheads, and timetable)
     const seedsPath = path.resolve(process.cwd(), 'system', 'database', 'seeds.sql');
     if (fs.existsSync(seedsPath)) {
       console.log('🌱 Applying production seeds (system/database/seeds.sql)...');
       const seedsSql = fs.readFileSync(seedsPath, 'utf8');
       await client.query(seedsSql);
-      console.log('   ✓ Real 307 students, parents, staff, voteheads, and timetable loaded.');
+      console.log('   ✓ Staff, departments, classes, voteheads, and timetable loaded (Clean-Slate Students Ready).');
     }
-
-    // Reconcile students with missing admission_date
-    await client.query(`
-      UPDATE students
-      SET admission_date = CASE 
-        WHEN admission_no LIKE '%/026%' OR admission_no LIKE '%/26%' THEN '2026-01-12'::date
-        ELSE '2025-01-13'::date
-      END
-      WHERE admission_date IS NULL;
-    `);
 
     // 3. Populate Document Engine (app_data_stores) with Zero-Regression Safeguards
     console.log('📦 Syncing College Collections into PostgreSQL app_data_stores (Zero-Loss Mode)...');

@@ -333,19 +333,12 @@ INSERT INTO user_accounts (id, full_name, email, phone, employee_no, admission_n
   ('USR-DEAN-CHEROTICH', 'JACKLINE CHEROTICH', 'jackline.cherotich@eastportcollege.ac.ke', '0712345604', 'EITC/006/ST/025', NULL, 'Dean of Studies', 'Active'),
   ('USR-TEACHER-BYEGON', 'ALFRED BYEGON', 'alfred.byegon@eastportcollege.ac.ke', '0712345605', 'EITC/007/ST/025', NULL, 'Business Trainer', 'Active'),
   ('USR-RECEPTION-CHERONO', 'ABIGAEL CHERONO', 'abigael.cherono@eastportcollege.ac.ke', '0712345606', 'EITC/008/ST/025', NULL, 'Receptionist', 'Active'),
-  ('USR-PARENT-KAMAU', 'John Kamau Kuria', 'john.kamau@eastportcollege.ac.ke', '+254 722 100 200', NULL, NULL, 'Parent / Guardian', 'Active'),
-  ('USR-STUDENT-KELVIN', 'KELVIN KURIA KAMAU', 'kelvin.kuria@eastportcollege.ac.ke', '0722100200', NULL, 'EITC/CBM/0241/026', 'Student / Candidate', 'Active')
+  ('USR-PARENT-KAMAU', 'John Kamau Kuria', 'john.kamau@eastportcollege.ac.ke', '+254 722 100 200', NULL, NULL, 'Parent / Guardian', 'Active')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO school_classes (id, name, academic_year_id, class_teacher_id) VALUES
   ('C12-CNA', 'NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)', '2026', 'ST-01')
 ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO students (id, admission_no, full_name, gender, class_id, stream_id, guardian_name, guardian_phone, guardian_email, status, balance, prepaid) VALUES
-  ('S-01', 'EITC/CBM/0241/026', 'KELVIN KURIA KAMAU', 'Male', 'C12-CNA', 'C12-M', 'John Kamau Kuria', '+254 722 100 200', 'john.kamau@eastportcollege.ac.ke', 'Active', 0.00, 0.00)
-ON CONFLICT (id) DO NOTHING;
- 
-\; Add-Content -Path system/database/seeds.sql -Value \
 
 
 
