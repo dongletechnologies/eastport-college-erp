@@ -42,7 +42,7 @@ import {
   Heart,
   ClipboardList
 } from "lucide-react";
-import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS } from "../db";
+import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS, EastportCollegeDatabase } from "../db";
 import { getNextAdmissionNumber } from "../utils/idFormatter";
 import { DataPoolingService } from "../services/dataPoolingService";
 import ParentSearchPicker from "./ParentSearchPicker";
@@ -415,6 +415,21 @@ export default function StudentOnboardingDesk({
       paymentReference: validPayments[0]?.reference || undefined,
       paymentDate: validPayments[0]?.date || newstAdmissionDate
     });
+
+    // Direct canonical database persistence guarantee
+    try {
+      EastportCollegeDatabase.save("students", poolingResult.updatedStudents);
+      EastportCollegeDatabase.save("parents", poolingResult.updatedParents);
+      EastportCollegeDatabase.save("fee_bills", poolingResult.updatedFeeBills);
+      if (poolingResult.updatedReceipts) {
+        EastportCollegeDatabase.save("fee_receipts", poolingResult.updatedReceipts);
+      }
+      if (poolingResult.updatedExamMarks) {
+        EastportCollegeDatabase.save("exam_marks", poolingResult.updatedExamMarks);
+      }
+    } catch (saveErr) {
+      console.warn("Direct storage persistence notice:", saveErr);
+    }
 
     onUpdateStudents(poolingResult.updatedStudents);
     onUpdateParents(poolingResult.updatedParents);
