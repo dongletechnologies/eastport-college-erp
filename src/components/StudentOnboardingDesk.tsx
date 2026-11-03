@@ -240,7 +240,7 @@ export default function StudentOnboardingDesk({
       const saved = localStorage.getItem("eastport_onboard_instant_sms");
       if (saved !== null) return JSON.parse(saved);
       const dbSaved = EastportCollegeDatabase.get<boolean>("auto_sms_onboard_dispatch");
-      if (dbSaved !== undefined && dbSaved !== null) return Boolean(dbSaved);
+      if (typeof dbSaved === "boolean") return dbSaved;
     } catch (e) {}
     return false; // OFF by default
   });

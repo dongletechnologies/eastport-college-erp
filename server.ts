@@ -83,8 +83,43 @@ async function startServer() {
     console.warn("[PostgreSQL Init Warning]", err.message);
   }
 
-  // In-memory fallback document store for when PostgreSQL is in local memory mode
-  const inMemoryStores = new Map<string, any>();
+  // Server-Side Persistent Document Store on Disk (system/database/server_data_stores.json)
+  const SERVER_STORES_FILE = path.join(process.cwd(), "system", "database", "server_data_stores.json");
+
+  function loadPersistedServerStores(): Map<string, any> {
+    const storeMap = new Map<string, any>();
+    try {
+      if (fs.existsSync(SERVER_STORES_FILE)) {
+        const raw = fs.readFileSync(SERVER_STORES_FILE, "utf-8");
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          for (const [k, v] of Object.entries(parsed)) {
+            storeMap.set(k, v);
+          }
+        }
+      }
+    } catch (e: any) {
+      console.warn("[Server Stores Load Notice]:", e.message);
+    }
+    return storeMap;
+  }
+
+  function persistServerStores(storesMap: Map<string, any>): void {
+    try {
+      const obj: Record<string, any> = {};
+      for (const [k, v] of storesMap.entries()) {
+        obj[k] = v;
+      }
+      const dir = path.dirname(SERVER_STORES_FILE);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(SERVER_STORES_FILE, JSON.stringify(obj, null, 2), "utf-8");
+    } catch (e: any) {
+      console.warn("[Server Stores Persist Error]:", e.message);
+    }
+  }
+
+  // Disk-backed document store for persistent state across reboots & local offline execution
+  const inMemoryStores = loadPersistedServerStores();
 
   // In-memory M-Pesa transaction store fallback
   const inMemoryMpesaTransactions: any[] = [];
@@ -281,6 +316,9 @@ async function startServer() {
           await saveToVpsPostgres(k, v);
         }
       }
+
+      // Persist to server disk so all client data entry sticks across reboots & local offline execution
+      persistServerStores(inMemoryStores);
 
       // Broadcast live sync notification to all connected clients (except sender if provided)
       if (senderSocketId) {

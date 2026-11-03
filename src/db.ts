@@ -78205,6 +78205,8 @@ export class EastportCollegeDatabase {
       case "system_developer_config":
       case "developer_profile":
         return DEFAULT_DEVELOPER_CONFIG as unknown as T;
+      case "auto_sms_onboard_dispatch":
+        return false as unknown as T;
       default:
         return [] as unknown as T;
     }

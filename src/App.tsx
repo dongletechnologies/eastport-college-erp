@@ -727,6 +727,49 @@ export default function App() {
     };
   }, []);
 
+  // Pull initial data stores from server on mount to ensure persistent multi-user data stickiness
+  useEffect(() => {
+    let isMounted = true;
+    const pullInitialServerStores = async () => {
+      try {
+        const res = await fetch("/api/sync/pull");
+        if (res.ok && isMounted) {
+          const json = await res.json();
+          if (json?.stores && typeof json.stores === "object") {
+            const serverStores = json.stores;
+            Object.entries(serverStores).forEach(([k, v]) => {
+              if (v !== undefined && v !== null) {
+                EastportCollegeDatabase.save(k, v, { skipServerPush: true });
+              }
+            });
+            if (serverStores.students && Array.isArray(serverStores.students) && serverStores.students.length > 0) {
+              setStudents(serverStores.students);
+            }
+            if (serverStores.fee_bills && Array.isArray(serverStores.fee_bills) && serverStores.fee_bills.length > 0) {
+              setFeeBills(serverStores.fee_bills);
+            }
+            if (serverStores.fee_receipts && Array.isArray(serverStores.fee_receipts) && serverStores.fee_receipts.length > 0) {
+              setFeeReceipts(serverStores.fee_receipts);
+            }
+            if (serverStores.staff && Array.isArray(serverStores.staff) && serverStores.staff.length > 0) {
+              setStaff(serverStores.staff);
+            }
+            if (serverStores.parents && Array.isArray(serverStores.parents) && serverStores.parents.length > 0) {
+              setParents(serverStores.parents);
+            }
+            if (serverStores.exam_marks && Array.isArray(serverStores.exam_marks) && serverStores.exam_marks.length > 0) {
+              setExamMarks(serverStores.exam_marks);
+            }
+          }
+        }
+      } catch {
+        // Non-blocking offline fallback
+      }
+    };
+    pullInitialServerStores();
+    return () => { isMounted = false; };
+  }, []);
+
   const handleSyncQueue = () => {
     if (pendingSyncQueue.length === 0) {
       setIsOffline(false);
