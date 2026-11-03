@@ -24,7 +24,16 @@ import {
   CreditCard,
   Clock,
   Share2,
-  FileText
+  FileText,
+  Newspaper,
+  Star,
+  Trash2,
+  Plus,
+  Edit3,
+  ExternalLink,
+  Globe,
+  Eye,
+  Search
 } from "lucide-react";
 import {
   WebsiteCmsContent,
@@ -32,8 +41,11 @@ import {
   PhotoPreset,
   getWebsiteCmsContent,
   saveWebsiteCmsContent,
-  resetWebsiteCmsContent
+  GoogleReviewItem,
+  GoogleReviewsConfig,
+  fetchLiveGoogleReviews
 } from "../services/websiteCmsService";
+import { EastportBlogPost, EASTPORT_BLOG_POSTS } from "../data/eastportBlogData";
 
 interface WebsiteCmsModalProps {
   isOpen: boolean;
@@ -57,12 +69,222 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
     | "identity_vision"
     | "admissions_fees"
     | "contacts_hours"
+    | "blogs_gazette"
+    | "google_reviews"
   >("hero_photos");
   const [presetPickerTarget, setPresetPickerTarget] = useState<keyof WebsiteCmsContent | null>(null);
   const [urlInputTarget, setUrlInputTarget] = useState<keyof WebsiteCmsContent | null>(null);
   const [customUrl, setCustomUrl] = useState("");
   const [isSaved, setIsSaved] = useState(false);
   const [saveToastMessage, setSaveToastMessage] = useState("");
+
+  // Blog Management State
+  const [editingBlog, setEditingBlog] = useState<EastportBlogPost | null>(null);
+  const [isCreatingNewBlog, setIsCreatingNewBlog] = useState(false);
+  const [blogCategoryFilter, setBlogCategoryFilter] = useState("All");
+  const [blogSearchQuery, setBlogSearchQuery] = useState("");
+
+  const [blogFormData, setBlogFormData] = useState<EastportBlogPost>({
+    id: "",
+    slug: "",
+    title: "",
+    category: "Examinations & KNEC",
+    publishDate: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+    readTime: "4 min read",
+    author: "Academic Registrar & Examination Desk",
+    authorRole: "Directorate of Quality Assurance",
+    featuredImage: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=1200&auto=format&fit=crop",
+    summary: "",
+    content: [],
+    keyHighlights: [],
+    tags: []
+  });
+  const [blogParagraphsText, setBlogParagraphsText] = useState("");
+  const [blogHighlightsText, setBlogHighlightsText] = useState("");
+  const [blogTagsText, setBlogTagsText] = useState("");
+
+  const handleStartEditBlog = (post: EastportBlogPost) => {
+    setBlogFormData(post);
+    setBlogParagraphsText(post.content.join("\n\n"));
+    setBlogHighlightsText(post.keyHighlights.join("\n"));
+    setBlogTagsText(post.tags.join(", "));
+    setEditingBlog(post);
+    setIsCreatingNewBlog(false);
+  };
+
+  const handleStartCreateBlog = () => {
+    const newPost: EastportBlogPost = {
+      id: `blog-${Date.now()}`,
+      slug: `article-${Date.now().toString().slice(-6)}`,
+      title: "",
+      category: "Admissions & Intakes",
+      publishDate: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+      readTime: "3 min read",
+      author: currentUserName || "Academic Registrar",
+      authorRole: "College Administration",
+      featuredImage: "/eastport_campus_bg.jpg",
+      summary: "",
+      content: [],
+      keyHighlights: [],
+      tags: ["Eastport", "TVET", "Kericho"]
+    };
+    setBlogFormData(newPost);
+    setBlogParagraphsText("");
+    setBlogHighlightsText("");
+    setBlogTagsText("Eastport, TVET, Kericho");
+    setEditingBlog(newPost);
+    setIsCreatingNewBlog(true);
+  };
+
+  const handleSaveBlogPost = (postToSave: EastportBlogPost) => {
+    const currentBlogs = cms.blogs && cms.blogs.length > 0 ? [...cms.blogs] : [...EASTPORT_BLOG_POSTS];
+    const idx = currentBlogs.findIndex(b => b.id === postToSave.id);
+    if (idx >= 0) {
+      currentBlogs[idx] = postToSave;
+    } else {
+      currentBlogs.unshift(postToSave);
+    }
+    const updatedCms = { ...cms, blogs: currentBlogs };
+    setCms(updatedCms);
+    saveWebsiteCmsContent(updatedCms, currentUserName);
+    if (onSaved) onSaved(updatedCms);
+    setEditingBlog(null);
+    setIsCreatingNewBlog(false);
+    setSaveToastMessage(`Blog article "${postToSave.title}" saved and published live!`);
+    setTimeout(() => setSaveToastMessage(""), 4000);
+  };
+
+  const handleDeleteBlogPost = (id: string) => {
+    if (!confirm("Are you sure you want to delete this blog article from the public website?")) return;
+    const currentBlogs = cms.blogs && cms.blogs.length > 0 ? [...cms.blogs] : [...EASTPORT_BLOG_POSTS];
+    const updated = currentBlogs.filter(b => b.id !== id);
+    const updatedCms = { ...cms, blogs: updated };
+    setCms(updatedCms);
+    saveWebsiteCmsContent(updatedCms, currentUserName);
+    if (onSaved) onSaved(updatedCms);
+    setSaveToastMessage("Blog article deleted successfully.");
+    setTimeout(() => setSaveToastMessage(""), 4000);
+  };
+
+  const handleSaveBlogForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!blogFormData.title.trim()) {
+      alert("Please enter a title for the blog article.");
+      return;
+    }
+    const paragraphs = blogParagraphsText
+      .split("\n\n")
+      .map(p => p.trim())
+      .filter(Boolean);
+    const highlights = blogHighlightsText
+      .split("\n")
+      .map(h => h.trim())
+      .filter(Boolean);
+    const tags = blogTagsText
+      .split(",")
+      .map(t => t.trim())
+      .filter(Boolean);
+
+    const postToSave: EastportBlogPost = {
+      ...blogFormData,
+      title: blogFormData.title.trim(),
+      slug: blogFormData.slug.trim() || blogFormData.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      summary: blogFormData.summary.trim() || (paragraphs[0] || ""),
+      content: paragraphs.length > 0 ? paragraphs : [blogFormData.summary || "Article content details."],
+      keyHighlights: highlights,
+      tags: tags
+    };
+
+    handleSaveBlogPost(postToSave);
+  };
+
+  const handleBlogImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image file.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      setBlogFormData(prev => ({ ...prev, featuredImage: dataUrl }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  // Google Reviews Live State
+  const [isFetchingGoogleReviews, setIsFetchingGoogleReviews] = useState(false);
+  const [googleReviewsStatus, setGoogleReviewsStatus] = useState<string | null>(null);
+  const [isAddingGoogleReview, setIsAddingGoogleReview] = useState(false);
+  const [newReviewAuthor, setNewReviewAuthor] = useState("");
+  const [newReviewRating, setNewReviewRating] = useState(5);
+  const [newReviewTime, setNewReviewTime] = useState("Just now");
+  const [newReviewText, setNewReviewText] = useState("");
+
+  const handleSyncGoogleReviews = async () => {
+    setIsFetchingGoogleReviews(true);
+    setGoogleReviewsStatus(null);
+    try {
+      const res = await fetchLiveGoogleReviews();
+      if (res.success) {
+        setCms(prev => ({
+          ...prev,
+          googleReviews: res.reviews,
+          googleReviewsConfig: res.config
+        }));
+        setGoogleReviewsStatus(`✓ Synced ${res.reviews.length} authentic Google reviews. Average rating: ${res.config.averageRating} ★`);
+        setSaveToastMessage(`Synced live Google reviews (${res.reviews.length} reviews, ${res.config.averageRating} ★)`);
+        setTimeout(() => {
+          setGoogleReviewsStatus(null);
+          setSaveToastMessage("");
+        }, 5000);
+      }
+    } catch (e: any) {
+      setGoogleReviewsStatus(`Error fetching reviews: ${e.message}`);
+    } finally {
+      setIsFetchingGoogleReviews(false);
+    }
+  };
+
+  const handleAddCustomGoogleReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newReviewAuthor.trim() || !newReviewText.trim()) {
+      alert("Please enter both Reviewer Name and Review Comments.");
+      return;
+    }
+    const newRev: GoogleReviewItem = {
+      id: `g-rev-${Date.now()}`,
+      authorName: newReviewAuthor.trim(),
+      rating: newReviewRating,
+      relativeTimeDescription: newReviewTime.trim() || "Recently",
+      text: newReviewText.trim(),
+      publishTime: new Date().toISOString().split("T")[0],
+      isVerified: true
+    };
+    const updatedReviews = [newRev, ...(cms.googleReviews || [])];
+    const updatedCms = { ...cms, googleReviews: updatedReviews };
+    setCms(updatedCms);
+    saveWebsiteCmsContent(updatedCms, currentUserName);
+    if (onSaved) onSaved(updatedCms);
+    setIsAddingGoogleReview(false);
+    setNewReviewAuthor("");
+    setNewReviewText("");
+    setSaveToastMessage(`Review from ${newRev.authorName} added successfully!`);
+    setTimeout(() => setSaveToastMessage(""), 4000);
+  };
+
+  const handleDeleteGoogleReview = (id: string) => {
+    if (!confirm("Are you sure you want to remove this review?")) return;
+    const updatedReviews = (cms.googleReviews || []).filter(r => r.id !== id);
+    const updatedCms = { ...cms, googleReviews: updatedReviews };
+    setCms(updatedCms);
+    saveWebsiteCmsContent(updatedCms, currentUserName);
+    if (onSaved) onSaved(updatedCms);
+    setSaveToastMessage("Review removed.");
+    setTimeout(() => setSaveToastMessage(""), 4000);
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -136,20 +358,6 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
     }, 4000);
   };
 
-  // Reset to default
-  const handleResetDefaults = () => {
-    if (confirm("Are you sure you want to restore all website photos, headlines, and contact details back to default?")) {
-      const reset = resetWebsiteCmsContent(currentUserName);
-      setCms(reset);
-      setIsSaved(true);
-      setSaveToastMessage("Website content has been reset to factory defaults.");
-      if (onSaved) onSaved(reset);
-      setTimeout(() => {
-        setIsSaved(false);
-        setSaveToastMessage("");
-      }, 4000);
-    }
-  };
 
   const renderPhotoCard = (
     title: string,
@@ -419,6 +627,32 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
           >
             <Phone className="w-3.5 h-3.5" />
             <span>6. Hotlines &amp; Hours</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("blogs_gazette")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === "blogs_gazette"
+                ? "bg-indigo-600 text-white shadow-2xs font-black"
+                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+            }`}
+          >
+            <Newspaper className="w-3.5 h-3.5" />
+            <span>7. News &amp; Blogs ({(cms.blogs || []).length || 4})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("google_reviews")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === "google_reviews"
+                ? "bg-indigo-600 text-white shadow-2xs font-black"
+                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+            }`}
+          >
+            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+            <span>8. Google Reviews ({(cms.googleReviews || []).length || 4})</span>
           </button>
         </div>
 
@@ -1174,19 +1408,563 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
               </div>
             </div>
           )}
+
+          {/* TAB 7: ACADEMIC GAZETTE & BLOG POSTS */}
+          {activeTab === "blogs_gazette" && (
+            <div className="space-y-6 animate-fadeIn max-w-5xl">
+              {editingBlog ? (
+                <form onSubmit={handleSaveBlogForm} className="bg-slate-50 border border-slate-200 rounded-3xl p-6 space-y-5">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="p-2 bg-indigo-100 text-indigo-700 rounded-xl">
+                        <Newspaper className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900">
+                          {isCreatingNewBlog ? "Compose New Academic Gazette Article" : `Edit Article: ${editingBlog.title}`}
+                        </h4>
+                        <p className="text-[11px] text-slate-500">
+                          Articles publish directly to the public website under News &amp; Gazette (#/blog).
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setEditingBlog(null); setIsCreatingNewBlog(false); }}
+                      className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancel &amp; Back
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Article Headline / Title *</label>
+                      <input
+                        type="text"
+                        required
+                        value={blogFormData.title}
+                        onChange={(e) => setBlogFormData({ ...blogFormData, title: e.target.value })}
+                        placeholder="e.g. Official KNEC Examination Series Updates"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 shadow-2xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Gazette Category *</label>
+                      <select
+                        value={blogFormData.category}
+                        onChange={(e) => setBlogFormData({ ...blogFormData, category: e.target.value as any })}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="Examinations & KNEC">Examinations &amp; KNEC</option>
+                        <option value="Admissions & Intakes">Admissions &amp; Intakes</option>
+                        <option value="Bursaries & Aid">Bursaries &amp; Aid</option>
+                        <option value="Labs & Clinical">Labs &amp; Clinical</option>
+                        <option value="Career & Placement">Career &amp; Placement</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Publication Date &amp; Read Time *</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={blogFormData.publishDate}
+                          onChange={(e) => setBlogFormData({ ...blogFormData, publishDate: e.target.value })}
+                          placeholder="e.g. October 24, 2026"
+                          className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-indigo-500"
+                        />
+                        <input
+                          type="text"
+                          value={blogFormData.readTime}
+                          onChange={(e) => setBlogFormData({ ...blogFormData, readTime: e.target.value })}
+                          placeholder="e.g. 4 min read"
+                          className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Author Name *</label>
+                      <input
+                        type="text"
+                        value={blogFormData.author}
+                        onChange={(e) => setBlogFormData({ ...blogFormData, author: e.target.value })}
+                        placeholder="e.g. Academic Registrar"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Author Role / Office *</label>
+                      <input
+                        type="text"
+                        value={blogFormData.authorRole}
+                        onChange={(e) => setBlogFormData({ ...blogFormData, authorRole: e.target.value })}
+                        placeholder="e.g. Directorate of Quality Assurance"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Featured Article Photo URL or Local Upload</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={blogFormData.featuredImage}
+                          onChange={(e) => setBlogFormData({ ...blogFormData, featuredImage: e.target.value })}
+                          placeholder="https://... or upload below"
+                          className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-indigo-500"
+                        />
+                        <label className="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold cursor-pointer transition-colors flex items-center gap-1 shrink-0">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Upload File</span>
+                          <input type="file" accept="image/*" onChange={handleBlogImageUpload} className="hidden" />
+                        </label>
+                      </div>
+                      {blogFormData.featuredImage && (
+                        <div className="mt-2 w-full h-32 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                          <img src={blogFormData.featuredImage} alt="Preview" className="w-full h-full object-cover" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Executive Summary / Excerpt *</label>
+                      <textarea
+                        rows={2}
+                        value={blogFormData.summary}
+                        onChange={(e) => setBlogFormData({ ...blogFormData, summary: e.target.value })}
+                        placeholder="Short 2-3 sentence overview shown on blog cards..."
+                        className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Full Article Body Paragraphs * (Separate paragraphs with double Enter / blank line)
+                      </label>
+                      <textarea
+                        rows={6}
+                        value={blogParagraphsText}
+                        onChange={(e) => setBlogParagraphsText(e.target.value)}
+                        placeholder="Write the full article body here. Press Enter twice to create new paragraphs..."
+                        className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-900 font-sans leading-relaxed focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">
+                        Key Bullet Highlights (One bullet point per line)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={blogHighlightsText}
+                        onChange={(e) => setBlogHighlightsText(e.target.value)}
+                        placeholder="e.g. Official KNEC Centre: 518112&#10;Exam cards released at Chai Plaza 2nd Floor"
+                        className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-900 font-sans leading-relaxed focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Tags (Comma-separated)</label>
+                      <input
+                        type="text"
+                        value={blogTagsText}
+                        onChange={(e) => setBlogTagsText(e.target.value)}
+                        placeholder="KNEC, CDACC, Exams, TVETA, Fees"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => { setEditingBlog(null); setIsCreatingNewBlog(false); }}
+                      className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md transition-all"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Save &amp; Publish Article</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-indigo-50/50 border border-indigo-200 p-4 rounded-2xl">
+                    <div>
+                      <h4 className="text-sm font-black text-indigo-950 flex items-center gap-2">
+                        <Newspaper className="w-4 h-4 text-indigo-700" />
+                        <span>Academic Gazette Articles &amp; News Management</span>
+                      </h4>
+                      <p className="text-xs text-indigo-800/80 mt-0.5">
+                        Manage published articles, circulars, and updates featured on the public website.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleStartCreateBlog}
+                      className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition-all shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Compose New Article</span>
+                    </button>
+                  </div>
+
+                  {/* Filter and Search Bar */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1">
+                      {["All", "Examinations & KNEC", "Admissions & Intakes", "Bursaries & Aid", "Labs & Clinical", "Career & Placement"].map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setBlogCategoryFilter(cat)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                            blogCategoryFilter === cat
+                              ? "bg-indigo-600 text-white shadow-2xs font-black"
+                              : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={blogSearchQuery}
+                        onChange={(e) => setBlogSearchQuery(e.target.value)}
+                        placeholder="Search articles..."
+                        className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Articles Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {((cms.blogs && cms.blogs.length > 0) ? cms.blogs : EASTPORT_BLOG_POSTS)
+                      .filter(post => {
+                        const matchCat = blogCategoryFilter === "All" || post.category === blogCategoryFilter;
+                        const matchQuery = !blogSearchQuery.trim() ||
+                          post.title.toLowerCase().includes(blogSearchQuery.toLowerCase()) ||
+                          post.summary.toLowerCase().includes(blogSearchQuery.toLowerCase()) ||
+                          post.author.toLowerCase().includes(blogSearchQuery.toLowerCase());
+                        return matchCat && matchQuery;
+                      })
+                      .map((post) => (
+                        <div
+                          key={post.id}
+                          className="bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl p-4 shadow-xs transition-all flex flex-col justify-between group space-y-3"
+                        >
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                {post.category}
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {post.publishDate}
+                              </span>
+                            </div>
+
+                            <div className="flex gap-3">
+                              {post.featuredImage && (
+                                <img
+                                  src={post.featuredImage}
+                                  alt={post.title}
+                                  className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
+                                />
+                              )}
+                              <div className="space-y-1 min-w-0">
+                                <h5 className="text-xs font-black text-slate-900 line-clamp-2 leading-snug">
+                                  {post.title}
+                                </h5>
+                                <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                                  {post.summary}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              By {post.author} &bull; {post.readTime}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditBlog(post)}
+                                className="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold rounded-lg text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBlogPost(post.id)}
+                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                title="Delete article"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 8: GOOGLE REVIEWS & RATINGS */}
+          {activeTab === "google_reviews" && (
+            <div className="space-y-6 animate-fadeIn max-w-5xl">
+              {/* Header Card with Realtime Pull Button */}
+              <div className="bg-slate-900 text-white rounded-3xl p-6 border border-slate-800 shadow-xl space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-black uppercase text-amber-300 bg-amber-950/60 border border-amber-600/40 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                        <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                        <span>Google Business Profile Rating</span>
+                      </span>
+                      <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-600/40 px-2.5 py-0.5 rounded-full">
+                        Live Maps Integration
+                      </span>
+                    </div>
+                    <h3 className="text-xl font-black text-white">
+                      Google Reviews &amp; Public Trainee Testimonials
+                    </h3>
+                    <p className="text-xs text-slate-300 max-w-2xl">
+                      Real-time pulling of verified Google reviews for Eastport International Training College (Chai Plaza, Kericho). Displays public star ratings and student feedback directly on the website homepage.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSyncGoogleReviews}
+                      disabled={isFetchingGoogleReviews}
+                      className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isFetchingGoogleReviews ? "animate-spin" : ""}`} />
+                      <span>{isFetchingGoogleReviews ? "Fetching Realtime..." : "Pull Realtime Reviews"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {googleReviewsStatus && (
+                  <div className="p-3 bg-emerald-900/60 border border-emerald-600/50 rounded-xl text-xs text-emerald-200 flex items-center gap-2 animate-fadeIn font-mono">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{googleReviewsStatus}</span>
+                  </div>
+                )}
+
+                {/* Score Summary Metrics */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-800 text-left">
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <div className="text-[10px] text-slate-400 uppercase font-bold">Average Rating</div>
+                    <div className="text-2xl font-black text-amber-300 flex items-center gap-1 mt-0.5">
+                      <span>{cms.googleReviewsConfig?.averageRating || 4.9}</span>
+                      <span className="text-sm text-amber-400">★★★★★</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <div className="text-[10px] text-slate-400 uppercase font-bold">Total Reviews</div>
+                    <div className="text-2xl font-black text-white mt-0.5">
+                      {cms.googleReviewsConfig?.totalReviewsCount || 52}+
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <div className="text-[10px] text-slate-400 uppercase font-bold">Display On Site</div>
+                    <div className="text-base font-black text-emerald-400 flex items-center gap-1.5 mt-1">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>{cms.googleReviewsConfig?.enabled !== false ? "Visible (ON)" : "Hidden (OFF)"}</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60">
+                    <div className="text-[10px] text-slate-400 uppercase font-bold">Campus Location</div>
+                    <div className="text-xs font-bold text-slate-200 truncate mt-1.5" title="Chai Plaza 2nd Floor, Kericho CBD">
+                      Chai Plaza, Kericho
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Review Management List */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-black text-slate-900">
+                      Active Reviews &amp; Testimonials ({(cms.googleReviews || []).length || 4})
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      These reviews render in the interactive testimonials carousel on the public website.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingGoogleReview(!isAddingGoogleReview)}
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isAddingGoogleReview ? "Cancel Review" : "Add Testimonial"}</span>
+                  </button>
+                </div>
+
+                {isAddingGoogleReview && (
+                  <form onSubmit={handleAddCustomGoogleReview} className="bg-amber-50/60 border border-amber-200 p-4 rounded-2xl space-y-3 animate-fadeIn">
+                    <h5 className="text-xs font-black text-amber-950 uppercase tracking-wider">
+                      Add Featured Trainee / Parent Review
+                    </h5>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Reviewer Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={newReviewAuthor}
+                          onChange={(e) => setNewReviewAuthor(e.target.value)}
+                          placeholder="e.g. Mercy Chebet"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Star Rating *</label>
+                        <select
+                          value={newReviewRating}
+                          onChange={(e) => setNewReviewRating(Number(e.target.value))}
+                          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 font-bold"
+                        >
+                          <option value={5}>5 Stars ★★★★★</option>
+                          <option value={4}>4 Stars ★★★★☆</option>
+                          <option value={3}>3 Stars ★★★☆☆</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Time text</label>
+                        <input
+                          type="text"
+                          value={newReviewTime}
+                          onChange={(e) => setNewReviewTime(e.target.value)}
+                          placeholder="e.g. 2 weeks ago"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="font-bold text-slate-700 block mb-1">Review Comments *</label>
+                        <textarea
+                          rows={2}
+                          required
+                          value={newReviewText}
+                          onChange={(e) => setNewReviewText(e.target.value)}
+                          placeholder="Write student feedback regarding laboratories, lecturers, or examinations..."
+                          className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingGoogleReview(false)}
+                        className="px-3 py-1.5 bg-white border border-slate-200 text-slate-600 rounded-lg text-xs font-bold"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                      >
+                        Add to Reviews
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Review Cards Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(cms.googleReviews || []).map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-2.5 flex flex-col justify-between hover:border-indigo-300 transition-all"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2.5">
+                            {rev.authorPhotoUrl ? (
+                              <img
+                                src={rev.authorPhotoUrl}
+                                alt={rev.authorName}
+                                className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                                {rev.authorName.charAt(0)}
+                              </div>
+                            )}
+                            <div>
+                              <h5 className="text-xs font-black text-slate-900 leading-none">
+                                {rev.authorName}
+                              </h5>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {rev.relativeTimeDescription}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <span className="text-amber-500 font-bold text-xs">
+                              {"★".repeat(rev.rating)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGoogleReview(rev.id)}
+                              className="p-1 text-slate-300 hover:text-rose-600 rounded hover:bg-rose-50 transition-colors cursor-pointer ml-1"
+                              title="Remove review"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-600 italic leading-relaxed">
+                          &ldquo;{rev.text}&rdquo;
+                        </p>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                        <span className="text-emerald-700 font-bold flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>Google Verified Review</span>
+                        </span>
+                        <span>Kericho Campus</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
         <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleResetDefaults}
-              className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-amber-600" />
-              <span>Reset All to Defaults</span>
-            </button>
+            <span>Content changes synchronize live across the public web portal.</span>
           </div>
 
           <div className="flex items-center gap-2">

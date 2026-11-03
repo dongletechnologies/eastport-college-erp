@@ -126,6 +126,20 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
     PaymentAndSmsService.getSmsSettings()
   );
 
+  // Automatically query and display the real live units directly from Onfon Media on view mount
+  React.useEffect(() => {
+    let isMounted = true;
+    PaymentAndSmsService.fetchLiveCarrierBalance({
+      provider: "OnfonMedia",
+      clientId: "eastportint"
+    }).then((res) => {
+      if (isMounted && res.success && typeof res.remainingUnits === "number") {
+        setSmsSettings(prev => ({ ...prev, smsBalance: res.remainingUnits }));
+      }
+    }).catch(() => {});
+    return () => { isMounted = false; };
+  }, []);
+
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   // Group Broadcast States
@@ -1156,9 +1170,24 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                 </div>
               </div>
 
-              <div className="px-4 py-3 bg-indigo-900/50 border border-indigo-700/50 rounded-xl text-left">
-                <div className="text-[10px] text-indigo-300 uppercase font-bold">SMS Credits</div>
-                <div className="text-lg font-black text-amber-300">{smsSettings.smsBalance.toLocaleString()} <span className="text-xs font-medium text-slate-300">Units</span></div>
+              <div className="px-4 py-3 bg-indigo-900/50 border border-indigo-700/50 rounded-xl text-left relative group">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-[10px] text-indigo-300 uppercase font-bold">SMS Credits (Onfon)</div>
+                  <button
+                    type="button"
+                    onClick={handleSyncCarrierBalance}
+                    disabled={isFetchingCarrierBalance}
+                    className="text-indigo-300 hover:text-white p-0.5 rounded hover:bg-indigo-800/60 transition cursor-pointer"
+                    title="Refresh live units from Onfon Media account (eastportint)"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${isFetchingCarrierBalance ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+                <div className="text-lg font-black text-amber-300 flex items-center gap-1.5">
+                  <span>{smsSettings.smsBalance.toLocaleString()}</span>
+                  <span className="text-xs font-medium text-slate-300">Units</span>
+                </div>
+                <div className="text-[9px] text-indigo-300/80 font-mono">Account: eastportint</div>
               </div>
             </div>
           </div>

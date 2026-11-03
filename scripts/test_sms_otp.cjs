@@ -489,20 +489,21 @@ async function fetchCarrierBalance() {
         };
       }
     } else if (provider === 'OnfonMedia' && apiKey && !apiKey.includes('mock') && apiKey.length > 5) {
-      const url = `https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=${encodeURIComponent(apiKey)}&ClientId=${encodeURIComponent(clientId || 'ONFON_EITC_01')}`;
+      const activeClientId = clientId || 'eastportint';
+      const url = `https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=${encodeURIComponent(apiKey)}&ClientId=${encodeURIComponent(activeClientId)}`;
       const resp = await fetch(url, {
-        headers: { 'AccessKey': apiKey, 'Accept': 'application/json' }
+        headers: { 'AccessKey': activeClientId, 'Accept': 'application/json' }
       });
       const data = await resp.json().catch(() => ({}));
-      const credits = data?.Credits ?? data?.credits ?? data?.Balance ?? data?.balance;
+      const credits = data?.Credits ?? data?.credits ?? data?.Balance ?? data?.balance ?? data?.Data?.[0]?.Credits;
       if (credits !== undefined) {
         const units = parseInt(String(credits).replace(/[^0-9]/g, ''), 10) || 0;
         return {
           success: true,
-          accountName: clientId || 'Eastport Onfon Account',
+          accountName: activeClientId,
           balance: `${units.toLocaleString()} Units`,
           remainingUnits: units,
-          details: `${units.toLocaleString()} SMS Units remaining`,
+          details: `${units.toLocaleString()} SMS Units remaining (Live Onfon Media Carrier Account)`,
           raw: data
         };
       }

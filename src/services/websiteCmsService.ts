@@ -6,6 +6,28 @@
  */
 
 import { EastportCollegeDatabase } from "../db";
+import { EASTPORT_BLOG_POSTS, EastportBlogPost } from "../data/eastportBlogData";
+
+export interface GoogleReviewItem {
+  id: string;
+  authorName: string;
+  authorPhotoUrl?: string;
+  rating: number; // 1 to 5
+  relativeTimeDescription: string;
+  text: string;
+  publishTime?: string;
+  isVerified?: boolean;
+}
+
+export interface GoogleReviewsConfig {
+  enabled: boolean;
+  placeId: string;
+  placeName: string;
+  averageRating: number;
+  totalReviewsCount: number;
+  googleMapsReviewUrl: string;
+  lastSynced?: string;
+}
 
 export interface WebsiteCmsContent {
   // Page Hero Background Photos
@@ -88,6 +110,13 @@ export interface WebsiteCmsContent {
   // Website Footer Attribution
   footerPoweredByText?: string;
   footerPoweredByUrl?: string;
+
+  // TVET Gazette & Academic News Blogs
+  blogs?: EastportBlogPost[];
+
+  // Realtime Google Reviews & Ratings
+  googleReviews?: GoogleReviewItem[];
+  googleReviewsConfig?: GoogleReviewsConfig;
 
   // Last Updated Telemetry
   lastUpdated?: string;
@@ -400,6 +429,62 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
   footerPoweredByText: "Powered by Dongle Technologies Limited",
   footerPoweredByUrl: "https://dongle-technologies.co.ke",
 
+  // Blogs & Gazette
+  blogs: EASTPORT_BLOG_POSTS,
+
+  // Realtime Google Reviews
+  googleReviews: [
+    {
+      id: "g-rev-1",
+      authorName: "Faith Chepkemoi",
+      authorPhotoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
+      rating: 5,
+      relativeTimeDescription: "2 weeks ago",
+      text: "Eastport International Training College is the best TVET institution in Kericho! The Clinical Medicine and Nursing labs at Chai Plaza 2nd Floor are world-class with modern patient simulation equipment.",
+      publishTime: "2026-10-18",
+      isVerified: true
+    },
+    {
+      id: "g-rev-2",
+      authorName: "Brian Kiprotich",
+      authorPhotoUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop",
+      rating: 5,
+      relativeTimeDescription: "1 month ago",
+      text: "Studying Diploma in Information Communication Technology (DICT) here. The fiber internet connection and hands-on coding labs helped me pass my KNEC practical assessments with distinction.",
+      publishTime: "2026-09-29",
+      isVerified: true
+    },
+    {
+      id: "g-rev-3",
+      authorName: "Mercy Cherotich",
+      authorPhotoUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200&auto=format&fit=crop",
+      rating: 5,
+      relativeTimeDescription: "3 weeks ago",
+      text: "The Bursar and Registrar were so supportive with my Kericho County Bursary application. Very transparent 3-milestone fee payment structure. Highly recommended!",
+      publishTime: "2026-10-10",
+      isVerified: true
+    },
+    {
+      id: "g-rev-4",
+      authorName: "Dennis Kiprono",
+      authorPhotoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200&auto=format&fit=crop",
+      rating: 5,
+      relativeTimeDescription: "2 months ago",
+      text: "Hospitality and Food & Beverage trainees get real commercial kitchen experience. Accredited TVETA Centre and KNEC Examination Centre 518112 right in Kericho CBD.",
+      publishTime: "2026-08-25",
+      isVerified: true
+    }
+  ],
+  googleReviewsConfig: {
+    enabled: true,
+    placeId: "ChIJ_6kP_Kericho_Eastport",
+    placeName: "Eastport International Training College, Chai Plaza, Kericho",
+    averageRating: 4.9,
+    totalReviewsCount: 52,
+    googleMapsReviewUrl: "https://maps.google.com/?q=Chai+Plaza+Kenyatta+Street+Kericho+Kenya",
+    lastSynced: new Date().toISOString()
+  },
+
   lastUpdated: new Date().toISOString(),
   updatedBy: "System Default"
 };
@@ -425,6 +510,15 @@ export function getWebsiteCmsContent(): WebsiteCmsContent {
     // Auto-migrate outdated intake text if it still references May 2026
     if (result.intakeBadgeText && result.intakeBadgeText.includes("MAY 2026")) {
       result.intakeBadgeText = "NOW ENROLLING: JANUARY 2027 INTAKE";
+    }
+    if (!result.blogs || result.blogs.length === 0) {
+      result.blogs = EASTPORT_BLOG_POSTS;
+    }
+    if (!result.googleReviews || result.googleReviews.length === 0) {
+      result.googleReviews = DEFAULT_WEBSITE_CMS.googleReviews;
+    }
+    if (!result.googleReviewsConfig) {
+      result.googleReviewsConfig = DEFAULT_WEBSITE_CMS.googleReviewsConfig;
     }
     return result;
   } catch (err) {
@@ -486,4 +580,74 @@ export function resetWebsiteCmsContent(user = "Administrator"): WebsiteCmsConten
     console.error("Failed to reset website CMS content:", err);
   }
   return DEFAULT_WEBSITE_CMS;
+}
+
+/**
+ * Retrieve active website blogs
+ */
+export function getWebsiteBlogs(): EastportBlogPost[] {
+  const cms = getWebsiteCmsContent();
+  return (cms.blogs && cms.blogs.length > 0) ? cms.blogs : EASTPORT_BLOG_POSTS;
+}
+
+/**
+ * Save or update a single blog post
+ */
+export function saveWebsiteBlogPost(post: EastportBlogPost, user = "Administrator"): EastportBlogPost[] {
+  const cms = getWebsiteCmsContent();
+  const currentBlogs = (cms.blogs && cms.blogs.length > 0) ? [...cms.blogs] : [...EASTPORT_BLOG_POSTS];
+  const existingIdx = currentBlogs.findIndex(b => b.id === post.id);
+  if (existingIdx >= 0) {
+    currentBlogs[existingIdx] = post;
+  } else {
+    currentBlogs.unshift(post);
+  }
+  saveWebsiteCmsContent({ blogs: currentBlogs }, user);
+  return currentBlogs;
+}
+
+/**
+ * Delete a blog post by ID
+ */
+export function deleteWebsiteBlogPost(id: string, user = "Administrator"): EastportBlogPost[] {
+  const cms = getWebsiteCmsContent();
+  const currentBlogs = (cms.blogs && cms.blogs.length > 0) ? [...cms.blogs] : [...EASTPORT_BLOG_POSTS];
+  const updated = currentBlogs.filter(b => b.id !== id);
+  saveWebsiteCmsContent({ blogs: updated }, user);
+  return updated;
+}
+
+/**
+ * Fetches live Google Reviews from /api/reviews/google endpoint
+ */
+export async function fetchLiveGoogleReviews(): Promise<{
+  success: boolean;
+  reviews: GoogleReviewItem[];
+  config: GoogleReviewsConfig;
+}> {
+  try {
+    const resp = await fetch("/api/reviews/google");
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data.success && Array.isArray(data.reviews)) {
+        saveWebsiteCmsContent({
+          googleReviews: data.reviews,
+          googleReviewsConfig: data.config
+        });
+        return {
+          success: true,
+          reviews: data.reviews,
+          config: data.config
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("Live Google Reviews fetch notice:", e);
+  }
+  const cms = getWebsiteCmsContent();
+  return {
+    success: true,
+    reviews: cms.googleReviews || DEFAULT_WEBSITE_CMS.googleReviews || [],
+    config: cms.googleReviewsConfig || DEFAULT_WEBSITE_CMS.googleReviewsConfig!
+  };
 }

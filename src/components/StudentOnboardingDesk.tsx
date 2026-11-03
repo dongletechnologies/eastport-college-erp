@@ -41,9 +41,11 @@ import {
   User as UserIcon,
   Heart,
   ClipboardList,
-  Award
+  Award,
+  RotateCcw
 } from "lucide-react";
 import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS, EastportCollegeDatabase } from "../db";
+import { isTopSystemAdmin } from "../lib/accessControl";
 import { PaymentAndSmsService } from "../services/paymentAndSmsService";
 import { getNextAdmissionNumber } from "../utils/idFormatter";
 import { DataPoolingService } from "../services/dataPoolingService";
@@ -69,19 +71,19 @@ export interface SessionOnboardedRecord {
 
 export interface StudentOnboardingDeskProps {
   students: Student[];
-  classes: ClassGrade[];
+  classes: SchoolClass[];
   streams: ClassStream[];
   parents: Parent[];
-  feeBills: FeeBill[];
+  feeBills: StudentFeeBill[];
   feeReceipts: FeeReceipt[];
-  examMarks?: StudentExamMark[];
+  examMarks?: ExamMark[];
   profile?: SchoolProfile;
   role: string;
-  currentUser?: User;
+  currentUser?: UserAccount;
   onUpdateStudents: (v: Student[]) => void;
   onUpdateParents: (v: Parent[]) => void;
-  onUpdateFeeBills: (v: FeeBill[]) => void;
-  onUpdateExamMarks?: (v: StudentExamMark[]) => void;
+  onUpdateFeeBills: (v: StudentFeeBill[]) => void;
+  onUpdateExamMarks?: (v: ExamMark[]) => void;
   onUpdateFeeReceipts?: (v: FeeReceipt[]) => void;
   logAction: (action: string, details: string) => void;
   onSwitchTab?: (tab: string) => void;
@@ -137,6 +139,17 @@ export default function StudentOnboardingDesk({
       : resolvedBackTab === "dashboard"
       ? "Dashboard"
       : "Students Directory";
+
+  // Resolve current active user to evaluate Top 3 Admin clearance
+  const resolvedCurrentUser = currentUser || (() => {
+    try {
+      const raw = localStorage.getItem("eastport_college_current_user");
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return null;
+  })();
+  const isTopAdmin = isTopSystemAdmin(resolvedCurrentUser);
+
   // Sticky Presets Setting (stored in localStorage for persistent registrar speed)
   const [stickyPresets, setStickyPresets] = useState<boolean>(() => {
     try {
@@ -193,20 +206,61 @@ export default function StudentOnboardingDesk({
   const [newstCustomAdmNo, setNewstCustomAdmNo] = useState<string>("");
   const [newstTuitionFeeOverride, setNewstTuitionFeeOverride] = useState<number | "">("");
   const [newstBillingScope, setNewstBillingScope] = useState<"FULL_COHORT" | "ANNUAL" | "SINGLE_TERM">("FULL_COHORT");
+  // Interactive custom fee adjustments per term
+  const [termFeeOverrides, setTermFeeOverrides] = useState<Record<string, { tuition?: number; levies?: number }>>({});
+  const [isAdjustingCohortTerms, setIsAdjustingCohortTerms] = useState(false);
+
+  const handleUpdateTermFee = (termId: string, field: "tuition" | "levies", value: number | string) => {
+    const num = value === "" ? undefined : Math.max(0, Number(value));
+    setTermFeeOverrides((prev) => ({
+      ...prev,
+      [termId]: {
+        ...prev[termId],
+        [field]: num
+      }
+    }));
+  };
+
+  const handleResetTermFee = (termId: string) => {
+    setTermFeeOverrides((prev) => {
+      const next = { ...prev };
+      delete next[termId];
+      return next;
+    });
+  };
+
+  const handleResetAllTermFees = () => {
+    setTermFeeOverrides({});
+  };
+
   const [newstOnboardSuccessMsg, setNewstOnboardSuccessMsg] = useState<string>("");
+  // Auto SMS dispatch on onboarding - OFF by default, switchable strictly by Top 3 Admins
   const [newstSendInstantSms, setNewstSendInstantSms] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem("eastport_onboard_instant_sms");
       if (saved !== null) return JSON.parse(saved);
+      const dbSaved = EastportCollegeDatabase.get<boolean>("auto_sms_onboard_dispatch");
+      if (dbSaved !== undefined && dbSaved !== null) return Boolean(dbSaved);
     } catch (e) {}
-    return true;
+    return false; // OFF by default
   });
 
-  useEffect(() => {
+  const handleToggleInstantSms = () => {
+    if (!isTopAdmin) {
+      alert("Access Restricted: Only System Top 3 Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru) have permission to enable or disable automated SMS dispatch.");
+      return;
+    }
+    const nextVal = !newstSendInstantSms;
+    setNewstSendInstantSms(nextVal);
     try {
-      localStorage.setItem("eastport_onboard_instant_sms", JSON.stringify(newstSendInstantSms));
-    } catch (e) {}
-  }, [newstSendInstantSms]);
+      localStorage.setItem("eastport_onboard_instant_sms", JSON.stringify(nextVal));
+      EastportCollegeDatabase.save("auto_sms_onboard_dispatch", nextVal);
+      logAction(
+        "Auto SMS Dispatch Toggled",
+        `Automated SMS credentials dispatch on student onboarding set to: ${nextVal ? "ENABLED (ON)" : "DISABLED (OFF)"} by ${resolvedCurrentUser?.fullName || "Top Admin"}`
+      );
+    } catch {}
+  };
 
   // Multi-Receipt Entries with Offline Receipt Numbers
   const [newstReceipts, setNewstReceipts] = useState<Array<{
@@ -304,49 +358,60 @@ export default function StudentOnboardingDesk({
     tuition: number;
     levies: number;
     total: number;
+    isCustomized: boolean;
   }
   const cohortTermsPreview: PreviewTerm[] = [];
 
+  const resolveTermValues = (termId: string, defaultTuitionVal: number, defaultLeviesVal: number) => {
+    const override = termFeeOverrides[termId];
+    const tuition = typeof override?.tuition === "number" ? Math.max(0, override.tuition) : defaultTuitionVal;
+    const levies = typeof override?.levies === "number" ? Math.max(0, override.levies) : defaultLeviesVal;
+    const isCustomized = typeof override?.tuition === "number" || typeof override?.levies === "number";
+    return { tuition, levies, total: tuition + levies, isCustomized };
+  };
+
   if (newstBillingScope === "SINGLE_TERM") {
+    const termId = `Y${intakeYearNum}-T1`;
+    const resolved = resolveTermValues(termId, termTuitionCalculated, mandatoryLevies);
     cohortTermsPreview.push({
-      termId: `Y${intakeYearNum}-T1`,
+      termId,
       termName: `Term 1 ${intakeYearNum} (Intake Term)`,
       year: intakeYearNum,
       termNum: 1,
-      tuition: termTuitionCalculated,
-      levies: mandatoryLevies,
-      total: termTuitionCalculated + mandatoryLevies
+      ...resolved
     });
   } else if (newstBillingScope === "ANNUAL") {
     for (let t = 1; t <= 3; t++) {
-      const lev = (t === 1) ? mandatoryLevies : 0;
+      const termId = `Y${intakeYearNum}-T${t}`;
+      const defaultLev = (t === 1) ? mandatoryLevies : 0;
+      const resolved = resolveTermValues(termId, termTuitionCalculated, defaultLev);
       cohortTermsPreview.push({
-        termId: `Y${intakeYearNum}-T${t}`,
+        termId,
         termName: `Term ${t} ${intakeYearNum}${t === 1 ? ' (Intake)' : ''}`,
         year: intakeYearNum,
         termNum: t,
-        tuition: termTuitionCalculated,
-        levies: lev,
-        total: termTuitionCalculated + lev
+        ...resolved
       });
     }
   } else {
     // FULL_COHORT
     for (let yr = intakeYearNum; yr <= completionYearNum; yr++) {
       for (let t = 1; t <= 3; t++) {
-        const lev = (yr === intakeYearNum && t === 1) ? mandatoryLevies : 0;
+        const termId = `Y${yr}-T${t}`;
+        const defaultLev = (yr === intakeYearNum && t === 1) ? mandatoryLevies : 0;
+        const resolved = resolveTermValues(termId, termTuitionCalculated, defaultLev);
         cohortTermsPreview.push({
-          termId: `Y${yr}-T${t}`,
+          termId,
           termName: `Term ${t} ${yr}${yr === intakeYearNum && t === 1 ? ' (Intake)' : ''}`,
           year: yr,
           termNum: t,
-          tuition: termTuitionCalculated,
-          levies: lev,
-          total: termTuitionCalculated + lev
+          ...resolved
         });
       }
     }
   }
+
+  const hasCustomTerms = cohortTermsPreview.some((ct) => ct.isCustomized);
 
   const totalBilledPreview = cohortTermsPreview.reduce((sum, ct) => sum + ct.total, 0);
   const sumReceipts = newstReceipts.reduce((sum, r) => sum + (typeof r.amount === "number" ? Math.max(0, r.amount) : 0), 0);
@@ -426,6 +491,14 @@ export default function StudentOnboardingDesk({
       initialPaymentAmount: paidNum,
       paymentsList: validPayments,
       billingScope: newstBillingScope,
+      cohortFeeSchedule: cohortTermsPreview.map((ct) => ({
+        termId: ct.termId,
+        termName: ct.termName,
+        academicYearId: String(ct.year),
+        tuitionAmount: ct.tuition,
+        leviesAmount: ct.levies,
+        totalTermAmount: ct.total
+      })),
       paymentMethod: validPayments[0]?.method || "Bank Deposit / Slip",
       paymentReference: validPayments[0]?.reference || undefined,
       paymentDate: validPayments[0]?.date || newstAdmissionDate
@@ -1176,14 +1249,6 @@ export default function StudentOnboardingDesk({
               <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold uppercase">
                 Instant Ledger Credit
               </span>
-              <button
-                type="button"
-                onClick={handleAddReceiptRow}
-                className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Another Receipt</span>
-              </button>
             </div>
           </div>
 
@@ -1254,22 +1319,166 @@ export default function StudentOnboardingDesk({
                 </span>
               </div>
 
-              <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
-                <span className="text-[10px] font-black uppercase text-slate-500 block mb-1">
-                  Cohort Terms Fee Schedule Breakdown
-                </span>
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                  {cohortTermsPreview.map((ct) => (
-                    <span
-                      key={ct.termId}
-                      className="bg-slate-50 border border-slate-200 text-slate-800 px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-1"
-                      title={`${ct.termName}: Tuition KES ${ct.tuition.toLocaleString()}${ct.levies > 0 ? ` + Levies KES ${ct.levies.toLocaleString()}` : ''}`}
-                    >
-                      <span className="font-semibold">{ct.termName}:</span>
-                      <strong className="text-emerald-900">KES {ct.total.toLocaleString()}</strong>
+              <div className="bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[10px] font-black uppercase text-slate-700 tracking-wider">
+                      Cohort Terms Fee Schedule Breakdown
                     </span>
-                  ))}
+                    <span className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.2 rounded font-mono font-bold">
+                      {cohortTermsPreview.length} {cohortTermsPreview.length === 1 ? "Term" : "Terms"}
+                    </span>
+                    {hasCustomTerms && (
+                      <span className="text-[9px] bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded font-bold">
+                        Custom Adjusted
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {hasCustomTerms && (
+                      <button
+                        type="button"
+                        onClick={handleResetAllTermFees}
+                        className="text-[10px] text-rose-600 hover:text-rose-800 font-bold px-2 py-0.5 rounded hover:bg-rose-50 flex items-center gap-1 cursor-pointer transition-colors"
+                        title="Revert all terms back to standard course defaults"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset Defaults</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsAdjustingCohortTerms(!isAdjustingCohortTerms)}
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-all cursor-pointer flex items-center gap-1 ${
+                        isAdjustingCohortTerms
+                          ? "bg-emerald-700 text-white border-emerald-800 shadow-2xs"
+                          : "bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100"
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />
+                      <span>{isAdjustingCohortTerms ? "Close Term Adjuster" : "Adjust Terms Fee Breakdown"}</span>
+                    </button>
+                  </div>
                 </div>
+
+                {/* Collapsed Pill Overview */}
+                {!isAdjustingCohortTerms ? (
+                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-1">
+                    {cohortTermsPreview.map((ct) => (
+                      <span
+                        key={ct.termId}
+                        className={`border px-2 py-1 rounded-lg text-[10px] font-mono flex items-center gap-1.5 transition-all ${
+                          ct.isCustomized
+                            ? "bg-amber-50/80 border-amber-300 text-amber-950 font-bold"
+                            : "bg-slate-50 border-slate-200 text-slate-800"
+                        }`}
+                        title={`${ct.termName}: Tuition KES ${ct.tuition.toLocaleString()}${ct.levies > 0 ? ` + Levies KES ${ct.levies.toLocaleString()}` : ''}${ct.isCustomized ? ' (Adjusted)' : ''}`}
+                      >
+                        <span className="font-semibold text-slate-600">{ct.termName}:</span>
+                        <strong className="text-emerald-900">KES {ct.total.toLocaleString()}</strong>
+                        {ct.isCustomized && (
+                          <span className="text-[8px] bg-amber-200 text-amber-900 px-1 py-0.2 rounded font-black uppercase">
+                            Adjusted
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  /* Expanded Interactive Term Adjuster Grid */
+                  <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      Adjust term tuition and mandatory levies per term for this scholar or cohort. Fee bills and ledger billing will reflect these customized targets.
+                    </p>
+                    <div className="overflow-x-auto max-h-64 border border-slate-200 rounded-lg">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-100 text-slate-700 font-bold text-[10px] uppercase border-b border-slate-200 sticky top-0 z-10">
+                          <tr>
+                            <th className="py-2 px-2.5">Cohort Term</th>
+                            <th className="py-2 px-2">Academic Year</th>
+                            <th className="py-2 px-2">Tuition Fee (KES)</th>
+                            <th className="py-2 px-2">Levies (KES)</th>
+                            <th className="py-2 px-2.5 text-right">Term Target (KES)</th>
+                            <th className="py-2 px-2 text-center">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 bg-white font-mono">
+                          {cohortTermsPreview.map((ct) => (
+                            <tr key={ct.termId} className={ct.isCustomized ? "bg-amber-50/40" : "hover:bg-slate-50/60"}>
+                              <td className="py-2 px-2.5 font-bold text-slate-900 font-sans text-xs">
+                                {ct.termName}
+                                {ct.isCustomized && (
+                                  <span className="ml-1.5 text-[8px] bg-amber-100 text-amber-900 px-1 py-0.2 rounded font-bold font-mono">
+                                    MODIFIED
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2 px-2 text-slate-600 text-[11px] font-sans">
+                                {ct.year} (Term {ct.termNum})
+                              </td>
+                              <td className="py-1 px-2">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="500"
+                                  value={ct.tuition}
+                                  onChange={(e) => handleUpdateTermFee(ct.termId, "tuition", e.target.value)}
+                                  className="w-24 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500"
+                                />
+                              </td>
+                              <td className="py-1 px-2">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="500"
+                                  value={ct.levies}
+                                  onChange={(e) => handleUpdateTermFee(ct.termId, "levies", e.target.value)}
+                                  className="w-20 bg-white border border-slate-300 rounded px-1.5 py-1 text-xs font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500"
+                                />
+                              </td>
+                              <td className="py-2 px-2.5 text-right font-black text-emerald-900 text-xs">
+                                KES {ct.total.toLocaleString()}
+                              </td>
+                              <td className="py-2 px-2 text-center">
+                                {ct.isCustomized ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResetTermFee(ct.termId)}
+                                    className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                                    title="Revert this term to course default"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  </button>
+                                ) : (
+                                  <span className="text-[10px] text-slate-400 font-sans italic">Default</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot className="bg-slate-50 font-bold border-t border-slate-200 text-xs">
+                          <tr>
+                            <td colSpan={4} className="py-2 px-2.5 text-slate-700 font-sans">
+                              Total Projected Cohort Invoicing ({cohortTermsPreview.length} Terms):
+                            </td>
+                            <td className="py-2 px-2.5 text-right font-black text-emerald-950 font-mono text-sm">
+                              KES {totalBilledPreview.toLocaleString()}
+                            </td>
+                            <td className="py-2 px-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => setIsAdjustingCohortTerms(false)}
+                                className="px-2 py-0.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-[10px] font-sans font-bold cursor-pointer"
+                              >
+                                Done
+                              </button>
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1424,7 +1633,7 @@ export default function StudentOnboardingDesk({
               className="w-full py-2.5 rounded-xl border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4 text-emerald-700" />
-              <span>+ Add Another Offline Fee Receipt (Bank Slip, M-Pesa, Cash, or Bursary)</span>
+              <span>Add Another Offline Fee Receipt (Bank Slip, M-Pesa, Cash, or Bursary)</span>
             </button>
           </div>
 
@@ -1610,16 +1819,30 @@ export default function StudentOnboardingDesk({
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
             <button
               type="button"
-              onClick={() => setNewstSendInstantSms(!newstSendInstantSms)}
-              className={`px-3 py-2 rounded-xl border text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                newstSendInstantSms
-                  ? "bg-indigo-50 text-indigo-900 border-indigo-300 hover:bg-indigo-100"
-                  : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200"
+              onClick={handleToggleInstantSms}
+              disabled={!isTopAdmin}
+              className={`px-3 py-2 rounded-xl border text-[11px] font-bold transition-all flex items-center gap-1.5 ${
+                !isTopAdmin
+                  ? "opacity-60 bg-slate-100 text-slate-500 border-slate-300 cursor-not-allowed"
+                  : newstSendInstantSms
+                  ? "bg-indigo-50 text-indigo-900 border-indigo-300 hover:bg-indigo-100 cursor-pointer"
+                  : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200 cursor-pointer"
               }`}
-              title="Automatically dispatch welcome SMS with TVETA Admission Number & temporary PIN 1234 upon entry"
+              title={
+                isTopAdmin
+                  ? "Toggle automated welcome SMS credentials dispatch on scholar enrollment"
+                  : "Restricted: Only System Top 3 Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru) can switch Auto SMS ON/OFF"
+              }
             >
-              <Zap className={`w-3.5 h-3.5 ${newstSendInstantSms ? "text-indigo-600" : "text-slate-400"}`} />
+              {!isTopAdmin ? (
+                <LockIcon className="w-3.5 h-3.5 text-slate-400" />
+              ) : (
+                <Zap className={`w-3.5 h-3.5 ${newstSendInstantSms ? "text-indigo-600" : "text-slate-400"}`} />
+              )}
               <span>Instant SMS PIN: {newstSendInstantSms ? "ON" : "OFF"}</span>
+              {!isTopAdmin && (
+                <span className="text-[9px] bg-slate-200 text-slate-600 px-1 py-0.2 rounded font-normal">Top 3 Admins</span>
+              )}
             </button>
 
             <button

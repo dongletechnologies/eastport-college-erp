@@ -49,7 +49,6 @@ import { WebsiteCmsModal } from "./WebsiteCmsModal";
 import {
   getWebsiteCmsContent,
   saveWebsiteCmsContent,
-  resetWebsiteCmsContent,
   WebsiteCmsContent,
   COLLEGE_PHOTO_PRESETS
 } from "../services/websiteCmsService";
@@ -2847,16 +2846,19 @@ export default function ModuleViewsController(props: ControllerProps) {
       props.onUpdateFeeReceipts(poolingResult.updatedReceipts);
     }
 
-    try {
-      PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
-        fullName: poolingResult.newStudent.fullName,
-        admissionNo: poolingResult.newStudent.admissionNo,
-        phone: poolingResult.newStudent.phone || newstPhone.trim(),
-        guardianPhone: resolvedGuardianPhone,
-        courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
-      }, "1234");
-    } catch (smsErr) {
-      console.warn("[Admissions Instant SMS Notice]:", smsErr);
+    const isAutoSmsEnabled = EastportCollegeDatabase.get<boolean>("auto_sms_onboard_dispatch") === true;
+    if (isAutoSmsEnabled) {
+      try {
+        PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+          fullName: poolingResult.newStudent.fullName,
+          admissionNo: poolingResult.newStudent.admissionNo,
+          phone: poolingResult.newStudent.phone || newstPhone.trim(),
+          guardianPhone: resolvedGuardianPhone,
+          courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+        }, "1234");
+      } catch (smsErr) {
+        console.warn("[Admissions Instant SMS Notice]:", smsErr);
+      }
     }
 
     logAction(
@@ -4675,16 +4677,19 @@ export default function ModuleViewsController(props: ControllerProps) {
         props.onUpdateExamMarks(poolingResult.updatedExamMarks);
       }
 
-      try {
-        PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
-          fullName: poolingResult.newStudent.fullName,
-          admissionNo: poolingResult.newStudent.admissionNo,
-          phone: poolingResult.newStudent.phone || (targetApp as any).studentPhone || lead.phone,
-          guardianPhone: targetApp.guardianPhone || lead.phone,
-          courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
-        }, "1234");
-      } catch (smsErr) {
-        console.warn("[Admissions Instant SMS Notice]:", smsErr);
+      const isAutoSmsEnabled = EastportCollegeDatabase.get<boolean>("auto_sms_onboard_dispatch") === true;
+      if (isAutoSmsEnabled) {
+        try {
+          PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+            fullName: poolingResult.newStudent.fullName,
+            admissionNo: poolingResult.newStudent.admissionNo,
+            phone: poolingResult.newStudent.phone || (targetApp as any).studentPhone || lead.phone,
+            guardianPhone: targetApp.guardianPhone || lead.phone,
+            courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+          }, "1234");
+        } catch (smsErr) {
+          console.warn("[Admissions Instant SMS Notice]:", smsErr);
+        }
       }
 
       autoOnboardAlertMessage = ` Ultimate Onboarding Succeeded! ${lead.studentName} has been officially registered in the School Student Registry with Admission No: ${poolingResult.newStudent.admissionNo}! Auto-pooled into Financial Invoicing (Bill: KES ${poolingResult.generatedBill.totalBilled.toLocaleString()}), Parent Directory, Student Portals, and Academic Scorebooks.`;
@@ -5470,16 +5475,19 @@ export default function ModuleViewsController(props: ControllerProps) {
       props.onUpdateExamMarks(poolingResult.updatedExamMarks);
     }
 
-    try {
-      PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
-        fullName: poolingResult.newStudent.fullName,
-        admissionNo: poolingResult.newStudent.admissionNo,
-        phone: poolingResult.newStudent.phone || (applicant as any).studentPhone || applicant.guardianPhone,
-        guardianPhone: applicant.guardianPhone,
-        courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
-      }, "1234");
-    } catch (smsErr) {
-      console.warn("[Admissions Instant SMS Notice]:", smsErr);
+    const isAutoSmsEnabled = EastportCollegeDatabase.get<boolean>("auto_sms_onboard_dispatch") === true;
+    if (isAutoSmsEnabled) {
+      try {
+        PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+          fullName: poolingResult.newStudent.fullName,
+          admissionNo: poolingResult.newStudent.admissionNo,
+          phone: poolingResult.newStudent.phone || (applicant as any).studentPhone || applicant.guardianPhone,
+          guardianPhone: applicant.guardianPhone,
+          courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+        }, "1234");
+      } catch (smsErr) {
+        console.warn("[Admissions Instant SMS Notice]:", smsErr);
+      }
     }
 
     logAction(
@@ -39519,18 +39527,9 @@ export default function ModuleViewsController(props: ControllerProps) {
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm("Reset all website photos and copy to official college defaults?")) {
-                    const defaults = resetWebsiteCmsContent();
-                    setPortalCmsContent(defaults);
-                  }
-                }}
-                className="text-xs font-bold text-rose-600 hover:text-rose-800 transition-colors cursor-pointer"
-              >
-                Reset All Website Photos to Defaults
-              </button>
+              <span className="text-xs text-slate-500 font-mono">
+                Changes synchronize across the live public website.
+              </span>
 
               <button
                 type="button"
@@ -40182,16 +40181,19 @@ export default function ModuleViewsController(props: ControllerProps) {
                     generatedStudentId = poolingResult.newStudent.id;
                     generatedAdmissionNo = poolingResult.newStudent.admissionNo;
 
-                    try {
-                      PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
-                        fullName: poolingResult.newStudent.fullName,
-                        admissionNo: poolingResult.newStudent.admissionNo,
-                        phone: nuPhone.trim(),
-                        guardianPhone: nuPhone.trim(),
-                        courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
-                      }, "1234");
-                    } catch (smsErr) {
-                      console.warn("[User Modal Instant SMS Notice]:", smsErr);
+                    const isAutoSmsEnabled = EastportCollegeDatabase.get<boolean>("auto_sms_onboard_dispatch") === true;
+                    if (isAutoSmsEnabled) {
+                      try {
+                        PaymentAndSmsService.dispatchStudentWelcomeCredentialsSms({
+                          fullName: poolingResult.newStudent.fullName,
+                          admissionNo: poolingResult.newStudent.admissionNo,
+                          phone: nuPhone.trim(),
+                          guardianPhone: nuPhone.trim(),
+                          courseName: props.classes.find(c => c.id === poolingResult.newStudent.classId)?.name
+                        }, "1234");
+                      } catch (smsErr) {
+                        console.warn("[User Modal Instant SMS Notice]:", smsErr);
+                      }
                     }
                   }
 

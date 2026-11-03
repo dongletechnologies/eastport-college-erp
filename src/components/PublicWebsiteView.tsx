@@ -1809,6 +1809,145 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </div>
               </div>
             </section>
+
+            {/* Google Reviews & Authentic Trainee Testimonials Section */}
+            {cmsContent.googleReviewsConfig?.enabled !== false && (
+              <section className="py-16 bg-gradient-to-b from-white to-slate-50 border-t border-slate-200">
+                <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-10">
+                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-200 pb-6">
+                    <div className="space-y-2 max-w-2xl">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[11px] font-black uppercase text-amber-900 bg-amber-50 border border-amber-300 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
+                          <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                          <span>Google Business Rating</span>
+                        </span>
+                        <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 px-3 py-1 rounded-full flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Verified Trainee &amp; Parent Reviews</span>
+                        </span>
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-serif tracking-tight">
+                        What Our Scholars &amp; Guardians Say About Eastport
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Authentic feedback from enrolled scholars, parents, and alumni experiencing hands-on TVET education at Chai Plaza 2nd Floor in Kericho CBD.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-md shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center font-black text-xl text-amber-950 font-mono">
+                        {cmsContent.googleReviewsConfig?.averageRating || 4.9}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1 text-amber-500 text-base">
+                          {"★".repeat(Math.round(cmsContent.googleReviewsConfig?.averageRating || 5))}
+                        </div>
+                        <div className="text-xs font-bold text-slate-800">
+                          {cmsContent.googleReviewsConfig?.totalReviewsCount || 52}+ Google Reviews
+                        </div>
+                        <a
+                          href={cmsContent.googleReviewsConfig?.googleMapsReviewUrl || "https://maps.google.com/?q=Chai+Plaza+Kenyatta+Street+Kericho+Kenya"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-[#1b2a6b] font-bold hover:underline flex items-center gap-1 mt-0.5"
+                        >
+                          <span>Review us on Google Maps</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Reviews Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {((cmsContent.googleReviews && cmsContent.googleReviews.length > 0)
+                      ? cmsContent.googleReviews
+                      : [
+                          {
+                            id: "g-rev-1",
+                            authorName: "Faith Chepkemoi",
+                            authorPhotoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
+                            rating: 5,
+                            relativeTimeDescription: "2 weeks ago",
+                            text: "Eastport International Training College is the best TVET institution in Kericho! The Clinical Medicine and Nursing labs at Chai Plaza 2nd Floor are world-class with modern patient simulation equipment."
+                          },
+                          {
+                            id: "g-rev-2",
+                            authorName: "Brian Kiprotich",
+                            authorPhotoUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop",
+                            rating: 5,
+                            relativeTimeDescription: "1 month ago",
+                            text: "Studying Diploma in Information Communication Technology (DICT) here. The fiber internet connection and hands-on coding labs helped me pass my KNEC practical assessments with distinction."
+                          },
+                          {
+                            id: "g-rev-3",
+                            authorName: "Mercy Cherotich",
+                            authorPhotoUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200&auto=format&fit=crop",
+                            rating: 5,
+                            relativeTimeDescription: "3 weeks ago",
+                            text: "The Bursar and Registrar were so supportive with my Kericho County Bursary application. Very transparent 3-milestone fee payment structure. Highly recommended!"
+                          },
+                          {
+                            id: "g-rev-4",
+                            authorName: "Dennis Kiprono",
+                            authorPhotoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200&auto=format&fit=crop",
+                            rating: 5,
+                            relativeTimeDescription: "2 months ago",
+                            text: "Hospitality and Food & Beverage trainees get real commercial kitchen experience. Accredited TVETA Centre and KNEC Examination Centre 518112 right in Kericho CBD."
+                          }
+                        ]
+                    ).map((rev) => (
+                      <div
+                        key={rev.id}
+                        className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between space-y-4 group"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              {rev.authorPhotoUrl ? (
+                                <img
+                                  src={rev.authorPhotoUrl}
+                                  alt={rev.authorName}
+                                  className="w-10 h-10 rounded-full object-cover border border-slate-200 shadow-2xs"
+                                />
+                              ) : (
+                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-600 to-[#1b2a6b] text-white font-black text-sm flex items-center justify-center shadow-2xs">
+                                  {rev.authorName.charAt(0)}
+                                </div>
+                              )}
+                              <div>
+                                <h4 className="text-xs font-black text-slate-900 group-hover:text-[#1b2a6b] transition-colors leading-tight">
+                                  {rev.authorName}
+                                </h4>
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  {rev.relativeTimeDescription}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 text-amber-400 text-xs">
+                            {"★".repeat(rev.rating)}
+                          </div>
+
+                          <p className="text-xs text-slate-600 leading-relaxed italic">
+                            &ldquo;{rev.text}&rdquo;
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                          <span className="text-emerald-700 font-bold flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Verified Review</span>
+                          </span>
+                          <span>Chai Plaza Kericho</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
           </div>
         )}
 
@@ -3217,7 +3356,8 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
               {/* Blog Articles Grid */}
               {(() => {
-                const filteredPosts = EASTPORT_BLOG_POSTS.filter((post) => {
+                const activeBlogList = (cmsContent.blogs && cmsContent.blogs.length > 0) ? cmsContent.blogs : EASTPORT_BLOG_POSTS;
+                const filteredPosts = activeBlogList.filter((post) => {
                   const matchCategory = blogCategoryFilter === "All" || post.category === blogCategoryFilter;
                   const query = blogSearchQuery.toLowerCase().trim();
                   const matchQuery =

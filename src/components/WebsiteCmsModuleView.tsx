@@ -44,10 +44,10 @@ import {
   COLLEGE_PHOTO_PRESETS,
   PhotoPreset,
   getWebsiteCmsContent,
-  saveWebsiteCmsContent,
-  resetWebsiteCmsContent
+  saveWebsiteCmsContent
 } from "../services/websiteCmsService";
 import { isTopSystemAdmin } from "../lib/accessControl";
+import { WebsiteCmsModal } from "./WebsiteCmsModal";
 
 interface WebsiteCmsModuleViewProps {
   currentUser?: any;
@@ -80,6 +80,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
   const [isSaved, setIsSaved] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [previewKey, setPreviewKey] = useState(1);
+  const [isModalEditorOpen, setIsModalEditorOpen] = useState(false);
 
   // Sync external updates
   useEffect(() => {
@@ -135,16 +136,6 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
     saveWebsiteCmsContent(cms);
     triggerSaveSuccess("All website copy and media changes published successfully!");
     setPreviewKey((prev) => prev + 1);
-  };
-
-  // Reset to Eastport Defaults
-  const handleReset = () => {
-    if (window.confirm("Are you sure you want to reset all website copy and photos back to official Eastport College defaults? Custom text will be restored.")) {
-      const defaults = resetWebsiteCmsContent();
-      setCms(defaults);
-      triggerSaveSuccess("Website restored to official Eastport defaults.");
-      setPreviewKey((prev) => prev + 1);
-    }
   };
 
   const triggerSaveSuccess = (msg: string) => {
@@ -265,6 +256,16 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
 
             <button
               type="button"
+              onClick={() => setIsModalEditorOpen(true)}
+              className="flex items-center gap-2 px-3.5 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+              title="Open full interactive CMS Studio for editing blogs, Google reviews, and whole website copy"
+            >
+              <Sparkles className="w-4 h-4 text-amber-300" />
+              <span>Full Visual CMS &amp; Blog Editor</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 if (onOpenLiveWebsite) {
                   onOpenLiveWebsite();
@@ -277,16 +278,6 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
             >
               <ExternalLink className="w-4 h-4" />
               <span>Open Live Site</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleReset}
-              className="flex items-center gap-2 px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold rounded-xl border border-slate-700 transition-colors cursor-pointer"
-              title="Reset all copy and photos to official defaults"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              <span>Reset Defaults</span>
             </button>
           </div>
         </div>
@@ -1194,6 +1185,17 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Full Visual Website CMS & Blog Manager Modal */}
+      <WebsiteCmsModal
+        isOpen={isModalEditorOpen}
+        onClose={() => setIsModalEditorOpen(false)}
+        onSaved={(updated) => {
+          setCms(updated);
+          setPreviewKey((prev) => prev + 1);
+        }}
+        currentUserName={currentUserName}
+      />
     </div>
   );
 };
