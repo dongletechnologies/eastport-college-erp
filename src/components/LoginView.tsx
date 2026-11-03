@@ -2254,7 +2254,7 @@ export default function LoginView({
                       placeholder={
                         activePortalTab === "student"
                           ? "e.g. EITC/CG/001/025"
-                          : "e.g. EITC/001/ST/025 or admin username (e.g. nyabuto, obiye, purity)"
+                          : "e.g. EITC/001/ST/025 or Admin Username"
                       }
                       value={credentialNo}
                       onChange={(e) => {
