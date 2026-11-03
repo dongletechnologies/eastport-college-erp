@@ -20,7 +20,7 @@ This repository houses **BOTH** the public college website and the entire ERP Ma
    - Multi-format brand favicons (`favicon.ico`, `favicon.png`, `eastport_favicon.svg`, `apple-touch-icon.png`).
 
 2. **College Management ERP Portal (`/` via Sign-in or direct role access)**:
-   - Real-time multi-user student information system (307 real students, parents, staff roster).
+   - Real-time multi-user student information system (Clean-slate baseline: 0 students, verified staff roster, live onboarding ready).
    - Automated fee billing, M-Pesa C2B / STK Daraja instant ledger reconciliation, receipts, and cashbook.
    - Examinations, mark entry, transcripts, and KNEC grading scales.
    - Timetable lecture allocation engine.
@@ -134,7 +134,7 @@ cp .env.production .env
 # 2. Install production dependencies:
 npm ci --prefer-offline --no-audit
 
-# 3. Seed canonical database (307 real students, 253 courses, timetable, website CMS):
+# 3. Seed canonical database (253 courses, timetable, website CMS, institutional staff accounts; students clean-slate nil):
 npm run db:seed
 
 # 4. Compile high-performance production bundles (dist/server.cjs & client assets):
@@ -274,7 +274,7 @@ SELECT
 "
 ```
 Expected counts:
-- `enrolled_students`: **307**
+- `enrolled_students`: **0** (Clean-slate baseline ready for real admissions)
 - `approved_courses`: **253**
 - `active_collections`: **38+** (including `website_cms`)
 
