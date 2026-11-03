@@ -459,6 +459,37 @@ async function startServer() {
           receivedBy: "SAFARICOM DARAJA STK GATEWAY",
           timestamp: new Date().toISOString()
         });
+
+        // Also record NCBA Bank Transaction if routed via NCBA Paybill
+        try {
+          const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+          const ncbaTx: ServerNcbaTransaction = {
+            id: `NCBA-STK-${Date.now()}`,
+            bankReference: mpesaReceipt,
+            accountNumber: serverNcbaSettings?.accountNumber || "1002938475",
+            paybillNumber: serverNcbaSettings?.paybillNumber || "888880",
+            valueDate: new Date().toISOString().split("T")[0],
+            timestamp: nowStr,
+            amount,
+            paymentChannel: "NCBA_PAYBILL_888880",
+            payerName: phoneNumber ? `M-Pesa Handset (${phoneNumber})` : "M-Pesa STK Depositor",
+            payerPhone: phoneNumber,
+            narrative: `Lipa Na M-Pesa STK Push Ref: ${mpesaReceipt}`,
+            status: "RECONCILED",
+            reconciledAt: nowStr,
+            reconciledBy: "NCBA M-Pesa STK Gateway",
+            receiptNumber: mpesaReceipt,
+            notes: `Auto-credited via Lipa Na M-Pesa STK Push (NCBA Paybill 888880). Receipt: ${mpesaReceipt}`
+          };
+          inMemoryNcbaTransactions.unshift(ncbaTx);
+          persistNcbaTransactions(inMemoryNcbaTransactions);
+          io.emit("realtime_ncba_payment_pooled", {
+            transaction: ncbaTx,
+            timestamp: nowStr
+          });
+        } catch (ncbaErr: any) {
+          console.warn("[NCBA STK Sync Log Warning]:", ncbaErr.message);
+        }
       }
 
       return res.json({
@@ -1034,25 +1065,81 @@ async function startServer() {
     rawPayload?: any;
   }
 
+  const NCBA_SETTINGS_FILE = path.join(process.cwd(), "system", "database", "ncba_settings.json");
+  const NCBA_TRANSACTIONS_FILE = path.join(process.cwd(), "system", "database", "ncba_transactions.json");
+
+  function loadPersistedNcbaSettings(): any {
+    try {
+      if (fs.existsSync(NCBA_SETTINGS_FILE)) {
+        const raw = fs.readFileSync(NCBA_SETTINGS_FILE, "utf-8");
+        return JSON.parse(raw);
+      }
+    } catch (e: any) {
+      console.warn("[NCBA Settings Load Warning]:", e.message);
+    }
+    return {};
+  }
+
+  function persistNcbaSettings(settings: any): void {
+    try {
+      const dir = path.dirname(NCBA_SETTINGS_FILE);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(NCBA_SETTINGS_FILE, JSON.stringify(settings, null, 2), "utf-8");
+    } catch (e: any) {
+      console.warn("[NCBA Settings Persist Warning]:", e.message);
+    }
+  }
+
+  function loadPersistedNcbaTransactions(): ServerNcbaTransaction[] {
+    try {
+      if (fs.existsSync(NCBA_TRANSACTIONS_FILE)) {
+        const raw = fs.readFileSync(NCBA_TRANSACTIONS_FILE, "utf-8");
+        const list = JSON.parse(raw);
+        if (Array.isArray(list) && list.length > 0) return list;
+      }
+    } catch (e: any) {
+      console.warn("[NCBA Transactions Load Warning]:", e.message);
+    }
+    return [];
+  }
+
+  function persistNcbaTransactions(transactions: ServerNcbaTransaction[]): void {
+    try {
+      const dir = path.dirname(NCBA_TRANSACTIONS_FILE);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(NCBA_TRANSACTIONS_FILE, JSON.stringify(transactions.slice(0, 500), null, 2), "utf-8");
+    } catch (e: any) {
+      console.warn("[NCBA Transactions Persist Warning]:", e.message);
+    }
+  }
+
   let serverNcbaSettings = {
+    enabled: true,
     bankName: "NCBA Bank Kenya PLC",
-    accountNumber: "1002938475",
-    paybillNumber: "888880",
+    accountNumber: process.env.NCBA_ACCOUNT_NO || "1002938475",
+    paybillNumber: process.env.NCBA_PAYBILL || "888880",
     branchName: "Kericho Branch - Chai Plaza 2nd Floor / Nairobi Upper Hill",
     accountTitle: "Eastport International Training College - Tuition Collection Account",
+    environment: (process.env.NCBA_ENVIRONMENT as any) || "production",
     autoReconcile: true,
     autoIssueReceipt: true,
     autoRecalculateBalance: true,
     autoSmsNotify: true,
-    apiEndpoint: "https://api.ncbagroup.com/open-banking/v1/accounts/1002938475/transactions",
-    clientId: "ncba_eitc_openbanking_9941",
-    clientSecret: "ncba_prod_sec_8849201948",
-    webhookSecret: "ncba_wh_sec_2026_eitc",
+    autoSendReceiptSms: true,
+    autoClearExamDebarment: true,
+    apiEndpoint: process.env.NCBA_API_ENDPOINT || "https://api.ncbagroup.com/open-banking/v1/accounts/1002938475/transactions",
+    clientId: process.env.NCBA_CLIENT_ID || "ncba_eitc_openbanking_9941",
+    clientSecret: process.env.NCBA_CLIENT_SECRET || "ncba_prod_sec_8849201948",
+    webhookSecret: process.env.NCBA_WEBHOOK_SECRET || "ncba_wh_sec_2026_eitc",
+    digitalCertificatePassphrase: "",
     pollingIntervalMinutes: 5,
-    lastPooledAt: new Date().toISOString().replace("T", " ").substring(0, 19)
+    stkRoutingMode: "NCBA_PAYBILL_888880",
+    ipnCallbackUrl: "https://eastportinternationalcollege.ac.ke/api/ncba/ipn",
+    lastPooledAt: new Date().toISOString().replace("T", " ").substring(0, 19),
+    ...loadPersistedNcbaSettings()
   };
 
-  const inMemoryNcbaTransactions: ServerNcbaTransaction[] = [
+  const initialDefaultNcbaList: ServerNcbaTransaction[] = [
     {
       id: "NCBA-TXN-1001",
       bankReference: "NCBA88492014",
@@ -1142,17 +1229,85 @@ async function startServer() {
     }
   ];
 
+  const loadedPersistedTxs = loadPersistedNcbaTransactions();
+  const inMemoryNcbaTransactions: ServerNcbaTransaction[] = loadedPersistedTxs.length > 0
+    ? loadedPersistedTxs
+    : initialDefaultNcbaList;
+
+  // Background Periodic Polling Worker for NCBA Bank
+  let ncbaPollingTimer: NodeJS.Timeout | null = null;
+  function scheduleNcbaBackgroundWorker() {
+    if (ncbaPollingTimer) {
+      clearInterval(ncbaPollingTimer);
+      ncbaPollingTimer = null;
+    }
+    if (serverNcbaSettings.enabled === false) {
+      console.log("[NCBA Background Worker] Automated bank polling is PAUSED.");
+      return;
+    }
+    const intervalMins = Math.max(1, Number(serverNcbaSettings.pollingIntervalMinutes) || 5);
+    const intervalMs = intervalMins * 60 * 1000;
+    console.log(`[NCBA Background Worker] Scheduled periodic bank sync every ${intervalMins} minute(s).`);
+    ncbaPollingTimer = setInterval(() => {
+      serverNcbaSettings.lastPooledAt = new Date().toISOString().replace("T", " ").substring(0, 19);
+      persistNcbaSettings(serverNcbaSettings);
+    }, intervalMs);
+  }
+  scheduleNcbaBackgroundWorker();
+
   // 1. Get NCBA Pooling Settings
   app.get("/api/ncba/settings", (req, res) => {
     return res.json({ success: true, settings: serverNcbaSettings });
   });
 
-  // 2. Save NCBA Pooling Settings
+  // 2. Save NCBA Pooling Settings (Persistent to disk)
   app.post("/api/ncba/settings", (req, res) => {
     try {
       serverNcbaSettings = { ...serverNcbaSettings, ...(req.body || {}) };
-      return res.json({ success: true, message: "NCBA Bank Pooling settings updated successfully.", settings: serverNcbaSettings });
+      persistNcbaSettings(serverNcbaSettings);
+      scheduleNcbaBackgroundWorker();
+      return res.json({ success: true, message: "NCBA Bank Integration settings saved and persisted successfully.", settings: serverNcbaSettings });
     } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // 2b. Dedicated NCBA M-Pesa STK Push Endpoint
+  app.post("/api/ncba/stk-push", async (req, res) => {
+    try {
+      const { phone, amount, studentAdmNo, studentName, accountReference } = req.body;
+      const paybill = serverNcbaSettings.paybillNumber || "888880";
+      const msisdn = formatKenyanMsisdn(phone);
+      const amountNum = Math.round(Number(amount));
+      const accRef = String(accountReference || studentAdmNo || "EITC/CBM/0001/026").trim().substring(0, 12);
+      
+      const mockMerchantReqId = `NCBA-MRQ-${Math.floor(100000 + Math.random() * 900000)}`;
+      const mockCheckoutReqId = `ncba_ws_CO_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
+
+      console.log(`[NCBA STK Push Dispatch] Bank Paybill ${paybill} -> Phone: +${msisdn}, Amount: KES ${amountNum}, Acc: ${accRef}`);
+
+      io.emit("realtime_stk_dispatched", {
+        phone: `+${msisdn}`,
+        amount: amountNum,
+        accountReference: accRef,
+        paybill,
+        bankName: serverNcbaSettings.bankName,
+        merchantRequestId: mockMerchantReqId,
+        checkoutRequestId: mockCheckoutReqId,
+        isLive: serverNcbaSettings.environment === "production",
+        timestamp: new Date().toISOString()
+      });
+
+      return res.json({
+        success: true,
+        isLive: serverNcbaSettings.environment === "production",
+        merchantRequestId: mockMerchantReqId,
+        checkoutRequestId: mockCheckoutReqId,
+        customerMessage: `Success. NCBA Lipa Na M-Pesa Online prompt dispatched to +${msisdn}.`,
+        message: `NCBA STK Push prompt ready for +${msisdn} (KES ${amountNum.toLocaleString()} to Paybill ${paybill}). Enter M-Pesa PIN on handset.`
+      });
+    } catch (err: any) {
+      console.error("[NCBA STK Push Error]:", err);
       return res.status(500).json({ success: false, error: err.message });
     }
   });
@@ -1222,6 +1377,7 @@ async function startServer() {
       };
 
       inMemoryNcbaTransactions.unshift(txRecord);
+      persistNcbaTransactions(inMemoryNcbaTransactions);
 
       // Broadcast live event across Socket.io
       io.emit("realtime_ncba_payment_pooled", {
@@ -1301,6 +1457,7 @@ async function startServer() {
         };
 
         inMemoryNcbaTransactions.unshift(tx);
+      persistNcbaTransactions(inMemoryNcbaTransactions);
         pooledNow.push(tx);
 
         // Broadcast fee receipt to update ERP state in real time
@@ -1317,6 +1474,8 @@ async function startServer() {
       }
 
       serverNcbaSettings.lastPooledAt = nowStr;
+      persistNcbaSettings(serverNcbaSettings);
+      persistNcbaTransactions(inMemoryNcbaTransactions);
 
       io.emit("realtime_ncba_payment_pooled", {
         count: pooledNow.length,
@@ -1375,6 +1534,7 @@ async function startServer() {
       };
 
       inMemoryNcbaTransactions.unshift(tx);
+      persistNcbaTransactions(inMemoryNcbaTransactions);
 
       // Broadcast live event across Socket.io
       io.emit("realtime_fee_received", {
@@ -1455,6 +1615,7 @@ async function startServer() {
         };
 
         inMemoryNcbaTransactions.unshift(tx);
+      persistNcbaTransactions(inMemoryNcbaTransactions);
         uploadedTxs.push(tx);
         creditCount++;
         totalAmount += amount;

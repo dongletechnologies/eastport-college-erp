@@ -96,6 +96,7 @@ import {
   generateInvoiceNumber
 } from "../utils/idFormatter";
 import { generateOfficialReceiptPDF, generateOfficial80mmReceiptPDF, printOfficialReceipt, printOfficial80mmReceipt } from "../lib/generateReceiptPDF";
+import { getRealtimeSocket } from "../lib/socketClient";
 import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "../lib/eastportLogoBase64";
 
 const formatDate = (dateStr?: string): string => {
@@ -548,6 +549,30 @@ export default function KenyanFinanceView({
   const [ncbaSettings, setNcbaSettings] = useState<NcbaPoolingSettings>(() => {
     return PaymentAndSmsService.getNcbaPoolingSettings();
   });
+
+  // Real-time synchronization of NCBA settings and transactions
+  useEffect(() => {
+    PaymentAndSmsService.fetchServerNcbaSettings().then(s => setNcbaSettings(s));
+    PaymentAndSmsService.fetchServerNcbaTransactions().then(txs => setNcbaTransactions(txs));
+
+    const socket = getRealtimeSocket();
+    const handleNcbaPooled = (data: any) => {
+      if (data?.transaction) {
+        setNcbaTransactions(prev => [data.transaction, ...prev.filter(t => t.id !== data.transaction.id)]);
+      } else if (data?.transactions && Array.isArray(data.transactions)) {
+        setNcbaTransactions(prev => [...data.transactions, ...prev]);
+      }
+      const freshBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
+      const freshReceipts = EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || [];
+      if (freshBills.length > 0) onUpdateFeeBills(freshBills);
+      if (freshReceipts.length > 0) onUpdateFeeReceipts(freshReceipts);
+    };
+
+    socket.on("realtime_ncba_payment_pooled", handleNcbaPooled);
+    return () => {
+      socket.off("realtime_ncba_payment_pooled", handleNcbaPooled);
+    };
+  }, []);
   const [isPoolingNcba, setIsPoolingNcba] = useState<boolean>(false);
   const [ncbaSearchQuery, setNcbaSearchQuery] = useState<string>("");
   const [ncbaStatusFilter, setNcbaStatusFilter] = useState<string>("ALL");

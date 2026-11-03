@@ -224,39 +224,53 @@ export interface NcbaBankTransaction {
 }
 
 export interface NcbaPoolingSettings {
+  enabled?: boolean;
   bankName: string;
   accountNumber: string;
+  accountTitle: string;
   paybillNumber: string;
   branchName: string;
-  accountTitle: string;
-  autoReconcile: boolean;
-  autoIssueReceipt: boolean;
-  autoRecalculateBalance: boolean;
-  autoSmsNotify: boolean;
+  environment?: "production" | "sandbox";
   apiEndpoint: string;
   clientId: string;
   clientSecret: string;
   webhookSecret: string;
+  digitalCertificatePassphrase?: string;
   pollingIntervalMinutes: number;
   lastPooledAt?: string;
+  autoReconcile: boolean;
+  autoIssueReceipt: boolean;
+  autoRecalculateBalance: boolean;
+  autoSmsNotify: boolean;
+  autoSendReceiptSms?: boolean;
+  autoClearExamDebarment?: boolean;
+  stkRoutingMode?: "NCBA_PAYBILL_888880" | "DARAJA_ONLINE";
+  ipnCallbackUrl?: string;
 }
 
 export const DEFAULT_NCBA_POOLING_SETTINGS: NcbaPoolingSettings = {
+  enabled: true,
   bankName: "NCBA Bank Kenya PLC",
   accountNumber: "1002938475",
   paybillNumber: "888880",
   branchName: "Kericho Branch - Chai Plaza 2nd Floor / Nairobi Upper Hill",
   accountTitle: "Eastport International Training College - Tuition Collection Account",
-  autoReconcile: true,
-  autoIssueReceipt: true,
-  autoRecalculateBalance: true,
-  autoSmsNotify: true,
+  environment: "production",
   apiEndpoint: "https://api.ncbagroup.com/open-banking/v1/accounts/1002938475/transactions",
   clientId: "ncba_eitc_openbanking_9941",
   clientSecret: "ncba_prod_sec_8849201948",
   webhookSecret: "ncba_wh_sec_2026_eitc",
+  digitalCertificatePassphrase: "",
   pollingIntervalMinutes: 5,
-  lastPooledAt: "2026-10-17 14:00:00"
+  lastPooledAt: "2026-11-03 10:00:00",
+  autoReconcile: true,
+  autoIssueReceipt: true,
+  autoRecalculateBalance: true,
+  autoSmsNotify: true,
+  autoSendReceiptSms: true,
+  autoClearExamDebarment: true,
+  stkRoutingMode: "NCBA_PAYBILL_888880",
+  ipnCallbackUrl: "https://eastportinternationalcollege.ac.ke/api/ncba/ipn"
 };
 
 export const INITIAL_NCBA_TRANSACTIONS: NcbaBankTransaction[] = [
@@ -2148,6 +2162,39 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
   }
 
   /**
+   * Triggers STK Push routed explicitly via NCBA Bank Lipa Na M-Pesa Paybill (888880)
+   */
+  public static async triggerNcbaStkPush(params: {
+    phone: string;
+    amount: number;
+    studentAdmNo?: string;
+    studentName?: string;
+    accountReference?: string;
+    transactionDesc?: string;
+  }): Promise<{
+    success: boolean;
+    merchantRequestId?: string;
+    checkoutRequestId?: string;
+    customerMessage?: string;
+    message: string;
+    isLive?: boolean;
+    isSimulated?: boolean;
+    error?: string;
+  }> {
+    const ncbaSettings = this.getNcbaPoolingSettings();
+    return this.triggerDarajaStkPush({
+      phone: params.phone,
+      amount: params.amount,
+      accountReference: params.accountReference || params.studentAdmNo || "EITC/CBM/0001/026",
+      transactionDesc: params.transactionDesc || `NCBA ${params.studentAdmNo || "Tuition"}`.trim().substring(0, 20),
+      studentAdmNo: params.studentAdmNo,
+      studentName: params.studentName,
+      paybill: ncbaSettings.paybillNumber || "888880",
+      environment: ncbaSettings.environment || "production"
+    });
+  }
+
+  /**
    * Queries status of an active STK Push transaction via backend API
    */
   public static async queryDarajaStkStatus(params: {
@@ -2348,16 +2395,53 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
   }
 
   /**
-   * Saves NCBA Bank Payment Pooling Settings
+   * Loads NCBA Bank Settings from server and ensures synchronization
    */
-  public static saveNcbaPoolingSettings(settings: NcbaPoolingSettings, adminUser?: { role?: string; fullName?: string }): void {
-    EastportCollegeDatabase.save("ncba_pooling_settings", settings);
+  public static async fetchServerNcbaSettings(): Promise<NcbaPoolingSettings> {
+    if (typeof window === "undefined") {
+      return this.getNcbaPoolingSettings();
+    }
+    try {
+      const resp = await fetch("/api/ncba/settings");
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.settings) {
+          const merged = { ...DEFAULT_NCBA_POOLING_SETTINGS, ...data.settings };
+          EastportCollegeDatabase.save("ncba_pooling_settings", merged);
+          return merged;
+        }
+      }
+    } catch (e: any) {
+      console.warn("[NCBA Server Settings Fetch Warning]:", e.message);
+    }
+    return this.getNcbaPoolingSettings();
+  }
+
+  /**
+   * Saves NCBA Bank Payment Pooling Settings across client database and server disk
+   */
+  public static saveNcbaPoolingSettings(settings: Partial<NcbaPoolingSettings>, adminUser?: { role?: string; fullName?: string }): NcbaPoolingSettings {
+    const current = this.getNcbaPoolingSettings();
+    const updated = { ...current, ...settings };
+    EastportCollegeDatabase.save("ncba_pooling_settings", updated);
+
+    // Persist to server system/database/ncba_settings.json
+    if (typeof window !== "undefined") {
+      fetch("/api/ncba/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated)
+      }).catch(err => console.warn("[NCBA Settings Server Sync Warning]:", err));
+    }
+
     EastportCollegeDatabase.logAction(
       "NCBA Pooling Settings Updated",
       adminUser?.fullName || "System Admin",
-      `Configured NCBA Bank A/C: ${settings.accountNumber}, Paybill: ${settings.paybillNumber}, Polling: ${settings.pollingIntervalMinutes}m, Auto-Reconcile: ${settings.autoReconcile ? "ON" : "OFF"}.`,
+      `Configured NCBA Bank A/C: ${updated.accountNumber}, Paybill: ${updated.paybillNumber}, Polling: ${updated.pollingIntervalMinutes}m, Auto-Reconcile: ${updated.autoReconcile ? "ON" : "OFF"}, Status: ${updated.enabled !== false ? "ACTIVE" : "PAUSED"}.`,
       "NCBA Bank Pooling"
     );
+
+    return updated;
   }
 
   /**
@@ -2370,6 +2454,28 @@ Use this portal to check fee ledger, academic reports, and announcements.`;
       return INITIAL_NCBA_TRANSACTIONS;
     }
     return fromDb;
+  }
+
+  /**
+   * Fetches latest pooled NCBA transactions from server
+   */
+  public static async fetchServerNcbaTransactions(): Promise<NcbaBankTransaction[]> {
+    if (typeof window === "undefined") {
+      return this.getNcbaBankTransactions();
+    }
+    try {
+      const resp = await fetch("/api/ncba/transactions?limit=200");
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.transactions && Array.isArray(data.transactions) && data.transactions.length > 0) {
+          this.saveNcbaBankTransactions(data.transactions);
+          return data.transactions;
+        }
+      }
+    } catch (e: any) {
+      console.warn("[NCBA Server Transactions Fetch Warning]:", e.message);
+    }
+    return this.getNcbaBankTransactions();
   }
 
   /**
