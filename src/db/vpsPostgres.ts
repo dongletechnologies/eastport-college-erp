@@ -1,3 +1,4 @@
+import 'dotenv/config';
 /**
  * Novahost VPS PostgreSQL Database Adapter
  * Configured for real-time multi-user school ledger access, auto-schema initialization,
@@ -79,17 +80,17 @@ export async function initVpsPostgresSchema(): Promise<{ success: boolean; messa
       );
     `);
 
-    // 3. Security and Transaction Audit Trail
+    // 3. Security and Transaction Audit Trail (Aligned with production VPS schema)
     await client.query(`
       CREATE TABLE IF NOT EXISTS system_audit_logs (
         id VARCHAR(255) PRIMARY KEY,
-        action VARCHAR(255) NOT NULL,
+        timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
         user_name VARCHAR(255),
-        role VARCHAR(100),
-        details TEXT,
+        user_role VARCHAR(100),
+        action VARCHAR(255) NOT NULL,
         module VARCHAR(100),
-        ip_address VARCHAR(50),
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        details JSONB,
+        ip_address VARCHAR(50) DEFAULT '127.0.0.1'
       );
     `);
 
@@ -98,7 +99,7 @@ export async function initVpsPostgresSchema(): Promise<{ success: boolean; messa
       CREATE INDEX IF NOT EXISTS idx_mpesa_receipt ON mpesa_transactions (mpesa_receipt);
       CREATE INDEX IF NOT EXISTS idx_mpesa_student_adm ON mpesa_transactions (student_adm_no);
       CREATE INDEX IF NOT EXISTS idx_mpesa_status ON mpesa_transactions (status);
-      CREATE INDEX IF NOT EXISTS idx_audit_created ON system_audit_logs (created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON system_audit_logs (timestamp DESC);
       CREATE INDEX IF NOT EXISTS idx_app_data_stores_updated ON app_data_stores (updated_at DESC);
     `);
 
@@ -254,28 +255,30 @@ export async function getVpsMpesaTransactions(limit: number = 100): Promise<any[
 
 /**
  * Inserts a security audit record into `system_audit_logs`
+ * Compatible with production VPS schema: (id, timestamp, user_name, user_role, action, module, details JSONB, ip_address)
  */
 export async function logVpsAudit(log: {
   id: string;
   action: string;
   user: string;
   role?: string;
-  details: string;
+  details: any;
   module?: string;
   ipAddress?: string;
 }): Promise<boolean> {
   if (!pool) return false;
   try {
+    const detailsJson = typeof log.details === 'string' ? JSON.stringify({ message: log.details }) : JSON.stringify(log.details || {});
     await pool.query(
-      `INSERT INTO system_audit_logs (id, action, user_name, role, details, module, ip_address, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+      `INSERT INTO system_audit_logs (id, timestamp, user_name, user_role, action, module, details, ip_address)
+       VALUES ($1, NOW(), $2, $3, $4, $5, $6::jsonb, $7)`,
       [
         log.id,
-        log.action,
         log.user,
         log.role || 'Admin',
-        log.details,
+        log.action,
         log.module || 'System',
+        detailsJson,
         log.ipAddress || '127.0.0.1'
       ]
     );

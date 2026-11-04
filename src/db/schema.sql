@@ -241,11 +241,14 @@ CREATE TABLE IF NOT EXISTS school_expenses (
 );
 
 CREATE TABLE IF NOT EXISTS system_audit_logs (
-  id VARCHAR(64) PRIMARY KEY,
+  id VARCHAR(255) PRIMARY KEY,
   timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   user_name VARCHAR(255) NOT NULL,
   user_role VARCHAR(100) NOT NULL,
   action TEXT NOT NULL,
   module VARCHAR(100) NOT NULL,
+  details JSONB,
   ip_address VARCHAR(50) DEFAULT '127.0.0.1'
 );
+
+CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON system_audit_logs (timestamp DESC);

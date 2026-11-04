@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { EastportCollegeDatabase } from '../db';
 
 export interface SupabaseCredentials {
   url: string;
@@ -125,8 +126,8 @@ export async function syncMockDataToSupabase(getDbData: (key: string) => any[]):
       }
     }
 
-    // 1. Sync Students
-    const rawStudents = getDbData('students') || [];
+    // 1. Sync Students (Safely ignore obsolete mock student profiles)
+    const rawStudents = (getDbData('students') || []).filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s));
     if (rawStudents.length > 0) {
       const formattedStudents = rawStudents.map((s: any) => ({
         id: s.id || `STU-${Math.random().toString(36).substring(2, 8)}`,

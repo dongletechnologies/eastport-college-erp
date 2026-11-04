@@ -564,7 +564,12 @@ export default function App() {
             EastportCollegeDatabase.save(k, v, { skipServerPush: true });
           } catch {}
         });
-        if (data.stores.students) setStudents(data.stores.students);
+        if (data.stores.students) {
+          const validStudents = Array.isArray(data.stores.students)
+            ? (data.stores.students as Student[]).filter(s => !EastportCollegeDatabase.isObsoleteMockStudent(s))
+            : [];
+          setStudents(validStudents);
+        }
         if (data.stores.fee_bills) setFeeBills(data.stores.fee_bills);
         if (data.stores.fee_receipts) setFeeReceipts(data.stores.fee_receipts);
         if (data.stores.staff) setStaff(data.stores.staff);
@@ -743,7 +748,7 @@ export default function App() {
               }
             });
             if (serverStores.students && Array.isArray(serverStores.students)) {
-              setStudents(serverStores.students);
+              setStudents(serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s)));
             }
             if (serverStores.fee_bills && Array.isArray(serverStores.fee_bills) && serverStores.fee_bills.length > 0) {
               setFeeBills(serverStores.fee_bills);
@@ -752,7 +757,21 @@ export default function App() {
               setFeeReceipts(serverStores.fee_receipts);
             }
             if (serverStores.staff && Array.isArray(serverStores.staff) && serverStores.staff.length > 0) {
-              setStaff(serverStores.staff);
+              const localStaff = EastportCollegeDatabase.get<Staff[]>("staff") || [];
+              const mergedStaffMap = new Map<string, Staff>();
+              [...serverStores.staff, ...localStaff].forEach((st: any) => {
+                if (st && (st.id || st.employeeNo || st.fullName)) {
+                  const key = String(st.id || st.employeeNo || st.fullName).trim().toLowerCase();
+                  if (!mergedStaffMap.has(key)) {
+                    mergedStaffMap.set(key, st);
+                  } else {
+                    mergedStaffMap.set(key, { ...mergedStaffMap.get(key)!, ...st });
+                  }
+                }
+              });
+              const combinedStaff = Array.from(mergedStaffMap.values());
+              EastportCollegeDatabase.save("staff", combinedStaff, { skipServerPush: true });
+              setStaff(combinedStaff);
             }
             if (serverStores.parents && Array.isArray(serverStores.parents) && serverStores.parents.length > 0) {
               setParents(serverStores.parents);

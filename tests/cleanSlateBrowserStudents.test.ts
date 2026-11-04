@@ -87,7 +87,38 @@ const currentCourses = EastportCollegeDatabase.get<any[]>("courses") || [];
 const currentProfile = EastportCollegeDatabase.get<any>("profile");
 const userAccounts = EastportCollegeDatabase.get<any[]>("user_accounts") || [];
 
-testAssert("Staff records preserved (not deleted)", Array.isArray(currentStaff) && currentStaff.length > 0);
+testAssert("Staff roster contains all 10 official staff members", Array.isArray(currentStaff) && currentStaff.length >= 10);
+testAssert("Dean of Studies (Jackline Cherotich) appears in staff roster", currentStaff.some(s => s.fullName === "JACKLINE CHEROTICH"));
+testAssert("Marketing Officer (Koech K. Erick) appears in staff roster", currentStaff.some(s => s.fullName === "KOECH K. ERICK"));
+testAssert("Receptionist (Abigael Cherono) appears in staff roster", currentStaff.some(s => s.fullName === "ABIGAEL CHERONO"));
+testAssert("Exam Master (Wickliff Kigen) appears in staff roster", currentStaff.some(s => s.fullName === "WICKLIFF KIGEN"));
+testAssert("ICT Lecturer (David Kiprop) appears in staff roster", currentStaff.some(s => s.fullName === "DAVID KIPROP"));
+testAssert("Business Lecturer (Alfred Byegon) appears in staff roster", currentStaff.some(s => s.fullName === "ALFRED BYEGON"));
+testAssert("Journalism Lecturer (Vincent Bett) appears in staff roster", currentStaff.some(s => s.fullName === "VINCENT KIPKOECH BETT"));
+
+// Verify that custom-inserted staff also stick and appear
+const customStaff = {
+  id: "ST-CUSTOM-GEOFFREY",
+  employeeNo: "EITC/STF/FAC/010/026",
+  fullName: "GEOFFREY CHERUIYOT",
+  email: "geoffrey@eastportcollege.ac.ke",
+  phone: "0722112233",
+  gender: "Male" as any,
+  type: "Teaching" as any,
+  departmentId: "ICT & Computing",
+  role: "Cybersecurity Lecturer",
+  dateOfJoining: "2026-02-01",
+  status: "Active",
+  leaveBalance: 24,
+  salary: 110000,
+  isTeachingStaff: true
+};
+const updatedStaffWithCustom = [...currentStaff, customStaff];
+EastportCollegeDatabase.save("staff", updatedStaffWithCustom);
+EastportCollegeDatabase.initialize();
+const reloadedStaff = EastportCollegeDatabase.get<any[]>("staff") || [];
+testAssert("User-inserted staff member (Geoffrey Cheruiyot) sticks and appears in directory", reloadedStaff.some(s => s.fullName === "GEOFFREY CHERUIYOT"));
+
 testAssert("Course catalog preserved (250+ approved courses)", Array.isArray(currentCourses) && currentCourses.length >= 200);
 testAssert("School Profile configuration preserved", typeof currentProfile === "object" && currentProfile.name.includes("Eastport"));
 testAssert("Top Administrator accounts preserved (Kevin Nyabuto)", userAccounts.some(u => u.fullName === "Kevin Nyabuto"));

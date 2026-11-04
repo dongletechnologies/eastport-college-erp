@@ -3573,7 +3573,163 @@ export const INITIAL_STAFF: Staff[] = [
     "salary": 180000,
     "tscNo": "TVET-FIN-004",
     "isTeachingStaff": false,
-    "financeAccess": "full"
+    "financeAccess": "full",
+    "specializations": [
+      "Financial Accounting & Audit Compliance",
+      "Budgetary Control"
+    ]
+  },
+  {
+    "id": "ST-DEAN",
+    "employeeNo": "EITC/STF/ADM/002/026",
+    "fullName": "JACKLINE CHEROTICH",
+    "email": "jackline@eastportcollege.ac.ke",
+    "phone": "0712345604",
+    "gender": "Female",
+    "type": "Teaching",
+    "departmentId": "DEPT-ACAD",
+    "role": "Dean of Studies / Health Sciences HOD",
+    "dateOfJoining": "2019-06-10",
+    "status": "Active",
+    "leaveBalance": 25,
+    "salary": 150000,
+    "tscNo": "TVET-DEAN-002",
+    "isTeachingStaff": true,
+    "secondaryRoles": ["Teacher"],
+    "specializations": [
+      "Health Sciences & Perioperative Theatre",
+      "Curriculum Development"
+    ]
+  },
+  {
+    "id": "ST-MKT",
+    "employeeNo": "EITC/STF/ADM/003/026",
+    "fullName": "KOECH K. ERICK",
+    "email": "erick@eastportcollege.ac.ke",
+    "phone": "0712345601",
+    "gender": "Male",
+    "type": "Non-Teaching",
+    "departmentId": "Marketing & PR",
+    "role": "Marketing & Public Relations Officer",
+    "dateOfJoining": "2021-02-01",
+    "status": "Active",
+    "leaveBalance": 21,
+    "salary": 90000,
+    "tscNo": "TVET-MKT-003",
+    "isTeachingStaff": false,
+    "specializations": [
+      "Brand Growth & Digital Admissions",
+      "Corporate Partnerships"
+    ]
+  },
+  {
+    "id": "ST-REC",
+    "employeeNo": "EITC/STF/REC/001/026",
+    "fullName": "ABIGAEL CHERONO",
+    "email": "abigael@eastportcollege.ac.ke",
+    "phone": "0712345606",
+    "gender": "Female",
+    "type": "Support",
+    "departmentId": "DEPT-ADMIN",
+    "role": "Receptionist / Front Office Executive",
+    "dateOfJoining": "2023-05-15",
+    "status": "Active",
+    "leaveBalance": 21,
+    "salary": 48000,
+    "tscNo": "TVET-REC-001",
+    "isTeachingStaff": false,
+    "specializations": [
+      "Public Relations & Customer Care",
+      "Visitor Registry & Call Management"
+    ]
+  },
+  {
+    "id": "ST-EXM",
+    "employeeNo": "EITC/STF/FAC/001/026",
+    "fullName": "WICKLIFF KIGEN",
+    "email": "wickliff@eastportcollege.ac.ke",
+    "phone": "0797202099",
+    "gender": "Male",
+    "type": "Teaching",
+    "departmentId": "ICT & Computing",
+    "role": "Examination Master / ICT Lecturer",
+    "dateOfJoining": "2021-03-15",
+    "status": "Active",
+    "leaveBalance": 25,
+    "salary": 115000,
+    "tscNo": "TVET-EXM-001",
+    "isTeachingStaff": true,
+    "secondaryRoles": ["Teacher"],
+    "specializations": [
+      "Exam Management & Data Systems",
+      "Modular Assessment Governance"
+    ]
+  },
+  {
+    "id": "ST-DK",
+    "employeeNo": "EITC/STF/FAC/002/026",
+    "fullName": "DAVID KIPROP",
+    "email": "david.kiprop@eastportcollege.ac.ke",
+    "phone": "0722998877",
+    "gender": "Male",
+    "type": "Teaching",
+    "departmentId": "ICT & Computing",
+    "role": "Senior ICT & Computing Lecturer",
+    "dateOfJoining": "2021-01-15",
+    "status": "Active",
+    "leaveBalance": 25,
+    "salary": 110000,
+    "tscNo": "TVET-ICT-002",
+    "isTeachingStaff": true,
+    "secondaryRoles": ["Teacher"],
+    "specializations": [
+      "Programming, Cloud & Network Engineering",
+      "Database Administration"
+    ]
+  },
+  {
+    "id": "ST-BUS",
+    "employeeNo": "EITC/STF/FAC/003/026",
+    "fullName": "ALFRED BYEGON",
+    "email": "alfred@eastportcollege.ac.ke",
+    "phone": "0712345605",
+    "gender": "Male",
+    "type": "Teaching",
+    "departmentId": "Business Management",
+    "role": "Business Studies & Management Lecturer",
+    "dateOfJoining": "2020-08-15",
+    "status": "Active",
+    "leaveBalance": 25,
+    "salary": 105000,
+    "tscNo": "TVET-BUS-003",
+    "isTeachingStaff": true,
+    "secondaryRoles": ["Teacher"],
+    "specializations": [
+      "Business Management & Accounting",
+      "Entrepreneurship"
+    ]
+  },
+  {
+    "id": "ST-JRN",
+    "employeeNo": "EITC/STF/FAC/004/026",
+    "fullName": "VINCENT KIPKOECH BETT",
+    "email": "vincent@eastportcollege.ac.ke",
+    "phone": "0712345602",
+    "gender": "Male",
+    "type": "Teaching",
+    "departmentId": "Journalism & Media",
+    "role": "Journalism & Mass Media Lecturer",
+    "dateOfJoining": "2020-05-10",
+    "status": "Active",
+    "leaveBalance": 25,
+    "salary": 110000,
+    "tscNo": "TVET-JRN-004",
+    "isTeachingStaff": true,
+    "secondaryRoles": ["Teacher"],
+    "specializations": [
+      "Broadcast Journalism & Media Production",
+      "Media Law"
+    ]
   }
 ];
 
@@ -77792,6 +77948,158 @@ export const INITIAL_USER_ACCOUNTS: UserAccount[] = [
     "mustChangePassword": true,
     "isFirstLogin": true,
     "isPhoneVerified": false
+  },
+  {
+    "id": "USR-DEAN-CHEROTICH",
+    "schoolId": "school-1",
+    "schoolName": "Eastport International College",
+    "fullName": "JACKLINE CHEROTICH",
+    "email": "jackline@eastportcollege.ac.ke",
+    "phone": "0712345604",
+    "employeeNo": "EITC/STF/ADM/002/026",
+    "role": "Dean of Studies",
+    "title": "Dean of Studies / Health Sciences HOD",
+    "staffId": "ST-DEAN",
+    "isTeachingFaculty": true,
+    "secondaryRoles": ["Teacher"],
+    "password": "1234",
+    "passwordHash": "1234",
+    "rawPasswordHint": "1234",
+    "status": "Active",
+    "createdAt": "2026-01-01",
+    "mustChangePassword": true,
+    "isFirstLogin": true,
+    "isPhoneVerified": false
+  },
+  {
+    "id": "USR-MARKETER-ERICK",
+    "schoolId": "school-1",
+    "schoolName": "Eastport International College",
+    "fullName": "KOECH K. ERICK",
+    "email": "erick@eastportcollege.ac.ke",
+    "phone": "0712345601",
+    "employeeNo": "EITC/STF/ADM/003/026",
+    "role": "Marketer",
+    "title": "Marketing & Public Relations Officer",
+    "staffId": "ST-MKT",
+    "isTeachingFaculty": false,
+    "password": "1234",
+    "passwordHash": "1234",
+    "rawPasswordHint": "1234",
+    "status": "Active",
+    "createdAt": "2026-01-01",
+    "mustChangePassword": true,
+    "isFirstLogin": true,
+    "isPhoneVerified": false
+  },
+  {
+    "id": "USR-RECEPTION-CHERONO",
+    "schoolId": "school-1",
+    "schoolName": "Eastport International College",
+    "fullName": "ABIGAEL CHERONO",
+    "email": "abigael@eastportcollege.ac.ke",
+    "phone": "0712345606",
+    "employeeNo": "EITC/STF/REC/001/026",
+    "role": "Receptionist",
+    "title": "Receptionist / Front Office Executive",
+    "staffId": "ST-REC",
+    "isTeachingFaculty": false,
+    "password": "1234",
+    "passwordHash": "1234",
+    "rawPasswordHint": "1234",
+    "status": "Active",
+    "createdAt": "2026-01-01",
+    "mustChangePassword": true,
+    "isFirstLogin": true,
+    "isPhoneVerified": false
+  },
+  {
+    "id": "USR-EXAMMASTER-KIGEN",
+    "schoolId": "school-1",
+    "schoolName": "Eastport International College",
+    "fullName": "WICKLIFF KIGEN",
+    "email": "wickliff@eastportcollege.ac.ke",
+    "phone": "0797202099",
+    "employeeNo": "EITC/STF/FAC/001/026",
+    "role": "Examination Master",
+    "title": "Examination Master / ICT Lecturer",
+    "staffId": "ST-EXM",
+    "isTeachingFaculty": true,
+    "secondaryRoles": ["Teacher"],
+    "password": "1234",
+    "passwordHash": "1234",
+    "rawPasswordHint": "1234",
+    "status": "Active",
+    "createdAt": "2026-01-01",
+    "mustChangePassword": true,
+    "isFirstLogin": true,
+    "isPhoneVerified": false
+  },
+  {
+    "id": "USR-TEACHER-DK",
+    "schoolId": "school-1",
+    "schoolName": "Eastport International College",
+    "fullName": "DAVID KIPROP",
+    "email": "david.kiprop@eastportcollege.ac.ke",
+    "phone": "0722998877",
+    "employeeNo": "EITC/STF/FAC/002/026",
+    "role": "Teacher",
+    "title": "Senior ICT & Computing Lecturer",
+    "staffId": "ST-DK",
+    "isTeachingFaculty": true,
+    "secondaryRoles": ["Teacher"],
+    "password": "1234",
+    "passwordHash": "1234",
+    "rawPasswordHint": "1234",
+    "status": "Active",
+    "createdAt": "2026-01-01",
+    "mustChangePassword": true,
+    "isFirstLogin": true,
+    "isPhoneVerified": false
+  },
+  {
+    "id": "USR-TEACHER-BYEGON",
+    "schoolId": "school-1",
+    "schoolName": "Eastport International College",
+    "fullName": "ALFRED BYEGON",
+    "email": "alfred@eastportcollege.ac.ke",
+    "phone": "0712345605",
+    "employeeNo": "EITC/STF/FAC/003/026",
+    "role": "Teacher",
+    "title": "Business Studies & Management Lecturer",
+    "staffId": "ST-BUS",
+    "isTeachingFaculty": true,
+    "secondaryRoles": ["Teacher"],
+    "password": "1234",
+    "passwordHash": "1234",
+    "rawPasswordHint": "1234",
+    "status": "Active",
+    "createdAt": "2026-01-01",
+    "mustChangePassword": true,
+    "isFirstLogin": true,
+    "isPhoneVerified": false
+  },
+  {
+    "id": "USR-TEACHER-BETT",
+    "schoolId": "school-1",
+    "schoolName": "Eastport International College",
+    "fullName": "VINCENT KIPKOECH BETT",
+    "email": "vincent@eastportcollege.ac.ke",
+    "phone": "0712345602",
+    "employeeNo": "EITC/STF/FAC/004/026",
+    "role": "Teacher",
+    "title": "Journalism & Mass Media Lecturer",
+    "staffId": "ST-JRN",
+    "isTeachingFaculty": true,
+    "secondaryRoles": ["Teacher"],
+    "password": "1234",
+    "passwordHash": "1234",
+    "rawPasswordHint": "1234",
+    "status": "Active",
+    "createdAt": "2026-01-01",
+    "mustChangePassword": true,
+    "isFirstLogin": true,
+    "isPhoneVerified": false
   }
 ];
 
@@ -78586,22 +78894,18 @@ export class EastportCollegeDatabase {
         });
       }
 
-      // Purge all synthetic staff accounts so undefined roles remain empty
+      // Only purge vacant placeholder templates without real appointed personnel
       const SYNTHETIC_USER_IDS = new Set([
-        "USR-DEP-PRIN", "USR-DEAN-CHEROTICH", "USR-MARKETER-ERICK", "USR-REC", "USR-EXM",
-        "USR-DK", "USR-BUS", "USR-JRN", "USR-LIB", "USR-STR", "USR-TRN", "USR-HST",
-        "USR-NUR", "USR-SEC", "USR-REG", "USR-HLTH-1", "USR-HLTH-2", "USR-TECH-1",
+        "USR-DEP-PRIN", "USR-HLTH-1", "USR-HLTH-2", "USR-TECH-1",
         "USR-HOSP-1", "USR-BEAU-1", "USR-LANG-1", "USR-CPA-1", "USR-SEC-EXEC", "USR-CASH",
         "USR-LAB", "USR-CAT", "USR-CARE"
       ]);
       newAccs = newAccs.filter((acc: any) => !SYNTHETIC_USER_IDS.has(acc.id) && !SYNTHETIC_USER_IDS.has(acc.staffId));
 
-      // Pull and synchronize all remaining staff members from staff directory into user_accounts
+      // Pull and synchronize all appointed and user-inserted staff members from staff directory into user_accounts
       const liveStaff = (this.get<Staff[]>("staff") || INITIAL_STAFF).filter(s => {
         const SYNTHETIC_STAFF_IDS = new Set([
-          "ST-DEP-PRIN", "ST-DEAN", "ST-MKT", "ST-REC", "ST-EXM", "ST-DK", "ST-BUS",
-          "ST-JRN", "ST-LIB", "ST-STR", "ST-TRN", "ST-HST", "ST-NUR", "ST-SEC",
-          "ST-REG", "ST-HLTH-1", "ST-HLTH-2", "ST-TECH-1", "ST-HOSP-1", "ST-BEAU-1",
+          "ST-DEP-PRIN", "ST-HLTH-1", "ST-HLTH-2", "ST-TECH-1", "ST-HOSP-1", "ST-BEAU-1",
           "ST-LANG-1", "ST-CPA-1", "ST-SEC-EXEC", "ST-CASH", "ST-LAB", "ST-CAT", "ST-CARE"
         ]);
         return !SYNTHETIC_STAFF_IDS.has(s.id) && !s.fullName.includes("Vacant");
