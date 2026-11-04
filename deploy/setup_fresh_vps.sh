@@ -146,22 +146,14 @@ chmod 600 "${APP_DIR}/.env"
 mkdir -p "${APP_DIR}/logs" "${APP_DIR}/dist" "${APP_DIR}/public/uploads"
 
 # ------------------------------------------------------------------------------
-# STEP 5: INITIALIZE SCHEMA & BASELINE REPOSITORY CONFIG (ZERO MOCK STUDENTS)
+# STEP 5: INITIALIZE SCHEMA (ZERO SEED DATA INSERTED)
 # ------------------------------------------------------------------------------
 echo ""
-echo "--> STEP 5: Initializing production schema..."
-# Execute clean schema SQL directly on fresh database
+echo "--> STEP 5: Initializing clean production schema (no seed data)..."
+# Execute clean schema DDL directly on fresh database
 sudo -u postgres psql -d "$DB_NAME" -f "${APP_DIR}/system/database/schema.sql"
-echo "✓ Schema tables, constraints, and audit log tables initialized."
-
-# Seed institutional staff accounts, schools, and catalog courses (ZERO mock students)
-echo "    Loading canonical baseline faculty, departments & courses..."
-node -e "
-import('./scripts/seed_canonical_to_postgres.ts').catch(e => {
-  console.log('Notice on initial seed:', e.message);
-});
-" || true
-echo "✓ Canonical baseline configuration loaded."
+echo "✓ Schema tables, constraints, and audit log tables initialized (0 seed rows inserted)."
+echo "  Note: Per production safety rules, no sample or seed data is automatically inserted."
 
 # ------------------------------------------------------------------------------
 # STEP 6: INSTALL DEPENDENCIES & BUILD PRODUCTION APP
