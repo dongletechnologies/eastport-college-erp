@@ -42,22 +42,28 @@ INSERT INTO school_profiles (
   paybill_number = EXCLUDED.paybill_number;
 
 -- -----------------------------------------------------------------------------
--- 2. USER ACCOUNTS (Staff + 307 Real Students)
+-- 2. USER ACCOUNTS (Institutional Staff Roster & System Administrators)
 -- -----------------------------------------------------------------------------
 INSERT INTO user_accounts (id, full_name, email, phone, employee_no, admission_no, role, status, raw_password_hint) VALUES
   ('USR-SUPERADMIN', 'Kevin Nyabuto', 'dongletechnologies@gmail.com', '0704247729', 'DEV-001', NULL, 'System Developer', 'Active', '1234'),
   ('USR-ADMIN-OBIYE', 'Kevin Obiye', 'kevin.obiye@eastportcollege.ac.ke', '0701863116', 'ADM-OBIYE-001', NULL, 'Super Admin', 'Active', '1234'),
   ('USR-ADMIN-PURITY', 'Purity Wanjiru', 'purity.wanjiru@dongletechnologies.co.ke', '0795227216', 'DNG-ADM-002', NULL, 'Super Admin', 'Active', '1234'),
   ('USR-DIR-TERER', 'Moses Terer', 'mosestere@gmail.com', '0728242208', 'EITC/STF/ADM/006/026', NULL, 'School Director', 'Active', '1234'),
-  ('USR-ADMIN-MUTAI', 'KIPKOECH MUTAI', 'BENJAMIN.MUTAI3@GMAIL.COM', '0728723453', 'EITC/001/ST/025', NULL, 'Principal • Senior Lecturer', 'Active', '1234'),
+  ('USR-ADMIN-MUTAI', 'KIPKOECH MUTAI', 'BENJAMIN.MUTAI3@GMAIL.COM', '0728723453', 'EITC/001/ST/025', NULL, 'Principal', 'Active', '1234'),
   ('USR-BURSAR-BOWEN', 'SHARON BOWEN', 'SHARONJBOWEN@GMAIL.COM', '0722144252', 'EITC/002/ST/025', NULL, 'Accountant / Bursar', 'Active', '1234'),
   ('USR-MARKETER-ERICK', 'KOECH K. ERICK', 'koech.erick@eastportcollege.ac.ke', '0712345601', 'EITC/003/ST/025', NULL, 'Marketer', 'Active', '1234'),
-  ('USR-TEACHER-BETT', 'VINCENT KIPKOECH BETT', 'vincent.bett@eastportcollege.ac.ke', '0712345602', 'EITC/004/ST/025', NULL, 'Journalism Lecturer', 'Active', '1234'),
+  ('USR-TEACHER-BETT', 'VINCENT KIPKOECH BETT', 'vincent.bett@eastportcollege.ac.ke', '0712345602', 'EITC/004/ST/025', NULL, 'Teacher', 'Active', '1234'),
   ('USR-EXAMMASTER-KIGEN', 'WICKLIFF KIGEN', 'KCWYCLIFFE@GMAIL.COM', '0797202099', 'EITC/005/ST/025', NULL, 'Examination Master', 'Active', '1234'),
   ('USR-DEAN-CHEROTICH', 'JACKLINE CHEROTICH', 'jackline.cherotich@eastportcollege.ac.ke', '0712345604', 'EITC/006/ST/025', NULL, 'Dean of Studies', 'Active', '1234'),
-  ('USR-TEACHER-BYEGON', 'ALFRED BYEGON', 'alfred.byegon@eastportcollege.ac.ke', '0712345605', 'EITC/007/ST/025', NULL, 'Business Trainer', 'Active', '1234'),
+  ('USR-TEACHER-BYEGON', 'ALFRED BYEGON', 'alfred.byegon@eastportcollege.ac.ke', '0712345605', 'EITC/007/ST/025', NULL, 'Teacher', 'Active', '1234'),
   ('USR-RECEPTION-CHERONO', 'ABIGAEL CHERONO', 'abigael.cherono@eastportcollege.ac.ke', '0712345606', 'EITC/008/ST/025', NULL, 'Receptionist', 'Active', '1234'),
-  ('USR-TEACHER-DK', 'DAVID KIPROP', 'david.kiprop@eastportcollege.ac.ke', '0722998877', 'EITC/009/ST/025', NULL, 'ICT Lecturer', 'Active', '1234')
+  ('USR-TEACHER-DK', 'DAVID KIPROP', 'david.kiprop@eastportcollege.ac.ke', '0722998877', 'EITC/009/ST/025', NULL, 'Teacher', 'Active', '1234'),
+  ('USR-LIB', 'Ezekiel Kiprotich', 'ezekiel.kiprotich@eastportcollege.ac.ke', '0721456789', 'EITC/STF/LIB/022/026', NULL, 'Librarian', 'Active', '1234'),
+  ('USR-STR', 'Titus Kipruto', 'titus.kipruto@eastportcollege.ac.ke', '0723567890', 'EITC/STF/OPS/026/026', NULL, 'Store Manager', 'Active', '1234'),
+  ('USR-TRN', 'Joseph Cheruiyot', 'joseph.cheruiyot@eastportcollege.ac.ke', '0724678901', 'EITC/STF/TRN/027/026', NULL, 'Transport Manager', 'Active', '1234'),
+  ('USR-HST', 'Beatrice Chebet', 'beatrice.chebet@eastportcollege.ac.ke', '0725789012', 'EITC/STF/HST/023/026', NULL, 'Hostel Warden', 'Active', '1234'),
+  ('USR-NUR', 'Sister Mercy Cherono', 'nurse.cherono@eastportcollege.ac.ke', '0726890123', 'EITC/STF/MED/024/026', NULL, 'Nurse / Clinic Officer', 'Active', '1234'),
+  ('USR-SEC', 'Gabriel Korir', 'gabriel.korir@eastportcollege.ac.ke', '0727901234', 'EITC/STF/SEC/025/026', NULL, 'Security Guard', 'Active', '1234')
 ON CONFLICT (id) DO UPDATE SET
   full_name = EXCLUDED.full_name,
   email = EXCLUDED.email,
@@ -109,7 +115,13 @@ INSERT INTO staff (
   ('ST-EXM', 'EITC/STF/FAC/001/026', 'WICKLIFF KIGEN', 'wickliff@eastportcollege.ac.ke', '0797202099', 'Male', 'Teaching', 'ICT & Computing', 'Examination Master / ICT Lecturer', 'BSc Computer Science', 'Exam Management & Data Systems', '2021-03-15', 'Active', 115000.00),
   ('ST-DK', 'EITC/STF/FAC/002/026', 'DAVID KIPROP', 'david.kiprop@eastportcollege.ac.ke', '0722998877', 'Male', 'Teaching', 'ICT & Computing', 'Senior ICT & Computing Lecturer', 'MSc Software Engineering', 'Programming, Cloud & Network Engineering', '2021-01-15', 'Active', 110000.00),
   ('ST-BUS', 'EITC/STF/FAC/003/026', 'ALFRED BYEGON', 'alfred@eastportcollege.ac.ke', '0712345605', 'Male', 'Teaching', 'Business Management', 'Business Studies & Management Lecturer', 'MBA / BBA Business Admin', 'Business Management & Accounting', '2020-08-15', 'Active', 105000.00),
-  ('ST-JRN', 'EITC/STF/FAC/004/026', 'VINCENT KIPKOECH BETT', 'vincent@eastportcollege.ac.ke', '0712345602', 'Male', 'Teaching', 'Journalism & Media', 'Journalism & Mass Media Lecturer', 'BA Mass Communication', 'Broadcast Journalism & Media Production', '2020-05-10', 'Active', 110000.00)
+  ('ST-JRN', 'EITC/STF/FAC/004/026', 'VINCENT KIPKOECH BETT', 'vincent@eastportcollege.ac.ke', '0712345602', 'Male', 'Teaching', 'Journalism & Media', 'Journalism & Mass Media Lecturer', 'BA Mass Communication', 'Broadcast Journalism & Media Production', '2020-05-10', 'Active', 110000.00),
+  ('ST-LIB', 'EITC/STF/LIB/022/026', 'EZEKIEL KIPROTICH', 'ezekiel.kiprotich@eastportcollege.ac.ke', '0721456789', 'Male', 'Non-Teaching', 'DEPT-LIB', 'Head Librarian & Information Specialist', 'Diploma / Degree in Library & Info Science', 'Digital Cataloging, Information Systems & Archives', '2021-02-15', 'Active', 75000.00),
+  ('ST-STR', 'EITC/STF/OPS/026/026', 'TITUS KIPRUTO', 'titus.kipruto@eastportcollege.ac.ke', '0723567890', 'Male', 'Non-Teaching', 'DEPT-PROC', 'Store & Procurement Manager', 'Diploma in Purchasing & Supply / CIPS', 'Asset Inventory & Warehousing, Supply Chain Control', '2021-04-10', 'Active', 80000.00),
+  ('ST-TRN', 'EITC/STF/TRN/027/026', 'JOSEPH CHERUIYOT', 'joseph.cheruiyot@eastportcollege.ac.ke', '0724678901', 'Male', 'Non-Teaching', 'DEPT-TRANS', 'Fleet & Transport Logistics Manager', 'Certificate / Diploma in Logistics & Fleet Management', 'Fleet Management & Route Scheduling, Transit Maintenance', '2021-03-01', 'Active', 78000.00),
+  ('ST-HST', 'EITC/STF/HST/023/026', 'BEATRICE CHEBET', 'beatrice.chebet@eastportcollege.ac.ke', '0725789012', 'Female', 'Non-Teaching', 'DEPT-HOST', 'Senior Hostel Warden', 'Higher Dip in Institutional Management', 'Student Pastoral Welfare, Dormitory Administration & Roll Call', '2021-06-01', 'Active', 72000.00),
+  ('ST-NUR', 'EITC/STF/MED/024/026', 'SISTER MERCY CHERONO', 'nurse.cherono@eastportcollege.ac.ke', '0726890123', 'Female', 'Non-Teaching', 'DEPT-CLINIC', 'Senior Clinic Officer / Nurse', 'Diploma in Registered Community Health Nursing (KRCHN)', 'Clinical Triage & First Aid, Campus Pharmacy & Health Logs', '2021-01-15', 'Active', 85000.00),
+  ('ST-SEC', 'EITC/STF/SEC/025/026', 'GABRIEL KORIR', 'gabriel.korir@eastportcollege.ac.ke', '0727901234', 'Male', 'Support', 'DEPT-SEC', 'Head of Campus Security', 'Certificate in Security Operations & Criminology', 'Perimeter Security & Surveillance, Gatepass Verification & Access Control', '2020-05-01', 'Active', 65000.00)
 ON CONFLICT (id) DO UPDATE SET
   full_name = EXCLUDED.full_name,
   role = EXCLUDED.role,
