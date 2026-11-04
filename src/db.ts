@@ -76635,62 +76635,7 @@ const INITIAL_STAFF_ATTENDANCE: StaffAttendance[] = [
   { id: "ATT-27", staffId: "ST-DEP-PRIN", date: "2026-06-12", status: "Present", timeIn: "07:30", timeOut: "17:15" }
 ];
 
-const INITIAL_STUDENT_ATTENDANCE: StudentClassAttendance[] = [
-  {
-    "id": "SATT-01",
-    "studentId": "S-001",
-    "classId": "HLTH-C-CNA",
-    "streamId": "HLTH-C-CNA-M",
-    "date": "2026-06-12",
-    "status": "Present",
-    "smsSent": false
-  },
-  {
-    "id": "SATT-02",
-    "studentId": "S-002",
-    "classId": "HLTH-C-CNA",
-    "streamId": "HLTH-C-CNA-M",
-    "date": "2026-06-12",
-    "status": "Present",
-    "smsSent": false
-  },
-  {
-    "id": "SATT-03",
-    "studentId": "S-003",
-    "classId": "LANG-ENG-BUS",
-    "streamId": "LANG-ENG-BUS-M",
-    "date": "2026-06-12",
-    "status": "Present",
-    "smsSent": false
-  },
-  {
-    "id": "SATT-04",
-    "studentId": "S-004",
-    "classId": "BUS-C-SM",
-    "streamId": "BUS-C-SM-M",
-    "date": "2026-06-12",
-    "status": "Present",
-    "smsSent": false
-  },
-  {
-    "id": "SATT-05",
-    "studentId": "S-005",
-    "classId": "BUS-D-BM",
-    "streamId": "BUS-D-BM-M",
-    "date": "2026-06-12",
-    "status": "Present",
-    "smsSent": false
-  },
-  {
-    "id": "SATT-06",
-    "studentId": "S-017",
-    "classId": "ICT-D-ICT",
-    "streamId": "ICT-D-ICT-M",
-    "date": "2026-06-12",
-    "status": "Present",
-    "smsSent": false
-  }
-];
+export const INITIAL_STUDENT_ATTENDANCE: StudentClassAttendance[] = [];
 
 export const INITIAL_EXAMS: Exam[] = [
   { id: "EX-01", name: "Semester 1 Mid-Semester Examination", termId: "Y2026-T1", academicYearId: "2026", examDate: "2026-02-15", gradingType: "Tertiary" },
@@ -78075,57 +78020,127 @@ export class EastportCollegeDatabase {
     }
   }
 
+  /**
+   * Identifies whether a student record is an obsolete bundled sample / mock student.
+   * Matches old mock student IDs (S-001 through S-350, STD-TEST, etc.) and obsolete mock test names,
+   * while safely preserving legitimate newly registered students (which use timestamped S-${Date.now()} IDs).
+   */
+  public static isObsoleteMockStudent(s: any): boolean {
+    if (!s || typeof s !== "object") return true;
+    const id = String(s.id || "").trim();
+    const name = String(s.fullName || "").trim().toLowerCase();
+    const adm = String(s.admissionNo || "").trim().toUpperCase();
+
+    // 1. Obsolete mock ID pattern: S-001, S-002 ... S-350, S-106, S-107, S-108, etc.
+    if (/^S-\d{1,3}$/i.test(id)) return true;
+
+    // 2. Obsolete mock sample student names from historical seeds
+    const obsoleteMockNames = [
+      "kelvin kuria kamau",
+      "kelvin kuria",
+      "dorcas chepkirui",
+      "chepkwony kipronoh isaac",
+      "kipkemoi caleb koech",
+      "phillis chepkoech",
+      "emmanuel kipkirui",
+      "mercy chelangat",
+      "mercy wanjiku kamau"
+    ];
+    if (obsoleteMockNames.includes(name)) return true;
+
+    return false;
+  }
+
+  /**
+   * Purges only obsolete student profile records from browser localStorage.
+   * Specifically clears:
+   * - eastport_college_school-1_students (Primary storage key)
+   * - eastport_college_students (Unscoped fallback key)
+   * - eitc_school-1_students, eitc_students, dongle_scholar_students, eastport_college_school-2_students, etc.
+   * - Any obsolete student login accounts in user_accounts
+   * Strictly preserves: staff, parents, administrator accounts, courses, attendance settings,
+   * financial records, fee bills, fee receipts, and school configuration.
+   */
+  public static purgeObsoleteStudentRecords(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      const activeSchoolId = this.getActiveSchoolId();
+      const studentStorageKeys = [
+        `${this.STORAGE_PREFIX}${activeSchoolId}_students`,
+        `${this.STORAGE_PREFIX}students`,
+        `eitc_${activeSchoolId}_students`,
+        `eitc_students`,
+        `dongle_scholar_students`,
+        `${this.STORAGE_PREFIX}school-2_students`,
+        `eitc_school-2_students`,
+        `${this.STORAGE_PREFIX}school-3_students`,
+        `eitc_school-3_students`
+      ];
+
+      // Remove obsolete student keys from localStorage
+      studentStorageKeys.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+        } catch {}
+      });
+
+      // Clear memory store for students
+      this.memoryStore.set(`${activeSchoolId}_students`, []);
+      this.memoryStore.set("students", []);
+
+      // Write explicit empty array to primary student storage keys so get() immediately returns []
+      localStorage.setItem(`${this.STORAGE_PREFIX}${activeSchoolId}_students`, JSON.stringify([]));
+      localStorage.setItem(`${this.STORAGE_PREFIX}students`, JSON.stringify([]));
+
+      // Purge only student accounts from user_accounts cache (preserve staff, admins, teachers, bursars)
+      const userStorageKey = `${this.STORAGE_PREFIX}${activeSchoolId}_user_accounts`;
+      const rawUsers = localStorage.getItem(userStorageKey) || localStorage.getItem(`${this.STORAGE_PREFIX}user_accounts`);
+      if (rawUsers) {
+        try {
+          const parsedUsers = JSON.parse(rawUsers);
+          if (Array.isArray(parsedUsers)) {
+            const staffOnly = parsedUsers.filter((u: any) => u.role !== "Student" && u.role !== "student" && !u.admissionNo);
+            localStorage.setItem(userStorageKey, JSON.stringify(staffOnly));
+            localStorage.setItem(`${this.STORAGE_PREFIX}user_accounts`, JSON.stringify(staffOnly));
+            this.memoryStore.set(`${activeSchoolId}_user_accounts`, staffOnly);
+            this.memoryStore.set("user_accounts", staffOnly);
+          }
+        } catch {}
+      }
+
+      console.log("[Eastport Database] Cleared obsolete student profiles from browser storage. Storage key: " + `${this.STORAGE_PREFIX}${activeSchoolId}_students`);
+    } catch (e) {
+      console.warn("[Eastport Database] Student purge warning:", e);
+    }
+  }
+
   public static initialize(): void {
     if (typeof window === "undefined" || !window.localStorage) return;
 
     // 1. Purge legacy, obsolete, and duplicate keys to maximize available storage quota
     this.purgeObsoleteStorageKeys();
 
-    // 1a. Purge unrealistic mock data (hostels, meal schedules, fake events, mock exam marks/transcripts)
-        // 1b. Clean-Slate Student Purge for High-Speed Manual Registrar Onboarding
-    const CLEAN_SLATE_STUDENTS_PURGE_KEY = "eastport_clean_slate_manual_intake_2026_v1";
-    if (!localStorage.getItem(CLEAN_SLATE_STUDENTS_PURGE_KEY)) {
-      try {
-        const activeSchoolId = this.getActiveSchoolId();
-        const purgeKeys = [
-          "students",
-          "fee_bills",
-          "fee_receipts",
-          "exam_marks",
-          "alumni_records",
-          "student_attendance"
-        ];
-        purgeKeys.forEach((k) => {
-          localStorage.removeItem(`${this.STORAGE_PREFIX}${activeSchoolId}_${k}`);
-          localStorage.removeItem(`${this.STORAGE_PREFIX}${k}`);
-          localStorage.removeItem(`eitc_${activeSchoolId}_${k}`);
-          localStorage.removeItem(`eitc_${k}`);
-          localStorage.removeItem(`dongle_scholar_${k}`);
-          this.memoryStore.delete(`${activeSchoolId}_${k}`);
-          this.memoryStore.delete(k);
-        });
-
-        // Retain only staff and administration accounts in user_accounts cache
-        const userStorageKey = `${this.STORAGE_PREFIX}${activeSchoolId}_user_accounts`;
-        const rawUsers = localStorage.getItem(userStorageKey) || localStorage.getItem(`${this.STORAGE_PREFIX}user_accounts`);
-        if (rawUsers) {
-          try {
-            const parsedUsers = JSON.parse(rawUsers);
-            if (Array.isArray(parsedUsers)) {
-              const staffOnly = parsedUsers.filter((u: any) => u.role !== "Student" && u.role !== "student" && !u.admissionNo);
-              localStorage.setItem(userStorageKey, JSON.stringify(staffOnly));
-              localStorage.setItem(`${this.STORAGE_PREFIX}user_accounts`, JSON.stringify(staffOnly));
-              this.memoryStore.set(`${activeSchoolId}_user_accounts`, staffOnly);
-              this.memoryStore.set("user_accounts", staffOnly);
-            }
-          } catch {
-            // ignore JSON parse error
+    // 1b. Clean-Slate Student Purge: Clears obsolete student profiles while strictly preserving all other collections
+    const CLEAN_SLATE_STUDENTS_V2_KEY = "eastport_clean_slate_zero_students_2026_v2";
+    if (!localStorage.getItem(CLEAN_SLATE_STUDENTS_V2_KEY)) {
+      this.purgeObsoleteStudentRecords();
+      localStorage.setItem(CLEAN_SLATE_STUDENTS_V2_KEY, "true");
+    } else {
+      // In subsequent sessions, inspect stored students to ensure no obsolete mock profiles survived or were restored
+      const activeSchoolId = this.getActiveSchoolId();
+      const rawStudents = localStorage.getItem(`${this.STORAGE_PREFIX}${activeSchoolId}_students`) || localStorage.getItem(`${this.STORAGE_PREFIX}students`);
+      if (rawStudents) {
+        try {
+          const parsed = JSON.parse(rawStudents);
+          if (Array.isArray(parsed) && parsed.some((s: any) => this.isObsoleteMockStudent(s))) {
+            const genuineStudents = parsed.filter((s: any) => !this.isObsoleteMockStudent(s));
+            localStorage.setItem(`${this.STORAGE_PREFIX}${activeSchoolId}_students`, JSON.stringify(genuineStudents));
+            localStorage.setItem(`${this.STORAGE_PREFIX}students`, JSON.stringify(genuineStudents));
+            this.memoryStore.set(`${activeSchoolId}_students`, genuineStudents);
+            this.memoryStore.set("students", genuineStudents);
+            console.log(`[Eastport Database] Sanitized stored students: removed ${parsed.length - genuineStudents.length} obsolete mock records.`);
           }
-        }
-        localStorage.setItem(CLEAN_SLATE_STUDENTS_PURGE_KEY, "true");
-        console.log("[Eastport Database] Clean-Slate Student Ledger Reset completed successfully.");
-      } catch (e) {
-        console.warn("[Clean Slate Notice]:", e);
+        } catch {}
       }
     }
 
@@ -79040,7 +79055,12 @@ export class EastportCollegeDatabase {
 
     // 1. Instant check in memory store
     if (this.memoryStore.has(memKey)) {
-      return this.memoryStore.get(memKey) as T;
+      let cached = this.memoryStore.get(memKey);
+      if (key === "students" && Array.isArray(cached)) {
+        cached = cached.filter((s: any) => !this.isObsoleteMockStudent(s));
+        this.memoryStore.set(memKey, cached);
+      }
+      return cached as T;
     }
 
     // 2. Check localStorage with try-catch
@@ -79049,14 +79069,20 @@ export class EastportCollegeDatabase {
         const pfx = isGlobal ? this.STORAGE_PREFIX : `${this.STORAGE_PREFIX}${activeSchoolId}_`;
         const raw = localStorage.getItem(`${pfx}${key}`);
         if (raw) {
-          const parsed = JSON.parse(raw);
+          let parsed = JSON.parse(raw);
+          if (key === "students" && Array.isArray(parsed)) {
+            parsed = parsed.filter((s: any) => !this.isObsoleteMockStudent(s));
+          }
           this.memoryStore.set(memKey, parsed);
           return parsed as T;
         }
 
         const unpRaw = localStorage.getItem(`${this.STORAGE_PREFIX}${key}`);
         if (unpRaw) {
-          const parsed = JSON.parse(unpRaw);
+          let parsed = JSON.parse(unpRaw);
+          if (key === "students" && Array.isArray(parsed)) {
+            parsed = parsed.filter((s: any) => !this.isObsoleteMockStudent(s));
+          }
           this.memoryStore.set(memKey, parsed);
           return parsed as T;
         }

@@ -742,7 +742,7 @@ export default function App() {
                 EastportCollegeDatabase.save(k, v, { skipServerPush: true });
               }
             });
-            if (serverStores.students && Array.isArray(serverStores.students) && serverStores.students.length > 0) {
+            if (serverStores.students && Array.isArray(serverStores.students)) {
               setStudents(serverStores.students);
             }
             if (serverStores.fee_bills && Array.isArray(serverStores.fee_bills) && serverStores.fee_bills.length > 0) {
@@ -2309,8 +2309,8 @@ export default function App() {
                 timetablePeriods={periods}
                 timetableDays={days}
                 timetableEntries={entries}
-                activeStudentId={(students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id) || students[0])?.id || "S-001"}
-                activeParentLinkedStudentIds={(parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone) || parents[0])?.linkedStudentIds || [students[0]?.id || "S-001"]}
+                activeStudentId={(students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id) || students[0])?.id || ""}
+                activeParentLinkedStudentIds={(parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone) || parents[0])?.linkedStudentIds || (students[0]?.id ? [students[0].id] : [])}
 
                 // Callbacks
                 onUpdateApplicants={(v) => syncStateAndLog("applicants", v, setApplicants)}

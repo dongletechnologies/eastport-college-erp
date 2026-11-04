@@ -543,10 +543,12 @@ export class DataConsistencyService {
     // 4.1 Reconcile Fee Receipts to active students
     for (const receipt of feeReceipts) {
       if (!receipt.studentId || !studentIdSet.has(receipt.studentId)) {
-        const fallbackStudent = students[0]?.id || "S-001";
-        recordIssue("FINANCIAL_LEDGER", "WARNING", "fee_receipts", receipt.id, `Fee receipt ${receipt.id} referenced missing student ${receipt.studentId}; re-linked to ${fallbackStudent}`, true, "Re-linked receipt student");
-        receipt.studentId = fallbackStudent;
-        feeReceiptsModified = true;
+        if (students.length > 0) {
+          const fallbackStudent = students[0].id;
+          recordIssue("FINANCIAL_LEDGER", "WARNING", "fee_receipts", receipt.id, `Fee receipt ${receipt.id} referenced missing student ${receipt.studentId}; re-linked to ${fallbackStudent}`, true, "Re-linked receipt student");
+          receipt.studentId = fallbackStudent;
+          feeReceiptsModified = true;
+        }
       }
 
       if (!receipt.id.startsWith("REC-")) {
@@ -802,9 +804,11 @@ export class DataConsistencyService {
     // 6.3 Validate Exam Marks, Lecturer Attribution, CAT/Exam Balance & Fail/Retake Incidents
     for (const mark of examMarks) {
       if (!studentIdSet.has(mark.studentId)) {
-        recordIssue("ACADEMIC_CURRICULUM", "WARNING", "exam_marks", mark.id, `Exam mark referenced non-existent student ${mark.studentId}; re-linked to primary student`, true, "Re-linked exam mark student");
-        mark.studentId = students[0]?.id || "S-001";
-        marksModified = true;
+        if (students.length > 0) {
+          recordIssue("ACADEMIC_CURRICULUM", "WARNING", "exam_marks", mark.id, `Exam mark referenced non-existent student ${mark.studentId}; re-linked to primary student`, true, "Re-linked exam mark student");
+          mark.studentId = students[0].id;
+          marksModified = true;
+        }
       }
       if (!subjectIdSet.has(mark.subjectId)) {
         const fallbackSub = subjects[0]?.id || "SUB-01";
@@ -907,8 +911,10 @@ export class DataConsistencyService {
     // 7.1 Library Book Issues
     for (const bi of bookIssues) {
       if (!studentIdSet.has(bi.borrowerId) && !staffIdSet.has(bi.borrowerId)) {
-        bi.borrowerId = students[0]?.id || "S-001";
-        bookIssuesModified = true;
+        if (students.length > 0) {
+          bi.borrowerId = students[0].id;
+          bookIssuesModified = true;
+        }
       }
     }
 

@@ -12670,7 +12670,7 @@ export default function ModuleViewsController(props: ControllerProps) {
               <div className="flex items-center gap-2.5">
                 <Lock className="w-4 h-4 text-sky-600 shrink-0" />
                 <span>
-                   Learner Profile Access Mode: Logged in as <strong>{props.role}</strong> ({isStudentRole ? "KELVIN KURIA KAMAU" : "John Kamau Kuria"}). Directory access is filtered to your verified personal student profile. Access to other student files is restricted for privacy and child protection.
+                   Learner Profile Access Mode: Logged in as <strong>{props.role}</strong> ({isStudentRole ? (props.currentUser?.fullName || "Student") : (props.currentUser?.fullName || "Parent")}). Directory access is filtered to your verified personal student profile. Access to other student files is restricted for privacy and child protection.
                 </span>
               </div>
               <span className="bg-sky-200/80 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-mono font-bold text-sky-900 border border-sky-300 whitespace-nowrap">
@@ -12884,10 +12884,10 @@ export default function ModuleViewsController(props: ControllerProps) {
                 {(() => {
                   const filtered = props.students.filter((st) => {
                     if (isStudentRole) {
-                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : (st.id === "S-001" || st.id === props.students[0]?.id);
+                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : (Boolean(props.students[0]?.id) && st.id === props.students[0]?.id);
                       if (!isSelf) return false;
                     } else if (isParentRole) {
-                      const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id) || st.id === "S-001";
+                      const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
                       if (!isChild) return false;
                     }
                     const q = studentsSearch.toLowerCase().trim();
@@ -12949,10 +12949,10 @@ export default function ModuleViewsController(props: ControllerProps) {
                 {(() => {
                   const filtered = props.students.filter((st) => {
                     if (isStudentRole) {
-                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : (st.id === "S-001" || st.id === props.students[0]?.id);
+                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : (Boolean(props.students[0]?.id) && st.id === props.students[0]?.id);
                       if (!isSelf) return false;
                     } else if (isParentRole) {
-                      const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id) || st.id === "S-001";
+                      const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
                       if (!isChild) return false;
                     }
                     const q = studentsSearch.toLowerCase().trim();
@@ -12994,8 +12994,34 @@ export default function ModuleViewsController(props: ControllerProps) {
                   if (filtered.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={7} className="py-10 px-4 text-center text-slate-400 font-bold bg-slate-50/50">
-                          No student records found matching the selected filter criteria.
+                        <td colSpan={7} className="py-12 px-4 text-center bg-slate-50/50">
+                          {props.students.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center gap-2 py-4">
+                              <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                                <Users className="w-5 h-5" />
+                              </div>
+                              <p className="font-extrabold text-slate-700 text-sm">
+                                Zero Enrolled Students in Central Directory
+                              </p>
+                              <p className="text-slate-400 text-xs max-w-md">
+                                The student directory is in a pristine clean-slate state. Click below to onboard your first student via the Manual Registrar Desk.
+                              </p>
+                              {!isStudentOrParentRole && (
+                                <button
+                                  type="button"
+                                  onClick={() => props.onSwitchTab?.("student_onboarding")}
+                                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>Onboard First Learner</span>
+                                </button>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 font-bold">
+                              No student records found matching the selected filter criteria.
+                            </span>
+                          )}
                         </td>
                       </tr>
                     );
