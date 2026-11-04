@@ -2351,8 +2351,8 @@ export default function App() {
                 timetablePeriods={periods}
                 timetableDays={days}
                 timetableEntries={entries}
-                activeStudentId={(students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id) || students[0])?.id || ""}
-                activeParentLinkedStudentIds={(parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone) || parents[0])?.linkedStudentIds || (students[0]?.id ? [students[0].id] : [])}
+                activeStudentId={students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id)?.id || ""}
+                activeParentLinkedStudentIds={(parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone))?.linkedStudentIds || []}
 
                 // Callbacks
                 onUpdateApplicants={(v) => syncStateAndLog("applicants", v, setApplicants)}
@@ -2609,8 +2609,8 @@ function SearchPopupModal({
   const [selectedProfile, setSelectedProfile] = useState<SearchResultItem | null>(null);
 
   // Active User Scoping for Search
-  const activeStudentObj = students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id || s.email === currentUser?.email) || students[0];
-  const activeParentObj = parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone || p.email === currentUser?.email) || parents[0];
+  const activeStudentObj = students.find(s => s.admissionNo === currentUser?.admissionNo || s.id === currentUser?.id || s.email === currentUser?.email);
+  const activeParentObj = parents.find(p => p.id === currentUser?.id || p.phone === currentUser?.phone || p.email === currentUser?.email);
 
   // Map students to unified search results (Scope Enforced)
   const scopedStudents = role === UserRole.STUDENT

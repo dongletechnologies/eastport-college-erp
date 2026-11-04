@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Database, Server, RefreshCw, Activity, CheckCircle2, AlertCircle, ShieldAlert, Cpu, Wifi } from "lucide-react";
+import { formatDate } from "../lib/dateUtils";
 
 interface VpsDatabaseDiagnosticWidgetProps {
   isSuperAdmin: boolean;
@@ -21,7 +22,7 @@ export const VpsDatabaseDiagnosticWidget: React.FC<VpsDatabaseDiagnosticWidgetPr
   const [diag, setDiag] = useState<DiagnosticState>({
     connected: false,
     message: "Initializing VPS Database Diagnostic Ping...",
-    timestamp: new Date().toLocaleTimeString(),
+    timestamp: new Date().toISOString(),
     latencyMs: 0,
     socketActive: false,
     connectedSocketsCount: 0,
@@ -46,7 +47,7 @@ export const VpsDatabaseDiagnosticWidget: React.FC<VpsDatabaseDiagnosticWidgetPr
         setDiag({
           connected: data.connected ?? false,
           message: data.message || "Connected to VPS PostgreSQL Engine",
-          timestamp: new Date().toLocaleTimeString(),
+          timestamp: new Date().toISOString(),
           latencyMs: latency,
           socketActive: data.socketActive ?? true,
           connectedSocketsCount: data.connectedSocketsCount ?? 1,
@@ -58,7 +59,7 @@ export const VpsDatabaseDiagnosticWidget: React.FC<VpsDatabaseDiagnosticWidgetPr
           ...prev,
           connected: false,
           message: `HTTP ${response.status} - VPS API server error`,
-          timestamp: new Date().toLocaleTimeString(),
+          timestamp: new Date().toISOString(),
           latencyMs: latency,
           isPinging: false,
           errorCount: prev.errorCount + 1,
@@ -70,7 +71,7 @@ export const VpsDatabaseDiagnosticWidget: React.FC<VpsDatabaseDiagnosticWidgetPr
         ...prev,
         connected: false,
         message: err.message || "Failed to reach Novahost VPS endpoint",
-        timestamp: new Date().toLocaleTimeString(),
+        timestamp: new Date().toISOString(),
         latencyMs: Math.round(endTime - startTime),
         isPinging: false,
         errorCount: prev.errorCount + 1,
@@ -221,7 +222,7 @@ export const VpsDatabaseDiagnosticWidget: React.FC<VpsDatabaseDiagnosticWidgetPr
                 </span>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="text-xs font-mono text-slate-300">
-                    {diag.timestamp}
+                    {formatDate(diag.timestamp)}
                   </span>
                 </div>
               </div>

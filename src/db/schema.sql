@@ -241,7 +241,7 @@ CREATE TABLE IF NOT EXISTS school_expenses (
 );
 
 CREATE TABLE IF NOT EXISTS system_audit_logs (
-  id VARCHAR(255) PRIMARY KEY,
+  id VARCHAR(64) PRIMARY KEY,
   timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   user_name VARCHAR(255) NOT NULL,
   user_role VARCHAR(100) NOT NULL,
@@ -252,3 +252,4 @@ CREATE TABLE IF NOT EXISTS system_audit_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON system_audit_logs (timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_module ON system_audit_logs (module);

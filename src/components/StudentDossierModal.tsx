@@ -3452,7 +3452,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                                 )}
                               </div>
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-700">{r.date}</td>
+                            <td className="px-4 py-3 font-mono text-slate-700">{formatDate(r.date)}</td>
                             <td className="px-4 py-3 font-semibold text-slate-900">{r.paymentMethod}</td>
                             <td className="px-4 py-3 font-mono text-emerald-700 font-bold">{r.referenceNo || "MPESA"}</td>
                             <td className={`px-4 py-3 font-mono font-black ${r.isReversed ? "text-rose-500 line-through" : "text-slate-900"}`}>
@@ -3638,7 +3638,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     {studentBooks.map((b) => (
                       <div key={b.id} className="p-2 bg-slate-50 rounded-lg border border-slate-200">
                         <span className="font-bold text-slate-900 block">Course Textbook Vol. 1</span>
-                        <span className="text-[10px] text-slate-500 block">Due: {b.dueDate} • Status: {b.status}</span>
+                        <span className="text-[10px] text-slate-500 block">Due: {formatDate(b.dueDate)} • Status: {b.status}</span>
                       </div>
                     ))}
                   </div>
@@ -3662,7 +3662,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                   <div className="space-y-2 text-xs">
                     {studentClinic.slice(0, 3).map((c) => (
                       <div key={c.id} className="p-2 bg-slate-50 rounded-lg border border-slate-200">
-                        <span className="font-bold text-slate-900 block">{c.date} — {c.symptoms}</span>
+                        <span className="font-bold text-slate-900 block">{formatDate(c.date)} — {c.symptoms}</span>
                         <span className="text-[10px] text-slate-500 block">Rx: {c.treatment || "Rest & Paracetamol"}</span>
                       </div>
                     ))}
@@ -3753,7 +3753,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                         <div className="flex-1 space-y-0.5">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-slate-900">{log.action}</span>
-                            <span className="text-[10px] font-mono text-slate-400">{log.timestamp}</span>
+                            <span className="text-[10px] font-mono text-slate-400">{formatDate(log.timestamp)}</span>
                           </div>
                           <p className="text-slate-600">{log.details}</p>
                           <div className="flex items-center gap-2 pt-1 text-[10px] text-slate-400">

@@ -540,15 +540,10 @@ export class DataConsistencyService {
 
     const studentIdSet = new Set(students.map(s => s.id));
 
-    // 4.1 Reconcile Fee Receipts to active students
+    // 4.1 Reconcile Fee Receipts to active students (Preserve historical student references)
     for (const receipt of feeReceipts) {
       if (!receipt.studentId || !studentIdSet.has(receipt.studentId)) {
-        if (students.length > 0) {
-          const fallbackStudent = students[0].id;
-          recordIssue("FINANCIAL_LEDGER", "WARNING", "fee_receipts", receipt.id, `Fee receipt ${receipt.id} referenced missing student ${receipt.studentId}; re-linked to ${fallbackStudent}`, true, "Re-linked receipt student");
-          receipt.studentId = fallbackStudent;
-          feeReceiptsModified = true;
-        }
+        recordIssue("FINANCIAL_LEDGER", "INFO", "fee_receipts", receipt.id, `Fee receipt ${receipt.id} references historical student record (${receipt.studentName || receipt.admissionNo || receipt.studentId}); historical ledger preserved.`, false, "Historical ledger record preserved");
       }
 
       if (!receipt.id.startsWith("REC-")) {
@@ -804,11 +799,7 @@ export class DataConsistencyService {
     // 6.3 Validate Exam Marks, Lecturer Attribution, CAT/Exam Balance & Fail/Retake Incidents
     for (const mark of examMarks) {
       if (!studentIdSet.has(mark.studentId)) {
-        if (students.length > 0) {
-          recordIssue("ACADEMIC_CURRICULUM", "WARNING", "exam_marks", mark.id, `Exam mark referenced non-existent student ${mark.studentId}; re-linked to primary student`, true, "Re-linked exam mark student");
-          mark.studentId = students[0].id;
-          marksModified = true;
-        }
+        recordIssue("ACADEMIC_CURRICULUM", "INFO", "exam_marks", mark.id, `Exam mark referenced historical student ${mark.studentId}; historical marks preserved`, false, "Historical mark record preserved");
       }
       if (!subjectIdSet.has(mark.subjectId)) {
         const fallbackSub = subjects[0]?.id || "SUB-01";
@@ -911,10 +902,7 @@ export class DataConsistencyService {
     // 7.1 Library Book Issues
     for (const bi of bookIssues) {
       if (!studentIdSet.has(bi.borrowerId) && !staffIdSet.has(bi.borrowerId)) {
-        if (students.length > 0) {
-          bi.borrowerId = students[0].id;
-          bookIssuesModified = true;
-        }
+        recordIssue("ANCILLARY_OPERATIONS", "INFO", "book_issues", bi.id, `Book issue referenced historical borrower ID ${bi.borrowerId}`, false, "Historical library borrower preserved");
       }
     }
 

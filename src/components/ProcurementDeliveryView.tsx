@@ -1716,7 +1716,7 @@ export default function ProcurementDeliveryView({
                     <td className="p-2.5 text-indigo-805 font-bold font-mono">
                       {p.paymentAccount || "CB-OPERATIONS"}
                     </td>
-                    <td className="p-2.5 text-slate-605">{p.paymentDate}</td>
+                    <td className="p-2.5 text-slate-605">{formatDate(p.paymentDate)}</td>
                     <td className="p-2.5 text-indigo-750 font-bold">{p.paymentMethod}</td>
                     <td className="p-2.5 text-slate-600 font-mono italic">{p.referenceNo}</td>
                     <td className="p-2.5 text-right font-bold text-slate-900 font-mono">KES {p.amount.toLocaleString()}</td>
@@ -1981,7 +1981,7 @@ export default function ProcurementDeliveryView({
                                   <td className="p-2.5 text-slate-500 whitespace-nowrap font-medium">
                                     <div className="flex items-center gap-1.5">
                                       <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                      {evt.date}
+                                      {formatDate(evt.date)}
                                     </div>
                                   </td>
                                   <td className="p-2.5">

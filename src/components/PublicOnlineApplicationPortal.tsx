@@ -52,6 +52,7 @@ import { EastportCourse, Applicant, SchoolProfile } from "../types";
 import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "../lib/eastportLogoBase64";
 import { getOfficialInstitutionLetterheadHtml, getOfficialDocumentStyles } from "../utils/officialLetterhead";
 import { getRealtimeSocket } from "../lib/socketClient";
+import { formatDate } from "../lib/dateUtils";
 
 export interface PublicOnlineApplicationPortalProps {
   initialCourseId?: string;
@@ -440,7 +441,7 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                 <td style="width: 25%; font-weight: 700; background: #f8fafc;">Full Name</td>
                 <td style="width: 25%; font-weight: 900;">${submittedApplicantData.fullName}</td>
                 <td style="width: 25%; font-weight: 700; background: #f8fafc;">Gender / DOB</td>
-                <td style="width: 25%;">${submittedApplicantData.gender} | ${submittedApplicantData.dateOfBirth}</td>
+                <td style="width: 25%;">${submittedApplicantData.gender} | ${formatDate(submittedApplicantData.dateOfBirth)}</td>
               </tr>
               <tr>
                 <td style="font-weight: 700; background: #f8fafc;">Mobile Phone</td>

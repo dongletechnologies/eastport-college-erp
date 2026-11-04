@@ -20,6 +20,7 @@ import {
 } from "../components/AcademicReportsSuite";
 import { ExamMark, Student, SchoolClass, ClassStream, Subject, Parent, Staff, Exam } from "../types";
 import { getProfilePhotoUrl } from "../lib/avatarUtils";
+import { formatDate } from "./dateUtils";
 
 /**
  * Draws student passport photo on official PDF academic transcripts
@@ -172,25 +173,7 @@ export function generateUnifiedTranscriptPDF(options: GenerateTranscriptPDFOptio
   // 2. Resilient student resolution
   const currentStudent =
     students.find((s) => s.id === studentId) ||
-    students.find((s) => s.admissionNo === studentId) ||
-    (studentId
-      ? {
-          id: studentId,
-          admissionNo: studentId === "S-202" ? "SH-2002" : studentId.startsWith("S-") ? `SH-${studentId.slice(2)}` : (students[0]?.admissionNo || "EITC/CG/001/025"),
-          fullName: studentId === "S-202" ? "Yusuf Omar Juma" : (students[0]?.fullName || "PHILLIS CHEPKOECH"),
-          gender: "MALE" as any,
-          dateOfBirth: "2002-06-18",
-          classId: "C12-CNA",
-          streamId: "C12-M",
-          guardianId: "P-01",
-          upi: "TVET-COL-10023",
-          knecNo: "2753001/042",
-          medicalInfo: { bloodGroup: "O+", allergies: [], chronicConditions: "", emergencyContactName: "John Kamau Kuria", emergencyContactPhone: "+254 722 100 200" },
-          previousSchool: "Nakuru High School",
-          status: "Active" as any,
-          admissionDate: "2025-01-05"
-        }
-      : students[0]);
+    students.find((s) => s.admissionNo === studentId);
 
   if (!currentStudent) return null;
 
@@ -556,7 +539,7 @@ export function generateUnifiedTranscriptPDF(options: GenerateTranscriptPDFOptio
   doc.setTextColor(15, 23, 42);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(5.8);
-  doc.text(currentStudent.admissionDate || "05 JAN 2025", 44, 56.5, { maxWidth: 50 });
+  doc.text(formatDate(currentStudent.admissionDate), 44, 56.5, { maxWidth: 50 });
   doc.text(currentStudent.knecNo || "2753001/042", 135, 56.5, { maxWidth: 42 });
 
   // 10. Dynamic Vertical Layout Engine (Guaranteed One Page)

@@ -422,7 +422,7 @@ export default function ProcurementContractTenderView({ role, onLog }: ContractT
                                 <span className="text-slate-800">{sub.bidderName}</span>
                                 <span className="font-mono text-indigo-700">KES {sub.bidAmount.toLocaleString()}</span>
                               </div>
-                              <p className="text-[9px] text-slate-400 mt-1">Proposal ID: {sub.id} • Registered: {sub.submissionDate}</p>
+                              <p className="text-[9px] text-slate-400 mt-1">Proposal ID: {sub.id} • Registered: {formatDate(sub.submissionDate)}</p>
 
                               {evalDetail ? (
                                 <div className="bg-white p-2.5 border rounded-lg space-y-2 text-[11px]">

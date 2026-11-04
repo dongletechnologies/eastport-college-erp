@@ -246,8 +246,12 @@ CREATE TABLE IF NOT EXISTS system_audit_logs (
   user_role VARCHAR(100) NOT NULL,
   action TEXT NOT NULL,
   module VARCHAR(100) NOT NULL,
+  details JSONB,
   ip_address VARCHAR(50) DEFAULT '127.0.0.1'
 );
+
+CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON system_audit_logs(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_module ON system_audit_logs(module);
 
 -- Additive Schema Expansion
 ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS is_read_only BOOLEAN DEFAULT FALSE;

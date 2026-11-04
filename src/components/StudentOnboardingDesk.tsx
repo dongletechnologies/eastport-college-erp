@@ -48,6 +48,7 @@ import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS, EastportCollege
 import { isTopSystemAdmin } from "../lib/accessControl";
 import { PaymentAndSmsService } from "../services/paymentAndSmsService";
 import { getNextAdmissionNumber } from "../utils/idFormatter";
+import { formatDate } from "../lib/dateUtils";
 import { DataPoolingService } from "../services/dataPoolingService";
 import ParentSearchPicker from "./ParentSearchPicker";
 import LectureVenueCohortPicker from "./LectureVenueCohortPicker";
@@ -2009,7 +2010,7 @@ export default function StudentOnboardingDesk({
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-slate-400 font-mono text-[10px] whitespace-nowrap">
-                        {rec.timestamp}
+                        {formatDate(rec.timestamp)}
                       </td>
                       <td className="py-2.5 px-3 pr-4 text-right whitespace-nowrap">
                         <button

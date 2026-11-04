@@ -74,6 +74,7 @@ import { Student, StudentFeeBill, FeeReceipt, Parent, SchoolClass, UserAccount, 
 import { EastportCollegeDatabase } from "../db";
 import { generateOfficialReceiptPDF, generateOfficial80mmReceiptPDF, printOfficialReceipt, printOfficial80mmReceipt } from "../lib/generateReceiptPDF";
 import { getRealtimeSocket } from "../lib/socketClient";
+import { formatDate } from "../lib/dateUtils";
 
 export type PaybillTabType = "triggers" | "broadcast" | "paybill" | "daraja_stk" | "b2c_b2b" | "otp_config" | "ncba_pooling" | "suspense" | "sms" | "logs";
 
@@ -166,11 +167,11 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
 
   // Paybill C2B Simulator States
   const [simPaybill, setSimPaybill] = useState(paymentSettings.paybillNumber);
-  const [simAccountNo, setSimAccountNo] = useState(students[0]?.admissionNo || "EITC/CG/001/025");
+  const [simAccountNo, setSimAccountNo] = useState(students[0]?.admissionNo || "");
   const [simAmount, setSimAmount] = useState<number>(10000);
   const [simTxnCode, setSimTxnCode] = useState<string>(() => "SDK" + Math.floor(1000000 + Math.random() * 9000000) + "KL");
   const [simPhone, setSimPhone] = useState<string>("+254 757 478 077");
-  const [simPayerName, setSimPayerName] = useState<string>(`${students[0]?.fullName || "Phillis Chepkoech"} (Student)`);
+  const [simPayerName, setSimPayerName] = useState<string>(students[0]?.fullName ? `${students[0].fullName} (Student)` : "Prospective Student Payer");
   const [simIsProcessing, setSimIsProcessing] = useState(false);
   const [simResult, setSimResult] = useState<{
     success: boolean;
@@ -182,9 +183,9 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
 
   // Test SMS Dispatcher States
   const [testSmsPhone, setTestSmsPhone] = useState("+254 757 478 077");
-  const [testSmsName, setTestSmsName] = useState(students[0]?.fullName || "Phillis Chepkoech");
+  const [testSmsName, setTestSmsName] = useState(students[0]?.fullName || "Student Recipient");
   const [testSmsMessage, setTestSmsMessage] = useState(
-    "Dear Kelvin Kuria Kamau, payment of KES 15,000 for EITC/CBM/0241/026 has been received via NCBA Paybill 888880 (Ref: SDK938210KL). New Balance: KES 0. Eastport College."
+    "Payment of KES 15,000 has been received via NCBA Paybill 888880 (Ref: SDK938210KL). Official Receipt posted to ledger. Eastport College."
   );
   const [testSmsSending, setTestSmsSending] = useState(false);
   const [testSmsResult, setTestSmsResult] = useState<string | null>(null);
@@ -234,13 +235,13 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
   const adminAccounts = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
   const activeAdmin = adminAccounts.find(u => u.role === simulatedRole) || {
     id: "ADM-SUPER",
-    fullName: "Kelvin Kuria Kamau",
+    fullName: "Kevin Nyabuto",
     role: simulatedRole || "Super Admin"
   };
 
   // M-Pesa B2C (Disbursements / Refunds) Simulator States
   const [b2cPhone, setB2cPhone] = useState("+254 757 478 077");
-  const [b2cRecipientName, setB2cRecipientName] = useState(students[0]?.fullName || "Kelvin Kuria");
+  const [b2cRecipientName, setB2cRecipientName] = useState(students[0]?.fullName || "Fee Refund Recipient");
   const [b2cAmount, setB2cAmount] = useState<number>(5000);
   const [b2cDisbursementType, setB2cDisbursementType] = useState<"Student Fee Refund" | "Staff Stipend / Salary" | "Petty Cash Reimbursement" | "Supplier Settlement">("Student Fee Refund");
   const [b2cRemarks, setB2cRemarks] = useState("Fee Overpayment Clearance");
@@ -298,7 +299,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
   
   // OTP Test Terminal
   const [otpTestPhone, setOtpTestPhone] = useState<string>("+254 757 478 077");
-  const [otpTestUserName, setOtpTestUserName] = useState<string>("Kelvin Kuria Kamau");
+  const [otpTestUserName, setOtpTestUserName] = useState<string>("Kevin Nyabuto");
   const [otpTestSending, setOtpTestSending] = useState<boolean>(false);
   const [otpTestResult, setOtpTestResult] = useState<any>(null);
   const [otpVerifyCode, setOtpVerifyCode] = useState<string>("");
@@ -2225,8 +2226,8 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                       <button
                         type="button"
                         onClick={() => {
-                          setSimAccountNo(students[0]?.admissionNo || "EITC/CG/001/025");
-                          setSimPayerName(`${students[0]?.fullName || "Phillis Chepkoech"} (Student)`);
+                          setSimAccountNo(students[0]?.admissionNo || "");
+                          setSimPayerName(students[0]?.fullName ? `${students[0].fullName} (Student)` : "Prospective Student Payer");
                         }}
                         className="px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-mono cursor-pointer"
                       >
@@ -4912,7 +4913,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                             KES {Number(item.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                           </td>
                           <td className="p-3 text-slate-500 font-mono text-[11px] whitespace-nowrap">
-                            {item.timestamp}
+                            {formatDate(item.timestamp)}
                           </td>
                           <td className="p-3 text-center">
                             {isUnresolved ? (
@@ -5705,7 +5706,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                             <span>{log.status}</span>
                           </span>
                         </td>
-                        <td className="p-3 text-slate-400 font-mono text-[10.5px]">{log.timestamp}</td>
+                        <td className="p-3 text-slate-400 font-mono text-[10.5px]">{formatDate(log.timestamp)}</td>
                       </tr>
                     ))}
                 </tbody>

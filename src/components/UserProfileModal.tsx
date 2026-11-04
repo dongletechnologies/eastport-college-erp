@@ -48,6 +48,7 @@ import { ProfilePolicyService } from "../lib/profilePolicyService";
 import { StudentLoginPolicyService } from "../services/studentLoginPolicyService";
 import { StaffLoginPolicyService } from "../services/staffLoginPolicyService";
 import { validateCustomPassword } from "../lib/passwordPolicy";
+import { formatDate } from "../lib/dateUtils";
 import { PasswordRequirementsBadge } from "./PasswordRequirementsBadge";
 
 interface UserProfileModalProps {
@@ -1327,7 +1328,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                       <span className="font-bold text-slate-800 block">{log.action}</span>
                       <span className="text-[10px] text-slate-500 mt-0.5 block">{log.details}</span>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap">{log.timestamp}</span>
+                    <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap">{formatDate(log.timestamp)}</span>
                   </div>
                 ))}
               </div>

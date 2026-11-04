@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SchoolProfile } from '../types';
 import { EastportCollegeDatabase } from '../db';
 import { ShieldCheck, RefreshCw, QrCode, Building, AlertCircle, CheckCircle2, Zap, Send, Copy, Check, Settings2 } from 'lucide-react';
+import { formatDate } from '../lib/dateUtils';
 
 interface KraEtimsSettingsCardProps {
   profile: SchoolProfile;
@@ -88,7 +89,7 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
         invoiceNo: invNum,
         cuSignature: cuSig,
         qrUrl: kraQr,
-        timestamp: new Date().toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' }),
+        timestamp: new Date().toISOString(),
         amount: 45000
       };
 
@@ -439,7 +440,7 @@ export const KraEtimsSettingsCard: React.FC<KraEtimsSettingsCardProps> = ({
               </div>
               <div className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-700/80">
                 <span className="text-[10px] text-slate-400 block font-sans">Timestamp</span>
-                <strong className="text-slate-300 text-[11px]">{lastGeneratedInvoice.timestamp}</strong>
+                <strong className="text-slate-300 text-[11px]">{formatDate(lastGeneratedInvoice.timestamp)}</strong>
               </div>
             </div>
 

@@ -98,16 +98,7 @@ import {
 import { generateOfficialReceiptPDF, generateOfficial80mmReceiptPDF, printOfficialReceipt, printOfficial80mmReceipt } from "../lib/generateReceiptPDF";
 import { getRealtimeSocket } from "../lib/socketClient";
 import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "../lib/eastportLogoBase64";
-
-const formatDate = (dateStr?: string): string => {
-  if (!dateStr) return "N/A";
-  try {
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-  } catch {
-    return dateStr;
-  }
-};
+import { formatDate } from "../lib/dateUtils";
 
 interface KenyanFinanceViewProps {
   students: Student[];
@@ -585,9 +576,9 @@ export default function KenyanFinanceView({
   const [statementCsvText, setStatementCsvText] = useState<string>("");
 
   // Deposit Simulation Form States
-  const [simDepositAdm, setSimDepositAdm] = useState<string>(() => students[0]?.admissionNo || "EITC/CG/106/025");
+  const [simDepositAdm, setSimDepositAdm] = useState<string>(() => students[0]?.admissionNo || "");
   const [simDepositAmount, setSimDepositAmount] = useState<string>("25000");
-  const [simDepositPayer, setSimDepositPayer] = useState<string>(() => students[0]?.fullName || "DORCAS CHEPKIRUI");
+  const [simDepositPayer, setSimDepositPayer] = useState<string>(() => students[0]?.fullName || "");
   const [simDepositChannel, setSimDepositChannel] = useState<string>("NCBA_PESALINK");
   const [simDepositNarrative, setSimDepositNarrative] = useState<string>("");
 
@@ -5465,7 +5456,7 @@ export default function KenyanFinanceView({
                                   type="button"
                                   onClick={() => {
                                     setSelectedSuspenseForAlloc(tx);
-                                    setSelectedStudentIdForAlloc(students[0]?.id || "");
+                                    setSelectedStudentIdForAlloc("");
                                     setShowAllocateSuspenseModal(true);
                                   }}
                                   className="bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-3xs cursor-pointer transition-all"
@@ -7105,7 +7096,7 @@ export default function KenyanFinanceView({
                     Permanent Auditor logs trail info:
                   </span>
                   <p><span className="font-extrabold">Reversal Authorized By:</span> {selectedReceipt.reversedBy}</p>
-                  <p><span className="font-extrabold">Authorized Voiding Date:</span> {selectedReceipt.reversedDate}</p>
+                  <p><span className="font-extrabold">Authorized Voiding Date:</span> {formatDate(selectedReceipt.reversedDate)}</p>
                   <p><span className="font-extrabold">Registered Reversal Comment:</span> "{selectedReceipt.reverseReason}"</p>
                 </div>
               )}

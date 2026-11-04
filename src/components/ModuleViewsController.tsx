@@ -576,11 +576,11 @@ export default function ModuleViewsController(props: ControllerProps) {
       const matchByName = props.students.find(s => s.fullName?.toLowerCase() === currentUser.fullName.toLowerCase());
       if (matchByName) return matchByName.id;
     }
-    return props.currentUser?.admissionNo ? (props.students.find(s => s.admissionNo === props.currentUser.admissionNo || s.id === props.currentUser.id)?.id || props.students[0]?.id || "") : (props.students[0]?.id || "");
+    return props.currentUser?.admissionNo ? (props.students.find(s => s.admissionNo === props.currentUser.admissionNo || s.id === props.currentUser.id)?.id || "") : "";
   }, [props.students, props.activeStudentId, (props as any).currentUser]);
 
   const activeStudentProfile = useMemo(() => {
-    return props.students.find(s => s.id === targetStudentId) || props.students[0];
+    return props.students.find(s => s.id === targetStudentId);
   }, [props.students, targetStudentId]);
 
   // Local View States (for filters and forms)
@@ -10817,7 +10817,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                       <tr key={lead.id} className="hover:bg-slate-50/80 transition-colors">
                                         <td className="py-2.5 px-3 pl-4">
                                           <span className="font-mono font-bold text-slate-900 block">{lead.id}</span>
-                                          <span className="text-[10px] text-slate-400 block font-mono">{lead.dateCreated}</span>
+                                          <span className="text-[10px] text-slate-400 block font-mono">{formatDate(lead.dateCreated)}</span>
                                         </td>
                                         <td className="py-2.5 px-3">
                                           <strong className="text-slate-900 block font-bold text-xs">{lead.studentName}</strong>
@@ -10880,7 +10880,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                         Administrator Action Center — Application Review &amp; Decision
                                       </h3>
                                       <p className="text-[10px] text-indigo-200 font-mono">
-                                        Tracking Ref: {reviewingCrmLead.id} | Date: {reviewingCrmLead.dateCreated}
+                                        Tracking Ref: {reviewingCrmLead.id} | Date: {formatDate(reviewingCrmLead.dateCreated)}
                                       </p>
                                     </div>
                                   </div>
@@ -12690,7 +12690,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   {isStudentOrParentRole ? "1 Verified Student" : `${props.students.length} Enrolled Scholars`}
                 </h3>
                 <p className="text-[10px] text-gray-500 mt-1">
-                  {isStudentOrParentRole ? `${props.currentUser?.fullName || props.students[0]?.fullName || "Student"} (${props.currentUser?.admissionNo || props.students[0]?.admissionNo || "EITC/..."})` : "Official student register across all 8 faculties"}
+                  {isStudentOrParentRole ? `${props.currentUser?.fullName || "Student"} (${props.currentUser?.admissionNo || "EITC/..."})` : "Official student register across all 8 faculties"}
                 </p>
               </div>
               <div className="bg-emerald-100 text-emerald-700 p-3 rounded-lg">
@@ -12884,7 +12884,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 {(() => {
                   const filtered = props.students.filter((st) => {
                     if (isStudentRole) {
-                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : (Boolean(props.students[0]?.id) && st.id === props.students[0]?.id);
+                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : false;
                       if (!isSelf) return false;
                     } else if (isParentRole) {
                       const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
@@ -12949,7 +12949,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 {(() => {
                   const filtered = props.students.filter((st) => {
                     if (isStudentRole) {
-                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : (Boolean(props.students[0]?.id) && st.id === props.students[0]?.id);
+                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : false;
                       if (!isSelf) return false;
                     } else if (isParentRole) {
                       const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
@@ -15647,8 +15647,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               ? props.students.find(s => s.admissionNo === props.currentUser?.admissionNo)?.id 
               : (props.currentUser?.id && props.students.some(s => s.id === props.currentUser?.id)) 
                 ? props.currentUser?.id 
-                : (props.activeStudentId || props.students[0]?.id || "");
-            const studentObj = props.students.find(s => s.id === activeStuId) || props.students[0];
+                : (props.activeStudentId || "");
+            const studentObj = props.students.find(s => s.id === activeStuId);
             const rawClass = props.classes.find(c => c.id === studentObj?.classId)?.name || studentObj?.classId || "General Studies";
             const enrolledClassName = rawClass;
             const enrolledStreamName = props.streams.find(st => st.id === studentObj?.streamId)?.name || "Main Campus";
@@ -19017,8 +19017,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               );
             }
 
-            const activeStudentId = props.activeStudentId || props.students[0]?.id || "";
-            const activeParentLinkedIds = props.activeParentLinkedStudentIds || (props.students[0]?.id ? [props.students[0].id] : []);
+            const activeStudentId = props.activeStudentId || "";
+            const activeParentLinkedIds = props.activeParentLinkedStudentIds || [];
 
             // 1. Timetable Period & Sessions Intelligence
             const resolvedPeriods = props.timetablePeriods && props.timetablePeriods.length > 0
@@ -20707,7 +20707,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                     <td className="w-36 py-2 px-3 pl-4 font-mono font-bold text-indigo-900 whitespace-nowrap">{r.userCode}</td>
                                     <td className="min-w-[160px] py-2 px-3 font-sans font-medium text-slate-800">{r.userName} <span className="text-[10px] text-slate-400 font-normal">({r.userRole})</span></td>
                                     <td className="w-36 py-2 px-3 text-center text-slate-600 font-mono text-[11px] whitespace-nowrap">{r.deviceSn}</td>
-                                    <td className="w-40 py-2 px-3 pr-4 text-center text-slate-600 font-mono text-[11px] whitespace-nowrap">{r.timestamp}</td>
+                                    <td className="w-40 py-2 px-3 pr-4 text-center text-slate-600 font-mono text-[11px] whitespace-nowrap">{formatDate(r.timestamp)}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -22202,7 +22202,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                         </span>
                       </div>
                       <p className="text-sm font-black uppercase text-white mt-0.5">
-                        {currentStudent ? currentStudent.fullName : (props.students[0]?.fullName || "Student")}
+                        {currentStudent ? currentStudent.fullName : (props.currentUser?.fullName || "Student")}
                       </p>
                       <p className="text-[10px] text-slate-300 mt-0.5 font-medium">
                         ADM: <strong className="text-emerald-300">{currentStudent?.admissionNo || "MS-0101"}</strong> | Class: <strong className="text-emerald-300">{currentStudentClass} ({currentStudentStream})</strong> | UPI: <strong className="text-slate-300">{currentStudent?.upi || "NH3892-2026"}</strong>
@@ -23999,7 +23999,14 @@ export default function ModuleViewsController(props: ControllerProps) {
                   {/* SUBTAB 3: INDIVIDUAL STUDENT REPORT SCORECARDS & MISSING ALERT */}
                   {examsSubTab === "student_scorecard" && (() => {
                     if (isStudentRole) {
-                      const student = currentStudent || props.students.find(s => s.admissionNo === props.currentUser?.admissionNo || s.id === props.currentUser?.id || s.id === props.activeStudentId) || props.students[0];
+                      const student = currentStudent || props.students.find(s => s.admissionNo === props.currentUser?.admissionNo || s.id === props.currentUser?.id || s.id === props.activeStudentId);
+                      if (!student) {
+                        return (
+                          <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 font-bold">
+                            No verified student profile linked to this student account.
+                          </div>
+                        );
+                      }
                       const sClassName = props.classes.find(c => c.id === student.classId)?.name || student.classId;
                       const sStreamName = props.streams.find(st => st.id === student.streamId)?.name || "Not Set";
                       const rankings = getStudentRankings(student.classId, "All", selectedExamId);
@@ -24060,7 +24067,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                   <span>•</span>
                                   <span>Course: <strong className="text-white">{sClassName} ({sStreamName})</strong></span>
                                   <span>•</span>
-                                  <span>Gender/DOB: <strong className="text-white">{student.gender} • {student.dateOfBirth || "2012-05-14"}</strong></span>
+                                  <span>Gender/DOB: <strong className="text-white">{student.gender} • {formatDate(student.dateOfBirth)}</strong></span>
                                   <span>•</span>
                                   <span>UPI: <strong className="text-emerald-300 font-mono text-[11px]">{student.upi || "NH3892-2026"}</strong></span>
                                 </div>
@@ -24543,7 +24550,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                       <td className="py-2.5 px-3 whitespace-nowrap">
                                         <div className="font-bold text-slate-800 flex items-center gap-1.5">
                                           <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                                          <span className="text-xs">{paper.date}</span>
+                                          <span className="text-xs">{formatDate(paper.date)}</span>
                                         </div>
                                         <span className="text-[10px] text-slate-500 font-medium">{paper.time}</span>
                                       </td>
@@ -26269,7 +26276,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                   &ldquo;{sub.content}&rdquo;
                                 </p>
                                 <p className="text-[10px] text-slate-400 font-mono">
-                                  Submitted on: {sub.submissionDate}
+                                  Submitted on: {formatDate(sub.submissionDate)}
                                 </p>
                               </div>
 
@@ -26383,7 +26390,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                 {asgn.className}
                               </span>
                               <span className="text-[10px] text-slate-400 font-mono">
-                                Published: {asgn.dateCreated}
+                                Published: {formatDate(asgn.dateCreated)}
                               </span>
                             </div>
 
@@ -26500,8 +26507,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                                 onClick={() => {
                                   if (!studentSubmissionText.trim()) return;
 
-                                  const sId = isStudentOrParentRole ? (props.currentUser?.id || props.students[0]?.id || "") : "SD-02";
-                                  const sName = isStudentOrParentRole ? "Mercy Chebet Kiprop (NA: Certified Nurse Assistant Course / Caregivers (C12-CNA))" : "Grace Muthoni (NA: Certified Nurse Assistant Course / Caregivers (C12-CNA))";
+                                  const sId = isStudentOrParentRole ? (props.currentUser?.id || "") : "SD-02";
+                                  const sName = isStudentOrParentRole ? (props.currentUser?.fullName || "Student") : "Student";
 
                                   const newSub: AssignmentSubmission = {
                                     id: "SUB-" + Math.floor(Math.random() * 100000),
@@ -26936,7 +26943,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           </div>
                           <h4 className="text-base font-black text-slate-900">{th.title}</h4>
                           <p className="text-xs text-slate-500 font-medium">
-                            Posted by <strong className="text-slate-800">{th.author}</strong> on {th.date}
+                            Posted by <strong className="text-slate-800">{th.author}</strong> on {formatDate(th.date)}
                           </p>
                         </div>
                       </div>
@@ -26959,7 +26966,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                   <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-indigo-600 text-white">FACULTY</span>
                                 )}
                               </span>
-                              <span className="text-[10px] text-slate-400">{rep.date}</span>
+                              <span className="text-[10px] text-slate-400">{formatDate(rep.date)}</span>
                             </div>
                             <p className="text-xs leading-relaxed">{rep.body}</p>
                           </div>
@@ -28246,7 +28253,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-bold text-slate-400 uppercase text-[10px] tracking-wider">Schedule:</span>
                                 <span className="font-mono text-indigo-700 font-bold bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-lg text-[10px]">
-                                  {evt.date} • {evt.startTime} - {evt.endTime}
+                                  {formatDate(evt.date)} • {evt.startTime} - {evt.endTime}
                                 </span>
                               </div>
                               {evt.location && (
@@ -28608,7 +28615,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                         </div>
                         <p className="text-slate-600 mt-1">{selectedEventObj.description}</p>
                         <p className="text-[11px] text-slate-500 mt-1 font-mono">
-                          Date: <strong>{selectedEventObj.date}</strong> | Venue: <strong>{selectedEventObj.location}</strong> | Organizer: <strong>{selectedEventObj.organizer}</strong>
+                          Date: <strong>{formatDate(selectedEventObj.date)}</strong> | Venue: <strong>{selectedEventObj.location}</strong> | Organizer: <strong>{selectedEventObj.organizer}</strong>
                         </p>
                       </div>
 
@@ -29110,7 +29117,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
                                 <td className="py-2.5 px-3 whitespace-nowrap">
                                   <p className="font-bold text-slate-800 truncate max-w-[200px]">{event?.title || part.eventId}</p>
-                                  <p className="text-[10px] text-slate-500">{event?.date} - {event?.category}</p>
+                                  <p className="text-[10px] text-slate-500">{formatDate(event?.date)} - {event?.category}</p>
                                 </td>
 
                                 <td className="py-2.5 px-3 whitespace-nowrap">
@@ -29333,7 +29340,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                             "{event?.title || "School Calendar Event"}"
                           </p>
                           <p className="cert-sub-font text-[10px] sm:text-xs text-slate-500">
-                            Held on <strong>{event?.date}</strong> at <strong>{event?.location}</strong> ({event?.category})
+                            Held on <strong>{formatDate(event?.date)}</strong> at <strong>{event?.location}</strong> ({event?.category})
                           </p>
                         </div>
 
@@ -29867,7 +29874,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                             <option value="All">All School Events</option>
                             {props.events.map((evt) => (
                               <option key={evt.id} value={evt.id}>
-                                {evt.title} ({evt.date})
+                                {evt.title} ({formatDate(evt.date)})
                               </option>
                             ))}
                           </select>
@@ -30748,7 +30755,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           </span>
                         </div>
                         <span className="text-[10px] block text-gray-400 font-mono">
-                          Timestamp: {d.date} • Sent by: {d.senderName || "System Admin"}
+                          Timestamp: {formatDate(d.date)} • Sent by: {d.senderName || "System Admin"}
                         </span>
                       </div>
                     ))}
@@ -30858,7 +30865,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                             KES {cl.cost}
                           </td>
                           <td className="w-32 py-2.5 px-3 text-center font-mono text-gray-400">
-                            {cl.timestamp}
+                            {formatDate(cl.timestamp)}
                           </td>
                           <td className="w-24 py-2.5 px-3 pr-4 text-right">
                             <span
@@ -31224,7 +31231,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           {props.books.find((b) => b.id === log.bookId)?.title || log.bookId}
                         </p>
                         <div className="flex justify-between items-center text-[9px] text-slate-500 font-mono pt-1 border-t border-slate-100">
-                          <span>Due: {log.dueDate}</span>
+                          <span>Due: {formatDate(log.dueDate)}</span>
                           <span className="text-slate-400">ID: {log.id}</span>
                         </div>
                       </div>
@@ -33222,7 +33229,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                         {displayedBeds.map((b) => {
                                           const isAllocatingThisBed = allocatingBedId === b.id;
                                           const occupantStudent = props.students.find((s) => s.id === b.occupiedByStudentId);
-                                          const occupantName = isStudentOrParentRole && b.occupiedByStudentId !== (props.currentUser?.id || props.students[0]?.id || "")
+                                          const occupantName = isStudentOrParentRole && b.occupiedByStudentId !== (props.currentUser?.id || "")
                                             ? "Reserved Pupil"
                                             : (occupantStudent?.fullName || "Reserved Pupil");
 
@@ -34092,7 +34099,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   {props.discipline
                     .filter((dispCase) => {
                       if (isStudentOrParentRole) {
-                        return (!!targetStudentId && dispCase.studentId === targetStudentId) || (!!props.students[0]?.id && dispCase.studentId === props.students[0]?.id);
+                        return (!!targetStudentId && dispCase.studentId === targetStudentId);
                       }
                       return true;
                     })
@@ -34278,7 +34285,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 <tbody className="divide-y divide-gray-100">
                   {props.clinic
                     .filter((c) => {
-                      if (isStudentOrParentRole) return (!!targetStudentId && c.studentId === targetStudentId) || (!!props.students[0]?.id && c.studentId === props.students[0]?.id);
+                      if (isStudentOrParentRole) return (!!targetStudentId && c.studentId === targetStudentId);
                       return true;
                     })
                     .map((c) => (
@@ -34687,7 +34694,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                     <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                       {props.students
                         .filter((st) => {
-                          if (isStudentOrParentRole && st.id !== (props.currentUser?.id || props.students[0]?.id || "")) return false;
+                          if (isStudentOrParentRole && st.id !== (props.currentUser?.id || "")) return false;
                           if (allergySearchQuery) {
                             const q = allergySearchQuery.toLowerCase();
                             return st.fullName.toLowerCase().includes(q) || st.admissionNo.toLowerCase().includes(q);
@@ -36548,7 +36555,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           className="hover:bg-slate-50/80 transition-colors"
                         >
                           <td className="py-2.5 px-3 pl-4 text-slate-400 font-mono text-[11px] whitespace-nowrap">
-                            {logItem.timestamp}
+                            {formatDate(logItem.timestamp)}
                           </td>
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">

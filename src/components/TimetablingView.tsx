@@ -90,6 +90,7 @@ import {
   generateLecturerTimetablePDF,
   downloadMasterTimetableCsv
 } from "../lib/generateTimetablePDF";
+import { formatDate } from "../lib/dateUtils";
 
 
 export function getStreamCode(streamId: string, streamName?: string, classId?: string): string {
@@ -5982,7 +5983,7 @@ export function TimetablingView({
 
                                           <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-700">
                                             <span className="bg-white/70 px-1.5 py-0.5 rounded border border-slate-200/60 font-mono text-[10px]">
-                                              {entry.date}
+                                              {formatDate(entry.date)}
                                             </span>
                                             <span className="text-[#0b3c5d] font-bold font-mono">
                                               {entry.maxMarks || 100} Marks
@@ -6238,7 +6239,7 @@ export function TimetablingView({
                             <div className="flex items-center justify-between font-bold text-slate-800">
                               <span className="truncate">{subj?.name || e.subjectId} {e.paperCode && `(${e.paperCode})`}</span>
                               <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-[#0b3c5d] font-mono text-[11px]">{e.date}</span>
+                                <span className="text-[#0b3c5d] font-mono text-[11px]">{formatDate(e.date)}</span>
                                 {canEditTimetable && (
                                   <>
                                     <button
@@ -6312,7 +6313,7 @@ export function TimetablingView({
                             <div className="flex items-center justify-between font-bold text-slate-800">
                               <span className="truncate">{subj?.name || e.subjectId} {e.paperCode && `(${e.paperCode})`}</span>
                               <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-[#0b3c5d] font-mono text-[11px]">{e.date}</span>
+                                <span className="text-[#0b3c5d] font-mono text-[11px]">{formatDate(e.date)}</span>
                                 {canEditTimetable && (
                                   <>
                                     <button
@@ -7182,7 +7183,7 @@ export function TimetablingView({
                 <tbody className="divide-y divide-gray-100">
                   {substitutes.map(sub => (
                     <tr key={sub.id} className="hover:bg-slate-50/50">
-                      <td className="p-2.5 font-bold">{sub.date}</td>
+                      <td className="p-2.5 font-bold">{formatDate(sub.date)}</td>
                       <td className="p-2.5">{staff.find(s => s.id === sub.originalTeacherId)?.fullName}</td>
                       <td className="p-2.5 font-semibold text-emerald-600">
                         {staff.find(s => s.id === sub.substituteTeacherId)?.fullName}

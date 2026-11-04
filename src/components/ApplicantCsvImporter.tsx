@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Applicant, Gender, SchoolClass, ClassStream } from "../types";
 import { generateStudentAdmissionNo } from "../utils/idFormatter";
+import { formatDate } from "../lib/dateUtils";
 
 interface ApplicantCsvImporterProps {
   isOpen: boolean;
@@ -749,7 +750,7 @@ export const ApplicantCsvImporter: React.FC<ApplicantCsvImporterProps> = ({
                           <td className="p-3 font-extrabold text-slate-850">
                             <div>{row.mapped.fullName || <span className="text-rose-500 italic">Empty Name</span>}</div>
                             <div className="text-[10px] text-slate-400 font-normal">
-                              {row.mapped.gender} • DOB: {row.mapped.dateOfBirth}
+                              {row.mapped.gender} • DOB: {formatDate(row.mapped.dateOfBirth)}
                             </div>
                           </td>
                           <td className="p-3 font-medium text-slate-700">

@@ -2760,55 +2760,7 @@ export default function SchoolFinanceView({
   // -----------------------------------------------------------------------------
   // M-PESA STK PUSH LOGS & AUTOMATED RECONCILIATION JOB STATE
   // -----------------------------------------------------------------------------
-  const [stkPushLogs, setStkPushLogs] = useState<MpesaStkPushLog[]>(() => [
-    {
-      id: "STK-LOG-101",
-      studentId: students[0]?.id || "stud-1",
-      studentName: students[0]?.fullName || "Mercy Chebet Kiprop",
-      admissionNo: students[0]?.admissionNo || "ADM-2026-001",
-      phone: "+254 712 345 678",
-      amount: 15000,
-      timestamp: "2026-08-09 09:15:22",
-      status: "COMPLETED",
-      checkoutRequestId: "ws_CO_09082026091522812",
-      mpesaReceiptNo: "QFH8921029"
-    },
-    {
-      id: "STK-LOG-102",
-      studentId: students[1]?.id || "stud-2",
-      studentName: students[1]?.fullName || "Amina Abdi Mohamed",
-      admissionNo: students[1]?.admissionNo || "ADM-2026-002",
-      phone: "+254 722 987 654",
-      amount: 12000,
-      timestamp: "2026-08-08 14:30:05",
-      status: "COMPLETED",
-      checkoutRequestId: "ws_CO_08082026143005931",
-      mpesaReceiptNo: "QG4892019"
-    },
-    {
-      id: "STK-LOG-103",
-      studentId: students[0]?.id || "stud-1",
-      studentName: students[0]?.fullName || "Mercy Chebet Kiprop",
-      admissionNo: students[0]?.admissionNo || "ADM-2026-001",
-      phone: "+254 712 345 678",
-      amount: 8500,
-      timestamp: "2026-08-07 11:42:10",
-      status: "FAILED",
-      checkoutRequestId: "ws_CO_07082026114210114",
-      failureReason: "User cancelled PIN prompt on mobile handset"
-    },
-    {
-      id: "STK-LOG-104",
-      studentId: students[2]?.id || "stud-3",
-      studentName: students[2]?.fullName || "Brian Ochieng Odhiambo",
-      admissionNo: students[2]?.admissionNo || "ADM-2026-003",
-      phone: "+254 733 112 233",
-      amount: 18000,
-      timestamp: "2026-08-09 10:05:00",
-      status: "AWAITING_PIN",
-      checkoutRequestId: "ws_CO_09082026100500441"
-    }
-  ]);
+  const [stkPushLogs, setStkPushLogs] = useState<MpesaStkPushLog[]>([]);
 
   const [stkLogSearch, setStkLogSearch] = useState<string>("");
   const [stkLogStatusFilter, setStkLogStatusFilter] = useState<string>("ALL");
@@ -5089,7 +5041,7 @@ export default function SchoolFinanceView({
                             </div>
                             <div className="flex justify-between items-center">
                               <span className="text-slate-500 font-medium">Admission Date:</span>
-                              <span className="font-mono text-slate-600">{s.admissionDate || "2021-01-10"}</span>
+                              <span className="font-mono text-slate-600">{formatDate(s.admissionDate)}</span>
                             </div>
                           </div>
 
@@ -6551,7 +6503,7 @@ export default function SchoolFinanceView({
                     {feeNotificationLogs.map(log => (
                       <div key={log.id} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-mono space-y-1">
                         <div className="flex items-center justify-between text-[10px]">
-                          <span className="text-slate-400 font-bold">{log.timestamp}</span>
+                          <span className="text-slate-400 font-bold">{formatDate(log.timestamp)}</span>
                           <span className="text-indigo-300 font-bold bg-indigo-950 px-2 py-0.5 rounded">
                             THRESHOLD: KES {log.threshold.toLocaleString()}
                           </span>
@@ -8698,7 +8650,7 @@ export default function SchoolFinanceView({
                           <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                             <td className="px-3 py-2.5 whitespace-nowrap">
                               <span className="font-mono font-bold text-slate-800 block">{item.receiptNumber || item.id}</span>
-                              <span className="text-[10px] text-slate-400 font-medium block">{item.date}</span>
+                              <span className="text-[10px] text-slate-400 font-medium block">{formatDate(item.date)}</span>
                             </td>
                             <td className="px-3 py-2.5 max-w-xs">
                               <strong className="text-slate-900 block font-bold leading-snug">{item.sourceName}</strong>
@@ -9510,7 +9462,7 @@ export default function SchoolFinanceView({
                   </div>
                   <div className="text-right">
                     <span className="text-[9px] uppercase font-black text-slate-400 block">Date Received</span>
-                    <span className="font-mono text-xs text-slate-700 font-bold">{nfiReceiptModal.date}</span>
+                    <span className="font-mono text-xs text-slate-700 font-bold">{formatDate(nfiReceiptModal.date)}</span>
                   </div>
                 </div>
 
@@ -9725,7 +9677,7 @@ export default function SchoolFinanceView({
                       </div>
                       <div className="text-left">
                         <span className="text-slate-400 block font-bold uppercase text-[8px] tracking-wider mb-0.5">Date Authorized</span>
-                        <strong className="text-slate-800 font-extrabold text-xs">{receiptDetailsModal.date}</strong>
+                        <strong className="text-slate-800 font-extrabold text-xs">{formatDate(receiptDetailsModal.date)}</strong>
                       </div>
                     </div>
 
@@ -10755,7 +10707,7 @@ export default function SchoolFinanceView({
                     <div>
                       <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Transaction Timestamp</span>
                       <span className="text-xs font-mono font-bold text-slate-800 block mt-0.5 bg-slate-100 p-2 rounded-lg border border-slate-200">
-                        {selectedStkDossierLog.timestamp}
+                        {formatDate(selectedStkDossierLog.timestamp)}
                       </span>
                     </div>
                   </div>

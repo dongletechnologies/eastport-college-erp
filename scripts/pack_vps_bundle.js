@@ -68,7 +68,6 @@ const coreItems = [
   "ecosystem.config.cjs",
   ".env.production",
   ".env.example",
-  ".env",
   "index.html",
   "VPS_DEPLOYMENT_GUIDE.md",
   "README.md"
@@ -85,7 +84,8 @@ const commonExcludes = [
   "--exclude=node_modules/.vite",
   "--exclude=*.tar.gz",
   "--exclude=*.zip",
-  "--exclude=test_*"
+  "--exclude=test_*",
+  "--exclude=.env"
 ].join(" ");
 
 // 3. Create Complete Linux Tarball with ALL dependencies included

@@ -327,7 +327,7 @@ export default function ExamAccessCardModule(props: ExamAccessCardModuleProps) {
         );
         if (found) return found;
       }
-      return students[0] || null;
+      return null;
     }
     return null;
   }, [students, isStudentRole, isParentRole, currentUser]);

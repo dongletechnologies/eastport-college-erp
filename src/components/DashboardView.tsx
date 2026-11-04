@@ -1722,7 +1722,7 @@ export default function DashboardView({
                         <span className="bg-slate-200/70 text-slate-700 px-2 py-0.5 rounded-md font-bold">
                           {log.user || "Kevin Nyabuto"} ({log.role || "System Developer"})
                         </span>
-                        <span>{log.timestamp || "Just now"}</span>
+                        <span>{formatDate(log.timestamp) || "Just now"}</span>
                       </div>
                     </div>
                   ))}
@@ -2995,7 +2995,7 @@ export default function DashboardView({
                               {r.referenceNo || "REF-OK"}
                             </td>
                             <td className="p-2 text-slate-500 text-[11px]">
-                              {r.date}
+                              {formatDate(r.date)}
                             </td>
                             <td className="p-2 text-center text-[10.5px] text-slate-500 font-medium">
                               {r.receivedBy || "Sharon Bowen (Bursar)"}
@@ -4418,7 +4418,7 @@ export default function DashboardView({
               {auditLogs.slice(0, 8).map((log) => (
                 <div key={log.id} className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
                   <div className="flex items-start gap-2.5">
-                    <span className="bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 mt-0.5">{log.timestamp}</span>
+                    <span className="bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 mt-0.5">{formatDate(log.timestamp)}</span>
                     <div className="min-w-0 flex-1">
                       <strong className="text-slate-805 block truncate">{log.action}</strong>
                       <span className="text-[10px] text-slate-400 block truncate">User: {log.user} ({log.role})</span>

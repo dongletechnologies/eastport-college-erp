@@ -38,6 +38,7 @@ import {
 import { EASTPORT_COURSES_CATALOG } from "../db";
 import { drawStandardPdfHeader, addEastportCollegeFooterToPdf } from "./logoPresets";
 import { getProfilePhotoUrl } from "./avatarUtils";
+import { formatDate } from "./dateUtils";
 
 /**
  * Draws student passport photo on official PDF
@@ -263,9 +264,9 @@ export function generateStudentDossierPDF(data: StudentDossierPDFData, saveAtEnd
     doc.text(value || "N/A", x, y + 2.5);
   };
 
-  printBioField("Date of Birth", student.dateOfBirth || "N/A", col1X, bioY);
+  printBioField("Date of Birth", formatDate(student.dateOfBirth), col1X, bioY);
   printBioField("National ID / UPI", student.upi || student.knecNo || "TVET-UPI-8842", col2X, bioY);
-  printBioField("Admission Date", student.admissionDate || "06 Jan 2026", col3X, bioY);
+  printBioField("Admission Date", formatDate(student.admissionDate), col3X, bioY);
 
   bioY += 5.5;
   printBioField("Previous School / KCSE", student.previousSchool || "Kenya Secondary Certificate", col1X, bioY);

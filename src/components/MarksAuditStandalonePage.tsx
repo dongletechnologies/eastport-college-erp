@@ -28,7 +28,7 @@ export default function MarksAuditStandalonePage({ studentId, examId, onClose }:
   const exams = EastportCollegeDatabase.get<any[]>("exams") || [];
   const teacherSubjects = EastportCollegeDatabase.get<any[]>("teacher_subjects") || [];
 
-  const currentStudent = students.find((s) => s.id === studentId) || students[0];
+  const currentStudent = students.find((s) => s.id === studentId);
   const currentExam = exams.find((e) => e.id === selectedExamId);
 
   // Simulated role

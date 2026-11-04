@@ -17,6 +17,7 @@ import { Student, SchoolProfile, StudentFeeBill, FeeReceipt } from "../types";
 import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "./eastportLogoBase64";
 import { addEastportCollegeFooterToPdf } from "./logoPresets";
 import { printDirectPdf } from "./pdfPrintUtils";
+import { formatDate } from "./dateUtils";
 import {
   getInstitutionProfile,
   getOfficialInstitutionLetterheadHtml,
@@ -422,7 +423,7 @@ export function generateOfficialReceiptPDF(data: ReceiptPdfData, saveAtEnd: bool
     doc.setFont("helvetica", "normal");
     doc.setFontSize(4.8);
     doc.setTextColor(100, 116, 139);
-    doc.text(`TXN: ${receipt.referenceNo || "EITC-AUTOREC"} | DATE: ${receipt.date || new Date().toISOString().split("T")[0]}`, 40, curY + 10.8, { align: "center" });
+    doc.text(`TXN: ${receipt.referenceNo || "EITC-AUTOREC"} | DATE: ${formatDate(receipt.date)}`, 40, curY + 10.8, { align: "center" });
 
     curY += 16.5;
 
@@ -763,7 +764,7 @@ export function generateOfficialReceiptPDF(data: ReceiptPdfData, saveAtEnd: bool
   doc.setFontSize(isA4 ? 4.8 : 3.8);
   doc.setTextColor(100, 116, 139);
   doc.text(`TXN REF: ${receipt.referenceNo || "AUTOREC-EITC"}`, boxX + boxWidth / 2, boxY + (isA4 ? 15.5 : 13.0), { align: "center" });
-  doc.text(`DATE: ${receipt.date || new Date().toISOString().split("T")[0]}`, boxX + boxWidth / 2, boxY + (isA4 ? 19.0 : 16.0), { align: "center" });
+  doc.text(`DATE: ${formatDate(receipt.date)}`, boxX + boxWidth / 2, boxY + (isA4 ? 19.0 : 16.0), { align: "center" });
 
   // Divider line under letterhead
   let curY = yStart + headerHeight + 2;
@@ -1141,7 +1142,7 @@ export function generateOfficialReceiptHtml(data: ReceiptPdfData): string {
     docTitle: "OFFICIAL PAYMENT RECEIPT",
     subtitle: "LIPA NA M-PESA & DIRECT BANK C2B",
     refNo: receipt.receiptNumber ? `Book #${receipt.receiptNumber} (${receipt.referenceNo || receipt.id})` : (receipt.id || receipt.referenceNo),
-    dateStr: receipt.date || new Date().toLocaleDateString("en-KE"),
+    dateStr: formatDate(receipt.date),
     statusBadge: isReversed ? "REVERSED & VOID" : "OFFICIALLY RECONCILED",
     statusColor: isReversed ? "rose" : "emerald",
     paperSize: is80mm ? "80mm" : (paperSize === "a5" ? "a5" : "a4")

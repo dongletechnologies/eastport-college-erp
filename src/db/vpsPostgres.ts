@@ -83,12 +83,12 @@ export async function initVpsPostgresSchema(): Promise<{ success: boolean; messa
     // 3. Security and Transaction Audit Trail (Aligned with production VPS schema)
     await client.query(`
       CREATE TABLE IF NOT EXISTS system_audit_logs (
-        id VARCHAR(255) PRIMARY KEY,
-        timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-        user_name VARCHAR(255),
-        user_role VARCHAR(100),
-        action VARCHAR(255) NOT NULL,
-        module VARCHAR(100),
+        id VARCHAR(64) PRIMARY KEY,
+        timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        user_name VARCHAR(255) NOT NULL,
+        user_role VARCHAR(100) NOT NULL,
+        action TEXT NOT NULL,
+        module VARCHAR(100) NOT NULL,
         details JSONB,
         ip_address VARCHAR(50) DEFAULT '127.0.0.1'
       );
@@ -100,6 +100,7 @@ export async function initVpsPostgresSchema(): Promise<{ success: boolean; messa
       CREATE INDEX IF NOT EXISTS idx_mpesa_student_adm ON mpesa_transactions (student_adm_no);
       CREATE INDEX IF NOT EXISTS idx_mpesa_status ON mpesa_transactions (status);
       CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON system_audit_logs (timestamp DESC);
+      CREATE INDEX IF NOT EXISTS idx_audit_module ON system_audit_logs (module);
       CREATE INDEX IF NOT EXISTS idx_app_data_stores_updated ON app_data_stores (updated_at DESC);
     `);
 
@@ -255,7 +256,7 @@ export async function getVpsMpesaTransactions(limit: number = 100): Promise<any[
 
 /**
  * Inserts a security audit record into `system_audit_logs`
- * Compatible with production VPS schema: (id, timestamp, user_name, user_role, action, module, details JSONB, ip_address)
+ * Compatible with production VPS schema: (id, action, user_name, user_role, details JSONB, module, ip_address, timestamp)
  */
 export async function logVpsAudit(log: {
   id: string;
@@ -268,17 +269,17 @@ export async function logVpsAudit(log: {
 }): Promise<boolean> {
   if (!pool) return false;
   try {
-    const detailsJson = typeof log.details === 'string' ? JSON.stringify({ message: log.details }) : JSON.stringify(log.details || {});
     await pool.query(
-      `INSERT INTO system_audit_logs (id, timestamp, user_name, user_role, action, module, details, ip_address)
-       VALUES ($1, NOW(), $2, $3, $4, $5, $6::jsonb, $7)`,
+      `INSERT INTO system_audit_logs
+       (id, action, user_name, user_role, details, module, ip_address, timestamp)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, NOW())`,
       [
         log.id,
+        log.action,
         log.user,
         log.role || 'Admin',
-        log.action,
+        JSON.stringify(log.details),
         log.module || 'System',
-        detailsJson,
         log.ipAddress || '127.0.0.1'
       ]
     );
