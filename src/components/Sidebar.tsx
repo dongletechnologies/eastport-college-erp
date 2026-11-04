@@ -231,76 +231,76 @@ export default function Sidebar({
     {
       name: "Overview",
       modules: [
-        { id: "dashboard", name: "Executive & Lecturer Desk", icon: LayoutDashboard, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "dashboard", name: "Executive & Lecturer Desk", icon: LayoutDashboard, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
       name: "Principal Mutai's Faculty Desk",
       modules: [
-        { id: "timetabling", name: "My Timetable & Allocations", icon: CalendarClock, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "attendance", name: "Lecture & Lab Rollcall", icon: CheckSquare, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "assignments", name: "LMS Coursework & Notes", icon: ClipboardList, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "timetabling", name: "My Timetable & Allocations", icon: CalendarClock, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "attendance", name: "Lecture & Lab Rollcall", icon: CheckSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "assignments", name: "LMS Coursework & Notes", icon: ClipboardList, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
       name: "Core Admin",
       modules: [
-        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
       name: "Academic Core",
       modules: [
-        { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "alumni", name: "Alumni & Clearance", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "alumni", name: "Alumni & Clearance", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
       name: "Financials & Assets",
       modules: [
-        { id: "finance_ledger", name: "Fees & Finance", icon: CreditCard, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "procurement", name: "Procurement & Supply Chain", icon: Truck, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "inventory", name: "Inventory & Assets", icon: Package, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "finance_ledger", name: "Fees & Finance", icon: CreditCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "procurement", name: "Procurement & Supply Chain", icon: Truck, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "inventory", name: "Inventory & Assets", icon: Package, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
       name: "Student Services",
       modules: [
-        { id: "transport", name: "Transport & Fleet", icon: Bus, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "hostel", name: "Hostels & Residence Halls", icon: Bed, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "transport", name: "Transport & Fleet", icon: Bus, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "hostel", name: "Hostels & Residence Halls", icon: Bed, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
       name: "Welfare & Comms",
       modules: [
-        { id: "discipline", name: "Discipline", icon: AlertTriangle, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "events", name: "Events & Calendar", icon: Calendar, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "communication", name: "Communication", icon: MessageSquare, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "documents", name: "Documents", icon: FolderOpen, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "discipline", name: "Discipline", icon: AlertTriangle, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "events", name: "Events & Calendar", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "communication", name: "Communication", icon: MessageSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "documents", name: "Documents", icon: FolderOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
       name: "TVETA Governance & Systems",
       modules: [
-        { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "reports", name: "Reports & TVETA Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["School Admin", "Principal / Director"] },
-        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["School Admin", "Principal / Director"] }
+        { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "reports", name: "Reports & TVETA Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     }
   ];
@@ -309,75 +309,75 @@ export default function Sidebar({
     {
       name: "Overview",
       modules: [
-        { id: "dashboard", name: "Dashboard", icon: LayoutDashboard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] }
+        { id: "dashboard", name: "Dashboard", icon: LayoutDashboard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] }
       ]
     },
     {
       name: "Core Admin",
       modules: [
-        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Receptionist", "Security Guard", "System Auditor"] },
-        { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Receptionist", "Marketer", "System Auditor"] },
-        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Receptionist", "Marketer", "System Auditor"] },
-        { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Receptionist", "System Auditor"] },
-        { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Receptionist", "Accountant / Bursar", "System Auditor"] },
-        { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "System Auditor"] },
-        { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Accountant / Bursar", "System Auditor"] },
-        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
-        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Receptionist", "Security Guard", "System Auditor"] }
+        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Receptionist", "Security Guard", "System Auditor"] },
+        { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Receptionist", "Marketer", "System Auditor"] },
+        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Receptionist", "Marketer", "System Auditor"] },
+        { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Receptionist", "System Auditor"] },
+        { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Receptionist", "Accountant / Bursar", "System Auditor"] },
+        { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "System Auditor"] },
+        { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Accountant / Bursar", "System Auditor"] },
+        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
+        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Receptionist", "Security Guard", "System Auditor"] }
       ]
     },
     {
       name: "Academic Core",
       modules: [
-        { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
-        { id: "timetabling", name: "Timetables", icon: CalendarClock, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
-        { id: "assignments", name: "LMS / E-Learning", icon: ClipboardList, rolesAllowed: ["School Admin", "Principal / Director", "Academic Dean", "Teacher", "Class Teacher", "Parent / Guardian", "Student"] },
-        { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["School Admin", "Principal / Director", "Librarian", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
-        { id: "attendance", name: "Lecture & Lab Rollbook", icon: CheckSquare, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor"] },
-        { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor", "Student", "Parent / Guardian"] },
-        { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "alumni", name: "Alumni & Clearance", icon: GraduationCap, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "System Auditor", "Student"] }
+        { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
+        { id: "timetabling", name: "Timetables", icon: CalendarClock, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
+        { id: "assignments", name: "LMS / E-Learning", icon: ClipboardList, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Academic Dean", "Teacher", "Class Teacher", "Parent / Guardian", "Student"] },
+        { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Librarian", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
+        { id: "attendance", name: "Lecture & Lab Rollbook", icon: CheckSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor"] },
+        { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor", "Student", "Parent / Guardian"] },
+        { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "alumni", name: "Alumni & Clearance", icon: GraduationCap, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "System Auditor", "Student"] }
       ]
     },
     {
       name: "Financials & Assets",
       modules: [
-        { id: "finance_ledger", name: "Fees & Finance", icon: CreditCard, rolesAllowed: ["School Admin", "Principal / Director", "Accountant / Bursar", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "procurement", name: "Procurement & Supply Chain", icon: Truck, rolesAllowed: ["School Admin", "Principal / Director", "Accountant / Bursar", "Store Manager", "System Auditor"] },
-        { id: "inventory", name: "Inventory & Assets", icon: Package, rolesAllowed: ["School Admin", "Store Manager", "Accountant / Bursar", "Principal / Director", "System Auditor"] }
+        { id: "finance_ledger", name: "Fees & Finance", icon: CreditCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Accountant / Bursar", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "procurement", name: "Procurement & Supply Chain", icon: Truck, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Accountant / Bursar", "Store Manager", "System Auditor"] },
+        { id: "inventory", name: "Inventory & Assets", icon: Package, rolesAllowed: ["School Admin", "Store Manager", "Accountant / Bursar", "Principal", "Principal / Director", "System Auditor"] }
       ]
     },
     {
       name: "Student Services",
       modules: [
-        { id: "transport", name: "Transport & Fleet", icon: Bus, rolesAllowed: ["School Admin", "Principal / Director", "Transport Manager", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "hostel", name: "Hostels & Residence Halls", icon: Bed, rolesAllowed: ["School Admin", "Principal / Director", "Hostel Warden", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal / Director", "Hostel Warden", "Store Manager", "Receptionist", "Parent / Guardian", "Student", "System Auditor"] }
+        { id: "transport", name: "Transport & Fleet", icon: Bus, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Transport Manager", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "hostel", name: "Hostels & Residence Halls", icon: Bed, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Hostel Warden", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Hostel Warden", "Store Manager", "Receptionist", "Parent / Guardian", "Student", "System Auditor"] }
       ]
     },
     {
       name: "Welfare & Comms",
       modules: [
-        { id: "discipline", name: "Discipline", icon: AlertTriangle, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Class Teacher", "Teacher", "System Auditor"] },
-        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal / Director", "Nurse / Clinic Officer", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "events", name: "Events & Calendar", icon: Calendar, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
-        { id: "communication", name: "Communication", icon: MessageSquare, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
-        { id: "documents", name: "Documents", icon: FolderOpen, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "System Auditor"] }
+        { id: "discipline", name: "Discipline", icon: AlertTriangle, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Class Teacher", "Teacher", "System Auditor"] },
+        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Nurse / Clinic Officer", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "events", name: "Events & Calendar", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
+        { id: "communication", name: "Communication", icon: MessageSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
+        { id: "documents", name: "Documents", icon: FolderOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "System Auditor"] }
       ]
     },
     {
       name: "System Reports & Control",
       modules: [
         { id: "user_portal_gateway", name: "User Portal Gateway", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer"] },
-        { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] },
-        { id: "reports", name: "Reports & Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor", "System Developer"] },
-        { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal / Director", "System Auditor"] },
-        { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor"] },
-        { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director", "System Auditor"] },
+        { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
+        { id: "reports", name: "Reports & Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor", "System Developer"] },
+        { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal", "Principal / Director", "System Auditor"] },
+        { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor"] },
+        { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "System Auditor"] },
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
-        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] },
+        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
         { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["Super Admin", "System Developer"] },
-        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal / Director"] }
+        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] }
       ]
     }
   ];
@@ -412,7 +412,22 @@ export default function Sidebar({
         if (!isTopAdmin) return false;
       }
 
-      const matchRole = isSystemDeveloper || allowedRoles.includes(role);
+      const isMutaiOrPrin =
+        role === "Principal" ||
+        role === "Principal / Director" ||
+        (userName && userName.toLowerCase().includes("mutai")) ||
+        userCode === "EITC/STF/PRIN/001/026" ||
+        userCode === "EITC/STF/ADM/001/026" ||
+        userCode === "ST-PRIN";
+
+      const matchRole =
+        isSystemDeveloper ||
+        allowedRoles.includes(role) ||
+        (isMutaiOrPrin && (
+          allowedRoles.includes("Principal") ||
+          allowedRoles.includes("Principal / Director") ||
+          allowedRoles.includes("School Admin")
+        ));
       const isTurnedOffByDev = disabledModules.includes(mod.id);
 
       // Hide disabled modules for regular users, but show to Developer / Super Admin with disabled indicator

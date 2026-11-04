@@ -250,7 +250,7 @@ export default function KenyanFinanceView({
   // SAFARICOM M-PESA STK PUSH EXPRESS STATE
   // -----------------------------------------------------------------------------
   const [mpesaStudentId, setMpesaStudentId] = useState<string>(() => {
-    return students[0]?.id || "S-001";
+    return students[0]?.id || "";
   });
   const [mpesaPhone, setMpesaPhone] = useState<string>("+254 712 100 200");
   const [mpesaAmount, setMpesaAmount] = useState<number>(3500);

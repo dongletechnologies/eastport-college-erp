@@ -576,7 +576,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       const matchByName = props.students.find(s => s.fullName?.toLowerCase() === currentUser.fullName.toLowerCase());
       if (matchByName) return matchByName.id;
     }
-    return props.currentUser?.admissionNo ? (props.students.find(s => s.admissionNo === props.currentUser.admissionNo || s.id === props.currentUser.id)?.id || props.students[0]?.id || "S-001") : (props.students[0]?.id || "S-001");
+    return props.currentUser?.admissionNo ? (props.students.find(s => s.admissionNo === props.currentUser.admissionNo || s.id === props.currentUser.id)?.id || props.students[0]?.id || "") : (props.students[0]?.id || "");
   }, [props.students, props.activeStudentId, (props as any).currentUser]);
 
   const activeStudentProfile = useMemo(() => {
@@ -1551,7 +1551,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 3. Exam Result Entry
   const [selectedExamId, setSelectedExamId] = useState("EX-01");
   const [selectedSubjId, setSelectedSubjId] = useState("SUB-MAT");
-  const [selectedStudentId, setSelectedStudentId] = useState(props.students[0]?.id || "S-001");
+  const [selectedStudentId, setSelectedStudentId] = useState(props.students[0]?.id || "");
   const [markObtained, setMarkObtained] = useState(80);
   const [cbcRubric, setCbcRubric] = useState("Meeting Expectation");
 
@@ -1559,7 +1559,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   const [reportsSubTab, setReportsSubTab] = useState<"analytics" | "class_performance" | "student_scorecards">("analytics");
   const [reportsClassId, setReportsClassId] = useState<string>("C8");
   const [reportsStreamId, setReportsStreamId] = useState<string>("All");
-  const [reportsStudentId, setReportsStudentId] = useState<string>(props.students[0]?.id || "S-001");
+  const [reportsStudentId, setReportsStudentId] = useState<string>(props.students[0]?.id || "");
   const [reportsExamId, setReportsExamId] = useState<string>("EX-01");
 
   // Sub-tabs for bulk class-wide entry and missing academic score detection
@@ -1595,7 +1595,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   const [meritStreamId, setMeritStreamId] = useState<string>("All");
   const [distSubjectId, setDistSubjectId] = useState<string>("SUB-MAT");
   const [distClassId, setDistClassId] = useState<string>("C8");
-  const [trendStudentId, setTrendStudentId] = useState<string>(props.students[0]?.id || "S-001");
+  const [trendStudentId, setTrendStudentId] = useState<string>(props.students[0]?.id || "");
   const [entrySubjectId, setEntrySubjectId] = useState<string>("HEALTH-CNA");
   const [entryClassId, setEntryClassId] = useState<string>("C8");
   const [entryStreamId, setEntryStreamId] = useState<string>("C8-N");
@@ -15647,7 +15647,7 @@ export default function ModuleViewsController(props: ControllerProps) {
               ? props.students.find(s => s.admissionNo === props.currentUser?.admissionNo)?.id 
               : (props.currentUser?.id && props.students.some(s => s.id === props.currentUser?.id)) 
                 ? props.currentUser?.id 
-                : (props.activeStudentId || props.students[0]?.id || "S-001");
+                : (props.activeStudentId || props.students[0]?.id || "");
             const studentObj = props.students.find(s => s.id === activeStuId) || props.students[0];
             const rawClass = props.classes.find(c => c.id === studentObj?.classId)?.name || studentObj?.classId || "General Studies";
             const enrolledClassName = rawClass;
@@ -19017,8 +19017,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               );
             }
 
-            const activeStudentId = props.activeStudentId || props.students[0]?.id || "S-001";
-            const activeParentLinkedIds = props.activeParentLinkedStudentIds || [props.students[0]?.id || "S-001"];
+            const activeStudentId = props.activeStudentId || props.students[0]?.id || "";
+            const activeParentLinkedIds = props.activeParentLinkedStudentIds || (props.students[0]?.id ? [props.students[0].id] : []);
 
             // 1. Timetable Period & Sessions Intelligence
             const resolvedPeriods = props.timetablePeriods && props.timetablePeriods.length > 0
@@ -26500,7 +26500,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                 onClick={() => {
                                   if (!studentSubmissionText.trim()) return;
 
-                                  const sId = isStudentOrParentRole ? (props.currentUser?.id || props.students[0]?.id || "S-001") : "SD-02";
+                                  const sId = isStudentOrParentRole ? (props.currentUser?.id || props.students[0]?.id || "") : "SD-02";
                                   const sName = isStudentOrParentRole ? "Mercy Chebet Kiprop (NA: Certified Nurse Assistant Course / Caregivers (C12-CNA))" : "Grace Muthoni (NA: Certified Nurse Assistant Course / Caregivers (C12-CNA))";
 
                                   const newSub: AssignmentSubmission = {
@@ -33222,7 +33222,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                         {displayedBeds.map((b) => {
                                           const isAllocatingThisBed = allocatingBedId === b.id;
                                           const occupantStudent = props.students.find((s) => s.id === b.occupiedByStudentId);
-                                          const occupantName = isStudentOrParentRole && b.occupiedByStudentId !== (props.currentUser?.id || props.students[0]?.id || "S-001")
+                                          const occupantName = isStudentOrParentRole && b.occupiedByStudentId !== (props.currentUser?.id || props.students[0]?.id || "")
                                             ? "Reserved Pupil"
                                             : (occupantStudent?.fullName || "Reserved Pupil");
 
@@ -34092,7 +34092,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   {props.discipline
                     .filter((dispCase) => {
                       if (isStudentOrParentRole) {
-                        return dispCase.studentId === targetStudentId || dispCase.studentId === (props.students[0]?.id || "S-001");
+                        return (!!targetStudentId && dispCase.studentId === targetStudentId) || (!!props.students[0]?.id && dispCase.studentId === props.students[0]?.id);
                       }
                       return true;
                     })
@@ -34278,7 +34278,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 <tbody className="divide-y divide-gray-100">
                   {props.clinic
                     .filter((c) => {
-                      if (isStudentOrParentRole) return c.studentId === targetStudentId || c.studentId === (props.students[0]?.id || "S-001");
+                      if (isStudentOrParentRole) return (!!targetStudentId && c.studentId === targetStudentId) || (!!props.students[0]?.id && c.studentId === props.students[0]?.id);
                       return true;
                     })
                     .map((c) => (
@@ -34687,7 +34687,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                     <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                       {props.students
                         .filter((st) => {
-                          if (isStudentOrParentRole && st.id !== (props.currentUser?.id || props.students[0]?.id || "S-001")) return false;
+                          if (isStudentOrParentRole && st.id !== (props.currentUser?.id || props.students[0]?.id || "")) return false;
                           if (allergySearchQuery) {
                             const q = allergySearchQuery.toLowerCase();
                             return st.fullName.toLowerCase().includes(q) || st.admissionNo.toLowerCase().includes(q);

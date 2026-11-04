@@ -295,7 +295,7 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
 
   const studentRankings = getStudentRankings(currentStudent ? currentStudent.classId : "G7", "All", currentExam ? currentExam.id : examId);
   const studentRankInfo = (currentStudent ? studentRankings.find((r) => r.studentId === currentStudent.id) : null) || studentRankings[0] || {
-    studentId: currentStudent?.id || studentId || "S-001",
+    studentId: currentStudent?.id || studentId || "",
     fullName: currentStudent?.fullName || "Eastport Scholar",
     streamId: currentStudent?.streamId || "C12-M",
     totalScore: 1109,

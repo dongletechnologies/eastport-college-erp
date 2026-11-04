@@ -1183,6 +1183,7 @@ export default function App() {
         const newUsers = [...currentUsers];
 
         updatedStudents.forEach(st => {
+          if (!st || EastportCollegeDatabase.isObsoleteMockStudent(st)) return;
           const userIdx = newUsers.findIndex(u => 
             (st.admissionNo && u.admissionNo && u.admissionNo.toLowerCase() === st.admissionNo.toLowerCase()) ||
             u.id === "usr-" + st.id ||
@@ -1203,10 +1204,32 @@ export default function App() {
                 fullName: st.fullName || existing.fullName,
                 email: (st as any).email || existing.email,
                 admissionNo: st.admissionNo || existing.admissionNo,
-                photoUrl: st.photoUrl !== undefined ? st.photoUrl : existing.photoUrl
+                photoUrl: st.photoUrl !== undefined ? st.photoUrl : existing.photoUrl,
+                status: "Active"
               };
               usersModified = true;
             }
+          } else {
+            // Auto-provision student portal login user account as students are onboarded
+            const studentEmail = (st as any).email || (st.admissionNo ? `${st.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, "_")}@eastportcollege.ac.ke` : "");
+            newUsers.push({
+              id: `usr-${st.id}`,
+              fullName: st.fullName.trim(),
+              email: studentEmail,
+              admissionNo: st.admissionNo,
+              phone: st.phone || undefined,
+              role: UserRole.STUDENT,
+              schoolId: "school-1",
+              schoolName: "Eastport International Training College",
+              password: "1234",
+              passwordHash: "1234",
+              rawPasswordHint: "1234",
+              mustChangePassword: true,
+              isFirstLogin: true,
+              status: "Active",
+              createdAt: new Date().toISOString()
+            });
+            usersModified = true;
           }
         });
 

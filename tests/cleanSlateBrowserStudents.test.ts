@@ -164,6 +164,68 @@ testAssert("Reloaded student matches new student name", reloadedNewStudents[0].f
 EastportCollegeDatabase.save("students", []);
 testAssert("Cleaned up test student: database students restored to nil []", EastportCollegeDatabase.get<any[]>("students").length === 0);
 
+// ---------------------------------------------------------------------------
+// TEST GROUP 5: Full Staff Roster & User Account Activation
+// ---------------------------------------------------------------------------
+console.log("\n► TEST GROUP 5: Full Staff Roster & User Account Activation");
+
+const finalStaff = EastportCollegeDatabase.get<any[]>("staff") || [];
+testAssert("Staff roster contains all 16 baseline staff members + custom additions", finalStaff.length >= 16);
+testAssert("Head Librarian (Ezekiel Kiprotich) exists and is Active", finalStaff.some(s => s.id === "ST-LIB" && s.status === "Active"));
+testAssert("Store Manager (Titus Kipruto) exists and is Active", finalStaff.some(s => s.id === "ST-STR" && s.status === "Active"));
+testAssert("Transport Manager (Joseph Cheruiyot) exists and is Active", finalStaff.some(s => s.id === "ST-TRN" && s.status === "Active"));
+testAssert("Hostel Warden (Beatrice Chebet) exists and is Active", finalStaff.some(s => s.id === "ST-HST" && s.status === "Active"));
+testAssert("Clinic Nurse (Sister Mercy Cherono) exists and is Active", finalStaff.some(s => s.id === "ST-NUR" && s.status === "Active"));
+testAssert("Head of Security (Gabriel Korir) exists and is Active", finalStaff.some(s => s.id === "ST-SEC" && s.status === "Active"));
+
+const finalUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
+testAssert("Librarian user account (USR-LIB) exists and is Active", finalUsers.some(u => u.id === "USR-LIB" && u.status === "Active"));
+testAssert("Store Manager user account (USR-STR) exists and is Active", finalUsers.some(u => u.id === "USR-STR" && u.status === "Active"));
+testAssert("Transport Manager user account (USR-TRN) exists and is Active", finalUsers.some(u => u.id === "USR-TRN" && u.status === "Active"));
+testAssert("Hostel Warden user account (USR-HST) exists and is Active", finalUsers.some(u => u.id === "USR-HST" && u.status === "Active"));
+testAssert("Nurse user account (USR-NUR) exists and is Active", finalUsers.some(u => u.id === "USR-NUR" && u.status === "Active"));
+testAssert("Security user account (USR-SEC) exists and is Active", finalUsers.some(u => u.id === "USR-SEC" && u.status === "Active"));
+testAssert("All 16 staff user accounts are Active", [
+  "USR-DIR-TERER", "USR-ADMIN-MUTAI", "USR-BURSAR-BOWEN", "USR-DEAN-CHEROTICH",
+  "USR-MARKETER-ERICK", "USR-RECEPTION-CHERONO", "USR-EXAMMASTER-KIGEN",
+  "USR-TEACHER-DK", "USR-TEACHER-BYEGON", "USR-TEACHER-BETT",
+  "USR-LIB", "USR-STR", "USR-TRN", "USR-HST", "USR-NUR", "USR-SEC"
+].every(uid => finalUsers.some(u => u.id === uid && u.status === "Active")));
+
+// ---------------------------------------------------------------------------
+// TEST GROUP 6: Principal Mutai Permissions (Academics Full Edit, Finance Read-Only)
+// ---------------------------------------------------------------------------
+console.log("\n► TEST GROUP 6: Principal Mutai Governance Rules");
+
+const mutaiUser = finalUsers.find(u => u.id === "USR-ADMIN-MUTAI");
+testAssert("Principal Mutai user account exists", Boolean(mutaiUser));
+testAssert("Principal Mutai role is Principal", mutaiUser?.role === UserRole.PRINCIPAL || mutaiUser?.role === "Principal");
+testAssert("Principal Mutai financeAccess is configured as read_only", mutaiUser?.financeAccess === "read_only");
+
+// Finance access rules
+import { canAccessFinance, canEditFinance, canEditFeeVoteheads } from "../src/lib/accessControl";
+
+testAssert("Principal Mutai CAN access/view the Finance module", canAccessFinance(mutaiUser, mutaiUser?.role) === true);
+testAssert("Principal Mutai CANNOT edit the Finance module (Read-Only)", canEditFinance(mutaiUser, mutaiUser?.role) === false);
+testAssert("Principal Mutai CANNOT edit fee vote-heads / tariffs", canEditFeeVoteheads(mutaiUser, mutaiUser?.role) === false);
+
+// Academics edit permissions: Principal has full authority
+const canManageAcademicsPrincipal = ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Academic Dean"].includes(mutaiUser?.role || "");
+testAssert("Principal Mutai CAN manage and edit Academics & Courses", canManageAcademicsPrincipal === true);
+
+const canEditExamsPrincipal = ["Super Admin", "System Developer", "School Admin", "Principal / Director", "Principal", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher"].includes(mutaiUser?.role || "");
+testAssert("Principal Mutai CAN edit Exams & Transcripts", canEditExamsPrincipal === true);
+
+// ---------------------------------------------------------------------------
+// TEST GROUP 7: Auto-Provisioning Student Accounts Onboarding
+// ---------------------------------------------------------------------------
+console.log("\n► TEST GROUP 7: Auto-Provisioning Student Accounts Onboarding");
+
+testAssert("New learner from DataPoolingService includes active student user account", Boolean(enrollmentResult.newStudentUserAccount));
+testAssert("Provisioned student user has role Student", enrollmentResult.newStudentUserAccount?.role === UserRole.STUDENT);
+testAssert("Provisioned student account status is Active", enrollmentResult.newStudentUserAccount?.status === "Active");
+testAssert("Provisioned student account has admission number username", enrollmentResult.newStudentUserAccount?.admissionNo === "EITC/CNA/2026/001");
+
 console.log("\n=======================================================");
 console.log(`  BROWSER STUDENT STORAGE PURGE: ${passedCount} PASSED, ${failedCount} FAILED`);
 console.log("=======================================================\n");

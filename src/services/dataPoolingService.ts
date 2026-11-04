@@ -162,6 +162,7 @@ export class DataPoolingService {
     newReceipt?: FeeReceipt;
     newReceipts: FeeReceipt[];
     updatedReceipts: FeeReceipt[];
+    newStudentUserAccount?: UserAccount;
   } {
     const {
       fullName,
@@ -626,6 +627,7 @@ export class DataPoolingService {
     }
 
     // 5. User Account Provisioning - Strict First-Time Login Enforced
+    let provisionedStudentAccount: UserAccount | undefined;
     try {
       const existingAccounts = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || INITIAL_USER_ACCOUNTS;
       const finalStudentEmail = studentEmail || email || undefined;
@@ -646,6 +648,7 @@ export class DataPoolingService {
         status: "Active",
         createdAt: new Date().toISOString()
       };
+      provisionedStudentAccount = newAccount;
       const filtered = existingAccounts.filter(u => u.id !== newAccount.id && (u.admissionNo || "").toLowerCase() !== admissionNo.toLowerCase());
       EastportCollegeDatabase.save("user_accounts", [newAccount, ...filtered]);
     } catch (err) {
@@ -687,7 +690,8 @@ export class DataPoolingService {
       generatedBills: generatedCohortBills,
       newReceipt: createdReceipts[0],
       newReceipts: createdReceipts,
-      updatedReceipts: updatedReceiptsList
+      updatedReceipts: updatedReceiptsList,
+      newStudentUserAccount: provisionedStudentAccount
     };
   }
 

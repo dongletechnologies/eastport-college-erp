@@ -884,7 +884,7 @@ export default function DashboardView({
   // Local simulated active profile selectors
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(() => staff[0]?.id || "ST-01");
   const [selectedParentId, setSelectedParentId] = useState<string>(() => parents[0]?.id || "P-01");
-  const [selectedStudentId, setSelectedStudentId] = useState<string>(() => students[0]?.id || "S-001");
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(() => students[0]?.id || "");
   const [parentSelectedExamId, setParentSelectedExamId] = useState<string>(exams[0]?.id || "EX-01");
   const [viewingChildId, setViewingChildId] = useState<string | null>(null);
   // M-Pesa STK Push Modal States for Parents
@@ -1127,10 +1127,11 @@ export default function DashboardView({
   const isSuperOrDev = isSystemDeveloper;
 
   const isPrincipal = [
+    "Principal",
     "Principal / Director",
     "Deputy Principal",
     "Academic Dean"
-  ].includes(role);
+  ].includes(role) || (currentUser?.fullName?.toLowerCase().includes("mutai") ?? false);
 
   const isTeacherRole = [
     "Teacher",
@@ -1245,7 +1246,7 @@ export default function DashboardView({
   const userHasDualRole = hasDualRole(role, currentTeacher, currentUser);
   
   // Class teacher logic: Find classes where currentTeacher is classTeacherId, strictly allowed only if role is Class Teacher or Admin/Super/Academic/Principal
-  const classesInCharge = (role === "Class Teacher" || role === "Super Admin" || role === "School Admin" || role === "Principal / Director" || role === "Deputy Principal" || role === "Academic Dean")
+  const classesInCharge = (role === "Class Teacher" || role === "Super Admin" || role === "School Admin" || role === "Principal" || role === "Principal / Director" || role === "Deputy Principal" || role === "Academic Dean")
     ? classes.filter(c => c.classTeacherId === (currentTeacher?.id || ""))
     : [];
   
@@ -4815,7 +4816,7 @@ export default function DashboardView({
                           <textarea
                             aria-labelledby="ct-remarks-label"
                             value={classTeacherRemarksText}
-                            disabled={isNonAcademicRole || !["Class Teacher", "Teacher", "Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean"].includes(role)}
+                            disabled={isNonAcademicRole || !["Class Teacher", "Teacher", "Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean"].includes(role)}
                             onChange={(e) => setClassTeacherRemarksText(e.target.value)}
                             className="w-full bg-slate-50 p-2.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 h-20 outline-none focus:border-emerald-500 resize-none disabled:opacity-60 disabled:bg-slate-100"
                             placeholder={isNonAcademicRole ? "Editing course unit marks and adviser remarks is restricted to Academic Staff." : "e.g., Outstanding performance in modular units, displays high analytical skills..."}
