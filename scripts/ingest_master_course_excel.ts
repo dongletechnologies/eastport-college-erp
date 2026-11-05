@@ -124,6 +124,16 @@ async function runMasterExcelIngestion() {
     await client.query('BEGIN');
 
     // 1. Fetch existing sequence numbers and admission numbers
+    await client.query(`
+      INSERT INTO voteheads (id, name, ipsas_code, category, description, is_standard_mandatory, default_amount)
+      VALUES
+        ('tuition', 'Tuition', 'TUI', 'Core Tuition', 'Core academic instruction', TRUE, 22000.00),
+        ('admission_fee', 'Admission Fee', 'ADM', 'Student Admission', 'Institutional intake fee', TRUE, 1500.00),
+        ('registration', 'Registration Fee', 'REG', 'Administration', 'Matriculation fee', TRUE, 2000.00),
+        ('exam', 'Exam Fee', 'EXM', 'Assessment', 'Examination assessment levies', TRUE, 5000.00)
+      ON CONFLICT (id) DO NOTHING;
+    `);
+
     const existingAdmRes = await client.query('SELECT admission_no FROM students');
     const existingAdmSet = new Set<string>();
     existingAdmRes.rows.forEach(r => existingAdmSet.add(r.admission_no.trim().toUpperCase()));
