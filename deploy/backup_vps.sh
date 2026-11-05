@@ -78,7 +78,10 @@ if [ -f "/etc/nginx/sites-available/eastport-portal" ]; then
   cp /etc/nginx/sites-available/eastport-portal "${SNAPSHOT_DIR}/server_configs/nginx_eastport-portal"
 fi
 if command -v pm2 > /dev/null 2>&1; then
-  pm2 dump "${SNAPSHOT_DIR}/server_configs/pm2_dump.json" 2>/dev/null || true
+  pm2 dump 2>/dev/null || true
+  if [ -f "$HOME/.pm2/dump.pm2" ]; then
+    cp "$HOME/.pm2/dump.pm2" "${SNAPSHOT_DIR}/server_configs/pm2_dump.json" 2>/dev/null || true
+  fi
 fi
 echo "✓ [Backup] Server configs archived."
 

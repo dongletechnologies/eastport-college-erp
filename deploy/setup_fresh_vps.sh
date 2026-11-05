@@ -11,7 +11,7 @@
 set -e
 
 APP_DIR="/var/www/eastport-erp"
-REPO_URL="https://github.com/dongletechnologies/eastport-college-erp.git"
+REPO_URL="git@github.com:dongletechnologies/eastport-college-erp.git"
 BRANCH="main"
 DB_NAME="eastport_erp"
 DB_USER="eastport_user"
@@ -83,11 +83,17 @@ sudo -u postgres psql -c "ALTER USER $DB_USER WITH PASSWORD '$DB_PASS';"
 # Archive existing database to a timestamped DB if it already exists, then create clean
 EXISTING_DB_CHECK=$(sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" | tr -d ' ')
 if [ "$EXISTING_DB_CHECK" == "1" ]; then
-  ARCHIVE_DB_NAME="${DB_NAME}_backup_$(date +%Y%m%d_%H%M%S)"
-  echo "    Archiving existing '${DB_NAME}' database to '${ARCHIVE_DB_NAME}'..."
+  TABLE_COUNT=$(sudo -u postgres psql -d "$DB_NAME" -tc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';" | tr -d ' ')
   sudo -u postgres psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB_NAME' AND pid <> pg_backend_pid();" > /dev/null 2>&1 || true
-  sudo -u postgres psql -c "ALTER DATABASE $DB_NAME RENAME TO $ARCHIVE_DB_NAME;"
-  echo "✓ Existing database renamed to '${ARCHIVE_DB_NAME}' for 100% data recovery availability."
+  if [ "${TABLE_COUNT:-0}" -gt 5 ]; then
+    ARCHIVE_DB_NAME="${DB_NAME}_backup_$(date +%Y%m%d_%H%M%S)"
+    echo "    Archiving existing '${DB_NAME}' database (${TABLE_COUNT} tables) to '${ARCHIVE_DB_NAME}'..."
+    sudo -u postgres psql -c "ALTER DATABASE $DB_NAME RENAME TO $ARCHIVE_DB_NAME;"
+    echo "✓ Existing database renamed to '${ARCHIVE_DB_NAME}' for 100% data recovery availability."
+  else
+    echo "    Re-initializing fresh empty database '${DB_NAME}'..."
+    sudo -u postgres psql -c "DROP DATABASE $DB_NAME;"
+  fi
 fi
 
 # Create fresh empty database
@@ -114,7 +120,7 @@ fi
 # Clean application directory
 if [ -d "${APP_DIR}/.git" ]; then
   cd "$APP_DIR"
-  git remote set-url origin "$REPO_URL" || true
+  git remote set-url origin "$REPO_URL" 2>/dev/null || true
   git fetch origin "$BRANCH"
   git checkout "$BRANCH"
   git reset --hard "origin/${BRANCH}"
