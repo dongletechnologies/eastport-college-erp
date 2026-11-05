@@ -195,7 +195,7 @@ if [ -f "${APP_DIR}/deploy/nginx/eastport-portal.conf" ]; then
   sudo ln -sf /etc/nginx/sites-available/eastport-portal.conf /etc/nginx/sites-enabled/eastport-portal.conf
   sudo rm -f /etc/nginx/sites-enabled/eastport-portal
   sudo nginx -t
-  sudo systemctl reload nginx
+  sudo systemctl reload nginx 2>/dev/null || sudo systemctl restart nginx
   echo "✓ Nginx reloaded successfully with existing SSL certificates."
 fi
 
