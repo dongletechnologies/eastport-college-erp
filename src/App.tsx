@@ -750,10 +750,10 @@ export default function App() {
             if (serverStores.students && Array.isArray(serverStores.students)) {
               setStudents(serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s)));
             }
-            if (serverStores.fee_bills && Array.isArray(serverStores.fee_bills) && serverStores.fee_bills.length > 0) {
+            if (serverStores.fee_bills && Array.isArray(serverStores.fee_bills)) {
               setFeeBills(serverStores.fee_bills);
             }
-            if (serverStores.fee_receipts && Array.isArray(serverStores.fee_receipts) && serverStores.fee_receipts.length > 0) {
+            if (serverStores.fee_receipts && Array.isArray(serverStores.fee_receipts)) {
               setFeeReceipts(serverStores.fee_receipts);
             }
             if (serverStores.staff && Array.isArray(serverStores.staff) && serverStores.staff.length > 0) {
