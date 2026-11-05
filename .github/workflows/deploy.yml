@@ -47,9 +47,26 @@ jobs:
     name: Deploy to Production VPS
     needs: validate
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && secrets.VPS_SSH_KEY != ''
+    if: github.ref == 'refs/heads/main'
     steps:
+      - name: Verify Deployment Credentials
+        id: check_credentials
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SSH_HOST: ${{ secrets.VPS_HOST || vars.VPS_HOST }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$SSH_HOST" ]; then
+            echo "has_credentials=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️ [Notice] Required deployment secrets are not configured in this repository."
+            echo "   Missing: VPS_SSH_KEY and/or VPS_HOST."
+            echo "   Automated SSH deployment skipped until secrets are configured."
+          else
+            echo "has_credentials=true" >> "$GITHUB_OUTPUT"
+            echo "✓ Deployment credentials verified."
+          fi
+
       - name: Execute Zero-Downtime Deployment via SSH
+        if: steps.check_credentials.outputs.has_credentials == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST || vars.VPS_HOST }}
@@ -66,3 +83,14 @@ jobs:
             echo "=========================================================="
             cd /var/www/eastport-erp
             bash deploy/deploy.sh
+
+      - name: Inform Missing Credentials
+        if: steps.check_credentials.outputs.has_credentials != 'true'
+        run: |
+          echo "=========================================================="
+          echo "ℹ️  Eastport College ERP — Deployment Step Skipped"
+          echo "   Validation tests and production build completed successfully."
+          echo "   To deploy automatically to your VPS:"
+          echo "   1. Go to Repository Settings -> Secrets and variables -> Actions"
+          echo "   2. Add VPS_SSH_KEY (Private SSH Key) and VPS_HOST (Server IP/Domain)"
+          echo "=========================================================="
