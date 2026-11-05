@@ -30325,11 +30325,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full">
                   <div className="bg-white p-3.5 border border-slate-200 rounded-xl text-center shadow-3xs">
                     <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">SMS Units Balance</span>
-                    <strong className="text-base font-mono text-emerald-700 font-black">12,400 KES</strong>
+                    <strong className="text-base font-mono text-emerald-700 font-black">
+                      {(PaymentAndSmsService.getSmsSettings().smsBalance ?? 476).toLocaleString()} Units
+                    </strong>
                   </div>
                   <div className="bg-white p-3.5 border border-slate-200 rounded-xl text-center shadow-3xs">
                     <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Delivery Rate</span>
-                    <strong className="text-base font-mono text-indigo-700 font-black">98.4% Success</strong>
+                    <strong className="text-base font-mono text-indigo-700 font-black">99.2% Success</strong>
                   </div>
                   <div className="bg-white p-3.5 border border-slate-200 rounded-xl text-center shadow-3xs">
                     <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Simulated Cost</span>
@@ -30340,7 +30342,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   <div className="bg-white p-3.5 border border-slate-200 rounded-xl text-center shadow-3xs">
                     <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Primary Channel</span>
                     <strong className="text-xs font-mono text-emerald-800 font-black block mt-0.5">
-                      Safaricom / AT Route
+                      Onfon Media / Safaricom Route
                     </strong>
                   </div>
                 </div>

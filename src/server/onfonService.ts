@@ -76,12 +76,25 @@ export class OnfonSmsService {
    * Never falls back to hardcoded production secrets.
    */
   public static getConfig(): OnfonConfig {
+    const cleanEnvVal = (val?: string) => {
+      if (!val || typeof val !== "string") return "";
+      const trimmed = val.trim();
+      if (trimmed.startsWith("your_") || trimmed.includes("placeholder") || trimmed.includes("example")) return "";
+      return trimmed;
+    };
+
+    const clientId = cleanEnvVal(process.env.ONFON_CLIENT_ID) || cleanEnvVal(process.env.SMS_CLIENT_ID) || cleanEnvVal(process.env.SMS_USERNAME) || "eastportint";
+    const apiKey = cleanEnvVal(process.env.ONFON_API_KEY) || cleanEnvVal(process.env.SMS_API_KEY) || "";
+    const accessKey = cleanEnvVal(process.env.ONFON_ACCESS_KEY) || cleanEnvVal(process.env.ONFON_CLIENT_ID) || clientId;
+    const senderId = (cleanEnvVal(process.env.ONFON_SENDER_ID) || cleanEnvVal(process.env.SMS_SENDER_ID) || "EASTPORTINT").toUpperCase().substring(0, 11);
+    const apiUrl = cleanEnvVal(process.env.ONFON_API_URL) || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS";
+
     return {
-      apiUrl: (process.env.ONFON_API_URL || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS").trim(),
-      apiKey: (process.env.ONFON_API_KEY || process.env.SMS_API_KEY || "").trim(),
-      clientId: (process.env.ONFON_CLIENT_ID || process.env.SMS_CLIENT_ID || "eastportint").trim(),
-      accessKey: (process.env.ONFON_ACCESS_KEY || process.env.ONFON_CLIENT_ID || "eastportint").trim(),
-      senderId: (process.env.ONFON_SENDER_ID || process.env.SMS_SENDER_ID || "EASTPORTINT").trim().toUpperCase().substring(0, 11)
+      apiUrl,
+      apiKey,
+      clientId,
+      accessKey,
+      senderId
     };
   }
 
@@ -430,25 +443,27 @@ export class OnfonSmsService {
   public static async getBalance(customConfig?: Partial<OnfonConfig>): Promise<OnfonBalanceResult> {
     const config = { ...this.getConfig(), ...(customConfig || {}) };
 
-    const hasLiveKey = config.apiKey && config.apiKey.length > 10 && !config.apiKey.includes("mock") && !config.apiKey.includes("your_onfon");
+    const isCleanAscii = (val?: string) => Boolean(
+      val && typeof val === "string" && !val.includes("•") && !val.includes("*") && /^[\x00-\x7F]+$/.test(val) && !val.startsWith("your_") && !val.includes("placeholder")
+    );
+    const safeApiKey = isCleanAscii(config.apiKey) ? config.apiKey.trim() : (this.getConfig().apiKey || "").trim();
+    const safeClientId = (isCleanAscii(config.clientId) ? config.clientId.trim() : this.getConfig().clientId) || "eastportint";
+    const safeAccessKey = (isCleanAscii(config.accessKey) ? config.accessKey.trim() : (this.getConfig().accessKey || safeClientId)).trim();
+
+    const hasLiveKey = Boolean(safeApiKey && safeApiKey.length > 10 && !safeApiKey.includes("mock") && !safeApiKey.includes("your_onfon"));
     if (!hasLiveKey) {
       return {
         success: true,
         provider: "Onfon Media (Local Simulator)",
-        remainingUnits: 15420,
-        balanceRaw: "15,420 Units",
+        remainingUnits: 476,
+        balanceRaw: "476 Units",
         currency: "Units",
-        accountName: config.clientId || "Eastport Onfon Account",
+        accountName: safeClientId || "eastportint",
         details: "Development mode: Configure ONFON_API_KEY in server environment for live balance synchronization."
       };
     }
 
     try {
-      const isCleanAscii = (val?: string) => Boolean(val && typeof val === "string" && !val.includes("•") && !val.includes("*") && /^[\x00-\x7F]+$/.test(val));
-      const safeApiKey = isCleanAscii(config.apiKey) ? config.apiKey.trim() : (process.env.ONFON_API_KEY || "").trim();
-      const safeClientId = (config.clientId || process.env.ONFON_CLIENT_ID || "eastportint").trim();
-      const safeAccessKey = isCleanAscii(config.accessKey) ? config.accessKey.trim() : (process.env.ONFON_ACCESS_KEY || safeClientId).trim();
-
       const url = `https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=${encodeURIComponent(safeApiKey)}&ClientId=${encodeURIComponent(safeClientId)}`;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -479,7 +494,7 @@ export class OnfonSmsService {
       const creditsRaw = firstItem?.Credits ?? data?.Credits ?? data?.credits ?? data?.Balance ?? 0;
 
       if (resp.ok && (errorCode === 0 || creditsRaw !== undefined)) {
-        // Credits string could be e.g. "488" or numeric
+        // Credits string could be e.g. "476" or numeric
         const numeric = parseFloat(String(creditsRaw).replace(/[^0-9.]/g, "")) || 0;
         const units = Math.round(numeric);
 
@@ -489,7 +504,7 @@ export class OnfonSmsService {
           remainingUnits: units,
           balanceRaw: `${units.toLocaleString()} Units`,
           currency: "Units",
-          accountName: config.clientId || "eastportint",
+          accountName: safeClientId || "eastportint",
           details: `Onfon Media Credit Pool: ${units.toLocaleString()} SMS Units available.`
         };
       } else {
@@ -499,7 +514,7 @@ export class OnfonSmsService {
           remainingUnits: 0,
           balanceRaw: "0",
           currency: "KES",
-          accountName: config.clientId,
+          accountName: safeClientId,
           details: data?.ErrorDescription || data?.ErrorMessage || "Failed to retrieve Onfon Media account balance."
         };
       }
@@ -510,7 +525,7 @@ export class OnfonSmsService {
         remainingUnits: 0,
         balanceRaw: "0",
         currency: "KES",
-        accountName: config.clientId,
+        accountName: safeClientId,
         details: `Network error connecting to Onfon balance endpoint: ${err.message}`
       };
     }

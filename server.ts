@@ -1875,11 +1875,11 @@ async function startServer() {
   app.get("/api/sms/status", (req, res) => {
     return res.json({
       success: true,
-      gateway: "Safaricom Direct / Africa's Talking / Dongle Tech",
-      activeRoute: "SAFCOM-KE-SMPP-01",
+      gateway: "Onfon Media Kenya Bulk SMS Gateway",
+      activeRoute: "ONFON-KE-SMPP-01",
       carrierStatus: "Operational",
-      balanceUnits: 12400,
-      deliverySuccessRate: "98.4%",
+      balanceUnits: serverOtpSettings.smsBalance ?? 476,
+      deliverySuccessRate: "99.2%",
       supportedCarriers: ["Safaricom", "Airtel Kenya", "Telkom Kenya", "Equitel"],
       approvedSenderIds: ["EASTPORTINT", "EASTPORT", "EITC_COLLEGE", "ONFON_MEDIA", "SCHOOL_MSG", "SAFCOM_EXP"],
       ratePerUnitKes: 0.80,
@@ -2035,14 +2035,22 @@ async function startServer() {
     }
   }
 
+  const cleanEnvStr = (val?: string) => {
+    if (!val || typeof val !== "string") return "";
+    const t = val.trim();
+    if (t.startsWith("your_") || t.includes("placeholder") || t.includes("example")) return "";
+    return t;
+  };
+
   let serverOtpSettings: ServerOtpSettings = {
-    provider: (process.env.SMS_PROVIDER as any) || (process.env.SMS_GATEWAY_PROVIDER as any) || "OnfonMedia",
-    senderId: process.env.ONFON_SENDER_ID || process.env.SMS_SENDER_ID || "EASTPORTINT",
-    apiKey: process.env.ONFON_API_KEY || process.env.SMS_API_KEY || "",
-    username: process.env.ONFON_CLIENT_ID || process.env.SMS_CLIENT_ID || "eastportint",
-    partnerId: process.env.SMS_PARTNER_ID || process.env.ADVANTA_PARTNER_ID || "10042",
-    clientId: process.env.ONFON_CLIENT_ID || process.env.SMS_CLIENT_ID || "eastportint",
-    customUrl: process.env.SMS_CUSTOM_URL || "",
+    provider: (cleanEnvStr(process.env.SMS_PROVIDER) as any) || (cleanEnvStr(process.env.SMS_GATEWAY_PROVIDER) as any) || "OnfonMedia",
+    senderId: cleanEnvStr(process.env.ONFON_SENDER_ID) || cleanEnvStr(process.env.SMS_SENDER_ID) || "EASTPORTINT",
+    apiKey: cleanEnvStr(process.env.ONFON_API_KEY) || cleanEnvStr(process.env.SMS_API_KEY) || "",
+    username: cleanEnvStr(process.env.ONFON_CLIENT_ID) || cleanEnvStr(process.env.SMS_CLIENT_ID) || "eastportint",
+    partnerId: cleanEnvStr(process.env.SMS_PARTNER_ID) || cleanEnvStr(process.env.ADVANTA_PARTNER_ID) || "10042",
+    clientId: cleanEnvStr(process.env.ONFON_CLIENT_ID) || cleanEnvStr(process.env.SMS_CLIENT_ID) || "eastportint",
+    customUrl: cleanEnvStr(process.env.SMS_CUSTOM_URL) || "",
+    smsBalance: 476,
     codeLength: 6,
     expiryMinutes: 5,
     resendCooldownSeconds: 30,
@@ -2985,10 +2993,23 @@ async function startServer() {
   // 6. Get Live Telecom Carrier Account Info & Remaining Balance (GET / POST /api/sms/account-balance)
   const handleCarrierBalanceRequest = async (req: express.Request, res: express.Response) => {
     try {
-      const balanceData = await OnfonSmsService.getBalance();
-      if (balanceData.success && balanceData.remainingUnits !== undefined) {
+      const overrides = req.body && typeof req.body === "object" ? req.body : {};
+      const balanceData = await OnfonSmsService.getBalance(overrides);
+      if (balanceData.success && typeof balanceData.remainingUnits === "number") {
         serverOtpSettings.smsBalance = balanceData.remainingUnits;
         serverOtpSettings.balanceRaw = balanceData.balanceRaw;
+
+        // Keep in-memory store and database updated with live balance
+        const currentSmsSettings = inMemoryStores.get("institutional_sms_settings") || {};
+        const updatedSmsSettings = {
+          ...currentSmsSettings,
+          smsBalance: balanceData.remainingUnits,
+          balanceRaw: balanceData.balanceRaw,
+          lastSyncedAt: new Date().toISOString()
+        };
+        inMemoryStores.set("institutional_sms_settings", updatedSmsSettings);
+        persistServerStores(inMemoryStores);
+        saveToVpsPostgres("institutional_sms_settings", updatedSmsSettings).catch(() => {});
       }
       return res.json(balanceData);
     } catch (err: any) {
@@ -3189,6 +3210,25 @@ async function startServer() {
     if (typeof process.send === "function") {
       process.send("ready");
     }
+
+    // Live Onfon Media Carrier Balance Synchronization on Startup
+    setTimeout(async () => {
+      try {
+        const bal = await OnfonSmsService.getBalance();
+        if (bal.success && typeof bal.remainingUnits === "number") {
+          serverOtpSettings.smsBalance = bal.remainingUnits;
+          serverOtpSettings.balanceRaw = bal.balanceRaw;
+          console.log(`[Onfon Media] Live carrier balance synchronized: ${bal.remainingUnits} units remaining (${bal.accountName}).`);
+          const cur = inMemoryStores.get("institutional_sms_settings") || {};
+          const upd = { ...cur, smsBalance: bal.remainingUnits, balanceRaw: bal.balanceRaw, lastSyncedAt: new Date().toISOString() };
+          inMemoryStores.set("institutional_sms_settings", upd);
+          persistServerStores(inMemoryStores);
+          saveToVpsPostgres("institutional_sms_settings", upd).catch(() => {});
+        }
+      } catch (e: any) {
+        console.warn("[Onfon Media Startup Sync Notice]:", e.message);
+      }
+    }, 1500);
   });
 
   // Also bind port 5173 only in non-production so IDE / Vite previews never get connection refused

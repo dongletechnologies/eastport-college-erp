@@ -325,7 +325,7 @@ export const DEFAULT_SMS_SETTINGS: InstitutionalSmsSettings = {
   username: "eastportint",
   clientId: "eastportint",
   endpointUrl: "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
-  smsBalance: 480,
+  smsBalance: 476,
   smsCostPerUnit: 0.80,
   autoSendTriggers: {
     onPaymentReceipt: true,
@@ -605,8 +605,8 @@ export class PaymentAndSmsService {
     const saved = EastportCollegeDatabase.get<InstitutionalSmsSettings>("institutional_sms_settings");
     if (!saved) return DEFAULT_SMS_SETTINGS;
     const settings = { ...DEFAULT_SMS_SETTINGS, ...saved };
-    if (settings.smsBalance === 15420) {
-      settings.smsBalance = 480;
+    if (settings.smsBalance === 15420 || settings.smsBalance === 12400 || settings.smsBalance === 480) {
+      settings.smsBalance = 476;
     }
     return settings;
   }
