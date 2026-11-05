@@ -85,6 +85,7 @@ EXISTING_DB_CHECK=$(sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE d
 if [ "$EXISTING_DB_CHECK" == "1" ]; then
   ARCHIVE_DB_NAME="${DB_NAME}_backup_$(date +%Y%m%d_%H%M%S)"
   echo "    Archiving existing '${DB_NAME}' database to '${ARCHIVE_DB_NAME}'..."
+  sudo -u postgres psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB_NAME' AND pid <> pg_backend_pid();" > /dev/null 2>&1 || true
   sudo -u postgres psql -c "ALTER DATABASE $DB_NAME RENAME TO $ARCHIVE_DB_NAME;"
   echo "✓ Existing database renamed to '${ARCHIVE_DB_NAME}' for 100% data recovery availability."
 fi
@@ -117,7 +118,7 @@ if [ -d "${APP_DIR}/.git" ]; then
   git fetch origin "$BRANCH"
   git checkout "$BRANCH"
   git reset --hard "origin/${BRANCH}"
-  git clean -fd -e .env -e dist -e logs
+  git clean -fd -e .env -e dist -e logs -e public/uploads
 else
   mkdir -p "$APP_DIR"
   cd "$APP_DIR"
@@ -185,7 +186,8 @@ echo ""
 echo "--> STEP 8: Verifying Nginx and existing SSL certificates..."
 if [ -f "${APP_DIR}/deploy/nginx/eastport-portal.conf" ]; then
   sudo cp "${APP_DIR}/deploy/nginx/eastport-portal.conf" /etc/nginx/sites-available/eastport-portal.conf
-  sudo ln -sf /etc/nginx/sites-available/eastport-portal.conf /etc/nginx/sites-enabled/
+  sudo ln -sf /etc/nginx/sites-available/eastport-portal.conf /etc/nginx/sites-enabled/eastport-portal.conf
+  sudo rm -f /etc/nginx/sites-enabled/eastport-portal
   sudo nginx -t
   sudo systemctl reload nginx
   echo "✓ Nginx reloaded successfully with existing SSL certificates."

@@ -137,6 +137,7 @@ if command -v nginx > /dev/null 2>&1; then
   if [ -f "deploy/nginx/eastport-portal.conf" ] && [ -w "/etc/nginx/sites-available" ]; then
     cp deploy/nginx/eastport-portal.conf "$NGINX_TARGET"
     ln -sf "$NGINX_TARGET" "$NGINX_ENABLED"
+    rm -f /etc/nginx/sites-enabled/eastport-portal
     nginx -t && (systemctl reload nginx 2>/dev/null || nginx -s reload) && echo "✓ [Deploy] Nginx configuration verified and reloaded."
   fi
 fi
