@@ -159,6 +159,7 @@ echo ""
 echo "--> STEP 5: Initializing clean production schema (no seed data)..."
 # Execute clean schema DDL directly on fresh database
 sudo -u postgres psql -d "$DB_NAME" -f "${APP_DIR}/system/database/schema.sql"
+sudo -u postgres psql -d "$DB_NAME" -c "DO \$\$ DECLARE r RECORD; BEGIN FOR r IN (SELECT tablename FROM pg_tables WHERE schemaname = 'public') LOOP EXECUTE 'ALTER TABLE public.' || quote_ident(r.tablename) || ' OWNER TO ${DB_USER}'; END LOOP; FOR r IN (SELECT sequencename FROM pg_sequences WHERE schemaname = 'public') LOOP EXECUTE 'ALTER SEQUENCE public.' || quote_ident(r.sequencename) || ' OWNER TO ${DB_USER}'; END LOOP; END \$\$;"
 echo "✓ Schema tables, constraints, and audit log tables initialized (0 seed rows inserted)."
 echo "  Note: Per production safety rules, no sample or seed data is automatically inserted."
 
