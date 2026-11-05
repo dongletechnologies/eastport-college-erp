@@ -411,17 +411,16 @@ export default function SchoolFinanceView({
   // -----------------------------------------------------------------------------
   // 1. DYNAMIC FINANCIAL CALCULATIONS
   // -----------------------------------------------------------------------------
-  const totalBilled = feeBills.reduce((sum, b) => sum + b.totalBilled, 0);
-  const totalPaid = feeBills.reduce((sum, b) => sum + b.paidAmount, 0);
-  const totalOutstanding = feeBills.reduce((sum, b) => sum + b.balance, 0);
+  const totalBilled = feeBills.reduce((sum, b) => sum + ((Number(b.totalBilled) || Number(b.totalAmount) || 0) - (Number(b.discount) || 0)), 0);
+  const totalPaid = feeReceipts && feeReceipts.length > 0
+    ? feeReceipts.filter(r => !r.isReversed).reduce((sum, r) => sum + Number(r.amountPaid || 0), 0)
+    : feeBills.reduce((sum, b) => sum + Number(b.paidAmount || 0), 0);
+  const totalOutstanding = Math.max(0, totalBilled - totalPaid);
   const collectionRate = totalBilled > 0 ? (totalPaid / totalBilled) * 100 : 0;
 
-  // Termly comparison mock stats synchronized with live inputs
+  // Termly comparison stats synchronized with genuine live ledger inputs
   const termCollectionsData = [
-    { name: "Term I 2025", Target: 18500000, Collected: 17200000, Rate: 92.9 },
-    { name: "Term II 2025", Target: 19800000, Collected: 18400000, Rate: 92.9 },
-    { name: "Term I 2026", Target: 22000000, Collected: 19500000, Rate: 88.6 },
-    { name: "Term II 2026", Target: totalBilled || 25000000, Collected: totalPaid || 18000000, Rate: collectionRate }
+    { name: "Academic Year 2026", Target: totalBilled, Collected: totalPaid, Rate: collectionRate }
   ];
 
   // -----------------------------------------------------------------------------

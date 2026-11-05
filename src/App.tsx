@@ -1371,19 +1371,57 @@ export default function App() {
       if (key === "fee_receipts") {
         const updatedReceipts = data as unknown as FeeReceipt[];
         const studentPaidMap = new Map<string, number>();
+        const billPaidMap = new Map<string, number>();
+
         updatedReceipts.forEach(r => {
           if (!r.isReversed && r.studentId) {
             const cur = studentPaidMap.get(r.studentId) || 0;
-            studentPaidMap.set(r.studentId, cur + (Number(r.amountPaid) || 0));
+            const amt = Number(r.amountPaid) || 0;
+            studentPaidMap.set(r.studentId, cur + amt);
+            if (r.billId) {
+              const bCur = billPaidMap.get(r.billId) || 0;
+              billPaidMap.set(r.billId, bCur + amt);
+            }
           }
         });
 
         const curBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
         let billsChanged = false;
+
+        // Group bills by student for chronological fallback allocation if bills lack explicit billId
+        const studentBillsMap = new Map<string, StudentFeeBill[]>();
+        curBills.forEach(b => {
+          const list = studentBillsMap.get(b.studentId) || [];
+          list.push(b);
+          studentBillsMap.set(b.studentId, list);
+        });
+
         const newBills = curBills.map(b => {
-          const paid = studentPaidMap.get(b.studentId) || 0;
+          const explicitPaid = billPaidMap.get(b.id);
+          let paid = 0;
+          if (explicitPaid !== undefined) {
+            paid = explicitPaid;
+          } else {
+            // Allocate chronologically from student's total pool
+            const sBills = studentBillsMap.get(b.studentId) || [];
+            if (sBills.length <= 1) {
+              paid = studentPaidMap.get(b.studentId) || 0;
+            } else {
+              let remaining = studentPaidMap.get(b.studentId) || 0;
+              for (const prevBill of sBills) {
+                const prevNet = Math.max(0, Number(prevBill.totalAmount || prevBill.totalBilled || 0) - (Number(prevBill.discount) || 0));
+                if (prevBill.id === b.id) {
+                  paid = Math.min(prevNet, Math.max(0, remaining));
+                  break;
+                }
+                const prevAlloc = Math.min(prevNet, Math.max(0, remaining));
+                remaining -= prevAlloc;
+              }
+            }
+          }
+
           const total = Number(b.totalAmount || b.totalBilled || 0);
-          const bal = Math.max(0, total - (b.discount || 0) - paid);
+          const bal = Math.max(0, total - (Number(b.discount) || 0) - paid);
           const status: "PAID" | "PARTIAL" | "UNPAID" = bal <= 0 ? "PAID" : (paid > 0 ? "PARTIAL" : "UNPAID");
           if (b.paidAmount !== paid || b.balance !== bal || b.status !== status) {
             billsChanged = true;
@@ -1401,14 +1439,16 @@ export default function App() {
         let studentsChanged = false;
         const newStudents = curStudents.map(st => {
           const paid = studentPaidMap.get(st.id) || 0;
-          const bill = newBills.find(b => b.studentId === st.id);
-          const totalBilled = bill ? Number(bill.totalAmount || bill.totalBilled || 0) : (st.totalFeesCharged || 35000);
+          const sBills = newBills.filter(b => b.studentId === st.id);
+          const totalBilled = sBills.length > 0
+            ? sBills.reduce((sum, b) => sum + (Number(b.totalAmount || b.totalBilled || 0) - (Number(b.discount) || 0) - (Number(b.scholarship) || 0)), 0)
+            : (st.totalFeesCharged || 0);
           const bal = Math.max(0, totalBilled - paid);
           const standing: "Paid" | "Partial" | "Unpaid" = bal <= 0 ? "Paid" : (paid > 0 ? "Partial" : "Unpaid");
-          const debarred = bal > 0;
-          if (st.totalPaid !== paid || st.balance !== bal || st.feeStanding !== standing || st.isExamDebarred !== debarred) {
+          const debarred = bal > 5000;
+          if (st.totalFeesCharged !== totalBilled || st.totalPaid !== paid || st.balance !== bal || st.feeStanding !== standing || st.isExamDebarred !== debarred) {
             studentsChanged = true;
-            return { ...st, totalPaid: paid, balance: bal, feeStanding: standing, isExamDebarred: debarred };
+            return { ...st, totalFeesCharged: totalBilled, totalPaid: paid, balance: bal, feeStanding: standing, isExamDebarred: debarred };
           }
           return st;
         });
@@ -1425,13 +1465,13 @@ export default function App() {
         const curStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
         let studentsChanged = false;
         const newStudents = curStudents.map(st => {
-          const bill = updatedBills.find(b => b.studentId === st.id);
-          if (bill) {
-            const totalBilled = Number(bill.totalAmount || bill.totalBilled || 0);
-            const paid = Number(bill.paidAmount || 0);
-            const bal = Number(bill.balance || 0);
+          const sBills = updatedBills.filter(b => b.studentId === st.id);
+          if (sBills.length > 0) {
+            const totalBilled = sBills.reduce((sum, b) => sum + (Number(b.totalAmount || b.totalBilled || 0) - (Number(b.discount) || 0) - (Number(b.scholarship) || 0)), 0);
+            const paid = sBills.reduce((sum, b) => sum + Number(b.paidAmount || 0), 0);
+            const bal = Math.max(0, totalBilled - paid);
             const standing: "Paid" | "Partial" | "Unpaid" = bal <= 0 ? "Paid" : (paid > 0 ? "Partial" : "Unpaid");
-            const debarred = bal > 0;
+            const debarred = bal > 5000;
             if (st.totalFeesCharged !== totalBilled || st.totalPaid !== paid || st.balance !== bal || st.feeStanding !== standing || st.isExamDebarred !== debarred) {
               studentsChanged = true;
               return { ...st, totalFeesCharged: totalBilled, totalPaid: paid, balance: bal, feeStanding: standing, isExamDebarred: debarred };

@@ -417,6 +417,36 @@ async function runMasterExcelIngestion() {
       });
     }
 
+    // -------------------------------------------------------------------------
+    // STRICT MULTI-TABLE MATHEMATICAL INTEGRITY AUDIT
+    // -------------------------------------------------------------------------
+    const auditRes = await client.query(`
+      SELECT 
+        (SELECT COALESCE(SUM(balance), 0) FROM students) AS sum_student_balances,
+        (SELECT COALESCE(SUM(balance), 0) FROM student_fee_bills) AS sum_bill_balances,
+        (SELECT COALESCE(SUM(total_billed), 0) FROM student_fee_bills) AS sum_total_billed,
+        (SELECT COALESCE(SUM(amount_paid), 0) FROM fee_receipts) AS sum_receipts_paid,
+        (SELECT COALESCE(SUM(allocated_amount), 0) FROM receipt_votehead_allocations) AS sum_votehead_allocations
+    `);
+
+    const dbAudit = auditRes.rows[0];
+    const sumStudentBal = parseFloat(dbAudit.sum_student_balances);
+    const sumBillBal = parseFloat(dbAudit.sum_bill_balances);
+    const sumBilled = parseFloat(dbAudit.sum_total_billed);
+    const sumReceipts = parseFloat(dbAudit.sum_receipts_paid);
+    const sumAlloc = parseFloat(dbAudit.sum_votehead_allocations);
+
+    const isMathConsistent = Math.abs(sumStudentBal - sumBillBal) < 0.01 &&
+                            Math.abs(sumBilled - sumReceipts - sumBillBal) < 0.01 &&
+                            Math.abs(sumReceipts - sumAlloc) < 0.01;
+
+    if (!isMathConsistent) {
+      throw new Error(`CRITICAL FINANCIAL IMBALANCE DETECTED!
+Student Balances: ${sumStudentBal} | Bill Balances: ${sumBillBal}
+Billed: ${sumBilled} | Receipts: ${sumReceipts} | Expected Balance: ${sumBilled - sumReceipts}
+Receipt Allocations: ${sumAlloc} vs Receipts Paid: ${sumReceipts}`);
+    }
+
     // Record Ingestion Action in system_audit_logs
     await client.query(`
       INSERT INTO system_audit_logs (
@@ -436,6 +466,7 @@ async function runMasterExcelIngestion() {
         receiptsPosted: totalReceiptsCreated,
         totalBilled: totalBilledAllCourses,
         totalPaid: totalPaidAllCourses,
+        mathIntegrityVerified: true,
         mode: isCommit ? 'COMMIT' : 'DRY_RUN'
       }),
       'Student Ingestion & Finance',
@@ -462,6 +493,13 @@ async function runMasterExcelIngestion() {
     console.log(`Total Academic Fees Billed:   KES ${totalBilledAllCourses.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`);
     console.log(`Total Historical Fees Paid:   KES ${totalPaidAllCourses.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`);
     console.log(`Total Outstanding Balance:    KES ${(totalBilledAllCourses - totalPaidAllCourses).toLocaleString('en-KE', { minimumFractionDigits: 2 })}`);
+    console.log('-----------------------------------------------------------------------------');
+    console.log('🔒 STRICT FINANCIAL CONSISTENCY VERIFICATION (100% MATCH):');
+    console.log(`  ✓ Sum of All Student Balances:     KES ${sumStudentBal.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`);
+    console.log(`  ✓ Sum of All Bill Balances:        KES ${sumBillBal.toLocaleString('en-KE', { minimumFractionDigits: 2 })} (Variance: KES ${(sumStudentBal - sumBillBal).toFixed(2)})`);
+    console.log(`  ✓ Cumulative Revenue Receipts:     KES ${sumReceipts.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`);
+    console.log(`  ✓ Votehead Allocations Ledger:     KES ${sumAlloc.toLocaleString('en-KE', { minimumFractionDigits: 2 })} (Variance: KES ${(sumReceipts - sumAlloc).toFixed(2)})`);
+    console.log(`  ✓ Fundamental Balance Equation:    KES ${sumBilled.toLocaleString()} - KES ${sumReceipts.toLocaleString()} == KES ${sumBillBal.toLocaleString()} [VERIFIED TRUE]`);
     console.log('-----------------------------------------------------------------------------');
     console.log('COURSE-BY-COURSE BREAKDOWN:');
     console.log('-----------------------------------------------------------------------------');
