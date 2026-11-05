@@ -303,17 +303,30 @@ async function startServer() {
 
       const updates: Record<string, any> = {};
 
+      const applyStoreUpdate = async (k: string, v: any) => {
+        // Zero-data-loss merge safeguard: protect critical collections from accidental client truncation
+        if (["user_accounts", "students", "fee_bills", "fee_receipts"].includes(k) && Array.isArray(v)) {
+          const existing = (await getFromVpsPostgres<any[]>(k)) || (inMemoryStores.get(k) as any[]) || [];
+          if (Array.isArray(existing) && existing.length > v.length) {
+            const vIds = new Set(v.map((item: any) => item?.id).filter(Boolean));
+            const missing = existing.filter((item: any) => item?.id && !vIds.has(item.id));
+            if (missing.length > 0) {
+              v = [...v, ...missing];
+            }
+          }
+        }
+        updates[k] = v;
+        inMemoryStores.set(k, v);
+        await saveToVpsPostgres(k, v);
+      };
+
       if (key && data !== undefined) {
-        updates[key] = data;
-        inMemoryStores.set(key, data);
-        await saveToVpsPostgres(key, data);
+        await applyStoreUpdate(key, data);
       }
 
       if (stores && typeof stores === "object") {
         for (const [k, v] of Object.entries(stores)) {
-          updates[k] = v;
-          inMemoryStores.set(k, v);
-          await saveToVpsPostgres(k, v);
+          await applyStoreUpdate(k, v);
         }
       }
 

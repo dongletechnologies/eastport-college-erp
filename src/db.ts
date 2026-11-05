@@ -1305,7 +1305,7 @@ export const EASTPORT_COURSES_CATALOG: EastportCourse[] = [
   },
   {
     "id": "PROF-KAS-CCP",
-    "code": "CCP",
+    "code": "CCP-K",
     "name": "Certified Credit Professionals (CCP)",
     "school": "4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)",
     "level": "Professional Certification",

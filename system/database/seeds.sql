@@ -264,7 +264,7 @@ INSERT INTO eastport_courses (id, code, name, school, level, duration, exam_body
   ('PROF-KAS-CPA', 'CPA-K', 'Certified Public Accountants (CPA)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Professional Certification', 'Modular (Foundation, Intermediate, Advanced)', 'KASNEB', 'KCSE Grade C+ or approved equivalent'),
   ('PROF-KAS-CS', 'CS-K', 'Certified Secretaries (CS)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Professional Certification', 'Modular', 'KASNEB', 'KCSE Grade C+ or approved equivalent'),
   ('PROF-KAS-CIFA', 'CIFA', 'Certified Investment and Financial Analysts (CIFA)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Professional Certification', 'Modular', 'KASNEB', 'KCSE Grade C+ or approved equivalent'),
-  ('PROF-KAS-CCP', 'CCP', 'Certified Credit Professionals (CCP)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Professional Certification', 'Modular', 'KASNEB', 'KASNEB-approved entry route'),
+  ('PROF-KAS-CCP', 'CCP-K', 'Certified Credit Professionals (CCP)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Professional Certification', 'Modular', 'KASNEB', 'KASNEB-approved entry route'),
   ('PROF-KAS-CISSE', 'CISSE', 'Certified Information Systems Solutions Expert (CISSE)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Professional Certification', 'Modular', 'KASNEB', 'KASNEB-approved entry route'),
   ('PROF-KAS-CQP', 'CQP', 'Certified Quality Professional (CQP)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Professional Certification', 'Modular', 'KASNEB', 'KASNEB-approved entry route'),
   ('PROF-KAS-ATD', 'ATD', 'Accounting Technicians Diploma (ATD)', '4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB / CHRP)', 'Diploma', '1-2 Years', 'KASNEB', 'KCSE Grade C- & Above'),
