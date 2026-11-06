@@ -166,6 +166,72 @@ export class OnfonSmsService {
   }
 
   /**
+   * Calculates required SMS units and cost according to telecommunication standard GSM 03.38 & UCS-2 rules:
+   *  - Standard GSM 7-bit: 1 part = 160 characters. Concatenated multi-part = 153 characters/segment.
+   *  - Unicode / UCS-2 (emojis/non-GSM): 1 part = 70 characters. Concatenated multi-part = 67 characters/segment.
+   *  - Eastport College Fixed Rate: KES 0.80 per unit.
+   */
+  public static calculateSmsUnits(text: string, ratePerUnitKes: number = 0.80): {
+    units: number;
+    charCount: number;
+    isUnicode: boolean;
+    costKes: number;
+    maxCharsForTier: number;
+    charsRemaining: number;
+    summary: string;
+  } {
+    if (!text || typeof text !== "string" || text.length === 0) {
+      return {
+        units: 1,
+        charCount: 0,
+        isUnicode: false,
+        costKes: ratePerUnitKes,
+        maxCharsForTier: 160,
+        charsRemaining: 160,
+        summary: "0 chars (1 SMS unit @ KES 0.80)"
+      };
+    }
+
+    const charCount = text.length;
+    // Check if text contains non-GSM characters (characters outside GSM 7-bit standard)
+    const isUnicode = /[^\u0020-\u007E\u00A0-\u00FF\u000A\u000D]/.test(text);
+
+    let units = 1;
+    let maxCharsForTier = 160;
+
+    if (isUnicode) {
+      if (charCount <= 70) {
+        units = 1;
+        maxCharsForTier = 70;
+      } else {
+        units = Math.ceil(charCount / 67);
+        maxCharsForTier = units * 67;
+      }
+    } else {
+      if (charCount <= 160) {
+        units = 1;
+        maxCharsForTier = 160;
+      } else {
+        units = Math.ceil(charCount / 153);
+        maxCharsForTier = units * 153;
+      }
+    }
+
+    const charsRemaining = Math.max(0, maxCharsForTier - charCount);
+    const costKes = Number((units * ratePerUnitKes).toFixed(2));
+
+    return {
+      units,
+      charCount,
+      isUnicode,
+      costKes,
+      maxCharsForTier,
+      charsRemaining,
+      summary: `${charCount} chars (${units} SMS unit${units > 1 ? "s" : ""} @ KES ${ratePerUnitKes.toFixed(2)} = KES ${costKes.toFixed(2)}${isUnicode ? " [Unicode]" : ""})`
+    };
+  }
+
+  /**
    * Generates a cryptographically strong numeric OTP code (default 6 digits)
    */
   public static generateSecureOtp(length: number = 6): string {

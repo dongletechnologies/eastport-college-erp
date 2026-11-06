@@ -1855,6 +1855,108 @@ async function startServer() {
   // KENYAN BULK SMS ROUTING & TELEMETRY REST API ENDPOINTS
   // ============================================================================
 
+  interface ServerOtpSettings {
+    provider: "AfricasTalking" | "AdvantaAfrica" | "OnfonMedia" | "CelcomAfrica" | "Mobilesasa" | "Twilio" | "GenericHttp" | "LocalSimulator";
+    senderId: string;
+    apiKey: string;
+    username: string;
+    partnerId: string;
+    clientId: string;
+    customUrl?: string;
+    codeLength: number;
+    expiryMinutes: number;
+    resendCooldownSeconds: number;
+    maxAttempts: number;
+    otpTemplate: string;
+    smsBalance?: number;
+    balanceRaw?: string;
+    smsCostPerUnit?: number;
+  }
+
+  const OTP_SETTINGS_FILE = path.join(process.cwd(), "system", "database", "otp_settings.json");
+
+  function loadPersistedOtpSettings(): Partial<ServerOtpSettings> {
+    try {
+      if (fs.existsSync(OTP_SETTINGS_FILE)) {
+        const raw = fs.readFileSync(OTP_SETTINGS_FILE, "utf-8");
+        const parsed = JSON.parse(raw);
+        delete parsed.enableDeveloperBypass;
+        delete parsed.bypassCode;
+        return parsed;
+      }
+    } catch (e: any) {
+      console.warn("[OTP Settings Load Warning]:", e.message);
+    }
+    return {};
+  }
+
+  function persistOtpSettings(settings: ServerOtpSettings): void {
+    try {
+      const dir = path.dirname(OTP_SETTINGS_FILE);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(OTP_SETTINGS_FILE, JSON.stringify(settings, null, 2), "utf-8");
+    } catch (e: any) {
+      console.warn("[OTP Settings Persist Warning]:", e.message);
+    }
+  }
+
+  const cleanEnvStr = (val?: string) => {
+    if (!val || typeof val !== "string") return "";
+    const t = val.trim();
+    if (t.startsWith("your_") || t.includes("placeholder") || t.includes("example")) return "";
+    return t;
+  };
+
+  let serverOtpSettings: ServerOtpSettings = {
+    provider: (cleanEnvStr(process.env.SMS_PROVIDER) as any) || (cleanEnvStr(process.env.SMS_GATEWAY_PROVIDER) as any) || "OnfonMedia",
+    senderId: cleanEnvStr(process.env.ONFON_SENDER_ID) || cleanEnvStr(process.env.SMS_SENDER_ID) || "EASTPORTINT",
+    apiKey: cleanEnvStr(process.env.ONFON_API_KEY) || cleanEnvStr(process.env.SMS_API_KEY) || "",
+    username: cleanEnvStr(process.env.ONFON_CLIENT_ID) || cleanEnvStr(process.env.SMS_CLIENT_ID) || "eastportint",
+    partnerId: cleanEnvStr(process.env.SMS_PARTNER_ID) || cleanEnvStr(process.env.ADVANTA_PARTNER_ID) || "10042",
+    clientId: cleanEnvStr(process.env.ONFON_CLIENT_ID) || cleanEnvStr(process.env.SMS_CLIENT_ID) || "eastportint",
+    customUrl: cleanEnvStr(process.env.SMS_CUSTOM_URL) || "",
+    smsBalance: 476,
+    smsCostPerUnit: 0.80,
+    codeLength: 6,
+    expiryMinutes: 5,
+    resendCooldownSeconds: 30,
+    maxAttempts: 5,
+    otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone.",
+    ...loadPersistedOtpSettings()
+  };
+
+  // Synchronizes live units balance directly with Onfon Media (carrier account: eastportint)
+  const syncLiveCarrierUnits = async (overrides: Record<string, any> = {}) => {
+    try {
+      const balanceData = await OnfonSmsService.getBalance(overrides);
+      if (balanceData.success && typeof balanceData.remainingUnits === "number") {
+        serverOtpSettings.smsBalance = balanceData.remainingUnits;
+        serverOtpSettings.balanceRaw = balanceData.balanceRaw;
+
+        const currentSmsSettings = inMemoryStores.get("institutional_sms_settings") || {};
+        const updatedSmsSettings = {
+          ...currentSmsSettings,
+          smsBalance: balanceData.remainingUnits,
+          balanceRaw: balanceData.balanceRaw,
+          smsCostPerUnit: 0.80,
+          lastSyncedAt: new Date().toISOString()
+        };
+        inMemoryStores.set("institutional_sms_settings", updatedSmsSettings);
+        persistServerStores(inMemoryStores);
+        saveToVpsPostgres("institutional_sms_settings", updatedSmsSettings).catch(() => {});
+
+        io.emit("carrier_balance_updated", {
+          ...balanceData,
+          ratePerUnitKes: 0.80,
+          lastSyncedAt: updatedSmsSettings.lastSyncedAt
+        });
+      }
+      return balanceData;
+    } catch (err: any) {
+      return { success: false, error: err?.message || "Failed to fetch carrier balance" };
+    }
+  };
+
   const smsCarrierOutboxStore: Array<{
     id: string;
     senderMask: string;
@@ -1918,8 +2020,9 @@ async function startServer() {
         }
       });
 
-      const unitCount = Math.ceil(message.length / 160) || 1;
-      const costPerSms = unitCount * 0.80;
+      const audit = OnfonSmsService.calculateSmsUnits(message, 0.80);
+      const unitCount = audit.units;
+      const costPerSms = audit.costKes;
       const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
 
       // Record logs in telemetry store
@@ -1958,6 +2061,11 @@ async function startServer() {
         records: dispatchedRecords
       });
 
+      // Asynchronously trigger balance auto-refresh after dispatch
+      setTimeout(() => {
+        syncLiveCarrierUnits().catch(() => {});
+      }, 1000);
+
       return res.json({
         success: outcome.success,
         submissionStatus: outcome.submissionStatus,
@@ -1990,74 +2098,6 @@ async function startServer() {
   // ============================================================================
   // PRODUCTION SMS OTP AUTHENTICATION REST API ENDPOINTS & MULTI-PROVIDER GATEWAY
   // ============================================================================
-
-  interface ServerOtpSettings {
-    provider: "AfricasTalking" | "AdvantaAfrica" | "OnfonMedia" | "CelcomAfrica" | "Mobilesasa" | "Twilio" | "GenericHttp" | "LocalSimulator";
-    senderId: string;
-    apiKey: string;
-    username: string;
-    partnerId: string;
-    clientId: string;
-    customUrl?: string;
-    codeLength: number;
-    expiryMinutes: number;
-    resendCooldownSeconds: number;
-    maxAttempts: number;
-    otpTemplate: string;
-    smsBalance?: number;
-    balanceRaw?: string;
-  }
-
-  const OTP_SETTINGS_FILE = path.join(process.cwd(), "system", "database", "otp_settings.json");
-
-  function loadPersistedOtpSettings(): Partial<ServerOtpSettings> {
-    try {
-      if (fs.existsSync(OTP_SETTINGS_FILE)) {
-        const raw = fs.readFileSync(OTP_SETTINGS_FILE, "utf-8");
-        const parsed = JSON.parse(raw);
-        delete parsed.enableDeveloperBypass;
-        delete parsed.bypassCode;
-        return parsed;
-      }
-    } catch (e: any) {
-      console.warn("[OTP Settings Load Warning]:", e.message);
-    }
-    return {};
-  }
-
-  function persistOtpSettings(settings: ServerOtpSettings): void {
-    try {
-      const dir = path.dirname(OTP_SETTINGS_FILE);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(OTP_SETTINGS_FILE, JSON.stringify(settings, null, 2), "utf-8");
-    } catch (e: any) {
-      console.warn("[OTP Settings Persist Warning]:", e.message);
-    }
-  }
-
-  const cleanEnvStr = (val?: string) => {
-    if (!val || typeof val !== "string") return "";
-    const t = val.trim();
-    if (t.startsWith("your_") || t.includes("placeholder") || t.includes("example")) return "";
-    return t;
-  };
-
-  let serverOtpSettings: ServerOtpSettings = {
-    provider: (cleanEnvStr(process.env.SMS_PROVIDER) as any) || (cleanEnvStr(process.env.SMS_GATEWAY_PROVIDER) as any) || "OnfonMedia",
-    senderId: cleanEnvStr(process.env.ONFON_SENDER_ID) || cleanEnvStr(process.env.SMS_SENDER_ID) || "EASTPORTINT",
-    apiKey: cleanEnvStr(process.env.ONFON_API_KEY) || cleanEnvStr(process.env.SMS_API_KEY) || "",
-    username: cleanEnvStr(process.env.ONFON_CLIENT_ID) || cleanEnvStr(process.env.SMS_CLIENT_ID) || "eastportint",
-    partnerId: cleanEnvStr(process.env.SMS_PARTNER_ID) || cleanEnvStr(process.env.ADVANTA_PARTNER_ID) || "10042",
-    clientId: cleanEnvStr(process.env.ONFON_CLIENT_ID) || cleanEnvStr(process.env.SMS_CLIENT_ID) || "eastportint",
-    customUrl: cleanEnvStr(process.env.SMS_CUSTOM_URL) || "",
-    smsBalance: 476,
-    codeLength: 6,
-    expiryMinutes: 5,
-    resendCooldownSeconds: 30,
-    maxAttempts: 5,
-    otpTemplate: "EASTPORT ERP: Your secure login verification code is {OTP}. Valid for {MINUTES} minutes. Do not share this code with anyone.",
-    ...loadPersistedOtpSettings()
-  };
 
   interface SecureOtpRecord {
     otpSessionId: string;
@@ -2812,6 +2852,11 @@ async function startServer() {
         timestamp: logEntry.timestamp
       });
 
+      // Asynchronously trigger carrier balance sync after OTP dispatch
+      setTimeout(() => {
+        syncLiveCarrierUnits().catch(() => {});
+      }, 1000);
+
       // Secure response: NEVER return OTP code or include it in response body
       return res.json({
         success: true,
@@ -2994,23 +3039,7 @@ async function startServer() {
   const handleCarrierBalanceRequest = async (req: express.Request, res: express.Response) => {
     try {
       const overrides = req.body && typeof req.body === "object" ? req.body : {};
-      const balanceData = await OnfonSmsService.getBalance(overrides);
-      if (balanceData.success && typeof balanceData.remainingUnits === "number") {
-        serverOtpSettings.smsBalance = balanceData.remainingUnits;
-        serverOtpSettings.balanceRaw = balanceData.balanceRaw;
-
-        // Keep in-memory store and database updated with live balance
-        const currentSmsSettings = inMemoryStores.get("institutional_sms_settings") || {};
-        const updatedSmsSettings = {
-          ...currentSmsSettings,
-          smsBalance: balanceData.remainingUnits,
-          balanceRaw: balanceData.balanceRaw,
-          lastSyncedAt: new Date().toISOString()
-        };
-        inMemoryStores.set("institutional_sms_settings", updatedSmsSettings);
-        persistServerStores(inMemoryStores);
-        saveToVpsPostgres("institutional_sms_settings", updatedSmsSettings).catch(() => {});
-      }
+      const balanceData = await syncLiveCarrierUnits(overrides);
       return res.json(balanceData);
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -3211,24 +3240,21 @@ async function startServer() {
       process.send("ready");
     }
 
-    // Live Onfon Media Carrier Balance Synchronization on Startup
-    setTimeout(async () => {
-      try {
-        const bal = await OnfonSmsService.getBalance();
+    // Live Onfon Media Carrier Balance Synchronization on Startup & Periodic Auto-Refresh
+    setTimeout(() => {
+      syncLiveCarrierUnits().then(bal => {
         if (bal.success && typeof bal.remainingUnits === "number") {
-          serverOtpSettings.smsBalance = bal.remainingUnits;
-          serverOtpSettings.balanceRaw = bal.balanceRaw;
           console.log(`[Onfon Media] Live carrier balance synchronized: ${bal.remainingUnits} units remaining (${bal.accountName}).`);
-          const cur = inMemoryStores.get("institutional_sms_settings") || {};
-          const upd = { ...cur, smsBalance: bal.remainingUnits, balanceRaw: bal.balanceRaw, lastSyncedAt: new Date().toISOString() };
-          inMemoryStores.set("institutional_sms_settings", upd);
-          persistServerStores(inMemoryStores);
-          saveToVpsPostgres("institutional_sms_settings", upd).catch(() => {});
         }
-      } catch (e: any) {
+      }).catch((e: any) => {
         console.warn("[Onfon Media Startup Sync Notice]:", e.message);
-      }
+      });
     }, 1500);
+
+    // Continuous background auto-refresh every 60 seconds
+    setInterval(() => {
+      syncLiveCarrierUnits().catch(() => {});
+    }, 60000);
   });
 
   // Also bind port 5173 only in non-production so IDE / Vite previews never get connection refused

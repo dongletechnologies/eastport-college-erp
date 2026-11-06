@@ -141,6 +141,7 @@ import {
   generateReceiptNumber,
   generateInvoiceNumber
 } from "../utils/idFormatter";
+import { PaymentAndSmsService } from "../services/paymentAndSmsService";
 
 const INITIAL_OTHER_INCOMES: OtherIncome[] = [
   {
@@ -6857,16 +6858,25 @@ export default function SchoolFinanceView({
                       {/* SMS Cost Breakdown Card */}
                       <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-1.5">
                         <span className="text-[10px] text-emerald-800 font-black uppercase tracking-wider block">SMS Gateway Credits</span>
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs text-slate-600 font-medium">Estimated Units:</span>
-                          <strong className="text-xs font-mono font-bold text-slate-800">{selectedDebtors.length} SMS units</strong>
-                        </div>
-                        <div className="flex items-center justify-between pt-1 border-t border-emerald-200/60">
-                          <span className="text-xs text-slate-600 font-medium">Estimated Cost:</span>
-                          <strong className="text-sm font-mono font-black text-emerald-800">
-                            KES {(selectedDebtors.length * 0.80).toFixed(2)}
-                          </strong>
-                        </div>
+                        {(() => {
+                          const audit = PaymentAndSmsService.calculateSmsUnits(smsTemplateText, 0.80);
+                          const totalUnits = selectedDebtors.length * audit.units;
+                          const totalCost = (totalUnits * 0.80).toFixed(2);
+                          return (
+                            <>
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs text-slate-600 font-medium">Estimated Units:</span>
+                                <strong className="text-xs font-mono font-bold text-slate-800">{totalUnits.toLocaleString()} SMS units ({audit.units}/contact)</strong>
+                              </div>
+                              <div className="flex items-center justify-between pt-1 border-t border-emerald-200/60">
+                                <span className="text-xs text-slate-600 font-medium">Estimated Cost:</span>
+                                <strong className="text-sm font-mono font-black text-emerald-800">
+                                  KES {totalCost} (@ KES 0.80/SMS)
+                                </strong>
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -6874,8 +6884,8 @@ export default function SchoolFinanceView({
                     <div className="md:col-span-5 flex flex-col space-y-2">
                       <div className="flex items-center justify-between">
                         <label className="text-[10px] uppercase font-black text-slate-700">Custom SMS Notice Template</label>
-                        <span className="text-[10px] font-mono text-slate-400 font-semibold">
-                          {smsTemplateText.length} chars ({~~Math.ceil(smsTemplateText.length / 160) || 1} unit)
+                        <span className="text-[10px] font-mono text-slate-500 font-semibold">
+                          {PaymentAndSmsService.calculateSmsUnits(smsTemplateText, 0.80).summary}
                         </span>
                       </div>
                       <textarea

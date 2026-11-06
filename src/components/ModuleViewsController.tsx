@@ -30334,9 +30334,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                     <strong className="text-base font-mono text-indigo-700 font-black">99.2% Success</strong>
                   </div>
                   <div className="bg-white p-3.5 border border-slate-200 rounded-xl text-center shadow-3xs">
-                    <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Simulated Cost</span>
+                    <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">SMS Rate / Unit</span>
                     <strong className="text-base font-mono text-slate-900 font-black">
-                      KES {props.dms.reduce((acc, curr) => acc + (curr.content.length > 160 ? 1.6 : 0.8), 0).toFixed(1)}
+                      KES 0.80 / SMS
                     </strong>
                   </div>
                   <div className="bg-white p-3.5 border border-slate-200 rounded-xl text-center shadow-3xs">
@@ -30585,8 +30585,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                         customSmsText.length > 160 ? "text-amber-600" : "text-slate-500"
                       }`}
                     >
-                      {customSmsText.length} / 160 Characters (
-                      {Math.ceil(customSmsText.length / 160)} SMS units)
+                      {PaymentAndSmsService.calculateSmsUnits(customSmsText, 0.80).summary}
                     </span>
                   </div>
                   <textarea
@@ -30712,16 +30711,21 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </div>
 
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">
-                    Notice Body (Max 160 chars)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-slate-600 font-semibold text-xs">
+                      Notice Body
+                    </label>
+                    <span className="text-[11px] font-mono text-slate-500 font-semibold">
+                      {PaymentAndSmsService.calculateSmsUnits(dmContent, 0.80).summary}
+                    </span>
+                  </div>
                   <textarea
                     value={dmContent}
                     onChange={(e) => setDmContent(e.target.value)}
                     required
                     rows={4}
                     placeholder="Compose SMS here..."
-                    className="w-full bg-white p-2 border border-slate-200 rounded-md resize-none"
+                    className="w-full bg-white p-2 border border-slate-200 rounded-md resize-none text-xs"
                   />
                 </div>
 

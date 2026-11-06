@@ -129,18 +129,30 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
     PaymentAndSmsService.getSmsSettings()
   );
 
-  // Automatically query and display the real live units directly from Onfon Media on view mount
+  // Automatically query and display the real live units directly from Onfon Media on view mount and periodic auto-refresh
   React.useEffect(() => {
     let isMounted = true;
-    PaymentAndSmsService.fetchLiveCarrierBalance({
-      provider: "OnfonMedia",
-      clientId: "eastportint"
-    }).then((res) => {
-      if (isMounted && res.success && typeof res.remainingUnits === "number") {
-        setSmsSettings(prev => ({ ...prev, smsBalance: res.remainingUnits }));
-      }
-    }).catch(() => {});
-    return () => { isMounted = false; };
+    const fetchLiveUnits = () => {
+      PaymentAndSmsService.fetchLiveCarrierBalance({
+        provider: "OnfonMedia",
+        clientId: "eastportint"
+      }).then((res) => {
+        if (isMounted && res.success && typeof res.remainingUnits === "number") {
+          setSmsSettings(prev => ({ ...prev, smsBalance: res.remainingUnits, smsCostPerUnit: 0.80 }));
+        }
+      }).catch(() => {});
+    };
+
+    // Immediate sync on mount
+    fetchLiveUnits();
+
+    // Auto-refresh interval (every 25 seconds) to track real-time units consumption
+    const refreshTimer = setInterval(fetchLiveUnits, 25000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(refreshTimer);
+    };
   }, []);
 
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
@@ -736,14 +748,17 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
       return;
     }
 
-    const estimatedCost = (targetRecipients.length * smsSettings.smsCostPerUnit).toFixed(2);
+    const audit = PaymentAndSmsService.calculateSmsUnits(broadcastMessage, smsSettings.smsCostPerUnit || 0.80);
+    const totalUnitsRequired = targetRecipients.length * audit.units;
+    const estimatedCost = (totalUnitsRequired * (smsSettings.smsCostPerUnit || 0.80)).toFixed(2);
     const confirmed = confirm(
       `Confirm Mass Group SMS Broadcast:\n\n` +
       `• Target Group: ${broadcastGroup.replace(/_/g, " ")}\n` +
       `• Selected Recipients: ${targetRecipients.length} Contacts\n` +
-      `• Estimated SMS Units: ${targetRecipients.length} Credits\n` +
-      `• Total Cost: KES ${estimatedCost}\n` +
-      `• Alphanumeric Sender ID: ${smsSettings.senderId}\n\n` +
+      `• Message Segments: ${audit.units} SMS unit(s) per contact (${audit.charCount} chars${audit.isUnicode ? " [Unicode]" : ""})\n` +
+      `• Total SMS Units: ${totalUnitsRequired.toLocaleString()} Units\n` +
+      `• Total Cost: KES ${estimatedCost} (@ KES ${(smsSettings.smsCostPerUnit || 0.80).toFixed(2)}/unit)\n` +
+      `• Alphanumeric Sender ID: ${smsSettings.senderId || "EASTPORTINT"}\n\n` +
       `Proceed with live transmission?`
     );
 
@@ -1228,13 +1243,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
     }, 800);
   };
 
-  const topUpSmsCredits = (credits: number) => {
-    const updated = { ...smsSettings, smsBalance: smsSettings.smsBalance + credits };
-    PaymentAndSmsService.saveSmsSettings(updated);
-    setSmsSettings(updated);
-    setSaveStatus(`Added ${credits.toLocaleString()} SMS credits to Institutional Gateway.`);
-    setTimeout(() => setSaveStatus(null), 3000);
-  };
+  // Manual mock topups removed: Carrier balance is strictly synchronized directly with Onfon Media (eastportint)
 
   const handleSyncCarrierBalance = async () => {
     setIsFetchingCarrierBalance(true);
@@ -1816,8 +1825,8 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <label className="font-bold text-slate-700">Broadcast SMS Message Content *</label>
-                    <span className="text-[11px] font-mono text-slate-500">
-                      {broadcastMessage.length} chars ({~~Math.ceil(broadcastMessage.length / 160) || 1} SMS unit per recipient)
+                    <span className="text-[11px] font-mono text-slate-500 font-semibold">
+                      {PaymentAndSmsService.calculateSmsUnits(broadcastMessage, smsSettings.smsCostPerUnit || 0.80).summary}
                     </span>
                   </div>
                   <textarea
@@ -1855,7 +1864,17 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                 {/* Execution Button */}
                 <div className="pt-2 flex items-center justify-between">
                   <div className="text-xs text-slate-500">
-                    Targeting: <strong>{rawAudience.filter(r => selectedRecipientIds.includes(r.id)).length} Recipients</strong> | Est. Cost: <strong>KES {(rawAudience.filter(r => selectedRecipientIds.includes(r.id)).length * smsSettings.smsCostPerUnit).toFixed(2)}</strong>
+                    {(() => {
+                      const count = rawAudience.filter(r => selectedRecipientIds.includes(r.id)).length;
+                      const audit = PaymentAndSmsService.calculateSmsUnits(broadcastMessage, smsSettings.smsCostPerUnit || 0.80);
+                      const totalUnits = count * audit.units;
+                      const totalCost = (totalUnits * (smsSettings.smsCostPerUnit || 0.80)).toFixed(2);
+                      return (
+                        <span>
+                          Targeting: <strong>{count} Recipients</strong> | Units: <strong>{totalUnits.toLocaleString()} Units</strong> | Est. Cost: <strong>KES {totalCost} (@ KES {(smsSettings.smsCostPerUnit || 0.80).toFixed(2)}/unit)</strong>
+                        </span>
+                      );
+                    })()}
                   </div>
                   <button
                     type="button"
@@ -5411,13 +5430,10 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                     <RefreshCw className={`w-3.5 h-3.5 ${isFetchingCarrierBalance ? "animate-spin" : ""}`} />
                     <span>{isFetchingCarrierBalance ? "Syncing..." : "Sync Live Units"}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => topUpSmsCredits(5000)}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>+5,000 Units</span>
-                  </button>
+                  <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold" title="Rate strictly set to KES 0.80 per SMS unit following telecommunication character rules">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Rate: KES 0.80 / SMS</span>
+                  </div>
                 </div>
               </div>
 
@@ -5563,7 +5579,7 @@ export const PaybillAndSmsSettingsView: React.FC<PaybillAndSmsSettingsViewProps>
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-slate-700 font-bold">Message Content</label>
-                    <span className="text-[11px] text-slate-400">{testSmsMessage.length} chars (1 SMS unit)</span>
+                    <span className="text-[11px] font-mono text-slate-500 font-semibold">{PaymentAndSmsService.calculateSmsUnits(testSmsMessage, smsSettings.smsCostPerUnit || 0.80).summary}</span>
                   </div>
                   <textarea
                     rows={4}

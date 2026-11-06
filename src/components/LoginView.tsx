@@ -50,13 +50,11 @@ import {
   Globe,
   Building,
   Sparkles,
-  Camera,
   Check
 } from "lucide-react";
 
 // Real Institutional Background Scenes for Login View
 const LOGIN_SCENES = [
-  { name: "Eastport Campus Exterior", url: "/eastport_campus_bg.jpg" },
   { name: "Student Life & Gala 2026", url: "/photos/_DSC3720.jpg" },
   { name: "Creative Arts Showcase", url: "/photos/_DSC3722.jpg" },
   { name: "Annual Talent Celebration", url: "/photos/_DSC3732.jpg" }
@@ -2558,23 +2556,6 @@ export default function LoginView({
         </div>
 
       </div>
-
-      {/* Dynamic Real Campus Scene Switcher / Status Pill */}
-      <aside aria-label="Campus scene switcher" className="fixed bottom-4 right-4 z-20 hidden sm:flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border border-white/10 px-3.5 py-1.5 rounded-full text-[11px] text-slate-300 shadow-2xl">
-        <Camera className="w-3.5 h-3.5 text-amber-400" />
-        <span className="font-semibold text-slate-200">{LOGIN_SCENES[activeSceneIndex].name}</span>
-        <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-slate-700">
-          {LOGIN_SCENES.map((scene, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setActiveSceneIndex(i)}
-              className={`h-2 rounded-full transition-all cursor-pointer ${activeSceneIndex === i ? 'bg-amber-400 w-4 shadow-sm shadow-amber-400/50' : 'bg-slate-600 hover:bg-slate-400 w-2'}`}
-              title={`Switch background to ${scene.name}`}
-            />
-          ))}
-        </div>
-      </aside>
 
       {/* ========================================================================= */}
       {/* 4-STEP ACCOUNT PASSWORD RECOVERY / FORGOT PASSWORD MODAL */}

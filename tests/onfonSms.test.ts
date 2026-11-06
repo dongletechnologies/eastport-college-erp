@@ -231,6 +231,41 @@ async function runTests() {
   assert(correctUserVerifies === true, "Exact requesting user with matching session verifies successfully");
 
   // =========================================================================
+  // TEST GROUP 7: Telecommunication SMS Character Rules & Pricing (0.80 KES)
+  // =========================================================================
+  console.log("\n► TEST GROUP 7: Telecommunication SMS Character Rules & Pricing (0.80 KES)");
+
+  // GSM single segment (up to 160 characters)
+  const gsmShort = "Dear Parent, Eastport College fee balance reminder.";
+  const resShort = OnfonSmsService.calculateSmsUnits(gsmShort, 0.80);
+  assert(resShort.units === 1, "Short GSM message is 1 unit");
+  assert(resShort.costKes === 0.80, "Cost is KES 0.80 for 1 unit");
+  assert(!resShort.isUnicode, "Standard Latin text is identified as GSM-7");
+
+  // GSM exactly 160 chars
+  const gsm160 = "A".repeat(160);
+  const res160 = OnfonSmsService.calculateSmsUnits(gsm160, 0.80);
+  assert(res160.units === 1, "Exactly 160 GSM chars equals 1 unit");
+
+  // GSM 161 chars (requires multi-part UDH segmentation at 153 chars/part -> 2 units)
+  const gsm161 = "A".repeat(161);
+  const res161 = OnfonSmsService.calculateSmsUnits(gsm161, 0.80);
+  assert(res161.units === 2, "161 GSM chars splits into 2 units (153 chars/segment)");
+  assert(res161.costKes === 1.60, "2 units cost KES 1.60 @ 0.80");
+
+  // Unicode text (emojis or special characters outside GSM)
+  const unicodeShort = "Eastport College 🎉 Welcome!";
+  const resUni = OnfonSmsService.calculateSmsUnits(unicodeShort, 0.80);
+  assert(resUni.isUnicode === true, "Emoji detected as Unicode UCS-2");
+  assert(resUni.units === 1, "Short Unicode message (<= 70 chars) is 1 unit");
+
+  // Unicode 71 chars (exceeds single Unicode limit of 70, splits at 67 chars/part -> 2 units)
+  const unicodeLong = "🎉" + "A".repeat(70);
+  const resUniLong = OnfonSmsService.calculateSmsUnits(unicodeLong, 0.80);
+  assert(resUniLong.units === 2, "Unicode >70 chars splits into 2 units (67 chars/part)");
+  assert(resUniLong.costKes === 1.60, "2 Unicode units cost KES 1.60");
+
+  // =========================================================================
   // TEST SUMMARY
   // =========================================================================
   console.log("\n=======================================================");
