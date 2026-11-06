@@ -34,8 +34,6 @@ import {
   Printer,
   Copy,
   Globe,
-  Code,
-  Share2,
   X,
   Search,
   Filter,
@@ -156,10 +154,6 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
   const [submissionComplete, setSubmissionComplete] = useState<boolean>(false);
   const [generatedAppNumber, setGeneratedAppNumber] = useState<string>("");
   const [submittedApplicantData, setSubmittedApplicantData] = useState<any>(null);
-  const [copiedLink, setCopiedLink] = useState<boolean>(false);
-  const [showEmbedModal, setShowEmbedModal] = useState<boolean>(false);
-  const [embedTab, setEmbedTab] = useState<"button" | "iframe" | "vps" | "share">("button");
-  const [copiedSnippet, setCopiedSnippet] = useState<string | null>(null);
 
   const selectedCourse = allCourses.find(c => c.id === selectedCourseId);
 
@@ -532,13 +526,6 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
     printWindow.document.close();
   };
 
-  const copyPortalLink = () => {
-    const url = window.location.origin + window.location.pathname + "#/apply";
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 3000);
-  };
-
   // SUCCESS CONFIRMATION SCREEN
   if (submissionComplete && submittedApplicantData) {
     return (
@@ -662,217 +649,17 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 font-sans text-slate-100 py-8 px-4 sm:px-6">
       
-      {/* Top Floating Link Sharer Bar */}
-      <div className="max-w-4xl mx-auto mb-6 bg-slate-800/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 px-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
-        <div className="flex items-center gap-2 text-xs text-slate-300">
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="mr-2 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Website</span>
-            </button>
-          )}
-          <Globe className="w-4 h-4 text-teal-400 shrink-0" />
-          <span className="font-bold text-white">Online Application Portal:</span>
-          <span className="font-mono text-[11px] text-teal-300 hidden md:inline">
-            {typeof window !== "undefined" ? window.location.origin + window.location.pathname + "#/apply" : "eastportinternationalcollege.ac.ke/#/apply"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
+      {/* Top Navigation Bar: Back to Website button when embedded or accessed via website */}
+      {onClose && (
+        <div className="max-w-4xl mx-auto mb-6 flex items-center justify-between">
           <button
             type="button"
-            onClick={() => setShowEmbedModal(true)}
-            className="px-3 py-1.5 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
+            onClick={onClose}
+            className="px-4 py-2 bg-slate-800/90 hover:bg-slate-700 text-white border border-slate-700/80 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-md active:scale-95 hover-lift"
           >
-            <Code className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Website Embed Code</span>
+            <ArrowLeft className="w-4 h-4 text-amber-400" />
+            <span>&larr; Back to College Website</span>
           </button>
-
-          <button
-            type="button"
-            onClick={copyPortalLink}
-            className="px-3 py-1.5 bg-teal-600/30 hover:bg-teal-600/50 text-teal-200 border border-teal-500/40 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
-          >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedLink ? "Link Copied!" : "Copy Portal Link"}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Website Integration & Embed Code Modal */}
-      {showEmbedModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full text-slate-100 shadow-2xl overflow-hidden animate-slideUp">
-            <div className="p-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-b border-slate-700 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-                  <Code className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-white">Website Integration &amp; VPS Hosting Snippets</h3>
-                  <p className="text-[11px] text-slate-400">Embed this online application form on <span className="text-amber-300 font-mono">eastportinternationalcollege.ac.ke</span></p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowEmbedModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Tabs */}
-            <div className="flex border-b border-slate-800 bg-slate-950/50 px-4 gap-2 pt-2 text-xs font-bold">
-              {[
-                { id: "button", label: "CTA Button (HTML)", icon: Globe },
-                { id: "iframe", label: "Full Page Iframe", icon: Code },
-                { id: "vps", label: "VPS Nginx Config", icon: Building },
-                { id: "share", label: "Social & WhatsApp", icon: Share2 }
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const active = embedTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setEmbedTab(tab.id as any)}
-                    className={`pb-2.5 px-3 flex items-center gap-1.5 border-b-2 transition-all cursor-pointer ${
-                      active
-                        ? "border-teal-400 text-teal-300"
-                        : "border-transparent text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Tab Body */}
-            <div className="p-5 space-y-4 max-h-[60vh] overflow-y-auto text-xs">
-              {embedTab === "button" && (
-                <div className="space-y-3">
-                  <p className="text-slate-300">
-                    Paste this snippet into your website header, menu bar, or hero banner to direct students to the application portal:
-                  </p>
-                  <div className="relative bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[11px] text-teal-300 overflow-x-auto">
-                    <code>{`<a 
-  href="https://eastportinternationalcollege.ac.ke/#/apply" 
-  target="_blank" 
-  rel="noopener noreferrer"
-  style="display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; font-weight: 700; font-size: 15px; padding: 14px 28px; border-radius: 9999px; text-decoration: none; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);"
->
-  Apply Online for 2026 Intake
-</a>`}</code>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const code = `<a href="https://eastportinternationalcollege.ac.ke/#/apply" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; font-weight: 700; font-size: 15px; padding: 14px 28px; border-radius: 9999px; text-decoration: none; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);">Apply Online for 2026 Intake</a>`;
-                      navigator.clipboard.writeText(code);
-                      setCopiedSnippet("button");
-                      setTimeout(() => setCopiedSnippet(null), 3000);
-                    }}
-                    className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    {copiedSnippet === "button" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedSnippet === "button" ? "HTML Button Code Copied!" : "Copy Button Code"}</span>
-                  </button>
-                </div>
-              )}
-
-              {embedTab === "iframe" && (
-                <div className="space-y-3">
-                  <p className="text-slate-300">
-                    Embed the full online application form inside an existing page on WordPress, Joomla, or custom HTML:
-                  </p>
-                  <div className="relative bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[11px] text-teal-300 overflow-x-auto">
-                    <code>{`<iframe 
-  src="https://eastportinternationalcollege.ac.ke/#/apply" 
-  width="100%" 
-  height="960px" 
-  style="border: none; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.08);"
-  title="Eastport International Training College Online Student Application"
-  loading="lazy"
-></iframe>`}</code>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const code = `<iframe src="https://eastportinternationalcollege.ac.ke/#/apply" width="100%" height="960px" style="border: none; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.08);" title="Eastport International Training College Online Student Application" loading="lazy"></iframe>`;
-                      navigator.clipboard.writeText(code);
-                      setCopiedSnippet("iframe");
-                      setTimeout(() => setCopiedSnippet(null), 3000);
-                    }}
-                    className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    {copiedSnippet === "iframe" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedSnippet === "iframe" ? "Iframe Code Copied!" : "Copy Iframe Code"}</span>
-                  </button>
-                </div>
-              )}
-
-              {embedTab === "vps" && (
-                <div className="space-y-3">
-                  <p className="text-slate-300">
-                    Nginx configuration on VPS is located at <code className="text-amber-300">deploy/nginx/eastport-portal.conf</code>. It enforces:
-                  </p>
-                  <ul className="list-disc pl-5 space-y-1 text-slate-400 text-[11px]">
-                    <li>Automated HTTP to HTTPS redirect with Let's Encrypt SSL.</li>
-                    <li><code className="text-teal-300 font-mono">frame-ancestors 'self' https://eastportinternationalcollege.ac.ke</code> to allow iframe embeds.</li>
-                    <li>Rate limiting on <code className="text-teal-300 font-mono">/api/applicants</code> to prevent spam bots.</li>
-                    <li>Socket.io WebSocket reverse proxy for multi-user live notifications.</li>
-                  </ul>
-                  <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[10px] text-slate-300 overflow-x-auto">
-                    <code>pm2 start ecosystem.config.cjs --env production</code>
-                  </div>
-                </div>
-              )}
-
-              {embedTab === "share" && (
-                <div className="space-y-3">
-                  <p className="text-slate-300">
-                    Direct application links for WhatsApp marketing campaigns, Facebook/Instagram ads, and brochures:
-                  </p>
-                  <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2 p-3">
-                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Canonical Link</span>
-                    <strong className="text-teal-300 font-mono block text-xs break-all">
-                      https://eastportinternationalcollege.ac.ke/#/apply
-                    </strong>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const text = `Apply online for January 2027 Main Intake at Eastport International Training College! Courses available in ICT, Business, Hospitality, Technical Studies & Health Sciences. Apply now: https://eastportinternationalcollege.ac.ke/#/apply or call 0757 478 077.`;
-                      navigator.clipboard.writeText(text);
-                      setCopiedSnippet("share");
-                      setTimeout(() => setCopiedSnippet(null), 3000);
-                    }}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    {copiedSnippet === "share" ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
-                    <span>{copiedSnippet === "share" ? "WhatsApp Promo Text Copied!" : "Copy WhatsApp Promo Text"}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 bg-slate-950 border-t border-slate-800 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowEmbedModal(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-xs transition-all cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
