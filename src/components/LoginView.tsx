@@ -53,12 +53,14 @@ import {
   Check
 } from "lucide-react";
 
-// Real Institutional Background Scenes for Login View
+// Real Institutional Background Scenes for Login View (Exclusively photos provided today)
 const LOGIN_SCENES = [
   { name: "Eastport International Campus", url: "/photos/login-campus-bg.jpg" },
   { name: "Welcome to Eastport College", url: "/photos/home-hero-welcome.jpg" },
-  { name: "Academic Excellence & Graduation", url: "/photos/home-hero-graduation.jpg" },
-  { name: "Student Life & Talent Celebration", url: "/photos/_DSC3720.jpg" }
+  { name: "Clinical Simulation & Skills Laboratories", url: "/photos/home-hero-health.jpg" },
+  { name: "Computing Suites & Network Labs", url: "/photos/home-hero-ict.jpg" },
+  { name: "Commercial Culinary Studio & Bakery", url: "/photos/home-hero-hospitality.jpg" },
+  { name: "Academic Excellence & Graduation", url: "/photos/home-hero-graduation.jpg" }
 ];
 
 // Provision for Dongle Technologies Website URL
