@@ -573,7 +573,7 @@ export class DataPoolingService {
       admissionDate: effectiveAdmissionDate,
       balance: netBalance,
       prepaid: totalPaid > totalInvoiceAmount ? (totalPaid - totalInvoiceAmount) : 0,
-      photoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=150&h=150"
+      photoUrl: ""
     };
 
     const updatedStudents = [newStudent, ...currentStudents];
@@ -594,7 +594,7 @@ export class DataPoolingService {
           nationalId: nationalIdNo || undefined,
           phone: studentPhone || phone || cleanParentPhone,
           email: studentEmail || email || `${admissionNo.toLowerCase().replace(/[^a-z0-9]/g, "_")}@alumni.eastport.ac.ke`,
-          photoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=150&h=150",
+          photoUrl: "",
           courseId: classId,
           courseName: course?.name || classId,
           departmentId: course?.school || "Academic Faculty",

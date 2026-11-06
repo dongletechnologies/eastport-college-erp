@@ -4095,8 +4095,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       kcseGrade: admKcseGrade,
       kcseIndexNo: admKcseIndexNo,
       nationalIdNo: admNationalIdNo,
-      photoUrl:
-        "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=150&h=150",
+      photoUrl: "",
       siblingLinkedParentId: admSiblingLinkedParentId || undefined,
       documentsChecklist: {
         birthCertificate: admDocBirthCertificate,

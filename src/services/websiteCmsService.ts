@@ -135,93 +135,72 @@ export const COLLEGE_PHOTO_PRESETS: PhotoPreset[] = [
   // Campus & Exterior
   {
     id: "preset-campus-1",
-    title: "Chai Plaza Campus Exterior",
+    title: "Eastport Campus Welcome & Reception",
     category: "Campus & Exterior",
-    url: "/eastport_campus_bg.jpg",
-    description: "Main campus building at Chai Plaza 2nd Floor, Kenyatta Street, Kericho CBD."
+    url: "/photos/home-hero-welcome.jpg",
+    description: "Main campus reception and admissions lobby at Chai Plaza 2nd Floor, Kericho CBD."
   },
   {
     id: "preset-campus-2",
-    title: "Collegiate Campus Quad",
+    title: "Eastport Campus Complex & Entrance",
     category: "Campus & Exterior",
-    url: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1600&auto=format&fit=crop",
-    description: "Historic college architecture and student quadrangle."
+    url: "/photos/login-campus-bg.jpg",
+    description: "Eastport International Training College campus entrance and administration wing."
   },
   {
     id: "preset-campus-3",
-    title: "Modern Tertiary Education Facility",
+    title: "Academic Facilities & Lecture Halls",
     category: "Campus & Exterior",
-    url: "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=1600&auto=format&fit=crop",
-    description: "Modern academic lecture halls and training complex."
+    url: "/photos/page-banner-about.jpg",
+    description: "Modern lecture halls, academic administrative complex, and learning facilities."
   },
 
   // Health & Clinical Sciences
   {
     id: "preset-health-1",
-    title: "Clinical Simulation & Phlebotomy Lab",
+    title: "Clinical Simulation & Skills Laboratory",
     category: "Health & Clinical",
-    url: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=1200&auto=format&fit=crop",
-    description: "Centrifuges, sterile draw stations, and simulation mannequins."
+    url: "/photos/facility-health-sciences.jpg",
+    description: "Official clinical training laboratory, phlebotomy draw bays, and diagnostic simulation."
   },
   {
     id: "preset-health-2",
-    title: "Nursing & Patient Care Ward",
+    title: "Applied Health Sciences & Nursing Suite",
     category: "Health & Clinical",
-    url: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?q=80&w=1200&auto=format&fit=crop",
-    description: "Clinical patient care beds, diagnostics, and sterile instruments."
-  },
-  {
-    id: "preset-health-3",
-    title: "Biochemical & Pharmaceutical Prep",
-    category: "Health & Clinical",
-    url: "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?q=80&w=1200&auto=format&fit=crop",
-    description: "Microscopes, reagents, and analytical laboratory apparatus."
+    url: "/photos/home-hero-health.jpg",
+    description: "Hands-on clinical skills training, patient monitoring, and health practicals."
   },
 
   // ICT & Computing
   {
     id: "preset-ict-1",
-    title: "Advanced ICT & Software Suite",
+    title: "Modern ICT & Software Development Lab",
     category: "ICT & Computing",
-    url: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=1200&auto=format&fit=crop",
+    url: "/photos/facility-ict-lab.jpg",
     description: "Workstations with high-speed fiber connectivity and programming suites."
   },
   {
     id: "preset-ict-2",
-    title: "Modern Network & Hardware Testbed",
+    title: "Advanced Computing & Networking Testbed",
     category: "ICT & Computing",
-    url: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1200&auto=format&fit=crop",
-    description: "Coding lab with dual displays and development environments."
-  },
-  {
-    id: "preset-ict-3",
-    title: "Cybersecurity & Data Center Lab",
-    category: "ICT & Computing",
-    url: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?q=80&w=1200&auto=format&fit=crop",
-    description: "Rack servers, networking patch panels, and infrastructure testbeds."
+    url: "/photos/home-hero-ict.jpg",
+    description: "Dedicated computer engineering testbed with dual displays and development environments."
   },
 
   // Hospitality & Culinary Arts
   {
     id: "preset-hosp-1",
-    title: "Commercial Stainless Culinary Kitchen",
+    title: "Commercial Culinary Studio & Bakery Kitchen",
     category: "Hospitality & Culinary",
-    url: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=1200&auto=format&fit=crop",
-    description: "Professional gas burners, stainless counters, and pastry ovens."
+    url: "/photos/facility-hospitality.jpg",
+    description: "Commercial stainless cooking stations, pastry ovens, and culinary production."
   },
   {
     id: "preset-hosp-2",
-    title: "Pastry & Baking Production Centre",
+    title: "Food & Beverage Production Suite",
     category: "Hospitality & Culinary",
-    url: "https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=1200&auto=format&fit=crop",
-    description: "Commercial bakery mixers, artisan loaves, and confectionery tables."
-  },
-  {
-    id: "preset-hosp-3",
-    title: "Hotel Front Office & Dining Simulation",
-    category: "Hospitality & Culinary",
-    url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200&auto=format&fit=crop",
-    description: "Fine dining banqueting tables and hospitality service setups."
+    url: "/photos/home-hero-hospitality.jpg",
+    description: "Commercial bakery production, artisan confectionery, and hospitality banqueting."
   },
 
   // Students & Graduation
@@ -229,22 +208,15 @@ export const COLLEGE_PHOTO_PRESETS: PhotoPreset[] = [
     id: "preset-stud-1",
     title: "Admissions & Campus Registration",
     category: "Students & Graduation",
-    url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1600&auto=format&fit=crop",
-    description: "Newly admitted students reviewing academic qualification guides."
+    url: "/photos/page-banner-admissions.jpg",
+    description: "Newly admitted students completing admissions and campus orientation."
   },
   {
     id: "preset-stud-2",
-    title: "Library Reading & Research Commons",
+    title: "Annual Graduation & Valedictory Ceremony",
     category: "Students & Graduation",
-    url: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=1600&auto=format&fit=crop",
-    description: "Quiet study carrels and reference text collections."
-  },
-  {
-    id: "preset-stud-3",
-    title: "Annual Graduation & Valedictory",
-    category: "Students & Graduation",
-    url: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1600&auto=format&fit=crop",
-    description: "Celebrating graduates receiving accredited diplomas and certificates."
+    url: "/photos/home-hero-graduation.jpg",
+    description: "Celebrating Eastport graduates receiving accredited diplomas and certificates."
   },
 
   // TalentSplash 2026 Real Institutional Photos
@@ -338,29 +310,36 @@ export const COLLEGE_PHOTO_PRESETS: PhotoPreset[] = [
     id: "preset-admin-1",
     title: "Finance & Accounts Administration",
     category: "Finance & Admin",
-    url: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1600&auto=format&fit=crop",
+    url: "/photos/page-banner-fees.jpg",
     description: "Financial calculators, ledgers, and institutional receipts."
   },
   {
     id: "preset-admin-2",
-    title: "Campus Reception & Executive Suite",
+    title: "Campus Reception & Contact Desk",
     category: "Finance & Admin",
-    url: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1600&auto=format&fit=crop",
-    description: "Professional administration desk and visitor conference area."
+    url: "/photos/page-banner-contact.jpg",
+    description: "Chai Plaza 2nd Floor admissions desk and visitor conference area."
+  },
+  {
+    id: "preset-admin-3",
+    title: "Academic Gazette & Newsletter",
+    category: "Finance & Admin",
+    url: "/photos/banner-newsletter-gazette.jpg",
+    description: "Eastport institutional newsletter, student gazette, and official updates."
   }
 ];
 
 export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
-  homeHeroBg: "/eastport_campus_bg.jpg",
-  aboutHeroBg: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1600&auto=format&fit=crop",
-  admissionsHeroBg: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1600&auto=format&fit=crop",
-  feesHeroBg: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1600&auto=format&fit=crop",
-  contactHeroBg: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1600&auto=format&fit=crop",
-  blogHeroBg: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?q=80&w=1600&auto=format&fit=crop",
+  homeHeroBg: "/photos/home-hero-welcome.jpg",
+  aboutHeroBg: "/photos/page-banner-about.jpg",
+  admissionsHeroBg: "/photos/page-banner-admissions.jpg",
+  feesHeroBg: "/photos/page-banner-fees.jpg",
+  contactHeroBg: "/photos/page-banner-contact.jpg",
+  blogHeroBg: "/photos/banner-newsletter-gazette.jpg",
 
-  facilityHealthBg: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800&auto=format&fit=crop",
-  facilityIctBg: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=800&auto=format&fit=crop",
-  facilityHospitalityBg: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=800&auto=format&fit=crop",
+  facilityHealthBg: "/photos/facility-health-sciences.jpg",
+  facilityIctBg: "/photos/facility-ict-lab.jpg",
+  facilityHospitalityBg: "/photos/facility-hospitality.jpg",
 
   intakeBadgeText: "NOW ENROLLING: JANUARY 2027 INTAKE",
   heroHeadline: "Real practical skills. A career you can count on.",
@@ -437,7 +416,7 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
     {
       id: "g-rev-1",
       authorName: "Faith Chepkemoi",
-      authorPhotoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
+      authorPhotoUrl: "",
       rating: 5,
       relativeTimeDescription: "2 weeks ago",
       text: "Eastport International Training College is the best TVET institution in Kericho! The Clinical Medicine and Nursing labs at Chai Plaza 2nd Floor are world-class with modern patient simulation equipment.",
@@ -447,7 +426,7 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
     {
       id: "g-rev-2",
       authorName: "Brian Kiprotich",
-      authorPhotoUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop",
+      authorPhotoUrl: "",
       rating: 5,
       relativeTimeDescription: "1 month ago",
       text: "Studying Diploma in Information Communication Technology (DICT) here. The fiber internet connection and hands-on coding labs helped me pass my KNEC practical assessments with distinction.",
@@ -457,7 +436,7 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
     {
       id: "g-rev-3",
       authorName: "Mercy Cherotich",
-      authorPhotoUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200&auto=format&fit=crop",
+      authorPhotoUrl: "",
       rating: 5,
       relativeTimeDescription: "3 weeks ago",
       text: "The Bursar and Registrar were so supportive with my Kericho County Bursary application. Very transparent 3-milestone fee payment structure. Highly recommended!",
@@ -467,7 +446,7 @@ export const DEFAULT_WEBSITE_CMS: WebsiteCmsContent = {
     {
       id: "g-rev-4",
       authorName: "Dennis Kiprono",
-      authorPhotoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200&auto=format&fit=crop",
+      authorPhotoUrl: "",
       rating: 5,
       relativeTimeDescription: "2 months ago",
       text: "Hospitality and Food & Beverage trainees get real commercial kitchen experience. Accredited TVETA Centre and KNEC Examination Centre 518112 right in Kericho CBD.",
@@ -511,11 +490,45 @@ export function getWebsiteCmsContent(): WebsiteCmsContent {
     if (result.intakeBadgeText && result.intakeBadgeText.includes("MAY 2026")) {
       result.intakeBadgeText = "NOW ENROLLING: JANUARY 2027 INTAKE";
     }
+
+    // Auto-migrate placeholder/Unsplash images to genuine high-res institutional photography
+    if (!result.homeHeroBg || result.homeHeroBg === "/eastport_campus_bg.jpg" || result.homeHeroBg.includes("unsplash.com")) {
+      result.homeHeroBg = "/photos/home-hero-welcome.jpg";
+    }
+    if (!result.aboutHeroBg || result.aboutHeroBg.includes("unsplash.com")) {
+      result.aboutHeroBg = "/photos/page-banner-about.jpg";
+    }
+    if (!result.admissionsHeroBg || result.admissionsHeroBg.includes("unsplash.com")) {
+      result.admissionsHeroBg = "/photos/page-banner-admissions.jpg";
+    }
+    if (!result.feesHeroBg || result.feesHeroBg.includes("unsplash.com")) {
+      result.feesHeroBg = "/photos/page-banner-fees.jpg";
+    }
+    if (!result.contactHeroBg || result.contactHeroBg.includes("unsplash.com")) {
+      result.contactHeroBg = "/photos/page-banner-contact.jpg";
+    }
+    if (!result.blogHeroBg || result.blogHeroBg.includes("unsplash.com")) {
+      result.blogHeroBg = "/photos/banner-newsletter-gazette.jpg";
+    }
+    if (!result.facilityHealthBg || result.facilityHealthBg.includes("unsplash.com")) {
+      result.facilityHealthBg = "/photos/facility-health-sciences.jpg";
+    }
+    if (!result.facilityIctBg || result.facilityIctBg.includes("unsplash.com")) {
+      result.facilityIctBg = "/photos/facility-ict-lab.jpg";
+    }
+    if (!result.facilityHospitalityBg || result.facilityHospitalityBg.includes("unsplash.com")) {
+      result.facilityHospitalityBg = "/photos/facility-hospitality.jpg";
+    }
     if (!result.blogs || result.blogs.length === 0) {
       result.blogs = EASTPORT_BLOG_POSTS;
     }
     if (!result.googleReviews || result.googleReviews.length === 0) {
       result.googleReviews = DEFAULT_WEBSITE_CMS.googleReviews;
+    } else {
+      result.googleReviews = result.googleReviews.map(r => ({
+        ...r,
+        authorPhotoUrl: (r.authorPhotoUrl && r.authorPhotoUrl.includes("unsplash.com")) ? "" : r.authorPhotoUrl
+      }));
     }
     if (!result.googleReviewsConfig) {
       result.googleReviewsConfig = DEFAULT_WEBSITE_CMS.googleReviewsConfig;

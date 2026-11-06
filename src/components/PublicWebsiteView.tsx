@@ -572,31 +572,31 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
   const homeHeroPhotos = useMemo(() => [
     {
-      url: cmsContent.homeHeroBg || "/eastport_campus_bg.jpg",
+      url: cmsContent.homeHeroBg || "/photos/home-hero-welcome.jpg",
       tag: "Main Campus",
       title: "Chai Plaza Kericho Campus",
       desc: "Institutional Headquarters, TVETA Centre 00341 & Admissions Desk"
     },
     {
-      url: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1600&auto=format&fit=crop",
+      url: "/photos/home-hero-health.jpg",
       tag: "Health Sciences",
       title: "Clinical Simulation & Skills Laboratories",
       desc: "Perioperative Theatre Technology, Phlebotomy & Caregiver Wards"
     },
     {
-      url: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=1600&auto=format&fit=crop",
+      url: "/photos/home-hero-ict.jpg",
       tag: "School of ICT",
       title: "High-Speed Computing Suites & Network Labs",
       desc: "Software Engineering, Cybersecurity, Data Science & Mass Communication"
     },
     {
-      url: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=1600&auto=format&fit=crop",
+      url: "/photos/home-hero-hospitality.jpg",
       tag: "Hospitality",
       title: "Commercial Culinary Studio & Bakery Production",
       desc: "Food & Beverage Production, Pastry Arts & International Tourism"
     },
     {
-      url: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1600&auto=format&fit=crop",
+      url: "/photos/home-hero-graduation.jpg",
       tag: "Graduation",
       title: "100% TVETA & KNEC Examination Certification",
       desc: "Mandatory 3-Month Industry Placements with Corporate & Clinical Partners"
@@ -1526,7 +1526,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <div className="space-y-4">
                       <div className="flex items-center gap-3.5">
                         <img
-                          src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200&auto=format&fit=crop"
+                          src="/photos/home-hero-hospitality.jpg"
                           alt="Faith Cherotich"
                           className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-300 shadow-xs"
                         />
@@ -1562,7 +1562,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <div className="space-y-4">
                       <div className="flex items-center gap-3.5">
                         <img
-                          src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop"
+                          src="/photos/home-hero-ict.jpg"
                           alt="Brian Kipkorir"
                           className="w-14 h-14 rounded-2xl object-cover border-2 border-[#1b2a6b]/30 shadow-xs"
                         />
@@ -1598,7 +1598,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <div className="space-y-4">
                       <div className="flex items-center gap-3.5">
                         <img
-                          src="https://images.unsplash.com/photo-1594824813590-789a9f244199?q=80&w=200&auto=format&fit=crop"
+                          src="/photos/home-hero-health.jpg"
                           alt="Mercy Chelangat"
                           className="w-14 h-14 rounded-2xl object-cover border-2 border-emerald-300 shadow-xs"
                         />
@@ -1634,7 +1634,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                     <div className="space-y-4">
                       <div className="flex items-center gap-3.5">
                         <img
-                          src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
+                          src="/photos/home-hero-graduation.jpg"
                           alt="Dennis Rotich"
                           className="w-14 h-14 rounded-2xl object-cover border-2 border-blue-300 shadow-xs"
                         />
@@ -1749,7 +1749,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             {/* SECTION: TALK TO A REAL PERSON AT ADMISSIONS */}
             {/* ========================================================================= */}
             <section className="py-16 sm:py-20 bg-slate-900 text-white relative overflow-hidden">
-              <div className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none" style={{ backgroundImage: "url('/eastport_campus_bg.jpg')" }} />
+              <div className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none" style={{ backgroundImage: "url('/photos/home-hero-welcome.jpg')" }} />
               <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 relative z-10">
                 <div className="bg-gradient-to-r from-slate-900 via-[#0b192c] to-slate-900 rounded-3xl p-8 sm:p-12 border border-indigo-500/30 shadow-2xl">
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -1866,7 +1866,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           {
                             id: "g-rev-1",
                             authorName: "Faith Chepkemoi",
-                            authorPhotoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
+                            authorPhotoUrl: "",
                             rating: 5,
                             relativeTimeDescription: "2 weeks ago",
                             text: "Eastport International Training College is the best TVET institution in Kericho! The Clinical Medicine and Nursing labs at Chai Plaza 2nd Floor are world-class with modern patient simulation equipment."
@@ -1874,7 +1874,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           {
                             id: "g-rev-2",
                             authorName: "Brian Kiprotich",
-                            authorPhotoUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop",
+                            authorPhotoUrl: "",
                             rating: 5,
                             relativeTimeDescription: "1 month ago",
                             text: "Studying Diploma in Information Communication Technology (DICT) here. The fiber internet connection and hands-on coding labs helped me pass my KNEC practical assessments with distinction."
@@ -1882,7 +1882,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           {
                             id: "g-rev-3",
                             authorName: "Mercy Cherotich",
-                            authorPhotoUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200&auto=format&fit=crop",
+                            authorPhotoUrl: "",
                             rating: 5,
                             relativeTimeDescription: "3 weeks ago",
                             text: "The Bursar and Registrar were so supportive with my Kericho County Bursary application. Very transparent 3-milestone fee payment structure. Highly recommended!"
@@ -1890,7 +1890,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           {
                             id: "g-rev-4",
                             authorName: "Dennis Kiprono",
-                            authorPhotoUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200&auto=format&fit=crop",
+                            authorPhotoUrl: "",
                             rating: 5,
                             relativeTimeDescription: "2 months ago",
                             text: "Hospitality and Food & Beverage trainees get real commercial kitchen experience. Accredited TVETA Centre and KNEC Examination Centre 518112 right in Kericho CBD."
@@ -1961,7 +1961,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div
                 className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-100 transition-all duration-700"
                 style={{
-                  backgroundImage: `url('${cmsContent.aboutHeroBg || 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=1600&auto=format&fit=crop'}')`
+                  backgroundImage: `url('${cmsContent.aboutHeroBg || '/photos/page-banner-about.jpg'}')`
                 }}
               />
               <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-white/20 lg:from-white/88 lg:via-white/50 lg:to-transparent pointer-events-none" />
@@ -3278,7 +3278,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               <div
                 className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-100 transition-all duration-700"
                 style={{
-                  backgroundImage: `url('${cmsContent.blogHeroBg || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?q=80&w=1600&auto=format&fit=crop'}')`
+                  backgroundImage: `url('${cmsContent.blogHeroBg || '/photos/banner-newsletter-gazette.jpg'}')`
                 }}
               />
               <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-white/20 lg:from-white/88 lg:via-white/50 lg:to-transparent pointer-events-none" />
@@ -3405,7 +3405,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                               alt={post.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = "/eastport_campus_bg.jpg";
+                                (e.currentTarget as HTMLImageElement).src = "/photos/banner-newsletter-gazette.jpg";
                               }}
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
@@ -3523,7 +3523,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         alt={selectedBlogPost.title}
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = "/eastport_campus_bg.jpg";
+                          (e.currentTarget as HTMLImageElement).src = "/photos/banner-newsletter-gazette.jpg";
                         }}
                       />
                     </div>
@@ -3624,7 +3624,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       <section
         className="relative w-full py-20 px-4 sm:px-6 lg:px-8 bg-cover bg-center overflow-hidden border-t border-slate-200"
         style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2000&q=80')`
+          backgroundImage: `url('/photos/banner-newsletter-gazette.jpg')`
         }}
       >
         {/* Deep Slate / Indigo overlay with high photography visibility */}

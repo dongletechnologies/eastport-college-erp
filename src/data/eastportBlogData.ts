@@ -31,7 +31,7 @@ export const EASTPORT_BLOG_POSTS: EastportBlogPost[] = [
     readTime: "4 min read",
     author: "Academic Registrar & Examination Desk",
     authorRole: "Directorate of Quality Assurance",
-    featuredImage: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=1200&auto=format&fit=crop",
+    featuredImage: "/photos/home-hero-graduation.jpg",
     summary: "Essential roadmap for registered trainees preparing for upcoming national TVET theory examinations and practical lab assessment series under KNEC Centre 518112 and CDACC Assessment Centre 0350007.",
     content: [
       "The Academic Registrar of Eastport International Training College wishes to notify all enrolled Diploma, Craft Certificate, and Artisan trainees that registration protocols and continuous assessment clearances for the upcoming national examination series are officially in effect under KNEC Centre Code 518112.",
@@ -56,7 +56,7 @@ export const EASTPORT_BLOG_POSTS: EastportBlogPost[] = [
     readTime: "5 min read",
     author: "Student Welfare & Bursar's Office",
     authorRole: "Finance & Financial Aid Committee",
-    featuredImage: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1200&auto=format&fit=crop",
+    featuredImage: "/photos/page-banner-fees.jpg",
     summary: "Comprehensive guide for parents, guardians, and continuing students on leveraging county bursary funds, NG-CDF allocations, and institutional installment plans to finance TVET training.",
     content: [
       "Eastport International Training College remains steadfast in its mandate to ensure that no qualified student is locked out of accredited technical and vocational education due to financial hardship.",
@@ -81,7 +81,7 @@ export const EASTPORT_BLOG_POSTS: EastportBlogPost[] = [
     readTime: "3 min read",
     author: "Head of School, Health & Social Sciences",
     authorRole: "Clinical Training Directorate",
-    featuredImage: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?q=80&w=1200&auto=format&fit=crop",
+    featuredImage: "/photos/facility-health-sciences.jpg",
     summary: "Eastport completes multimillion technical expansion of modern clinical training suites, high-fidelity mannequin simulators, phlebotomy draw chairs, and diagnostic microbiology benches.",
     content: [
       "The School of Health and Social Sciences at Eastport International Training College has officially completed its latest clinical training infrastructure upgrade on Chai Plaza 2nd Floor.",
@@ -106,7 +106,7 @@ export const EASTPORT_BLOG_POSTS: EastportBlogPost[] = [
     readTime: "6 min read",
     author: "Career Services & Industrial Liaison Office",
     authorRole: "Corporate Partnerships Department",
-    featuredImage: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=1200&auto=format&fit=crop",
+    featuredImage: "/photos/facility-ict-lab.jpg",
     summary: "Exploring Eastport's dual-track TVET pedagogy that integrates rigorous classroom theory with mandatory 3-month industrial attachments across Kericho and national corporate partners.",
     content: [
       "Recent employment and attachment telemetry gathered by our Career Liaison Office indicates that over 94% of Eastport graduates successfully secure industry attachments or contract employment within six months of completing their coursework.",
@@ -131,7 +131,7 @@ export const EASTPORT_BLOG_POSTS: EastportBlogPost[] = [
     readTime: "4 min read",
     author: "Senior Admissions Counselor",
     authorRole: "Admissions & Enrolment Office",
-    featuredImage: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1200&auto=format&fit=crop",
+    featuredImage: "/photos/page-banner-admissions.jpg",
     summary: "Everything you need to know about joining Eastport for the upcoming January 2027 academic intake. Qualification criteria, tuition fees, application steps, and hostel arrangements.",
     content: [
       "Admissions for the January 2027 Main Intake at Eastport International Training College are officially open across all 11 accredited Schools and 253 qualifications.",

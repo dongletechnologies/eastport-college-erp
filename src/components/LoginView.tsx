@@ -55,9 +55,10 @@ import {
 
 // Real Institutional Background Scenes for Login View
 const LOGIN_SCENES = [
-  { name: "Student Life & Gala 2026", url: "/photos/_DSC3720.jpg" },
-  { name: "Creative Arts Showcase", url: "/photos/_DSC3722.jpg" },
-  { name: "Annual Talent Celebration", url: "/photos/_DSC3732.jpg" }
+  { name: "Eastport International Campus", url: "/photos/login-campus-bg.jpg" },
+  { name: "Welcome to Eastport College", url: "/photos/home-hero-welcome.jpg" },
+  { name: "Academic Excellence & Graduation", url: "/photos/home-hero-graduation.jpg" },
+  { name: "Student Life & Talent Celebration", url: "/photos/_DSC3720.jpg" }
 ];
 
 // Provision for Dongle Technologies Website URL

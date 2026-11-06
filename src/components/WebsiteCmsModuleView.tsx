@@ -172,7 +172,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
             alt={title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = "/eastport_campus_bg.jpg";
+              (e.currentTarget as HTMLImageElement).src = "/photos/home-hero-welcome.jpg";
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-2.5">
@@ -1153,7 +1153,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                         alt={preset.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = "/eastport_campus_bg.jpg";
+                          (e.currentTarget as HTMLImageElement).src = "/photos/home-hero-welcome.jpg";
                         }}
                       />
                       <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950/70 text-white backdrop-blur-xs">
