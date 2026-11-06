@@ -2245,7 +2245,7 @@ export default function LoginView({
                       ? "Admission Number"
                       : "Staff ID Number / Admin Username"}
                   </label>
-                  <div className="w-full bg-[#e8eef8] border border-slate-300 rounded-full px-4 py-2.5 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500/60 focus-within:bg-white">
+                  <div className="w-full bg-[#e8eef8] border border-slate-300 rounded-xl px-4 py-2.5 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500/60 focus-within:bg-white">
                     <User className="w-4 h-4 text-slate-600 shrink-0" />
                     <input
                       type="text"
@@ -2301,7 +2301,7 @@ export default function LoginView({
                   <label className="text-[11px] font-bold text-amber-200/90 uppercase tracking-wider block px-1">
                     Password / Security PIN
                   </label>
-                  <div className="w-full bg-[#e8eef8] border border-slate-300 rounded-full px-4 py-2.5 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500/60 focus-within:bg-white">
+                  <div className="w-full bg-[#e8eef8] border border-slate-300 rounded-xl px-4 py-2.5 flex items-center gap-3 shadow-inner transition-all focus-within:ring-2 focus-within:ring-amber-500/60 focus-within:bg-white">
                     <LockIcon className="w-4 h-4 text-slate-600 shrink-0" />
                     <input
                       type={showPassword ? "text" : "password"}
@@ -2376,7 +2376,7 @@ export default function LoginView({
                 <button
                   type="submit"
                   disabled={isSubmittingCredentials}
-                  className="w-full bg-gradient-to-r from-[#172554] via-[#1B2A72] to-[#1e2b7b] hover:from-[#1e2b7b] hover:to-[#172554] text-white font-extrabold text-sm py-3 px-6 rounded-full border border-amber-500/40 shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-60"
+                  className="w-full bg-gradient-to-r from-[#172554] via-[#1B2A72] to-[#1e2b7b] hover:from-[#1e2b7b] hover:to-[#172554] text-white font-extrabold text-sm py-3 px-6 rounded-xl border border-amber-500/40 shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-60"
                 >
                   {isSubmittingCredentials ? (
                     <>
@@ -2386,7 +2386,7 @@ export default function LoginView({
                   ) : (
                     <>
                       <LogIn className="w-4 h-4 text-amber-400" />
-                      <span className="tracking-wide">Sign In to Campus Portal</span>
+                      <span className="tracking-wide">Sign In</span>
                     </>
                   )}
                 </button>
@@ -2508,7 +2508,7 @@ export default function LoginView({
                 type="button"
                 disabled={isVerifyingOtp || otpDigits.some(d => d === "")}
                 onClick={() => handleVerifySmsOtp()}
-                className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-sm py-3 px-6 rounded-full border border-emerald-400/50 shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-sm py-3 px-6 rounded-xl border border-emerald-400/50 shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isVerifyingOtp ? (
                   <>
