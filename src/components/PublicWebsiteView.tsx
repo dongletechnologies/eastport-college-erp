@@ -495,23 +495,35 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       if (typeof window !== "undefined") {
         window.location.hash = "#/about";
       }
-      setTimeout(() => {
-        const targetId = page === "courses" ? "courses-catalog" : "campus-life";
+      const targetId = page === "courses" ? "courses-catalog" : "campus-life";
+      const scrollToTarget = (attemptsLeft = 8) => {
         const el = document.getElementById(targetId);
-        if (el) el.scrollIntoView({ behavior: "smooth" });
-        else window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 60);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth" });
+        } else if (attemptsLeft > 0) {
+          setTimeout(() => scrollToTarget(attemptsLeft - 1), 50);
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      };
+      setTimeout(() => scrollToTarget(8), 50);
     } else {
       setActivePage(page as WebsitePageTab);
       if (typeof window !== "undefined") {
         window.location.hash = `#/${page}`;
       }
       if (sectionId) {
-        setTimeout(() => {
+        const scrollToTarget = (attemptsLeft = 8) => {
           const el = document.getElementById(sectionId);
-          if (el) el.scrollIntoView({ behavior: "smooth" });
-          else window.scrollTo({ top: 0, behavior: "smooth" });
-        }, 60);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth" });
+          } else if (attemptsLeft > 0) {
+            setTimeout(() => scrollToTarget(attemptsLeft - 1), 50);
+          } else {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        };
+        setTimeout(() => scrollToTarget(8), 50);
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -563,13 +575,8 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 12;
 
-  // Hero Quick Search Form State
-  const [heroSearchTerm, setHeroSearchTerm] = useState("");
-  const [heroFaculty, setHeroFaculty] = useState("All");
-
   // Home Page 5-Photo Carousel State (Automatic Smooth Crossfade)
   const [currentHomeHeroIndex, setCurrentHomeHeroIndex] = useState(0);
-  const [hideHeroText, setHideHeroText] = useState(false);
 
   const homeHeroPhotos = useMemo(() => [
     {
@@ -750,14 +757,6 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   useEffect(() => {
     setCurrentPage(1);
   }, [selectedSchool, selectedLevel, selectedExamBody, searchQuery]);
-
-  // Handle Quick Hero Search Trigger
-  const handleHeroSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (heroFaculty !== "All") setSelectedSchool(heroFaculty);
-    if (heroSearchTerm.trim()) setSearchQuery(heroSearchTerm.trim());
-    navigateToPage("about", "courses-catalog");
-  };
 
   // Launch Application Form with pre-selected course
   const handleLaunchApplication = (courseId?: string) => {
@@ -1206,11 +1205,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
               {/* Protective Soft Left Gradient for crisp typography while keeping center and right 100% open */}
               <div
-                className={`absolute inset-0 transition-opacity duration-500 pointer-events-none z-2 ${
-                  hideHeroText
-                    ? "opacity-0"
-                    : "bg-gradient-to-r from-white/95 via-white/70 to-transparent lg:from-white/92 lg:via-white/35 lg:to-transparent"
-                }`}
+                className="absolute inset-0 pointer-events-none z-2 bg-gradient-to-r from-white/95 via-white/70 to-transparent lg:from-white/92 lg:via-white/35 lg:to-transparent"
               />
 
               {/* Admin Quick Photo Edit Button */}
@@ -1227,227 +1222,57 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               )}
 
               <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 relative z-10">
-                {/* Upper Hero Grid: Left Content + Right Floating Scene Indicator (Open View) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                  
-                  {/* Left Column: Heading, Value Prop & Fast CTAs */}
-                  <div
-                    className={`lg:col-span-8 space-y-6 text-center lg:text-left transition-opacity duration-500 ${
-                      hideHeroText ? "opacity-15" : "opacity-100"
-                    }`}
-                  >
-                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#1b2a6b]/8 text-[#1b2a6b] border border-[#1b2a6b]/20 rounded-full text-xs font-bold font-mono">
-                      <GraduationCap className="w-4 h-4 text-amber-500" />
-                      <span>{cmsContent.intakeBadgeText || "NOW ENROLLING: JANUARY 2027 INTAKE"}</span>
-                    </div>
-
-                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight font-serif text-slate-950">
-                      {cmsContent.heroHeadline || "Empowering Careers through Practical Skills & Innovation."}
-                    </h1>
-
-                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl mx-auto lg:mx-0 font-medium">
-                      {cmsContent.heroSubtitle || "Eastport International Training College is an accredited TVETA institution, official KNEC Examination Centre (518112), and CDACC Assessment Centre (0350007) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications."}
-                    </p>
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => handleLaunchApplication()}
-                        className="px-6 py-3.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-sm rounded-xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 w-full sm:w-auto hover-lift"
-                      >
-                        <GraduationCap className="w-4 h-4" />
-                        <span>Apply for January 2027 Intake</span>
-                      </button>
-
-                      <a
-                        href="#quick-programme-finder"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          document.getElementById('quick-programme-finder')?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="px-6 py-3.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 font-black text-sm rounded-xl border border-amber-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm backdrop-blur-xs w-full sm:w-auto hover-lift"
-                      >
-                        <Search className="w-4 h-4 text-amber-600" />
-                        <span>Quick Programme Finder ↓</span>
-                      </a>
-
-                      <button
-                        type="button"
-                        onClick={() => navigateToPage("courses")}
-                        className="px-6 py-3.5 bg-white/95 hover:bg-white text-slate-900 font-bold text-sm rounded-xl border border-slate-300 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm backdrop-blur-sm w-full sm:w-auto hover-lift"
-                      >
-                        <BookOpen className="w-4 h-4 text-amber-500" />
-                        <span>Explore {allCourses.length} Courses</span>
-                      </button>
-                    </div>
-
-                    <div className="pt-6 border-t border-slate-300/80 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center lg:text-left">
-                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
-                        <div className="text-2xl font-black text-slate-950 font-mono">{allCourses.length}+</div>
-                        <div className="text-[11px] text-slate-600 font-bold">Approved Courses</div>
-                      </div>
-                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
-                        <div className="text-2xl font-black text-emerald-600 font-mono">{cmsContent.statCertificationRate || "100%"}</div>
-                        <div className="text-[11px] text-slate-600 font-bold">TVETA &amp; KNEC Certified</div>
-                      </div>
-                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
-                        <div className="text-2xl font-black text-amber-600 font-mono">{cmsContent.statFacultiesCount || "11"}</div>
-                        <div className="text-[11px] text-slate-600 font-bold">Specialized Faculties</div>
-                      </div>
-                      <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
-                        <div className="text-2xl font-black text-[#1b2a6b] font-mono">{cmsContent.statAttachmentPlacementRate || "98%"}</div>
-                        <div className="text-[11px] text-slate-600 font-bold">Attachment Placement</div>
-                      </div>
-                    </div>
+                {/* Hero Content: Focused cleanly on the left, leaving the middle and right wide open for clear background photo visibility */}
+                <div className="max-w-2xl lg:max-w-3xl space-y-6 text-center lg:text-left py-6 sm:py-8 lg:py-14">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#1b2a6b]/8 text-[#1b2a6b] border border-[#1b2a6b]/20 rounded-full text-xs font-bold font-mono">
+                    <GraduationCap className="w-4 h-4 text-amber-500" />
+                    <span>{cmsContent.intakeBadgeText || "NOW ENROLLING: JANUARY 2027 INTAKE"}</span>
                   </div>
 
-                  {/* Right Column: Open Visibility Photo Navigator & Active Scene Badge (DOES NOT OBSTRUCT STUDENTS/LABS) */}
-                  <div className="lg:col-span-4 flex flex-col justify-end space-y-3">
-                    <div className="bg-slate-950/70 backdrop-blur-md border border-white/20 rounded-2xl p-4 text-white shadow-2xl space-y-3 transition-all hover:bg-slate-950/85">
-                      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-                        <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Scene {currentHomeHeroIndex + 1} of {homeHeroPhotos.length}: {homeHeroPhotos[currentHomeHeroIndex].tag}</span>
-                        </span>
-                        
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setCurrentHomeHeroIndex((prev) => (prev - 1 + homeHeroPhotos.length) % homeHeroPhotos.length)}
-                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                            title="Previous Scene"
-                          >
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCurrentHomeHeroIndex((prev) => (prev + 1) % homeHeroPhotos.length)}
-                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                            title="Next Scene"
-                          >
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setHideHeroText(!hideHeroText)}
-                            className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[10px] font-bold transition-colors cursor-pointer ml-1"
-                            title={hideHeroText ? "Show Text Overlay" : "Maximize Background Photo Visibility"}
-                          >
-                            {hideHeroText ? "Show Text" : "Full Photo View"}
-                          </button>
-                        </div>
-                      </div>
+                  <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight font-serif text-slate-950">
+                    {cmsContent.heroHeadline || "Empowering Careers through Practical Skills & Innovation."}
+                  </h1>
 
-                      <div className="space-y-1">
-                        <h4 className="text-xs font-black text-white leading-tight">
-                          {homeHeroPhotos[currentHomeHeroIndex].title}
-                        </h4>
-                        <p className="text-[11px] text-slate-300 leading-snug">
-                          {homeHeroPhotos[currentHomeHeroIndex].desc}
-                        </p>
-                      </div>
+                  <p className="text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl mx-auto lg:mx-0 font-medium">
+                    {cmsContent.heroSubtitle || "Eastport International Training College is an accredited TVETA institution, official KNEC Examination Centre (518112), and CDACC Assessment Centre (0350007) at Chai Plaza, Kericho CBD. Offering 250+ technical and professional qualifications."}
+                  </p>
 
-                      {/* 5 Quick Scene Selectors */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {homeHeroPhotos.map((p, pIdx) => (
-                          <button
-                            key={pIdx}
-                            type="button"
-                            onClick={() => setCurrentHomeHeroIndex(pIdx)}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                              pIdx === currentHomeHeroIndex
-                                ? "bg-amber-400 text-slate-950 shadow-xs scale-102"
-                                : "bg-white/10 hover:bg-white/20 text-slate-200"
-                            }`}
-                          >
-                            {p.tag}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleLaunchApplication()}
+                      className="px-6 py-3.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-sm rounded-xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95 w-full sm:w-auto hover-lift"
+                    >
+                      <GraduationCap className="w-4 h-4" />
+                      <span>Apply for January 2027 Intake</span>
+                    </button>
 
-                {/* Sleek Horizontal Quick Programme Finder Dock (Adjusted Across Bottom for 100% Unobstructed Photo View) */}
-                <div id="quick-programme-finder" className="mt-8 lg:mt-12 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl p-4 sm:p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#1b2a6b] text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <Search className="w-4 h-4 text-amber-400" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-black text-slate-900 leading-tight">
-                          Quick Programme Finder
-                        </h3>
-                        <p className="text-[11px] text-slate-600 font-medium">
-                          Find your ideal course across our 11 approved faculties and 253+ qualifications
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-[10px] font-mono self-start sm:self-auto">
-                      <span className="font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
-                        January 2027 Cohort
-                      </span>
-                      <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
-                        KNEC 518112 &bull; CDACC 0350007
-                      </span>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigateToPage("about", "courses-catalog")}
+                      className="px-6 py-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 w-full sm:w-auto hover-lift"
+                    >
+                      <BookOpen className="w-4 h-4 text-slate-950" />
+                      <span>Official Academic Catalog &amp; Training Programs &rarr;</span>
+                    </button>
                   </div>
 
-                  <form onSubmit={handleHeroSearch} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                    <div className="md:col-span-5 relative">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        placeholder="Search career keyword, eg. Phlebotomy, ICT, Plumbing, CPA..."
-                        value={heroSearchTerm}
-                        onChange={(e) => setHeroSearchTerm(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#1b2a6b] transition-colors"
-                      />
+                  <div className="pt-6 border-t border-slate-300/80 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center lg:text-left">
+                    <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                      <div className="text-2xl font-black text-slate-950 font-mono">{allCourses.length}+</div>
+                      <div className="text-[11px] text-slate-600 font-bold">Approved Courses</div>
                     </div>
-
-                    <div className="md:col-span-4">
-                      <select
-                        value={heroFaculty}
-                        onChange={(e) => setHeroFaculty(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-[#1b2a6b] transition-colors"
-                      >
-                        <option value="All">All 11 Faculties (Full Catalog)</option>
-                        {EASTPORT_SCHOOLS.map((sch) => (
-                          <option key={sch} value={sch}>
-                            {sch}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                      <div className="text-2xl font-black text-emerald-600 font-mono">{cmsContent.statCertificationRate || "100%"}</div>
+                      <div className="text-[11px] text-slate-600 font-bold">TVETA &amp; KNEC Certified</div>
                     </div>
-
-                    <div className="md:col-span-3">
-                      <button
-                        type="submit"
-                        className="w-full py-2.5 px-4 bg-[#1b2a6b] hover:bg-[#152052] text-white font-bold text-xs rounded-xl transition-all cursor-pointer shadow-md flex items-center justify-center gap-2 active:scale-98 hover-lift"
-                      >
-                        <Search className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Search Programmes</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                      <div className="text-2xl font-black text-amber-600 font-mono">{cmsContent.statFacultiesCount || "11"}</div>
+                      <div className="text-[11px] text-slate-600 font-bold">Specialized Faculties</div>
                     </div>
-                  </form>
-
-                  <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 gap-2">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-[#1b2a6b]" />
-                      <span className="font-semibold text-slate-700">Chai Plaza 2nd Floor, Kenyatta St, Kericho CBD</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span>Intakes: Jan, May, Sept</span>
-                      <button
-                        type="button"
-                        onClick={() => navigateToPage("fees")}
-                        className="text-[#1b2a6b] hover:underline font-bold cursor-pointer"
-                      >
-                        View Termly Fees &rarr;
-                      </button>
+                    <div className="p-3 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 shadow-2xs">
+                      <div className="text-2xl font-black text-[#1b2a6b] font-mono">{cmsContent.statAttachmentPlacementRate || "98%"}</div>
+                      <div className="text-[11px] text-slate-600 font-bold">Attachment Placement</div>
                     </div>
                   </div>
                 </div>
