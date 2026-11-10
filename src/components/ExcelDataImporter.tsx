@@ -12,8 +12,10 @@ import {
   validateStaffEmployeeNo,
   formatAdmissionNo,
   formatStaffEmployeeNo,
-  generateStaffEmail
+  generateStaffEmail,
+  getCourseCodeAbbreviation
 } from "../utils/idFormatter";
+import { EASTPORT_COURSES_CATALOG } from "../db";
 import {
   FileSpreadsheet,
   Upload,
@@ -51,6 +53,172 @@ import {
   StudentStatus
 } from "../types";
 import { EastportCollegeDatabase } from "../db";
+
+// Helper: Normalize & Format Kenyan Phone Numbers
+function cleanPhoneNumber(rawPhone?: string): string {
+  if (!rawPhone) return "+254 700 000 000";
+  let digits = String(rawPhone).replace(/[^\d+]/g, "");
+  if (digits.startsWith("254")) digits = "+" + digits;
+  else if (digits.startsWith("0")) digits = "+254" + digits.substring(1);
+  else if (digits.startsWith("7") || digits.startsWith("1")) digits = "+254" + digits;
+  
+  if (digits.startsWith("+254") && digits.length === 13) {
+    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 10)} ${digits.slice(10)}`;
+  }
+  return digits || "+254 700 000 000";
+}
+
+// Helper: Clean Person Name into Proper Presentation Case & Strip Whitespace
+function cleanPersonName(rawName?: string): string {
+  if (!rawName) return "";
+  const cleaned = String(rawName).trim().replace(/\s+/g, " ");
+  // If all uppercase and more than 3 letters, convert to Title Case
+  if (cleaned.length > 3 && cleaned === cleaned.toUpperCase()) {
+    return cleaned
+      .toLowerCase()
+      .split(" ")
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+  }
+  return cleaned;
+}
+
+// Comprehensive Kenyan Spreadsheet Column Aliases Dictionary
+const FIELD_ALIASES: Record<string, string[]> = {
+  fullName: [
+    "name", "names", "student name", "student names", "learner name", "full name", "fullname", "jina",
+    "candidate name", "student", "applicant name", "member name", "trainee name", "student's name"
+  ],
+  admissionNo: [
+    "adm no", "adm no.", "adm", "adm.", "admission", "admission no", "admission number",
+    "reg no", "registration no", "reg no.", "reg number", "student no", "student id", "index no", "index", "roll no"
+  ],
+  classId: [
+    "course", "programme", "program", "course enrolled", "trade", "department", "faculty", "class", "grade",
+    "course name", "qualification", "field", "area of study", "level"
+  ],
+  streamId: [
+    "intake", "stream", "session", "mode", "study mode", "shift", "cohort", "intake term"
+  ],
+  gender: [
+    "gender", "sex", "m/f"
+  ],
+  dob: [
+    "dob", "d.o.b", "date of birth", "birth date", "birthdate"
+  ],
+  guardianPhone: [
+    "phone", "phone no", "phone number", "tel", "tel no", "telephone", "mobile", "contact", "contacts",
+    "parent phone", "guardian phone", "cell", "cellphone", "parent contact", "sms phone", "contact no"
+  ],
+  guardianName: [
+    "guardian", "parent", "guardian name", "parent name", "father", "mother", "sponsor", "next of kin"
+  ],
+  guardianEmail: [
+    "email", "email address", "guardian email", "parent email"
+  ],
+  // Fee Ledger aliases
+  studentId: [
+    "adm no", "adm", "admission no", "admission", "student id", "reg no", "adm no.", "s/no"
+  ],
+  receiptNumber: [
+    "receipt", "receipt no", "receipt number", "rec no", "receipt #", "voucher", "receipts"
+  ],
+  paidAmount: [
+    "fee paid", "amount paid", "paid", "amount", "fee received", "total paid", "receipt amount"
+  ],
+  totalBilled: [
+    "tuition fee", "total billed", "total fee", "billed", "invoice amount", "term fee", "fees", "total"
+  ],
+  feeBalance: [
+    "balance", "fee balance", "outstanding", "bal", "arrears", "pending balance"
+  ],
+  referenceNo: [
+    "mpesa", "m-pesa", "ref no", "reference", "transaction code", "bank slip", "trans ref", "cheque no"
+  ]
+};
+
+// Smart Header Row & Data Detection
+function detectHeaderRowAndParse(worksheet: XLSX.WorkSheet) {
+  const rawRows: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+  if (rawRows.length === 0) {
+    return { headers: [], rows: [], detectedRowIndex: 0 };
+  }
+
+  const headerKeywords = [
+    "name", "student", "adm", "admission", "reg", "course", "programme", "program",
+    "phone", "tel", "contact", "gender", "sex", "dob", "birth", "fee", "paid",
+    "balance", "total", "amount", "intake", "stream", "s/no", "no", "sn"
+  ];
+
+  let bestRowIndex = 0;
+  let maxScore = -1;
+
+  // Scan first 15 rows to find the true column headers (skipping titles, empty rows, banners)
+  const scanLimit = Math.min(rawRows.length, 15);
+  for (let r = 0; r < scanLimit; r++) {
+    const row = rawRows[r];
+    if (!Array.isArray(row) || row.length === 0) continue;
+
+    let score = 0;
+    const nonEmptyCells = row.filter(cell => String(cell).trim() !== "");
+    if (nonEmptyCells.length < 2) continue; // Skip single-cell banner titles
+
+    nonEmptyCells.forEach(cell => {
+      const lower = String(cell).toLowerCase().trim();
+      const hasKeyword = headerKeywords.some(kw => lower === kw || lower.includes(kw));
+      if (hasKeyword) score++;
+    });
+
+    if (score > maxScore) {
+      maxScore = score;
+      bestRowIndex = r;
+    }
+  }
+
+  const headerRow = rawRows[bestRowIndex] || [];
+  const headers: string[] = [];
+  const usedHeaders = new Set<string>();
+
+  headerRow.forEach((cell, colIdx) => {
+    let title = String(cell || "").trim();
+    if (!title) {
+      title = `Column_${String.fromCharCode(65 + (colIdx % 26))}${colIdx >= 26 ? Math.floor(colIdx / 26) : ""}`;
+    }
+    let uniqueTitle = title;
+    let counter = 1;
+    while (usedHeaders.has(uniqueTitle.toLowerCase())) {
+      uniqueTitle = `${title}_${counter}`;
+      counter++;
+    }
+    usedHeaders.add(uniqueTitle.toLowerCase());
+    headers.push(uniqueTitle);
+  });
+
+  const dataRows: Record<string, any>[] = [];
+  for (let r = bestRowIndex + 1; r < rawRows.length; r++) {
+    const row = rawRows[r];
+    if (!Array.isArray(row)) continue;
+
+    const hasData = row.some(cell => String(cell).trim() !== "");
+    if (!hasData) continue;
+
+    // Filter out summary/total lines at bottom of sheet
+    const firstFewCells = row.slice(0, 3).map(c => String(c).toUpperCase().trim());
+    const isSummaryRow = firstFewCells.some(c => 
+      c === "TOTAL" || c === "TOTALS" || c === "SUB TOTAL" || c === "SUB-TOTAL" || c === "GRAND TOTAL" || c === "AVERAGE"
+    );
+    if (isSummaryRow) continue;
+
+    const rowObj: Record<string, any> = {};
+    headers.forEach((h, colIdx) => {
+      rowObj[h] = row[colIdx] !== undefined ? row[colIdx] : "";
+    });
+
+    dataRows.push(rowObj);
+  }
+
+  return { headers, rows: dataRows, detectedRowIndex: bestRowIndex };
+}
 
 export type ImportTargetType = "students" | "marks" | "fees" | "staff" | "applicants" | "books";
 
@@ -100,6 +268,8 @@ export default function ExcelDataImporter({
   // Raw parsed rows
   const [parsedHeaders, setParsedHeaders] = useState<string[]>([]);
   const [parsedRows, setParsedRows] = useState<Record<string, any>[]>([]);
+  const [detectedHeaderRowIndex, setDetectedHeaderRowIndex] = useState<number>(0);
+  const [isMultiSheetMode, setIsMultiSheetMode] = useState<boolean>(false);
   
   // Custom column mapping: systemField -> excelHeader
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
@@ -126,12 +296,12 @@ export default function ExcelDataImporter({
       color: "border-blue-500 bg-blue-50 text-blue-700",
       description: "Import enrolled students bio-data, class assignments, and guardian contacts.",
       systemFields: [
-        { key: "admissionNo", label: "Admission Number", required: true, sample: "EITC/CBM/0241/026" },
         { key: "fullName", label: "Full Name", required: true, sample: "John Mwangi" },
+        { key: "admissionNo", label: "Admission Number", required: false, sample: "EITC/CBM/0241/026 (Auto-generated if blank)" },
+        { key: "classId", label: "Class / Course Program", required: false, sample: "CNA / DBM / Health (Auto-inferred)" },
+        { key: "streamId", label: "Intake / Mode of Study", required: false, sample: "January / May / Day" },
         { key: "gender", label: "Gender (Male/Female)", required: false, sample: "Male" },
-        { key: "dob", label: "Date of Birth (YYYY-MM-DD)", required: false, sample: "2010-05-14" },
-        { key: "classId", label: "Class / Grade Code", required: true, sample: "C8" },
-        { key: "streamId", label: "Mode of Study Code", required: false, sample: "C8-N" },
+        { key: "dob", label: "Date of Birth (YYYY-MM-DD)", required: false, sample: "2006-05-14" },
         { key: "guardianName", label: "Guardian / Parent Name", required: false, sample: "Peter Mwangi" },
         { key: "guardianPhone", label: "Guardian Phone Number", required: false, sample: "+254 712 345 678" },
         { key: "guardianEmail", label: "Guardian Email Address", required: false, sample: "mwangi@gmail.com" },
@@ -273,44 +443,100 @@ export default function ExcelDataImporter({
     reader.readAsBinaryString(file);
   };
 
-  // Parse specified sheet from workbook
-  const parseSheetData = (wb: XLSX.WorkBook, sheetName: string) => {
-    const worksheet = wb.Sheets[sheetName];
-    if (!worksheet) return;
-
-    // Convert sheet to JSON array
-    const jsonRows: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-    if (jsonRows.length === 0) {
-      setParsedHeaders([]);
-      setParsedRows([]);
-      showToast("Selected worksheet is empty.", "error");
-      return;
-    }
-
-    // Extract header names
-    const headers = Object.keys(jsonRows[0] || {});
-    setParsedHeaders(headers);
-    setParsedRows(jsonRows);
-
-    // Attempt auto-mapping by matching headers with system fields
+  // Helper: Auto-Map Headers against System Fields & Kenyan Field Aliases
+  const runAutoMap = (headers: string[]) => {
     const autoMap: Record<string, string> = {};
+
     currentConfig.systemFields.forEach(f => {
-      const match = headers.find(
+      // 1. Direct exact or label match
+      let match = headers.find(
         h =>
           h.toLowerCase().trim() === f.key.toLowerCase().trim() ||
-          h.toLowerCase().trim() === f.label.toLowerCase().trim() ||
-          h.toLowerCase().includes(f.key.toLowerCase()) ||
-          f.label.toLowerCase().includes(h.toLowerCase())
+          h.toLowerCase().trim() === f.label.toLowerCase().trim()
       );
-      if (match) {
-        autoMap[f.key] = match;
-      } else {
-        autoMap[f.key] = "";
+
+      // 2. Alias dictionary lookup
+      if (!match) {
+        const aliases = FIELD_ALIASES[f.key] || [];
+        match = headers.find(h => {
+          const cleanH = h.toLowerCase().replace(/[^a-z0-9]/g, "");
+          return aliases.some(alias => {
+            const cleanA = alias.toLowerCase().replace(/[^a-z0-9]/g, "");
+            return cleanH === cleanA || cleanH.includes(cleanA) || (cleanA.length > 4 && cleanA.includes(cleanH));
+          });
+        });
       }
+
+      // 3. Fallback partial inclusion match
+      if (!match) {
+        match = headers.find(
+          h =>
+            h.toLowerCase().includes(f.key.toLowerCase()) ||
+            f.label.toLowerCase().includes(h.toLowerCase())
+        );
+      }
+
+      autoMap[f.key] = match || "";
     });
 
     setColumnMapping(autoMap);
+  };
+
+  // Parse specified sheet from workbook (with optional multi-sheet merge)
+  const parseSheetData = (wb: XLSX.WorkBook, sheetName: string, mergeAll = false) => {
+    setIsMultiSheetMode(mergeAll);
+
+    if (mergeAll) {
+      const allHeadersSet = new Set<string>();
+      const combinedRows: Record<string, any>[] = [];
+
+      wb.SheetNames.forEach(sName => {
+        const ws = wb.Sheets[sName];
+        if (!ws) return;
+        const { headers, rows } = detectHeaderRowAndParse(ws);
+        if (rows.length === 0) return;
+
+        headers.forEach(h => allHeadersSet.add(h));
+        rows.forEach(r => {
+          combinedRows.push({ ...r, _sheetName: sName });
+        });
+      });
+
+      if (combinedRows.length === 0) {
+        showToast("No readable student data rows found in workbook.", "error");
+        return;
+      }
+
+      allHeadersSet.add("_sheetName");
+      const headers = Array.from(allHeadersSet);
+      setParsedHeaders(headers);
+      setParsedRows(combinedRows);
+      setSelectedSheet("All Combined Sheets");
+      setDetectedHeaderRowIndex(0);
+
+      runAutoMap(headers);
+      showToast(`Merged ${wb.SheetNames.length} sheets! Staged ${combinedRows.length} student records.`, "success");
+      setImportStep("map");
+      return;
+    }
+
+    const worksheet = wb.Sheets[sheetName];
+    if (!worksheet) return;
+
+    const { headers, rows, detectedRowIndex } = detectHeaderRowAndParse(worksheet);
+
+    if (rows.length === 0) {
+      setParsedHeaders([]);
+      setParsedRows([]);
+      showToast("Selected worksheet is empty or has no readable data rows.", "error");
+      return;
+    }
+
+    setParsedHeaders(headers);
+    setParsedRows(rows.map(r => ({ ...r, _sheetName: sheetName })));
+    setDetectedHeaderRowIndex(detectedRowIndex);
+
+    runAutoMap(headers);
     setImportStep("map");
   };
 
@@ -318,13 +544,29 @@ export default function ExcelDataImporter({
   const handleSheetChange = (sheetName: string) => {
     setSelectedSheet(sheetName);
     if (rawWorkbook) {
-      parseSheetData(rawWorkbook, sheetName);
+      parseSheetData(rawWorkbook, sheetName, false);
     }
   };
 
   // Validate parsed row data
   const validateRow = (row: Record<string, any>) => {
     const missingRequired: string[] = [];
+
+    // Filter out rows that are summaries or completely blank
+    const mappedNameCol = columnMapping["fullName"];
+    const valName = mappedNameCol ? String(row[mappedNameCol] || "").trim() : "";
+    if (activeImportTarget === "students" || activeImportTarget === "applicants") {
+      if (!valName) {
+        missingRequired.push("Full Name");
+        return { isValid: false, missingRequired };
+      }
+      const upper = valName.toUpperCase();
+      if (upper.includes("TOTAL") || upper.includes("SUB TOTAL") || upper.includes("BALANCE")) {
+        missingRequired.push("Summary Row (Ignored)");
+        return { isValid: false, missingRequired };
+      }
+    }
+
     currentConfig.systemFields.forEach(f => {
       if (f.required) {
         // For fees import: either studentId OR fullName is sufficient to match a learner
@@ -344,6 +586,7 @@ export default function ExcelDataImporter({
         }
       }
     });
+
     return {
       isValid: missingRequired.length === 0,
       missingRequired
@@ -369,16 +612,57 @@ export default function ExcelDataImporter({
             return;
           }
 
-          const classId = String(row[columnMapping["classId"]] || "CBM").trim();
+          const rawName = String(row[columnMapping["fullName"]] || "").trim();
+          if (!rawName) {
+            errorCount++;
+            return;
+          }
+
+          // Skip summary lines
+          const upperName = rawName.toUpperCase();
+          if (upperName.includes("TOTAL") || upperName.includes("SUM") || upperName === "SUB TOTAL") {
+            return;
+          }
+
+          const name = cleanPersonName(rawName);
+
+          // Course and Department Resolution
+          const rawCourse = String(row[columnMapping["classId"]] || row["_sheetName"] || "CBM").trim();
+          const courseCode = getCourseCodeAbbreviation(rawCourse);
+          const courseObj = EASTPORT_COURSES_CATALOG.find(
+            c => c.code.toUpperCase() === courseCode || c.id.toUpperCase() === courseCode
+          ) || EASTPORT_COURSES_CATALOG[0];
+          const classId = courseObj ? courseObj.id : "CBM";
+
+          // Stream / Intake Resolution
+          const rawStream = String(row[columnMapping["streamId"]] || "").trim();
+          let streamId = `${classId}-N`;
+          if (rawStream) {
+            const upperStream = rawStream.toUpperCase();
+            if (upperStream.includes("JAN")) streamId = `${classId}-JAN`;
+            else if (upperStream.includes("MAY")) streamId = `${classId}-MAY`;
+            else if (upperStream.includes("SEP")) streamId = `${classId}-SEPT`;
+            else streamId = `${classId}-${rawStream.replace(/\s+/g, "_")}`;
+          }
+
+          // Admission Number Resolution
           const rawAdm = String(row[columnMapping["admissionNo"]] || "").trim();
-          const admNo = rawAdm ? formatAdmissionNo(rawAdm) : generateStudentAdmissionNo(100 + idx, classId, 2026);
-          const name = String(row[columnMapping["fullName"]] || "").trim();
-          const genderRaw = String(row[columnMapping["gender"]] || "Male").toLowerCase();
-          const gender = genderRaw.includes("f") ? Gender.FEMALE : Gender.MALE;
-          const dob = String(row[columnMapping["dob"]] || "2010-01-01").trim();
-          const streamId = String(row[columnMapping["streamId"]] || `${classId}-N`).trim();
-          const gName = String(row[columnMapping["guardianName"]] || "Parent / Guardian").trim();
-          const gPhone = String(row[columnMapping["guardianPhone"]] || "+254 700 000 000").trim();
+          const isPendingOrBlank = !rawAdm || rawAdm.toUpperCase().includes("PENDING") || rawAdm === "-";
+          const admNo = isPendingOrBlank
+            ? generateStudentAdmissionNo(newStudentList.length + idx + 1, courseCode, 2026)
+            : formatAdmissionNo(rawAdm);
+
+          // Gender Resolution
+          const genderRaw = String(row[columnMapping["gender"]] || "").toLowerCase();
+          const gender = genderRaw.startsWith("f") ? Gender.FEMALE : Gender.MALE;
+
+          // Date of Birth
+          const rawDob = String(row[columnMapping["dob"]] || "").trim();
+          const dob = rawDob && rawDob.length >= 4 ? rawDob : "2006-01-01";
+
+          // Guardian / Phone
+          const gName = cleanPersonName(String(row[columnMapping["guardianName"]] || "Parent / Guardian"));
+          const gPhone = cleanPhoneNumber(String(row[columnMapping["guardianPhone"]] || ""));
           const gEmail = String(row[columnMapping["guardianEmail"]] || "").trim();
 
           const studentObj: Student = {
@@ -396,8 +680,11 @@ export default function ExcelDataImporter({
             admissionDate: new Date().toISOString().split("T")[0]
           };
 
-          // Check if already exists by admissionNo
-          const existingIdx = newStudentList.findIndex(s => s.admissionNo.toLowerCase() === admNo.toLowerCase());
+          // Check if already exists by admissionNo or fullName
+          const existingIdx = newStudentList.findIndex(
+            s => (s.admissionNo && admNo && s.admissionNo.toLowerCase() === admNo.toLowerCase()) ||
+                 (s.fullName.toLowerCase() === name.toLowerCase() && s.classId === classId)
+          );
           if (existingIdx >= 0) {
             newStudentList[existingIdx] = { ...newStudentList[existingIdx], ...studentObj };
           } else {
@@ -992,13 +1279,13 @@ export default function ExcelDataImporter({
                 <div>
                   <p className="text-xs font-black text-indigo-950">Active File: {fileName}</p>
                   <p className="text-[11px] text-indigo-800 font-mono">
-                    Sheet: {selectedSheet} • {parsedRows.length} Rows Detected
+                    Sheet: {selectedSheet} • {parsedRows.length} Rows Detected {isMultiSheetMode ? "(All Sheets Combined)" : ""}
                   </p>
                 </div>
               </div>
 
               {sheetNames.length > 1 && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold text-indigo-900">Select Sheet:</span>
                   <select
                     value={selectedSheet}
@@ -1011,8 +1298,36 @@ export default function ExcelDataImporter({
                       </option>
                     ))}
                   </select>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (rawWorkbook) {
+                        parseSheetData(rawWorkbook, "", true);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Merge All {sheetNames.length} Sheets</span>
+                  </button>
                 </div>
               )}
+            </div>
+
+            {/* Smart Scanner Quality Badge */}
+            <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-xl flex items-center justify-between gap-2 text-xs text-emerald-950">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  <strong>Smart Scanner Active:</strong> Auto-detected headers on{" "}
+                  <span className="font-mono font-bold text-emerald-800">Row {detectedHeaderRowIndex + 1}</span>.
+                  Title banners, merged rows, and Kenyan column variations were auto-resolved.
+                </span>
+              </div>
+              <span className="text-[10px] font-black uppercase bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full shrink-0">
+                Resilient Mode
+              </span>
             </div>
 
             <div className="space-y-3">
