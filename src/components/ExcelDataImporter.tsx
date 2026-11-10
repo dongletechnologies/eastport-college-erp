@@ -7,6 +7,7 @@ import React, { useState, useRef } from "react";
 import * as XLSX from "xlsx";
 import {
   generateStudentAdmissionNo,
+  getNextAdmissionNumber,
   generateStaffEmployeeNo,
   getNextStaffEmployeeNo,
   validateStaffEmployeeNo,
@@ -270,6 +271,7 @@ export default function ExcelDataImporter({
   const [parsedRows, setParsedRows] = useState<Record<string, any>[]>([]);
   const [detectedHeaderRowIndex, setDetectedHeaderRowIndex] = useState<number>(0);
   const [isMultiSheetMode, setIsMultiSheetMode] = useState<boolean>(false);
+  const [autoGenerateAdmissionNumbers, setAutoGenerateAdmissionNumbers] = useState<boolean>(true);
   
   // Custom column mapping: systemField -> excelHeader
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
@@ -646,11 +648,18 @@ export default function ExcelDataImporter({
           }
 
           // Admission Number Resolution
-          const rawAdm = String(row[columnMapping["admissionNo"]] || "").trim();
-          const isPendingOrBlank = !rawAdm || rawAdm.toUpperCase().includes("PENDING") || rawAdm === "-";
-          const admNo = isPendingOrBlank
-            ? generateStudentAdmissionNo(newStudentList.length + idx + 1, courseCode, 2026)
-            : formatAdmissionNo(rawAdm);
+          // If autoGenerateAdmissionNumbers is active (default), the system assumes (ignores)
+          // whatever numbers are in the Excel sheet and generates clean, sequential official admission numbers.
+          let admNo: string;
+          if (autoGenerateAdmissionNumbers) {
+            admNo = getNextAdmissionNumber(newStudentList, courseCode, 2026);
+          } else {
+            const rawAdm = String(row[columnMapping["admissionNo"]] || "").trim();
+            const isPendingOrBlank = !rawAdm || rawAdm.toUpperCase().includes("PENDING") || rawAdm === "-";
+            admNo = isPendingOrBlank
+              ? getNextAdmissionNumber(newStudentList, courseCode, 2026)
+              : formatAdmissionNo(rawAdm);
+          }
 
           // Gender Resolution
           const genderRaw = String(row[columnMapping["gender"]] || "").toLowerCase();
@@ -682,7 +691,7 @@ export default function ExcelDataImporter({
 
           // Check if already exists by admissionNo or fullName
           const existingIdx = newStudentList.findIndex(
-            s => (s.admissionNo && admNo && s.admissionNo.toLowerCase() === admNo.toLowerCase()) ||
+            s => (!autoGenerateAdmissionNumbers && s.admissionNo && admNo && s.admissionNo.toLowerCase() === admNo.toLowerCase()) ||
                  (s.fullName.toLowerCase() === name.toLowerCase() && s.classId === classId)
           );
           if (existingIdx >= 0) {
@@ -1330,6 +1339,29 @@ export default function ExcelDataImporter({
               </span>
             </div>
 
+            {/* System Auto-Generate Admission Numbers Policy Toggle */}
+            {activeImportTarget === "students" && (
+              <div className="bg-indigo-50/90 border border-indigo-200 p-3.5 rounded-xl flex items-center justify-between gap-3">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoGenerateAdmissionNumbers}
+                    onChange={(e) => setAutoGenerateAdmissionNumbers(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                  />
+                  <div>
+                    <span className="text-xs font-black text-indigo-950 flex items-center gap-2">
+                      <span>System Auto-Generate Official Admission Numbers (Recommended)</span>
+                      <span className="bg-indigo-200 text-indigo-800 text-[9px] font-black uppercase px-2 py-0.5 rounded-full">Policy Active</span>
+                    </span>
+                    <span className="text-[11px] text-indigo-700 block mt-0.5">
+                      Assumes (ignores) manual, inconsistent or legacy admission numbers in the Excel sheet and automatically generates sequential, collision-free institutional numbers (e.g. <code>EITC/COURSE/001/026</code>).
+                    </span>
+                  </div>
+                </label>
+              </div>
+            )}
+
             <div className="space-y-3">
               <h3 className="text-sm font-black text-slate-800 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-indigo-600" />
@@ -1476,6 +1508,19 @@ export default function ExcelDataImporter({
                           )}
                         </td>
                         {currentConfig.systemFields.map((f) => {
+                          if (f.key === "admissionNo" && activeImportTarget === "students" && autoGenerateAdmissionNumbers) {
+                            const rawCourse = String(row[columnMapping["classId"]] || row["_sheetName"] || "CBM").trim();
+                            const courseCode = getCourseCodeAbbreviation(rawCourse);
+                            const sampleAdm = `EITC/${courseCode}/${String(students.length + idx + 1).padStart(3, "0")}/026`;
+                            return (
+                              <td key={f.key} className="py-2.5 px-3 truncate max-w-xs">
+                                <span className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded text-[10px] font-bold font-mono">
+                                  {sampleAdm} (Auto)
+                                </span>
+                              </td>
+                            );
+                          }
+
                           const mappedCol = columnMapping[f.key];
                           const cellVal = mappedCol ? row[mappedCol] : "";
 
