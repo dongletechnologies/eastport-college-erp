@@ -1049,7 +1049,7 @@ export default function App() {
       (simulatedRole as string) === "System Developer" ||
       currentUser?.id === "USR-SUPERADMIN" ||
       currentUser?.employeeNo === "DEV-001" ||
-      currentUser?.fullName?.toLowerCase().includes("nyabuto");
+      (currentUser?.fullName || "").toLowerCase().includes("nyabuto");
 
     if (activeTab === "developer_controls" && !isSystemDeveloperUser) {
       setActiveTab("dashboard");
@@ -1755,29 +1755,32 @@ export default function App() {
 
   if (isWebsiteRoute) {
     return (
-      <PublicWebsiteView
-        onOpenPortalLogin={() => {
-          window.location.hash = "#/portal";
-        }}
-        onOpenApplication={(courseId) => {
-          window.location.hash = courseId ? `#/apply?courseId=${encodeURIComponent(courseId)}` : `#/apply`;
-        }}
-        currentUser={currentUser}
-        role={simulatedRole}
-      />
+      <ErrorBoundary title="Public Institutional Website" onReset={() => { window.location.hash = "#/website"; window.location.reload(); }}>
+        <PublicWebsiteView
+          onOpenPortalLogin={() => {
+            window.location.hash = "#/portal";
+          }}
+          onOpenApplication={(courseId) => {
+            window.location.hash = courseId ? `#/apply?courseId=${encodeURIComponent(courseId)}` : `#/apply`;
+          }}
+          currentUser={currentUser}
+          role={simulatedRole}
+        />
+      </ErrorBoundary>
     );
   }
 
   if (!isLoggedIn) {
     return (
-      <LoginView
-        profile={profile}
-        students={students}
-        staff={staff}
-        parents={parents}
-        onUpdateStudents={(v) => syncStateAndLog("students", v, setStudents)}
-        onUpdateParents={(v) => syncStateAndLog("parents", v, setParents)}
-        onLogin={(schoolId, role, userEmail, userName, userAccount) => {
+      <ErrorBoundary title="College Portal Authentication" onReset={() => window.location.reload()}>
+        <LoginView
+          profile={profile}
+          students={students}
+          staff={staff}
+          parents={parents}
+          onUpdateStudents={(v) => syncStateAndLog("students", v, setStudents)}
+          onUpdateParents={(v) => syncStateAndLog("parents", v, setParents)}
+          onLogin={(schoolId, role, userEmail, userName, userAccount) => {
           setSimulatedRole(role);
           if (userAccount) {
             setCurrentUser(userAccount);
@@ -1803,6 +1806,7 @@ export default function App() {
           EastportCollegeDatabase.logAction("User Signed In", role, `Successfully logged into school workspace as ${userName || userEmail || role}`, "Authentication");
         }}
       />
+      </ErrorBoundary>
     );
   }
 
@@ -2270,7 +2274,7 @@ export default function App() {
                     (simulatedRole as string) === "System Developer" ||
                     currentUser?.id === "USR-SUPERADMIN" ||
                     currentUser?.employeeNo === "DEV-001" ||
-                    currentUser?.fullName?.toLowerCase().includes("nyabuto");
+                    (currentUser?.fullName || "").toLowerCase().includes("nyabuto");
 
                   if (destinationId === "developer_controls" && !isSystemDeveloperUser) {
                     alert("Access Restricted: 'Developer Controls & Feature Flags' is restricted exclusively to the Lead System Administrator (Dongle Technologies Limited).");
@@ -2951,7 +2955,7 @@ function SearchPopupModal({
               {selectedProfile.type === "Parent" && (() => {
                 const pt = selectedProfile.raw;
                 const linkedKids = students.filter(
-                  st => st.guardianId === pt.id || pt.linkedStudentIds?.includes(st.id)
+                  st => st.guardianId === pt.id || (Array.isArray(pt.linkedStudentIds) && pt.linkedStudentIds.includes(st.id))
                 );
 
                 return (

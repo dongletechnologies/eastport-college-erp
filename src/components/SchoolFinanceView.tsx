@@ -2480,7 +2480,7 @@ export default function SchoolFinanceView({
       const matchesClass = invoiceTargetClass === "All" || s.classId === invoiceTargetClass;
       const matchesCourse = invoiceTargetCourseId === "All" || (
         ((s as any).course && (s as any).course.toLowerCase().includes(invoiceTargetCourseId.toLowerCase())) ||
-        (classes.find(c => c.id === s.classId)?.name.toLowerCase().includes(invoiceTargetCourseId.toLowerCase()))
+        ((classes.find(c => c.id === s.classId)?.name || "").toLowerCase().includes(invoiceTargetCourseId.toLowerCase()))
       );
       return matchesClass && matchesCourse;
     });
@@ -2529,7 +2529,7 @@ export default function SchoolFinanceView({
               const matchedCourse = courses.find(c => 
                 ((st as any).course && (c.title.toLowerCase().includes((st as any).course.toLowerCase()) || c.code.toLowerCase() === (st as any).course.toLowerCase())) ||
                 (invoiceTargetCourseId !== "All" && c.id === invoiceTargetCourseId) ||
-                (classes.find(cl => cl.id === st.classId)?.name.toLowerCase().includes(c.title.toLowerCase()))
+                ((classes.find(cl => cl.id === st.classId)?.name || "").toLowerCase().includes(c.title.toLowerCase()))
               );
 
               if (matchedCourse) {
@@ -5865,11 +5865,11 @@ export default function SchoolFinanceView({
                           const matchedStudent = students.find(s => s.id === matchedBill?.studentId);
                           
                           const searchLower = receiptSearchTerm.toLowerCase();
-                          const studentNameMatches = matchedStudent?.fullName.toLowerCase().includes(searchLower) || false;
-                          const admissionNoMatches = matchedStudent?.admissionNo.toLowerCase().includes(searchLower) || false;
-                          const referenceMatches = rec.referenceNo?.toLowerCase().includes(searchLower) || false;
-                          const payerNameMatches = rec.payerName?.toLowerCase().includes(searchLower) || false;
-                          const methodMatches = rec.paymentMethod?.toLowerCase().includes(searchLower) || false;
+                          const studentNameMatches = (matchedStudent?.fullName || "").toLowerCase().includes(searchLower);
+                          const admissionNoMatches = (matchedStudent?.admissionNo || "").toLowerCase().includes(searchLower);
+                          const referenceMatches = (rec.referenceNo || "").toLowerCase().includes(searchLower);
+                          const payerNameMatches = (rec.payerName || "").toLowerCase().includes(searchLower);
+                          const methodMatches = (rec.paymentMethod || "").toLowerCase().includes(searchLower);
                           
                           return studentNameMatches || admissionNoMatches || referenceMatches || payerNameMatches || methodMatches;
                         });
@@ -5960,11 +5960,11 @@ export default function SchoolFinanceView({
                       const matchedStudent = students.find(s => s.id === matchedBill?.studentId);
                       
                       const searchLower = receiptSearchTerm.toLowerCase();
-                      const studentNameMatches = matchedStudent?.fullName.toLowerCase().includes(searchLower) || false;
-                      const admissionNoMatches = matchedStudent?.admissionNo.toLowerCase().includes(searchLower) || false;
-                      const referenceMatches = rec.referenceNo?.toLowerCase().includes(searchLower) || false;
-                      const payerNameMatches = rec.payerName?.toLowerCase().includes(searchLower) || false;
-                      const methodMatches = rec.paymentMethod?.toLowerCase().includes(searchLower) || false;
+                      const studentNameMatches = (matchedStudent?.fullName || "").toLowerCase().includes(searchLower);
+                      const admissionNoMatches = (matchedStudent?.admissionNo || "").toLowerCase().includes(searchLower);
+                      const referenceMatches = (rec.referenceNo || "").toLowerCase().includes(searchLower);
+                      const payerNameMatches = (rec.payerName || "").toLowerCase().includes(searchLower);
+                      const methodMatches = (rec.paymentMethod || "").toLowerCase().includes(searchLower);
                       
                       return studentNameMatches || admissionNoMatches || referenceMatches || payerNameMatches || methodMatches;
                     }).length;
@@ -6229,7 +6229,7 @@ export default function SchoolFinanceView({
                     const matchesClass = invoiceTargetClass === "All" || s.classId === invoiceTargetClass;
                     const matchesCourse = invoiceTargetCourseId === "All" || (
                       ((s as any).course && (s as any).course.toLowerCase().includes(invoiceTargetCourseId.toLowerCase())) ||
-                      (classes.find(c => c.id === s.classId)?.name.toLowerCase().includes(invoiceTargetCourseId.toLowerCase()))
+                      ((classes.find(c => c.id === s.classId)?.name || "").toLowerCase().includes(invoiceTargetCourseId.toLowerCase()))
                     );
                     return matchesClass && matchesCourse;
                   });

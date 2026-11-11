@@ -161,12 +161,13 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
   const filteredCourses = useMemo(() => {
     return allCourses.filter(c => {
       const matchSchool = selectedSchool === "All" || c.school === selectedSchool;
+      const qLower = (courseSearchQuery || "").toLowerCase();
       const matchQuery =
         !courseSearchQuery ||
-        c.name.toLowerCase().includes(courseSearchQuery.toLowerCase()) ||
-        c.code.toLowerCase().includes(courseSearchQuery.toLowerCase()) ||
-        (c.level && c.level.toLowerCase().includes(courseSearchQuery.toLowerCase())) ||
-        (c.school && c.school.toLowerCase().includes(courseSearchQuery.toLowerCase()));
+        (c.name || "").toLowerCase().includes(qLower) ||
+        (c.code || "").toLowerCase().includes(qLower) ||
+        (c.level && c.level.toLowerCase().includes(qLower)) ||
+        (c.school && c.school.toLowerCase().includes(qLower));
       return matchSchool && matchQuery;
     });
   }, [allCourses, selectedSchool, courseSearchQuery]);

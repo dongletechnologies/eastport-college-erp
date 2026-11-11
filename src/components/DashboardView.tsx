@@ -1097,21 +1097,21 @@ export default function DashboardView({
     "Principal / Director",
     "Deputy Principal",
     "Academic Dean"
-  ].includes(role) || role?.includes("Super Admin") || role?.includes("Developer") || role?.includes("Director");
+  ].includes(role) || (role || "").includes("Super Admin") || (role || "").includes("Developer") || (role || "").includes("Director");
 
   const isSystemDeveloper =
     role === "System Developer" ||
     role === UserRole.SYSTEM_DEVELOPER ||
-    (currentUser?.email?.includes("dongletechnologies") ?? false) ||
-    (currentUser?.fullName?.toLowerCase().includes("kevin") ?? false) ||
-    role?.toLowerCase().includes("developer");
+    ((currentUser?.email || "").includes("dongletechnologies")) ||
+    ((currentUser?.fullName || "").toLowerCase().includes("kevin")) ||
+    (role || "").toLowerCase().includes("developer");
 
   const isDirector =
     role === "School Director" ||
     role === UserRole.DIRECTOR ||
-    role?.toLowerCase().includes("director") ||
-    (currentUser?.fullName?.toLowerCase().includes("terer") ?? false) ||
-    (currentUser?.email?.toLowerCase().includes("mosestere") ?? false) ||
+    (role || "").toLowerCase().includes("director") ||
+    ((currentUser?.fullName || "").toLowerCase().includes("terer")) ||
+    ((currentUser?.email || "").toLowerCase().includes("mosestere")) ||
     currentUser?.employeeNo === "EITC/STF/ADM/006/026";
 
   const isSchoolAdminOrPrincipal =
@@ -1120,8 +1120,8 @@ export default function DashboardView({
       role === UserRole.ADMIN ||
       role === "Principal / Director" ||
       role === UserRole.PRINCIPAL ||
-      role?.includes("Principal") ||
-      (currentUser?.fullName?.toLowerCase().includes("mutai") ?? false)
+      (role || "").includes("Principal") ||
+      ((currentUser?.fullName || "").toLowerCase().includes("mutai"))
     );
 
   const isSuperOrDev = isSystemDeveloper;
@@ -1131,7 +1131,7 @@ export default function DashboardView({
     "Principal / Director",
     "Deputy Principal",
     "Academic Dean"
-  ].includes(role) || (currentUser?.fullName?.toLowerCase().includes("mutai") ?? false);
+  ].includes(role) || ((currentUser?.fullName || "").toLowerCase().includes("mutai"));
 
   const isTeacherRole = [
     "Teacher",

@@ -97,15 +97,15 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
     profile.educationSystem === "dual_cambridge" ||
     profile.educationSystem === "international" ||
     currentExam?.gradingType === "Cambridge" ||
-    currentStudent?.classId?.toLowerCase().startsWith("y") ||
-    currentStudent?.classId?.toLowerCase().includes("year") ||
-    currentStudent?.classId?.toLowerCase().includes("igcse") ||
-    currentStudent?.classId?.toLowerCase().includes("checkpoint") ||
-    currentStudent?.classId?.toLowerCase().includes("a-level") ||
-    currentStudent?.classId?.toLowerCase().includes("as-level");
+    (currentStudent?.classId || "").toLowerCase().startsWith("y") ||
+    (currentStudent?.classId || "").toLowerCase().includes("year") ||
+    (currentStudent?.classId || "").toLowerCase().includes("igcse") ||
+    (currentStudent?.classId || "").toLowerCase().includes("checkpoint") ||
+    (currentStudent?.classId || "").toLowerCase().includes("a-level") ||
+    (currentStudent?.classId || "").toLowerCase().includes("as-level");
 
   const [transcriptType, setTranscriptType] = useState<"standard" | "cbc" | "cambridge">(
-    initialType || (isCambridgeSchoolOrClass ? "cambridge" : (currentExam?.gradingType === "CBC" || currentStudent?.classId?.toLowerCase().includes("g") ? "cbc" : "standard"))
+    initialType || (isCambridgeSchoolOrClass ? "cambridge" : (currentExam?.gradingType === "CBC" || (currentStudent?.classId || "").toLowerCase().includes("g") ? "cbc" : "standard"))
   );
 
   const [transcriptScope, setTranscriptScope] = useState<TranscriptScope>("termly");

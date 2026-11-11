@@ -129,23 +129,23 @@ export default function Sidebar({
   const isSystemDeveloper =
     role === "System Developer" ||
     role === UserRole.SYSTEM_DEVELOPER ||
-    role?.toLowerCase().includes("developer") ||
-    userName?.toLowerCase().includes("nyabuto") ||
+    (role || "").toLowerCase().includes("developer") ||
+    (userName || "").toLowerCase().includes("nyabuto") ||
     userCode === "DEV-001" ||
     userCode === "DEV001";
 
   const isSuperAdmin =
     role === "Super Admin" ||
     role === UserRole.SUPER_ADMIN ||
-    role?.toLowerCase().includes("super admin") ||
-    userName?.toLowerCase().includes("obiye") ||
+    (role || "").toLowerCase().includes("super admin") ||
+    (userName || "").toLowerCase().includes("obiye") ||
     userCode === "ADM-OBIYE-001";
 
   const isDirector =
     role === "School Director" ||
     role === UserRole.DIRECTOR ||
-    role?.toLowerCase().includes("director") ||
-    userName?.toLowerCase().includes("terer") ||
+    (role || "").toLowerCase().includes("director") ||
+    (userName || "").toLowerCase().includes("terer") ||
     userCode === "EITC/STF/ADM/006/026" ||
     userCode === "ST-DIR";
 
@@ -157,8 +157,8 @@ export default function Sidebar({
      role === UserRole.ADMIN ||
      role === "Principal / Director" ||
      role === UserRole.PRINCIPAL ||
-     role?.toLowerCase().includes("principal") ||
-     userName?.toLowerCase().includes("mutai"));
+     (role || "").toLowerCase().includes("principal") ||
+     (userName || "").toLowerCase().includes("mutai"));
 
   const developerGroups: ModuleGroup[] = [
     {

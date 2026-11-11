@@ -443,7 +443,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     props.role === UserRole.PRINCIPAL ||
     props.role === "Principal / Director" ||
     props.currentUser?.id === "USR-ADMIN-MUTAI" ||
-    (props.currentUser?.fullName && props.currentUser.fullName.toLowerCase().includes("mutai")) ||
+    ((props.currentUser?.fullName || "").toLowerCase().includes("mutai")) ||
     isPrincipalOrDeputy(props.currentUser, props.role);
 
   const isAdminUser = [
@@ -463,11 +463,11 @@ export default function ModuleViewsController(props: ControllerProps) {
     props.currentUser?.role === UserRole.SYSTEM_DEVELOPER ||
     props.currentUser?.id === "USR-SUPERADMIN" ||
     props.currentUser?.employeeNo === "DEV-001" ||
-    (props.currentUser?.fullName && props.currentUser.fullName.toLowerCase().includes("nyabuto"));
+    ((props.currentUser?.fullName || "").toLowerCase().includes("nyabuto"));
 
   const roleEditingControllers = ["System Developer"];
   const isAuthorizedToEditRoles = isSystemDeveloperUser;
-  const isSuperAdmin = props.role === "Super Admin" || props.role === "System Developer" || props.role === "Principal Super Admin" || props.role?.includes("Super Admin") || props.role?.includes("Developer");
+  const isSuperAdmin = props.role === "Super Admin" || props.role === "System Developer" || props.role === "Principal Super Admin" || (props.role || "").includes("Super Admin") || (props.role || "").includes("Developer");
 
   // Website CMS Editing Authorization:
   // Strictly restricted to:
@@ -30818,13 +30818,14 @@ export default function ModuleViewsController(props: ControllerProps) {
                         const targetStatus = index % 11 === 4 ? "Buffered" : "Delivered";
                         const deliveryTime = dm.date;
                         const phoneNo = "+254 7" + (10000000 + Math.floor(Math.random() * 80000000)).toString();
-                        const messageType = dm.subject?.toLowerCase().includes("fee")
+                        const subLower = (dm.subject || "").toLowerCase();
+                        const messageType = subLower.includes("fee")
                           ? "Fee Reminder"
-                          : dm.subject?.toLowerCase().includes("result") || dm.subject?.toLowerCase().includes("academic")
+                          : subLower.includes("result") || subLower.includes("academic")
                           ? "Academic Results"
-                          : dm.subject?.toLowerCase().includes("admission")
+                          : subLower.includes("admission")
                           ? "Admission Notice"
-                          : dm.subject?.toLowerCase().includes("exam")
+                          : subLower.includes("exam")
                           ? "Exam Clearance"
                           : dm.subject || "General Announcement";
 
@@ -31739,9 +31740,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                             {props.staff
                               .filter(
                                 (s) =>
-                                  s.role?.toLowerCase().includes("driver") ||
-                                  s.role?.toLowerCase().includes("transport") ||
-                                  s.role?.toLowerCase().includes("bus")
+                                  (s.role || "").toLowerCase().includes("driver") ||
+                                  (s.role || "").toLowerCase().includes("transport") ||
+                                  (s.role || "").toLowerCase().includes("bus")
                               )
                               .map((s) => (
                                 <option key={s.id} value={s.id}>
@@ -31754,9 +31755,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                               .filter(
                                 (s) =>
                                   !(
-                                    s.role?.toLowerCase().includes("driver") ||
-                                    s.role?.toLowerCase().includes("transport") ||
-                                    s.role?.toLowerCase().includes("bus")
+                                    (s.role || "").toLowerCase().includes("driver") ||
+                                    (s.role || "").toLowerCase().includes("transport") ||
+                                    (s.role || "").toLowerCase().includes("bus")
                                   ) && s.type === "Non-Teaching"
                               )
                               .map((s) => (
@@ -32422,9 +32423,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                             const student = props.students.find((s) => s.id === st.studentId);
                             const route = props.routes.find((r) => r.id === st.routeId);
                             return (
-                              student?.fullName.toLowerCase().includes(transportSearch.toLowerCase()) ||
-                              student?.admissionNo.toLowerCase().includes(transportSearch.toLowerCase()) ||
-                              route?.name.toLowerCase().includes(transportSearch.toLowerCase())
+                              (student?.fullName || "").toLowerCase().includes(transportSearch.toLowerCase()) ||
+                              (student?.admissionNo || "").toLowerCase().includes(transportSearch.toLowerCase()) ||
+                              (route?.name || "").toLowerCase().includes(transportSearch.toLowerCase())
                             );
                           })
                           .map((st) => {

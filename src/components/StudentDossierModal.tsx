@@ -488,10 +488,10 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
   const studentAuditLogs = useMemo(() => {
     const logs = EastportCollegeDatabase.get<SystemAuditLog[]>("audit_logs") || auditLogs;
     return logs.filter(l => 
-      l.details?.includes(student.id) ||
-      l.details?.includes(student.admissionNo) ||
-      l.details?.toLowerCase().includes(student.fullName.toLowerCase()) ||
-      l.performedBy?.includes(student.fullName)
+      (l.details || "").includes(student.id) ||
+      (student.admissionNo ? (l.details || "").includes(student.admissionNo) : false) ||
+      (l.details || "").toLowerCase().includes((student.fullName || "").toLowerCase()) ||
+      (l.performedBy || "").includes(student.fullName || "")
     ).slice(0, 50);
   }, [student, auditLogs]);
 

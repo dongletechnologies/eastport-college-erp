@@ -5126,12 +5126,12 @@ export default function KenyanFinanceView({
           if (ncbaChannelFilter !== "ALL" && tx.paymentChannel !== ncbaChannelFilter) return false;
           if (ncbaSearchQuery.trim()) {
             const q = ncbaSearchQuery.toLowerCase();
-            const refMatch = tx.bankReference?.toLowerCase().includes(q);
-            const payerMatch = tx.payerName?.toLowerCase().includes(q);
-            const narrMatch = tx.narrative?.toLowerCase().includes(q);
-            const admMatch = tx.extractedAdmissionNo?.toLowerCase().includes(q) || tx.resolvedAdmissionNo?.toLowerCase().includes(q);
-            const nameMatch = tx.resolvedStudentName?.toLowerCase().includes(q);
-            const rcptMatch = tx.receiptNumber?.toLowerCase().includes(q);
+            const refMatch = (tx.bankReference || "").toLowerCase().includes(q);
+            const payerMatch = (tx.payerName || "").toLowerCase().includes(q);
+            const narrMatch = (tx.narrative || "").toLowerCase().includes(q);
+            const admMatch = (tx.extractedAdmissionNo || "").toLowerCase().includes(q) || (tx.resolvedAdmissionNo || "").toLowerCase().includes(q);
+            const nameMatch = (tx.resolvedStudentName || "").toLowerCase().includes(q);
+            const rcptMatch = (tx.receiptNumber || "").toLowerCase().includes(q);
             return refMatch || payerMatch || narrMatch || admMatch || nameMatch || rcptMatch;
           }
           return true;

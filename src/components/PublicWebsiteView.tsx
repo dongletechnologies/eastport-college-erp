@@ -3289,9 +3289,9 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   const query = blogSearchQuery.toLowerCase().trim();
                   const matchQuery =
                     !query ||
-                    post.title.toLowerCase().includes(query) ||
-                    post.summary.toLowerCase().includes(query) ||
-                    post.tags.some((t) => t.toLowerCase().includes(query));
+                    (post.title || "").toLowerCase().includes(query) ||
+                    (post.summary || "").toLowerCase().includes(query) ||
+                    (Array.isArray(post.tags) ? post.tags : []).some((t) => (t || "").toLowerCase().includes(query));
                   return matchCategory && matchQuery;
                 });
 

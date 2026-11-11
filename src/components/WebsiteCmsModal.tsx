@@ -1655,10 +1655,11 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
                     {((cms.blogs && cms.blogs.length > 0) ? cms.blogs : EASTPORT_BLOG_POSTS)
                       .filter(post => {
                         const matchCat = blogCategoryFilter === "All" || post.category === blogCategoryFilter;
+                        const qLower = (blogSearchQuery || "").toLowerCase();
                         const matchQuery = !blogSearchQuery.trim() ||
-                          post.title.toLowerCase().includes(blogSearchQuery.toLowerCase()) ||
-                          post.summary.toLowerCase().includes(blogSearchQuery.toLowerCase()) ||
-                          post.author.toLowerCase().includes(blogSearchQuery.toLowerCase());
+                          (post.title || "").toLowerCase().includes(qLower) ||
+                          (post.summary || "").toLowerCase().includes(qLower) ||
+                          (post.author || "").toLowerCase().includes(qLower);
                         return matchCat && matchQuery;
                       })
                       .map((post) => (

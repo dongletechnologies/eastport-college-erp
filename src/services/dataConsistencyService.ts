@@ -827,7 +827,7 @@ export class DataConsistencyService {
       const markSub = subjects.find(s => s.id === mark.subjectId);
       if (!mark.submittedByTeacherId || !mark.submittedByTeacherName) {
         const alloc = teacherSubjects.find(a => a.subjectId === mark.subjectId && (markStudent ? a.classId === markStudent.classId : true));
-        const allocStaff = alloc ? staff.find(st => st.id === alloc.staffId) : staff.find(st => st.role?.toLowerCase().includes("teacher") || st.role?.toLowerCase().includes("lecturer"));
+        const allocStaff = alloc ? staff.find(st => st.id === alloc.staffId) : staff.find(st => (st.role || "").toLowerCase().includes("teacher") || (st.role || "").toLowerCase().includes("lecturer"));
         mark.submittedByTeacherId = allocStaff?.id || "STAFF-02";
         mark.submittedByTeacherName = allocStaff?.fullName || "Jackline Cherotich (Health Sciences Lecturer)";
         mark.submittedByRole = "Course Lecturer / Examiner";

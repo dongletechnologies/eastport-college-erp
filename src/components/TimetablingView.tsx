@@ -1145,7 +1145,7 @@ export function TimetablingView({
         departmentId: "general",
         academicLevel: "Diploma",
         cohort: `${parentClass?.name || entry.classId} - ${parentStream?.name || "General"}`,
-        studyMode: parentStream?.name?.toLowerCase().includes("evening") ? "Part Time / Evening" : "Full Time / Regular",
+        studyMode: (parentStream?.name || "").toLowerCase().includes("evening") ? "Part Time / Evening" : "Full Time / Regular",
         day,
         dayName: dayMap[day] || day,
         timeSlot: timeStr,
@@ -1155,7 +1155,7 @@ export function TimetablingView({
         lecturerClean: rawLecturer ? rawLecturer.toLowerCase().replace(/^(mr\.|md\.|dr\.|prof\.|eng\.|chef|herr|mme\.)\s*/i, "").trim() : "",
         venueDisplay: rawVenue,
         venueClean: normalizeVenueName(rawVenue),
-        isWorship: subj?.name?.toLowerCase().includes("worship")
+        isWorship: (subj?.name || "").toLowerCase().includes("worship")
       });
     });
 

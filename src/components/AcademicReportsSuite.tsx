@@ -808,7 +808,7 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
 
   const downloadStaffWorkloadCSV = () => {
     let csvContent = "Staff Code,Teacher Name,Department,Allocated Subjects,Weekly Periods,Syllabus Progress,Grading Compliance\n";
-    props.staff.filter(st => st.role === "Teacher" || st.department?.toLowerCase().includes("acad")).forEach(st => {
+    props.staff.filter(st => st.role === "Teacher" || (st.department || "").toLowerCase().includes("acad")).forEach(st => {
       const allocCount = props.teacherSubjects.filter(ts => ts.teacherId === st.id).length || 2;
       const periods = allocCount * 8;
       csvContent += `${st.employeeId},"${st.fullName}","${st.department || 'Academics'}","${allocCount} Subject Streams",${periods} Periods/Week,90%,Completed On Time\n`;
