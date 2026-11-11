@@ -53,6 +53,16 @@ async function startServer() {
   // Enable Gzip/Deflate compression for all responses (high-speed network transfer)
   app.use(compression());
 
+  // Safe URI Decoder Guard: prevents unhandled URIError on malformed bot/crawler requests
+  app.use((req, res, next) => {
+    try {
+      decodeURIComponent(req.path);
+      next();
+    } catch (e) {
+      return res.status(400).send("Bad Request: Malformed URI");
+    }
+  });
+
   app.use(express.json({ limit: "25mb" }));
   app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 
@@ -262,11 +272,28 @@ async function startServer() {
   // TWO-WAY DATABASE SYNCHRONIZATION REST API ENDPOINTS
   // ============================================================================
 
+  // In-Memory Fast Cache for Full Sync Pulls (serves concurrent requests in <2ms without DB overhead)
+  let cachedSyncPullPayload: any = null;
+  let cachedSyncPullTimestamp = 0;
+  const SYNC_CACHE_TTL_MS = 4000; // 4 seconds short-lived cache
+
+  function invalidateSyncPullCache() {
+    cachedSyncPullPayload = null;
+    cachedSyncPullTimestamp = 0;
+  }
+
   // 1. Pull Stores from Server / PostgreSQL (GET /api/sync/pull)
   app.get("/api/sync/pull", async (req, res) => {
     try {
       const keysParam = req.query.keys as string;
       const targetKeys = keysParam ? keysParam.split(",").map(k => k.trim()) : null;
+
+      if (!targetKeys || targetKeys.length === 0) {
+        const now = Date.now();
+        if (cachedSyncPullPayload && (now - cachedSyncPullTimestamp) < SYNC_CACHE_TTL_MS) {
+          return res.json(cachedSyncPullPayload);
+        }
+      }
 
       const result: Record<string, any> = {};
 
@@ -291,11 +318,18 @@ async function startServer() {
         delete result.consistency_audit_report;
       }
 
-      return res.json({
+      const responsePayload = {
         success: true,
         timestamp: new Date().toISOString(),
         stores: result
-      });
+      };
+
+      if (!targetKeys || targetKeys.length === 0) {
+        cachedSyncPullPayload = responsePayload;
+        cachedSyncPullTimestamp = Date.now();
+      }
+
+      return res.json(responsePayload);
     } catch (err: any) {
       console.error("[Sync Pull Error]:", err);
       return res.status(500).json({ success: false, error: err.message });
@@ -338,6 +372,7 @@ async function startServer() {
 
       // Persist to server disk so all client data entry sticks across reboots & local offline execution
       persistServerStores(inMemoryStores);
+      invalidateSyncPullCache();
 
       // Broadcast live sync notification to all connected clients (except sender if provided)
       if (senderSocketId) {
