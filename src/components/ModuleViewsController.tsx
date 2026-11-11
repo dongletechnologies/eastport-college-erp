@@ -2583,7 +2583,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       isFirstLogin: false
     };
     const currentUsersForT = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || userAccountsList;
-    const updatedUsersForT = [newTeacherAcc, ...currentUsersForT.filter(u => u.id !== newTeacherAcc.id && u.email.toLowerCase() !== newTeacherAcc.email.toLowerCase())];
+    const updatedUsersForT = [newTeacherAcc, ...currentUsersForT.filter(u => u.id !== newTeacherAcc.id && (u.email || "").toLowerCase() !== (newTeacherAcc.email || "").toLowerCase())];
     setUserAccountsList(updatedUsersForT);
     EastportCollegeDatabase.save("user_accounts", updatedUsersForT);
 
@@ -2734,7 +2734,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       isFirstLogin: false
     };
     const currentUsersForNT = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || userAccountsList;
-    const updatedUsersForNT = [newNontAcc, ...currentUsersForNT.filter(u => u.id !== newNontAcc.id && u.email.toLowerCase() !== newNontAcc.email.toLowerCase())];
+    const updatedUsersForNT = [newNontAcc, ...currentUsersForNT.filter(u => u.id !== newNontAcc.id && (u.email || "").toLowerCase() !== (newNontAcc.email || "").toLowerCase())];
     setUserAccountsList(updatedUsersForNT);
     EastportCollegeDatabase.save("user_accounts", updatedUsersForNT);
 
@@ -17976,8 +17976,8 @@ export default function ModuleViewsController(props: ControllerProps) {
       if (examCardSelectedClass !== "ALL" && st.classId !== examCardSelectedClass) return false;
       if (examCardSearchQuery.trim()) {
         const q = examCardSearchQuery.toLowerCase();
-        const matchName = st.fullName.toLowerCase().includes(q);
-        const matchAdm = st.admissionNo.toLowerCase().includes(q);
+        const matchName = (st.fullName || "").toLowerCase().includes(q);
+        const matchAdm = (st.admissionNo || "").toLowerCase().includes(q);
         if (!matchName && !matchAdm) return false;
       }
       const m = getStudentExamAttendanceMetrics(st.id, st.classId);
@@ -18765,10 +18765,10 @@ export default function ModuleViewsController(props: ControllerProps) {
                 if (attDeptFilter !== "ALL" && st.departmentId !== attDeptFilter) return false;
                 if (attSearchQuery.trim()) {
                   const q = attSearchQuery.toLowerCase();
-                  const matchName = st.fullName.toLowerCase().includes(q);
-                  const matchEmp = st.employeeNo.toLowerCase().includes(q);
-                  const matchEmail = st.email.toLowerCase().includes(q);
-                  const matchRole = st.role.toLowerCase().includes(q);
+                  const matchName = (st.fullName || "").toLowerCase().includes(q);
+                  const matchEmp = (st.employeeNo || "").toLowerCase().includes(q);
+                  const matchEmail = (st.email || "").toLowerCase().includes(q);
+                  const matchRole = (st.role || "").toLowerCase().includes(q);
                   if (!matchName && !matchEmp && !matchEmail && !matchRole) return false;
                 }
                 if (attStatusFilter !== "ALL") {
@@ -19109,8 +19109,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               
               if (attSearchQuery.trim()) {
                 const q = attSearchQuery.toLowerCase();
-                const matchName = st.fullName.toLowerCase().includes(q);
-                const matchAdm = st.admissionNo.toLowerCase().includes(q);
+                const matchName = (st.fullName || "").toLowerCase().includes(q);
+                const matchAdm = (st.admissionNo || "").toLowerCase().includes(q);
                 if (!matchName && !matchAdm) return false;
               }
 
@@ -20830,7 +20830,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   type="button"
                   onClick={() => {
                     const currentUserStaff = props.staff.find(
-                      (s) => (props as any).currentUser?.email && s.email.toLowerCase() === (props as any).currentUser.email.toLowerCase()
+                      (s) => (props as any).currentUser?.email && s.email && s.email.toLowerCase() === (props as any).currentUser.email.toLowerCase()
                     ) || props.staff[0];
                     if (currentUserStaff) {
                       setLeaveStaffId(currentUserStaff.id);
@@ -24259,8 +24259,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                       const matchesClass = examScorecardClassFilter === "All" || s.classId === examScorecardClassFilter;
                       const matchesStream = examScorecardStreamFilter === "All" || s.streamId === examScorecardStreamFilter;
                       const matchesQuery = !examScorecardSearchQuery ? true : (
-                        s.fullName.toLowerCase().includes(examScorecardSearchQuery.toLowerCase()) ||
-                        s.admissionNo.toLowerCase().includes(examScorecardSearchQuery.toLowerCase())
+                        (s.fullName || "").toLowerCase().includes((examScorecardSearchQuery || "").toLowerCase()) || (s.admissionNo || "").toLowerCase().includes((examScorecardSearchQuery || "").toLowerCase())
                       );
                       return matchesClass && matchesStream && matchesQuery;
                     });
@@ -25241,8 +25240,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                   if (examCardSelectedClass !== "ALL" && st.classId !== examCardSelectedClass) return false;
                   if (examCardSearchQuery.trim()) {
                     const q = examCardSearchQuery.toLowerCase();
-                    const matchName = st.fullName.toLowerCase().includes(q);
-                    const matchAdm = st.admissionNo.toLowerCase().includes(q);
+                    const matchName = (st.fullName || "").toLowerCase().includes(q);
+                    const matchAdm = (st.admissionNo || "").toLowerCase().includes(q);
                     if (!matchName && !matchAdm) return false;
                   }
                   const m = getStudentExamAttendanceMetrics(st.id, st.classId);
@@ -29824,8 +29823,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 const matchesClass = batchFilterClass === "All" || st.classId === batchFilterClass;
                 const matchesSearch =
                   !batchSearchTerm ||
-                  st.fullName.toLowerCase().includes(batchSearchTerm.toLowerCase()) ||
-                  st.admissionNo.toLowerCase().includes(batchSearchTerm.toLowerCase());
+                  (st.fullName || "").toLowerCase().includes((batchSearchTerm || "").toLowerCase()) || (st.admissionNo || "").toLowerCase().includes((batchSearchTerm || "").toLowerCase());
                 return matchesClass && matchesSearch;
               });
 
@@ -31857,7 +31855,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">
-                      Showing {props.vehicles.filter((v) => v.plateNumber.toLowerCase().includes(transportSearch.toLowerCase()) || v.model.toLowerCase().includes(transportSearch.toLowerCase())).length} total registered fleet vehicles
+                      Showing {props.vehicles.filter((v) => (v.plateNumber || "").toLowerCase().includes((transportSearch || "").toLowerCase()) || (v.model || "").toLowerCase().includes((transportSearch || "").toLowerCase())).length} total registered fleet vehicles
                     </span>
                     {canManageTransport && (
                       <button
@@ -31897,8 +31895,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                       {props.vehicles
                         .filter(
                           (v) =>
-                            v.plateNumber.toLowerCase().includes(transportSearch.toLowerCase()) ||
-                            v.model.toLowerCase().includes(transportSearch.toLowerCase())
+                            (v.plateNumber || "").toLowerCase().includes((transportSearch || "").toLowerCase()) ||
+                            (v.model || "").toLowerCase().includes((transportSearch || "").toLowerCase())
                         )
                         .map((v) => {
                           const driver = props.staff.find((s) => s.id === v.driverId);
@@ -32174,7 +32172,7 @@ export default function ModuleViewsController(props: ControllerProps) {
               {/* Routes Cards List */}
               <div className="space-y-3">
                 {props.routes
-                  .filter((rt) => rt.name.toLowerCase().includes(transportSearch.toLowerCase()))
+                  .filter((rt) => (rt.name || "").toLowerCase().includes((transportSearch || "").toLowerCase()))
                   .map((rt) => {
                     const vehicle = props.vehicles.find((v) => v.id === rt.vehicleId);
                     const driver = vehicle ? props.staff.find((s) => s.id === vehicle.driverId) : null;
@@ -34717,7 +34715,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           if (isStudentOrParentRole && st.id !== (props.currentUser?.id || "")) return false;
                           if (allergySearchQuery) {
                             const q = allergySearchQuery.toLowerCase();
-                            return st.fullName.toLowerCase().includes(q) || st.admissionNo.toLowerCase().includes(q);
+                            return (st.fullName || "").toLowerCase().includes(q) || (st.admissionNo || "").toLowerCase().includes(q);
                           }
                           return true;
                         })
@@ -35492,8 +35490,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                               if (guideSelectedRoleGroup !== "all" && r.group !== guideSelectedRoleGroup) return false;
                               if (guideSearchQuery) {
                                 const q = guideSearchQuery.toLowerCase();
-                                const matchName = r.label.toLowerCase().includes(q);
-                                const matchDesc = r.desc.toLowerCase().includes(q);
+                                const matchName = (r.label || "").toLowerCase().includes(q);
+                                const matchDesc = (r.desc || "").toLowerCase().includes(q);
                                 const matchResp = r.resp.some(s => s.toLowerCase().includes(q));
                                 return matchName || matchDesc || matchResp;
                               }
@@ -35592,8 +35590,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                         if (guideSelectedRoleGroup !== "all" && r.group !== guideSelectedRoleGroup) return false;
                         if (guideSearchQuery) {
                           const q = guideSearchQuery.toLowerCase();
-                          const matchName = r.label.toLowerCase().includes(q);
-                          const matchDesc = r.desc.toLowerCase().includes(q);
+                          const matchName = (r.label || "").toLowerCase().includes(q);
+                          const matchDesc = (r.desc || "").toLowerCase().includes(q);
                           const matchResp = r.resp.some(s => s.toLowerCase().includes(q));
                           return matchName || matchDesc || matchResp;
                         }
@@ -35856,7 +35854,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                     const submodulesForModule = ALL_SUBMODULES.filter(s => s.parentModuleId === m.id).filter(s => {
                                       if (!rolesDirectorySubmoduleSearch) return true;
                                       const q = rolesDirectorySubmoduleSearch.toLowerCase();
-                                      return s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || s.description.toLowerCase().includes(q);
+                                      return (s.name || "").toLowerCase().includes(q) || (s.code || "").toLowerCase().includes(q) || (s.description || "").toLowerCase().includes(q);
                                     });
 
                                     if (rolesDirectorySubmoduleSearch && submodulesForModule.length === 0) {
@@ -37273,10 +37271,10 @@ export default function ModuleViewsController(props: ControllerProps) {
                           if (userStatusFilter !== "All" && (usr.status || "Active") !== userStatusFilter) return false;
                           if (userSearchQuery) {
                             const q = userSearchQuery.toLowerCase();
-                            const mName = usr.fullName.toLowerCase().includes(q);
-                            const mEmail = usr.email.toLowerCase().includes(q);
-                            const mRole = usr.role.toLowerCase().includes(q);
-                            return mName || mEmail || mRole;
+                            const mName = (usr.fullName || "").toLowerCase().includes(q);
+                            const mEmail = (usr.email || "").toLowerCase().includes(q);
+                            const mRole = (usr.role || "").toLowerCase().includes(q); const mAdm = (usr.admissionNo || "").toLowerCase().includes(q);
+                            return mName || mEmail || mRole || mAdm;
                           }
                           return true;
                         })
@@ -40305,9 +40303,9 @@ export default function ModuleViewsController(props: ControllerProps) {
 
                   const currentAccounts = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || userAccountsList;
                   const updatedAccounts = [newAcc, ...currentAccounts.filter(u => 
-                    u.email.toLowerCase() !== newAcc.email.toLowerCase() &&
-                    (!newAcc.employeeNo || !u.employeeNo || u.employeeNo.toLowerCase() !== newAcc.employeeNo.toLowerCase()) &&
-                    (!newAcc.admissionNo || !u.admissionNo || u.admissionNo.toLowerCase() !== newAcc.admissionNo.toLowerCase()) &&
+                    (!u.email || !newAcc.email || u.email.toLowerCase() !== newAcc.email.toLowerCase()) &&
+                    (!newAcc.employeeNo || !u.employeeNo || (!u.employeeNo || !newAcc.employeeNo || u.employeeNo.toLowerCase() !== newAcc.employeeNo.toLowerCase())) &&
+                    (!newAcc.admissionNo || !u.admissionNo || (!u.admissionNo || !newAcc.admissionNo || u.admissionNo.toLowerCase() !== newAcc.admissionNo.toLowerCase())) &&
                     (u.fullName.trim().toUpperCase() !== newAcc.fullName.trim().toUpperCase() || u.role !== newAcc.role)
                   )];
                   setUserAccountsList(updatedAccounts);

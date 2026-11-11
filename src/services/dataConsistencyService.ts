@@ -265,7 +265,7 @@ export class DataConsistencyService {
            u.role === UserRole.ADMIN ||
            u.role === UserRole.DIRECTOR ||
            u.role === UserRole.PRINCIPAL ||
-           u.email.includes("admin@")
+           (u.email || "").includes("admin@")
     );
     if (!hasAdmin && INITIAL_USER_ACCOUNTS.length > 0) {
       userAccounts = [...INITIAL_USER_ACCOUNTS, ...userAccounts];
@@ -429,7 +429,7 @@ export class DataConsistencyService {
       const studentAccount = userAccounts.find(u => 
         (u.admissionNo && st.admissionNo && u.admissionNo.toLowerCase() === st.admissionNo.toLowerCase()) ||
         u.id === `usr-${st.id}` ||
-        u.email.includes(st.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, ""))
+        (u.email || "").includes(st.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, ""))
       );
       if (!studentAccount) {
         const studentEmail = `${st.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, ".")}@eastportinternationalcollege.ac.ke`;
