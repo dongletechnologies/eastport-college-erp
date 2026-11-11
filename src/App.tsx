@@ -203,7 +203,7 @@ export default function App() {
     // Populate baseline modules from INITIAL_ROLE_PERMISSIONS or persisted perms
     Object.keys(INITIAL_ROLE_PERMISSIONS).forEach(modKey => {
       const defaultRoles = INITIAL_ROLE_PERMISSIONS[modKey] || [];
-      const currentRoles = perms[modKey] !== undefined ? [...perms[modKey]] : [...defaultRoles];
+      const currentRoles = Array.isArray(perms[modKey]) ? [...perms[modKey]] : [...defaultRoles];
       // System Developer must always retain access to all modules to prevent self-lockout
       if (!currentRoles.includes("System Developer")) {
         currentRoles.push("System Developer");
@@ -213,7 +213,7 @@ export default function App() {
 
     // Merge any additional custom keys that may have been created
     Object.keys(perms).forEach(modKey => {
-      if (!merged[modKey]) {
+      if (!merged[modKey] && Array.isArray(perms[modKey])) {
         merged[modKey] = [...perms[modKey]];
       }
     });
@@ -1064,7 +1064,7 @@ export default function App() {
     if (isSystemDeveloperUser) {
       return;
     }
-    const allowed = rolePermissions?.[activeTab] || [];
+    const allowed = Array.isArray(rolePermissions?.[activeTab]) ? rolePermissions[activeTab] : [];
     if (allowed.length > 0 && !allowed.includes(simulatedRole)) {
       setActiveTab("dashboard");
     }
@@ -2286,7 +2286,7 @@ export default function App() {
                     setActiveTab(destinationId);
                     return;
                   }
-                  const allowedRoles = rolePermissions?.[destinationId] || [];
+                  const allowedRoles = Array.isArray(rolePermissions?.[destinationId]) ? rolePermissions[destinationId] : [];
                   if (allowedRoles.length > 0 && !allowedRoles.includes(simulatedRole)) {
                     alert(`Access Restricted: The '${simulatedRole}' role does not have security permissions to access the '${destinationId.replace(/_/g, " ")}' module.`);
                     return;
@@ -2692,14 +2692,14 @@ function SearchPopupModal({
 
   // Map parents to unified search results (Scope Enforced)
   const scopedParents = role === UserRole.STUDENT
-    ? parents.filter(pt => pt.id === activeStudentObj?.guardianId || pt.linkedStudentIds?.includes(activeStudentObj?.id || ""))
+    ? parents.filter(pt => pt.id === activeStudentObj?.guardianId || (Array.isArray(pt.linkedStudentIds) && pt.linkedStudentIds.includes(activeStudentObj?.id || "")))
     : role === UserRole.PARENT
     ? parents.filter(pt => pt.id === activeParentObj?.id)
     : parents;
 
   const parentResults: SearchResultItem[] = scopedParents.map(pt => {
     const childrenNames = students
-      .filter(st => st.guardianId === pt.id || pt.linkedStudentIds.includes(st.id))
+      .filter(st => st.guardianId === pt.id || (Array.isArray(pt.linkedStudentIds) && pt.linkedStudentIds.includes(st.id)))
       .map(st => st.fullName)
       .join(", ");
     const childrenStr = childrenNames ? `Parents of: ${childrenNames}` : "No linked children";

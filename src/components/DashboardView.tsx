@@ -3912,7 +3912,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {clinic.filter(v => v.visitDate === "2026-06-12" || v.visitDate.includes("06-12")).length || 1} Visits Today
+                  {clinic.filter(v => v && (v.visitDate === "2026-06-12" || (v.visitDate && String(v.visitDate).includes("06-12")))).length || 1} Visits Today
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Check-Ins Today</p>
               </div>
@@ -6031,7 +6031,7 @@ export default function DashboardView({
                 </h4>
                 <div className="space-y-3">
                   {announcements.filter(a => a.recipientType === "Students" || a.recipientType === "All").slice(0, 5).map((ann) => {
-                    const isFeeNotice = ann.title.includes("Fee Balance Overdue") || ann.title.includes("URGENT");
+                    const isFeeNotice = ann && ann.title && (String(ann.title).includes("Fee Balance Overdue") || String(ann.title).includes("URGENT"));
                     return (
                       <div
                         key={ann.id}

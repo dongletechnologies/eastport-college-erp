@@ -396,8 +396,9 @@ export default function Sidebar({
   // Filter modules based on search terms and user role permissions & developer feature flags
   const filteredGroups = groups.map(group => {
     const modulesFiltered = group.modules.filter(mod => {
-      const matchSearch = mod.name.toLowerCase().includes(searchTerm.toLowerCase());
-      const allowedRoles = rolePermissions?.[mod.id] || mod.rolesAllowed;
+      const matchSearch = (mod.name || "").toLowerCase().includes((searchTerm || "").toLowerCase());
+      const rawAllowed = rolePermissions?.[mod.id] || mod.rolesAllowed;
+      const allowedRoles = Array.isArray(rawAllowed) ? rawAllowed : [];
 
       // Explicit finance module security: Teachers/instructors do not have access to finance
       if (mod.id === "finance_ledger" || mod.id === "fees" || mod.id === "finance_overview") {
@@ -428,7 +429,7 @@ export default function Sidebar({
           allowedRoles.includes("Principal / Director") ||
           allowedRoles.includes("School Admin")
         ));
-      const isTurnedOffByDev = disabledModules.includes(mod.id);
+      const isTurnedOffByDev = Array.isArray(disabledModules) && disabledModules.includes(mod.id);
 
       // Hide disabled modules for regular users, but show to Developer / Super Admin with disabled indicator
       if (isTurnedOffByDev && !isSystemDeveloper && !isSuperAdmin) {

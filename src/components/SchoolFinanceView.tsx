@@ -7480,7 +7480,7 @@ export default function SchoolFinanceView({
                           Recurring Institutional Levies (Charged Per Term / Semester)
                         </h4>
                         <span className="hidden sm:inline-block text-[9.5px] bg-indigo-100 text-indigo-800 font-extrabold px-2 py-0.5 rounded-full border border-indigo-200">
-                          {standardFees.filter(f => f.category.includes("Recurring")).length} Items
+                          {standardFees.filter(f => f.category && f.category.includes("Recurring")).length} Items
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -7491,7 +7491,7 @@ export default function SchoolFinanceView({
                   <div className="flex sm:flex-col items-center sm:items-end justify-between shrink-0 bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-xl border sm:border-0 border-slate-100">
                     <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Recurring Subtotal</span>
                     <strong className="text-sm md:text-base font-black text-indigo-900 font-mono">
-                      KES {standardFees.filter(f => f.category.includes("Recurring")).reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                      KES {standardFees.filter(f => f.category && f.category.includes("Recurring")).reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
                     </strong>
                   </div>
                 </div>
@@ -7512,7 +7512,7 @@ export default function SchoolFinanceView({
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {standardFees
-                        .filter(f => f.category.includes("Recurring"))
+                        .filter(f => f.category && f.category.includes("Recurring"))
                         .map(fee => (
                           <tr key={fee.id} className="hover:bg-indigo-50/20 transition-colors group">
                             <td className="py-2.5 px-3 font-mono whitespace-nowrap">
@@ -7528,7 +7528,7 @@ export default function SchoolFinanceView({
                             </td>
                             <td className="py-2.5 px-3 text-center whitespace-nowrap">
                               <span className="text-[9.5px] bg-blue-50 text-blue-800 border border-blue-200 font-extrabold uppercase px-2 py-0.5 rounded-md shadow-3xs inline-block">
-                                {fee.category.includes("Annual") ? "Annual" : "Per Term"}
+                                {fee.category && fee.category.includes("Annual") ? "Annual" : "Per Term"}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-center whitespace-nowrap">

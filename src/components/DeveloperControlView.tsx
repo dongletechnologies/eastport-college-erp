@@ -324,9 +324,9 @@ export default function DeveloperControlView(props: DeveloperControlViewProps) {
 
   const isModuleDisabled = (id: string, isSubmodule?: boolean) => {
     if (isSubmodule) {
-      return props.disabledSubmodules.includes(id);
+      return (props.disabledSubmodules || []).includes(id);
     }
-    return props.disabledModules.includes(id);
+    return (props.disabledModules || []).includes(id);
   };
 
   const handleToggle = (m: ModuleDefinition) => {
@@ -700,7 +700,7 @@ export default function DeveloperControlView(props: DeveloperControlViewProps) {
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
                 {ALL_SYSTEM_MODULES.map((m) => {
-                  const allowed = props.rolePermissions[m.id] || [];
+                  const allowed = Array.isArray(props.rolePermissions?.[m.id]) ? props.rolePermissions[m.id] : [];
 
                   return (
                     <tr key={m.id} className="hover:bg-slate-50 transition-colors">

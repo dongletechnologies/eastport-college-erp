@@ -2484,7 +2484,7 @@ export default function KenyanFinanceView({
                         </td>
                         <td className={`p-2.5 ${rec.isReversed ? "text-slate-400 line-through" : "text-slate-500"}`}>{studentObj ? studentObj.admissionNo : "M-3021"}</td>
                         <td className={`p-2.5 font-sans font-bold ${rec.isReversed ? "text-slate-400 line-through" : "text-slate-800"}`}>
-                          {studentObj ? studentObj.fullName : rec.receivedBy.includes("Clerk") ? "MOCK STUDENT 3021" : "KIPKEMOI LANGA'T MATHEW"}
+                          {studentObj ? studentObj.fullName : (rec.receivedBy && rec.receivedBy.includes("Clerk")) ? "MOCK STUDENT 3021" : "KIPKEMOI LANGA'T MATHEW"}
                         </td>
                         <td className="p-2.5 text-slate-500">{formatDate(rec.date)}</td>
                         <td className="p-2.5 text-indigo-750 font-sans font-bold">{rec.paymentMethod}</td>
@@ -2875,11 +2875,11 @@ export default function KenyanFinanceView({
                           <td className="p-2 font-bold text-slate-900">{exp.id}</td>
                           <td className="p-2 font-sans truncate max-w-[120px]" title={exp.description}>{exp.description}</td>
                           <td className="p-2 font-sans font-black text-slate-800">
-                            {exp.description.includes("Payee:") ? exp.description.split("Payee:")[1].split(".")[0].trim() : "Bursary Recipient"}
+                            {exp.description && exp.description.includes("Payee:") ? exp.description.split("Payee:")[1].split(".")[0].trim() : "Bursary Recipient"}
                           </td>
                           <td className="p-2 text-left font-bold text-rose-600">KES {exp.amount.toLocaleString()}</td>
                           <td className="p-2 text-left font-bold text-slate-700">
-                            {exp.description.includes("Cheque Ref:") ? exp.description.split("Cheque Ref:")[1].trim() : "CHQ-REC-0021"}
+                            {exp.description && exp.description.includes("Cheque Ref:") ? exp.description.split("Cheque Ref:")[1].trim() : "CHQ-REC-0021"}
                           </td>
                           <td className="p-2 font-sans text-indigo-750 font-bold">{exp.category}</td>
                         </tr>

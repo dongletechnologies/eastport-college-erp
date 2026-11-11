@@ -3205,10 +3205,10 @@ export default function ModuleViewsController(props: ControllerProps) {
     }
     // 1. Update props.parents: remove studentId from matching parent's linkedStudentIds
     const updatedParents = props.parents.map((p) => {
-      if (p.id === parentId || p.linkedStudentIds.includes(studentId)) {
+      if (p.id === parentId || (Array.isArray(p.linkedStudentIds) && p.linkedStudentIds.includes(studentId))) {
         return {
           ...p,
-          linkedStudentIds: p.linkedStudentIds.filter((id) => id !== studentId),
+          linkedStudentIds: (p.linkedStudentIds || []).filter((id) => id !== studentId),
         };
       }
       return p;
@@ -5360,11 +5360,11 @@ export default function ModuleViewsController(props: ControllerProps) {
           const updatedParents = props.parents.map((par) => {
             if (
               par.id === existingParent.id &&
-              !par.linkedStudentIds.includes(studentId)
+              !(Array.isArray(par.linkedStudentIds) && par.linkedStudentIds.includes(studentId))
             ) {
               return {
                 ...par,
-                linkedStudentIds: [...par.linkedStudentIds, studentId],
+                linkedStudentIds: [...(par.linkedStudentIds || []), studentId],
               };
             }
             return par;
@@ -7939,7 +7939,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     );
   }
 
-  const currentAllowedRoles = props.rolePermissions?.[currentTab] || [];
+  const currentAllowedRoles = Array.isArray(props.rolePermissions?.[currentTab]) ? props.rolePermissions[currentTab] : [];
   const isTabAccessAllowed = isSuperAdminRole || currentAllowedRoles.length === 0 || currentAllowedRoles.includes(props.role);
 
   if (!isTabAccessAllowed) {
@@ -10652,11 +10652,12 @@ export default function ModuleViewsController(props: ControllerProps) {
                     if (admissionsSubTab === "crm_leads") {
                       // FILTER CRM LEADS
                       const filteredInquiries = inquiries.filter((inq) => {
+                        const q = (inquirySearch || "").toLowerCase();
                         const matchesSearch =
-                          inq.parentName.toLowerCase().includes(inquirySearch.toLowerCase()) ||
-                          inq.studentName.toLowerCase().includes(inquirySearch.toLowerCase()) ||
-                          inq.phone.includes(inquirySearch) ||
-                          inq.notes.toLowerCase().includes(inquirySearch.toLowerCase());
+                          (inq.parentName || "").toLowerCase().includes(q) ||
+                          (inq.studentName || "").toLowerCase().includes(q) ||
+                          (inq.phone || "").includes(inquirySearch) ||
+                          (inq.notes || "").toLowerCase().includes(q);
                         
                         const matchesSource =
                           admissionsClassFilter === "All" ||
@@ -12882,25 +12883,26 @@ export default function ModuleViewsController(props: ControllerProps) {
               <span className="font-bold text-slate-700">
                 {(() => {
                   const filtered = props.students.filter((st) => {
+                    if (!st) return false;
                     if (isStudentRole) {
                       const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : false;
                       if (!isSelf) return false;
                     } else if (isParentRole) {
-                      const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
+                      const isChild = (Array.isArray(props.currentUser?.linkedStudentIds) && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
                       if (!isChild) return false;
                     }
-                    const q = studentsSearch.toLowerCase().trim();
+                    const q = (studentsSearch || "").toLowerCase().trim();
                     const className = (props.classes.find((c) => c.id === st.classId)?.name || "").toLowerCase();
                     const matchesSearch =
                       !q ||
-                      st.fullName.toLowerCase().includes(q) ||
-                      st.admissionNo.toLowerCase().includes(q) ||
+                      (st.fullName || "").toLowerCase().includes(q) ||
+                      (st.admissionNo || "").toLowerCase().includes(q) ||
                       (st.phone && st.phone.toLowerCase().includes(q)) ||
                       (st.guardianPhone && st.guardianPhone.toLowerCase().includes(q)) ||
                       (st.guardianName && st.guardianName.toLowerCase().includes(q)) ||
                       (st.previousSchool && st.previousSchool.toLowerCase().includes(q)) ||
-                      className.includes(q) ||
-                      st.classId.toLowerCase().includes(q);
+                      (className || "").includes(q) ||
+                      (st.classId || "").toLowerCase().includes(q);
 
                     const matchesStatus =
                       studentsStatusFilter === "All" ||
@@ -12947,25 +12949,26 @@ export default function ModuleViewsController(props: ControllerProps) {
               <tbody className="divide-y divide-slate-100">
                 {(() => {
                   const filtered = props.students.filter((st) => {
+                    if (!st) return false;
                     if (isStudentRole) {
                       const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : false;
                       if (!isSelf) return false;
                     } else if (isParentRole) {
-                      const isChild = (props.currentUser?.linkedStudentIds && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
+                      const isChild = (Array.isArray(props.currentUser?.linkedStudentIds) && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
                       if (!isChild) return false;
                     }
-                    const q = studentsSearch.toLowerCase().trim();
+                    const q = (studentsSearch || "").toLowerCase().trim();
                     const className = (props.classes.find((c) => c.id === st.classId)?.name || "").toLowerCase();
                     const matchesSearch =
                       !q ||
-                      st.fullName.toLowerCase().includes(q) ||
-                      st.admissionNo.toLowerCase().includes(q) ||
+                      (st.fullName || "").toLowerCase().includes(q) ||
+                      (st.admissionNo || "").toLowerCase().includes(q) ||
                       (st.phone && st.phone.toLowerCase().includes(q)) ||
                       (st.guardianPhone && st.guardianPhone.toLowerCase().includes(q)) ||
                       (st.guardianName && st.guardianName.toLowerCase().includes(q)) ||
                       (st.previousSchool && st.previousSchool.toLowerCase().includes(q)) ||
-                      className.includes(q) ||
-                      st.classId.toLowerCase().includes(q);
+                      (className || "").includes(q) ||
+                      (st.classId || "").toLowerCase().includes(q);
 
                     const matchesStatus =
                       studentsStatusFilter === "All" ||
@@ -13270,7 +13273,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </p>
                 <h3 className="text-2xl font-black text-amber-950 mt-1 font-mono">
                   {
-                    props.parents.filter((p) => p.linkedStudentIds.length > 0)
+                    props.parents.filter((p) => (p.linkedStudentIds || []).length > 0)
                       .length
                   }{" "}
                   Linked families
@@ -13538,14 +13541,11 @@ export default function ModuleViewsController(props: ControllerProps) {
                         const isOwnParent = (props.currentUser?.id && p.id === props.currentUser.id) || (props.currentUser?.email && p.email === props.currentUser.email) || (p.linkedStudentIds && p.linkedStudentIds.length > 0);
                         if (!isOwnParent) return false;
                       }
+                      const pq = (parentsSearch || "").toLowerCase();
                       const matchesSearch =
-                        p.fullName
-                          .toLowerCase()
-                          .includes(parentsSearch.toLowerCase()) ||
-                        p.phone.includes(parentsSearch) ||
-                        p.email
-                          .toLowerCase()
-                          .includes(parentsSearch.toLowerCase());
+                        (p.fullName || "").toLowerCase().includes(pq) ||
+                        (p.phone || "").includes(parentsSearch) ||
+                        (p.email || "").toLowerCase().includes(pq);
                       const matchesOccupation =
                         parentsOccupationFilter === "All" ||
                         (p.occupation &&
@@ -35682,7 +35682,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                             </div>
                             <span className="text-[9.5px] font-mono font-black px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-full shrink-0">
                               {ALL_SUBMODULES.filter(s => {
-                                const allowed = props.rolePermissions?.[s.id] || props.rolePermissions?.[s.parentModuleId] || [];
+                                const rawAllowed = props.rolePermissions?.[s.id] || props.rolePermissions?.[s.parentModuleId];
+                                const allowed = Array.isArray(rawAllowed) ? rawAllowed : [];
                                 return allowed.includes(rData.id);
                               }).length} / {ALL_SUBMODULES.length} Submodules Permitted
                             </span>
@@ -35864,7 +35865,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                                         {/* Submodules Grid */}
                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 pt-0.5">
                                           {submodulesForModule.map((subm) => {
-                                            const allowedRoles = props.rolePermissions?.[subm.id] || props.rolePermissions?.[subm.parentModuleId] || [];
+                                            const rawAllowedRoles = props.rolePermissions?.[subm.id] || props.rolePermissions?.[subm.parentModuleId];
+                                            const allowedRoles = Array.isArray(rawAllowedRoles) ? rawAllowedRoles : [];
                                             const isSubmPermitted = allowedRoles.includes(rData.id);
 
                                             return (
@@ -36200,7 +36202,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                             { id: "data_consistency", name: "Data Consistency Hub", group: "System Control", desc: "Database repair, schema validation, and table integrity reconciliations" },
                             { id: "developer_controls", name: "Developer & Feature Flags", group: "System Control", desc: "Root tech terminal, feature switches, system logs, and engineering configuration" },
                           ].map((m) => {
-                            const allowedRoles = props.rolePermissions?.[m.id] || [];
+                            const rawAllowedRoles = props.rolePermissions?.[m.id];
+                            const allowedRoles = Array.isArray(rawAllowedRoles) ? rawAllowedRoles : [];
                             const isDirectorOrAdmin = adminSelectedRole === "Principal / Director" || adminSelectedRole === "School Admin";
                             const isDeveloperOnlyModule = (m.id === "developer_controls" && adminSelectedRole !== "System Developer") || (m.id === "data_consistency" && isDirectorOrAdmin);
                             const hasAccess = allowedRoles.includes(adminSelectedRole) && !isDeveloperOnlyModule;
@@ -36445,7 +36448,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                             { id: "Security Guard", label: "Security Guard", desc: "Main gate visitors check-ins & logs" },
                             { id: "System Auditor", label: "System Auditor", desc: "Access matrix audits & raw action logs" },
                           ].map((r) => {
-                            const allowedRoles = props.rolePermissions?.[adminSelectedModule] || [];
+                            const rawAllowedRoles = props.rolePermissions?.[adminSelectedModule];
+                            const allowedRoles = Array.isArray(rawAllowedRoles) ? rawAllowedRoles : [];
                             const isDirectorOrAdmin = r.id === "Principal / Director" || r.id === "School Admin";
                             const isDeveloperOnlyModule = (adminSelectedModule === "developer_controls" && r.id !== "System Developer") || (adminSelectedModule === "data_consistency" && isDirectorOrAdmin);
                             const hasAccess = allowedRoles.includes(r.id) && !isDeveloperOnlyModule;
