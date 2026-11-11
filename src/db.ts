@@ -78569,26 +78569,13 @@ export class EastportCollegeDatabase {
    */
   public static isObsoleteMockStudent(s: any): boolean {
     if (!s || typeof s !== "object") return true;
-    const id = String(s.id || "").trim();
-    const name = String(s.fullName || "").trim().toLowerCase();
     const adm = String(s.admissionNo || "").trim().toUpperCase();
+    // Legitimate registered Eastport students with official admission numbers are strictly preserved
+    if (adm.startsWith("EITC/") || adm.startsWith("EPIC/")) return false;
 
-    // 1. Obsolete mock ID pattern: S-001, S-002 ... S-350, S-106, S-107, S-108, etc.
-    if (/^S-\d{1,3}$/i.test(id)) return true;
-
-    // 2. Obsolete mock sample student names from historical seeds
-    const obsoleteMockNames = [
-      "kelvin kuria kamau",
-      "kelvin kuria",
-      "dorcas chepkirui",
-      "chepkwony kipronoh isaac",
-      "kipkemoi caleb koech",
-      "phillis chepkoech",
-      "emmanuel kipkirui",
-      "mercy chelangat",
-      "mercy wanjiku kamau"
-    ];
-    if (obsoleteMockNames.includes(name)) return true;
+    const id = String(s.id || "").trim();
+    // Obsolete mock ID pattern from ancient seeds: S-001, S-002 ... S-350 (without proper 4-digit S-0001+ or EITC numbers)
+    if (/^S-\d{1,3}$/i.test(id) && !adm.startsWith("EITC/")) return true;
 
     return false;
   }

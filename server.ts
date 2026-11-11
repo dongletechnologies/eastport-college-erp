@@ -299,13 +299,13 @@ async function startServer() {
   // 2. Push Store Updates from Client to Server / PostgreSQL (POST /api/sync/push)
   app.post("/api/sync/push", async (req, res) => {
     try {
-      const { key, data, stores, senderSocketId } = req.body;
+      const { key, data, stores, senderSocketId, overwrite } = req.body;
 
       const updates: Record<string, any> = {};
 
       const applyStoreUpdate = async (k: string, v: any) => {
-        // Zero-data-loss merge safeguard: protect critical collections from accidental client truncation
-        if (["user_accounts", "students", "fee_bills", "fee_receipts"].includes(k) && Array.isArray(v)) {
+        // Zero-data-loss merge safeguard: protect critical collections from accidental client truncation unless explicit overwrite is requested
+        if (!overwrite && ["user_accounts", "students", "fee_bills", "fee_receipts"].includes(k) && Array.isArray(v)) {
           const existing = (await getFromVpsPostgres<any[]>(k)) || (inMemoryStores.get(k) as any[]) || [];
           if (Array.isArray(existing) && existing.length > v.length) {
             const vIds = new Set(v.map((item: any) => item?.id).filter(Boolean));
