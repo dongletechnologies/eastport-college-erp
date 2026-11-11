@@ -1,0 +1,12 @@
+const fs = require('fs');
+const db = JSON.parse(fs.readFileSync('/var/www/eastport-erp/system/database/server_data_stores.json', 'utf8'));
+const students = db.students || [];
+const users = db.user_accounts || [];
+console.log('VPS Students count:', students.length);
+console.log('VPS Users count:', users.length);
+const studentUserMap = new Map();
+users.filter(u => u.role === 'Student').forEach(u => studentUserMap.set(u.studentId || u.admissionNo, u));
+console.log('VPS Student users count:', studentUserMap.size);
+const missing = students.filter(s => !studentUserMap.has(s.id) && !studentUserMap.has(s.admissionNo));
+console.log('VPS Students without user account:', missing.length);
+console.log('Sample user account:', users.find(u => u.role === 'Student'));

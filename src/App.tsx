@@ -742,19 +742,21 @@ export default function App() {
           const json = await res.json();
           if (json?.stores && typeof json.stores === "object") {
             const serverStores = json.stores;
-            Object.entries(serverStores).forEach(([k, v]) => {
-              if (v !== undefined && v !== null) {
-                EastportCollegeDatabase.save(k, v, { skipServerPush: true });
-              }
-            });
-            if (serverStores.students && Array.isArray(serverStores.students)) {
-              setStudents(serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s)));
+
+            // 1. FIRST: Instantly populate React state in memory so views render without waiting for or depending on localStorage
+            if (serverStores.students && Array.isArray(serverStores.students) && serverStores.students.length > 0) {
+              const cleanStudents = serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s));
+              setStudents(cleanStudents);
+              console.log(`[Sync Pull] Loaded and set ${cleanStudents.length} verified students in state.`);
             }
             if (serverStores.fee_bills && Array.isArray(serverStores.fee_bills)) {
               setFeeBills(serverStores.fee_bills);
             }
             if (serverStores.fee_receipts && Array.isArray(serverStores.fee_receipts)) {
               setFeeReceipts(serverStores.fee_receipts);
+            }
+            if (serverStores.classes && Array.isArray(serverStores.classes)) {
+              setClasses(serverStores.classes);
             }
             if (serverStores.staff && Array.isArray(serverStores.staff) && serverStores.staff.length > 0) {
               const localStaff = EastportCollegeDatabase.get<Staff[]>("staff") || [];
@@ -770,7 +772,6 @@ export default function App() {
                 }
               });
               const combinedStaff = Array.from(mergedStaffMap.values());
-              EastportCollegeDatabase.save("staff", combinedStaff, { skipServerPush: true });
               setStaff(combinedStaff);
             }
             if (serverStores.parents && Array.isArray(serverStores.parents) && serverStores.parents.length > 0) {
@@ -779,6 +780,18 @@ export default function App() {
             if (serverStores.exam_marks && Array.isArray(serverStores.exam_marks) && serverStores.exam_marks.length > 0) {
               setExamMarks(serverStores.exam_marks);
             }
+
+            // 2. SECOND: Persist each store individually with dedicated error handling so one full store never halts others
+            const skipKeys = new Set(["consistency_audit_report"]);
+            Object.entries(serverStores).forEach(([k, v]) => {
+              if (v !== undefined && v !== null && !skipKeys.has(k)) {
+                try {
+                  EastportCollegeDatabase.save(k, v, { skipServerPush: true });
+                } catch (saveErr) {
+                  console.warn(`[Sync Pull] Local storage write skipped for key "${k}":`, saveErr);
+                }
+              }
+            });
           }
         }
       } catch {

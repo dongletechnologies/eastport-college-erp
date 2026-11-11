@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import http from "http";
 import path from "path";
 import fs from "fs";
@@ -48,6 +49,9 @@ async function startServer() {
       methods: ["GET", "POST"]
     }
   });
+
+  // Enable Gzip/Deflate compression for all responses (high-speed network transfer)
+  app.use(compression());
 
   app.use(express.json({ limit: "25mb" }));
   app.use(express.urlencoded({ extended: true, limit: "25mb" }));
@@ -283,6 +287,8 @@ async function startServer() {
             result[k] = v;
           }
         }
+        // Exclude massive internal diagnostic reports from routine client sync to keep network payload ultra-fast (<200KB)
+        delete result.consistency_audit_report;
       }
 
       return res.json({

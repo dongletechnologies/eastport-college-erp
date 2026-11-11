@@ -12904,25 +12904,32 @@ export default function ModuleViewsController(props: ControllerProps) {
                       (className || "").includes(q) ||
                       (st.classId || "").toLowerCase().includes(q);
 
+                    const stStatus = st.status || "Active";
                     const matchesStatus =
                       studentsStatusFilter === "All" ||
-                      st.status === studentsStatusFilter ||
-                      (studentsStatusFilter === StudentStatus.ACTIVE && ((st.status as string) === "Active" || st.status === StudentStatus.ACTIVE));
+                      stStatus === studentsStatusFilter ||
+                      (studentsStatusFilter === StudentStatus.ACTIVE && stStatus.toLowerCase() === "active") ||
+                      (stStatus.toLowerCase() === (studentsStatusFilter || "").toLowerCase());
+
+                    const dept = (st.department || "").toLowerCase();
+                    const cid = (st.classId || "").toLowerCase();
+                    const ccode = (st.courseCode || "").toUpperCase();
 
                     const matchesSchool =
                       studentsSchoolFilter === "All" ||
-                      (studentsSchoolFilter === "HLTH" && ((st.classId || "").startsWith("HLTH-") || (st.classId || "").startsWith("HEALTH-") || st.classId === "C12-CNA")) ||
-                      (studentsSchoolFilter === "BUS" && ((st.classId || "").startsWith("BUS-") || (st.classId || "").startsWith("CBM-"))) ||
-                      (studentsSchoolFilter === "PROF" && ((st.classId || "").startsWith("PROF-") || (st.classId || "").startsWith("LANG-") || (st.classId || "").startsWith("INT-") || (st.classId || "").startsWith("KASNEB-") || (st.classId || "").startsWith("CHRP-"))) ||
-                      (studentsSchoolFilter === "ICT" && ((st.classId || "").startsWith("ICT-") || (st.classId || "").startsWith("SOFT-") || (st.classId || "").startsWith("SPEC-"))) ||
-                      (studentsSchoolFilter === "TECH" && ((st.classId || "").startsWith("TECH-") || (st.classId || "").startsWith("ENG-"))) ||
-                      (studentsSchoolFilter === "HOSP" && ((st.classId || "").startsWith("HOSP-") || (st.classId || "").startsWith("HT-") || (st.classId || "").startsWith("CUL-"))) ||
-                      (studentsSchoolFilter === "JRN" && ((st.classId || "").startsWith("JRN-") || (st.classId || "").startsWith("JOURN-") || (st.classId || "").startsWith("MEDIA-"))) ||
-                      (studentsSchoolFilter === "BEAU" && ((st.classId || "").startsWith("BEAU-") || (st.classId || "").startsWith("COSM-") || (st.classId || "").startsWith("HAIR-") || (st.classId || "").startsWith("BEAUTY-")));
+                      (studentsSchoolFilter === "HLTH" && (cid.startsWith("hlth-") || cid.startsWith("health-") || cid === "c12-cna" || dept.includes("health"))) ||
+                      (studentsSchoolFilter === "BUS" && (cid.startsWith("bus-") || cid.startsWith("cbm-") || dept.includes("business") || dept.includes("management"))) ||
+                      (studentsSchoolFilter === "PROF" && (cid.startsWith("prof-") || cid.startsWith("lang-") || cid.startsWith("int-") || cid.startsWith("kasneb-") || cid.startsWith("chrp-") || dept.includes("professional") || dept.includes("language"))) ||
+                      (studentsSchoolFilter === "ICT" && (cid.startsWith("ict-") || cid.startsWith("soft-") || cid.startsWith("spec-") || dept.includes("ict") || dept.includes("computing"))) ||
+                      (studentsSchoolFilter === "TECH" && (cid.startsWith("tech-") || cid.startsWith("eng-") || dept.includes("technical") || dept.includes("engineering"))) ||
+                      (studentsSchoolFilter === "HOSP" && (cid.startsWith("hosp-") || cid.startsWith("ht-") || cid.startsWith("cul-") || dept.includes("hospitality") || dept.includes("culinary") || dept.includes("tour"))) ||
+                      (studentsSchoolFilter === "JRN" && (cid.startsWith("jrn-") || cid.startsWith("journ-") || cid.startsWith("media-") || dept.includes("journalism") || dept.includes("media") || ccode === "CJMC")) ||
+                      (studentsSchoolFilter === "BEAU" && (cid.startsWith("beau-") || cid.startsWith("cosm-") || cid.startsWith("hair-") || cid.startsWith("beauty-") || dept.includes("cosmetology") || dept.includes("hairdressing") || dept.includes("beauty")));
 
                     const matchesClass =
                       studentsClassFilter === "All" ||
-                      st.classId === studentsClassFilter;
+                      st.classId === studentsClassFilter ||
+                      st.courseCode === studentsClassFilter;
 
                     return matchesSearch && matchesStatus && matchesSchool && matchesClass;
                   });
@@ -12970,25 +12977,32 @@ export default function ModuleViewsController(props: ControllerProps) {
                       (className || "").includes(q) ||
                       (st.classId || "").toLowerCase().includes(q);
 
+                    const stStatus = st.status || "Active";
                     const matchesStatus =
                       studentsStatusFilter === "All" ||
-                      st.status === studentsStatusFilter ||
-                      (studentsStatusFilter === StudentStatus.ACTIVE && ((st.status as string) === "Active" || st.status === StudentStatus.ACTIVE));
+                      stStatus === studentsStatusFilter ||
+                      (studentsStatusFilter === StudentStatus.ACTIVE && stStatus.toLowerCase() === "active") ||
+                      (stStatus.toLowerCase() === (studentsStatusFilter || "").toLowerCase());
+
+                    const dept = (st.department || "").toLowerCase();
+                    const cid = (st.classId || "").toLowerCase();
+                    const ccode = (st.courseCode || "").toUpperCase();
 
                     const matchesSchool =
                       studentsSchoolFilter === "All" ||
-                      (studentsSchoolFilter === "HLTH" && ((st.classId || "").startsWith("HLTH-") || (st.classId || "").startsWith("HEALTH-") || st.classId === "C12-CNA")) ||
-                      (studentsSchoolFilter === "BUS" && ((st.classId || "").startsWith("BUS-") || (st.classId || "").startsWith("CBM-"))) ||
-                      (studentsSchoolFilter === "PROF" && ((st.classId || "").startsWith("PROF-") || (st.classId || "").startsWith("LANG-") || (st.classId || "").startsWith("INT-") || (st.classId || "").startsWith("KASNEB-") || (st.classId || "").startsWith("CHRP-"))) ||
-                      (studentsSchoolFilter === "ICT" && ((st.classId || "").startsWith("ICT-") || (st.classId || "").startsWith("SOFT-") || (st.classId || "").startsWith("SPEC-"))) ||
-                      (studentsSchoolFilter === "TECH" && ((st.classId || "").startsWith("TECH-") || (st.classId || "").startsWith("ENG-"))) ||
-                      (studentsSchoolFilter === "HOSP" && ((st.classId || "").startsWith("HOSP-") || (st.classId || "").startsWith("HT-") || (st.classId || "").startsWith("CUL-"))) ||
-                      (studentsSchoolFilter === "JRN" && ((st.classId || "").startsWith("JRN-") || (st.classId || "").startsWith("JOURN-") || (st.classId || "").startsWith("MEDIA-"))) ||
-                      (studentsSchoolFilter === "BEAU" && ((st.classId || "").startsWith("BEAU-") || (st.classId || "").startsWith("COSM-") || (st.classId || "").startsWith("HAIR-") || (st.classId || "").startsWith("BEAUTY-")));
+                      (studentsSchoolFilter === "HLTH" && (cid.startsWith("hlth-") || cid.startsWith("health-") || cid === "c12-cna" || dept.includes("health"))) ||
+                      (studentsSchoolFilter === "BUS" && (cid.startsWith("bus-") || cid.startsWith("cbm-") || dept.includes("business") || dept.includes("management"))) ||
+                      (studentsSchoolFilter === "PROF" && (cid.startsWith("prof-") || cid.startsWith("lang-") || cid.startsWith("int-") || cid.startsWith("kasneb-") || cid.startsWith("chrp-") || dept.includes("professional") || dept.includes("language"))) ||
+                      (studentsSchoolFilter === "ICT" && (cid.startsWith("ict-") || cid.startsWith("soft-") || cid.startsWith("spec-") || dept.includes("ict") || dept.includes("computing"))) ||
+                      (studentsSchoolFilter === "TECH" && (cid.startsWith("tech-") || cid.startsWith("eng-") || dept.includes("technical") || dept.includes("engineering"))) ||
+                      (studentsSchoolFilter === "HOSP" && (cid.startsWith("hosp-") || cid.startsWith("ht-") || cid.startsWith("cul-") || dept.includes("hospitality") || dept.includes("culinary") || dept.includes("tour"))) ||
+                      (studentsSchoolFilter === "JRN" && (cid.startsWith("jrn-") || cid.startsWith("journ-") || cid.startsWith("media-") || dept.includes("journalism") || dept.includes("media") || ccode === "CJMC")) ||
+                      (studentsSchoolFilter === "BEAU" && (cid.startsWith("beau-") || cid.startsWith("cosm-") || cid.startsWith("hair-") || cid.startsWith("beauty-") || dept.includes("cosmetology") || dept.includes("hairdressing") || dept.includes("beauty")));
 
                     const matchesClass =
                       studentsClassFilter === "All" ||
-                      st.classId === studentsClassFilter;
+                      st.classId === studentsClassFilter ||
+                      st.courseCode === studentsClassFilter;
 
                     return matchesSearch && matchesStatus && matchesSchool && matchesClass;
                   });
