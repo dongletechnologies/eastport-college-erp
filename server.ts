@@ -344,6 +344,19 @@ async function startServer() {
       const updates: Record<string, any> = {};
 
       const applyStoreUpdate = async (k: string, v: any) => {
+        // Prevent legacy client browsers from pushing obsolete unverified mock receipts
+        if (k === "fee_receipts" && Array.isArray(v) && v.length > 2000) {
+          const currentStudents = (inMemoryStores.get("students") as any[]) || [];
+          if (currentStudents.length > 0) {
+            const validStudentIds = new Set(currentStudents.map((s: any) => s.id));
+            const validAdmissions = new Set(currentStudents.map((s: any) => (s.admissionNo || "").toUpperCase()));
+            v = v.filter((r: any) => 
+              validStudentIds.has(r.studentId) || 
+              (r.admissionNo && validAdmissions.has(r.admissionNo.toUpperCase()))
+            );
+          }
+        }
+
         // Zero-data-loss merge safeguard: protect critical collections from accidental client truncation unless explicit overwrite is requested
         if (!overwrite && ["user_accounts", "students", "fee_bills", "fee_receipts"].includes(k) && Array.isArray(v)) {
           const existing = (await getFromVpsPostgres<any[]>(k)) || (inMemoryStores.get(k) as any[]) || [];
