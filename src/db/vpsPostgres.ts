@@ -15,26 +15,38 @@ const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 let pool: pg.Pool | null = null;
 
 if (connectionString || process.env.PGHOST) {
-  pool = new Pool(
-    connectionString
-      ? {
-          connectionString,
-          ssl: process.env.NODE_ENV === 'production' && !connectionString.includes('localhost') ? { rejectUnauthorized: false } : false
-        }
-      : {
-          host: process.env.PGHOST || 'localhost',
-          port: parseInt(process.env.PGPORT || '5432', 10),
-          user: process.env.PGUSER || 'postgres',
-          password: process.env.PGPASSWORD || '',
-          database: process.env.PGDATABASE || 'eastport_international_college_db',
-          max: 20, // Max concurrent database connections
-          idleTimeoutMillis: 30000,
-          connectionTimeoutMillis: 5000,
-        }
-  );
+  const poolConfig: pg.PoolConfig = connectionString
+    ? {
+        connectionString,
+        ssl: process.env.NODE_ENV === 'production' && !connectionString.includes('localhost') ? { rejectUnauthorized: false } : false,
+        max: 25, // Max concurrent database connections
+        idleTimeoutMillis: 30000, // Close idle clients after 30s
+        connectionTimeoutMillis: 5000, // Timeout after 5s if pool cannot acquire client (prevents indefinite freeze)
+        statement_timeout: 15000, // Terminate any query taking > 15s to prevent persistent row locks
+        query_timeout: 15000,
+      }
+    : {
+        host: process.env.PGHOST || 'localhost',
+        port: parseInt(process.env.PGPORT || '5432', 10),
+        user: process.env.PGUSER || 'postgres',
+        password: process.env.PGPASSWORD || '',
+        database: process.env.PGDATABASE || 'eastport_erp',
+        ssl: false,
+        max: 25,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 5000,
+        statement_timeout: 15000,
+        query_timeout: 15000,
+      };
 
-  pool.on('error', (err) => {
-    console.error('Unexpected error on idle PostgreSQL client on Novahost VPS:', err);
+  pool = new Pool(poolConfig);
+
+  pool.on('error', (err: any) => {
+    // Normal PostgreSQL connection recycling on idle termination
+    if (err?.message?.includes('terminating connection') || err?.code === '57P01') {
+      return;
+    }
+    console.warn('[PostgreSQL Pool Warning]:', err.message);
   });
 }
 

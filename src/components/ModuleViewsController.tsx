@@ -833,6 +833,98 @@ export default function ModuleViewsController(props: ControllerProps) {
     useState("");
   const [newstPrevSchool, setNewstPrevSchool] = useState("");
 
+  // Fast Lookup Maps & Pagination for Instant 60fps Student Directory Rendering
+  const [studentsPage, setStudentsPage] = useState(1);
+  const STUDENTS_PER_PAGE = 50;
+
+  useEffect(() => {
+    setStudentsPage(1);
+  }, [studentsSearch, studentsStatusFilter, studentsSchoolFilter, studentsClassFilter]);
+
+  const classesLookupMap = useMemo(() => {
+    const map = new Map<string, string>();
+    (props.classes || []).forEach(c => map.set(c.id, c.name));
+    return map;
+  }, [props.classes]);
+
+  const streamsLookupMap = useMemo(() => {
+    const map = new Map<string, string>();
+    (props.streams || []).forEach(s => map.set(s.id, s.name));
+    return map;
+  }, [props.streams]);
+
+  const filteredStudentsList = useMemo(() => {
+    if (currentTab !== "students") return [];
+    const q = (studentsSearch || "").toLowerCase().trim();
+    return (props.students || []).filter((st) => {
+      if (!st) return false;
+      if (isStudentRole) {
+        const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : false;
+        if (!isSelf) return false;
+      } else if (isParentRole) {
+        const isChild = (Array.isArray(props.currentUser?.linkedStudentIds) && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
+        if (!isChild) return false;
+      }
+      const className = (classesLookupMap.get(st.classId) || "").toLowerCase();
+      const matchesSearch =
+        !q ||
+        (st.fullName || "").toLowerCase().includes(q) ||
+        (st.admissionNo || "").toLowerCase().includes(q) ||
+        (st.phone && st.phone.toLowerCase().includes(q)) ||
+        (st.guardianPhone && st.guardianPhone.toLowerCase().includes(q)) ||
+        (st.guardianName && st.guardianName.toLowerCase().includes(q)) ||
+        (st.previousSchool && st.previousSchool.toLowerCase().includes(q)) ||
+        (className || "").includes(q) ||
+        (st.classId || "").toLowerCase().includes(q);
+
+      const stStatus = st.status || "Active";
+      const matchesStatus =
+        studentsStatusFilter === "All" ||
+        stStatus === studentsStatusFilter ||
+        (studentsStatusFilter === StudentStatus.ACTIVE && stStatus.toLowerCase() === "active") ||
+        (stStatus.toLowerCase() === (studentsStatusFilter || "").toLowerCase());
+
+      const dept = (st.department || "").toLowerCase();
+      const cid = (st.classId || "").toLowerCase();
+      const ccode = (st.courseCode || "").toUpperCase();
+
+      const matchesSchool =
+        studentsSchoolFilter === "All" ||
+        (studentsSchoolFilter === "HLTH" && (cid.startsWith("hlth-") || cid.startsWith("health-") || cid === "c12-cna" || dept.includes("health"))) ||
+        (studentsSchoolFilter === "BUS" && (cid.startsWith("bus-") || cid.startsWith("cbm-") || dept.includes("business") || dept.includes("management"))) ||
+        (studentsSchoolFilter === "PROF" && (cid.startsWith("prof-") || cid.startsWith("lang-") || cid.startsWith("int-") || cid.startsWith("kasneb-") || cid.startsWith("chrp-") || dept.includes("professional") || dept.includes("language"))) ||
+        (studentsSchoolFilter === "ICT" && (cid.startsWith("ict-") || cid.startsWith("soft-") || cid.startsWith("spec-") || dept.includes("ict") || dept.includes("computing"))) ||
+        (studentsSchoolFilter === "TECH" && (cid.startsWith("tech-") || cid.startsWith("eng-") || dept.includes("technical") || dept.includes("engineering"))) ||
+        (studentsSchoolFilter === "HOSP" && (cid.startsWith("hosp-") || cid.startsWith("ht-") || cid.startsWith("cul-") || dept.includes("hospitality") || dept.includes("culinary") || dept.includes("tour"))) ||
+        (studentsSchoolFilter === "JRN" && (cid.startsWith("jrn-") || cid.startsWith("journ-") || cid.startsWith("media-") || dept.includes("journalism") || dept.includes("media") || ccode === "CJMC")) ||
+        (studentsSchoolFilter === "BEAU" && (cid.startsWith("beau-") || cid.startsWith("cosm-") || cid.startsWith("hair-") || cid.startsWith("beauty-") || dept.includes("cosmetology") || dept.includes("hairdressing") || dept.includes("beauty")));
+
+      const matchesClass =
+        studentsClassFilter === "All" ||
+        st.classId === studentsClassFilter ||
+        st.courseCode === studentsClassFilter;
+
+      return matchesSearch && matchesStatus && matchesSchool && matchesClass;
+    });
+  }, [
+    currentTab,
+    props.students,
+    studentsSearch,
+    studentsStatusFilter,
+    studentsSchoolFilter,
+    studentsClassFilter,
+    isStudentRole,
+    isParentRole,
+    props.currentUser,
+    classesLookupMap
+  ]);
+
+  const totalStudentsPages = Math.max(1, Math.ceil(filteredStudentsList.length / STUDENTS_PER_PAGE));
+  const paginatedStudents = useMemo(() => {
+    const start = (studentsPage - 1) * STUDENTS_PER_PAGE;
+    return filteredStudentsList.slice(start, start + STUDENTS_PER_PAGE);
+  }, [filteredStudentsList, studentsPage]);
+
   // Enhanced Onboarding Attributes for Past & Current Students & Alumni
   const [newstAdmissionYear, setNewstAdmissionYear] = useState<string>("2026");
   const [newstAdmissionDate, setNewstAdmissionDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
@@ -12881,60 +12973,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-3xs font-sans">
             <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-xs">
               <span className="font-bold text-slate-700">
-                {(() => {
-                  const filtered = props.students.filter((st) => {
-                    if (!st) return false;
-                    if (isStudentRole) {
-                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : false;
-                      if (!isSelf) return false;
-                    } else if (isParentRole) {
-                      const isChild = (Array.isArray(props.currentUser?.linkedStudentIds) && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
-                      if (!isChild) return false;
-                    }
-                    const q = (studentsSearch || "").toLowerCase().trim();
-                    const className = (props.classes.find((c) => c.id === st.classId)?.name || "").toLowerCase();
-                    const matchesSearch =
-                      !q ||
-                      (st.fullName || "").toLowerCase().includes(q) ||
-                      (st.admissionNo || "").toLowerCase().includes(q) ||
-                      (st.phone && st.phone.toLowerCase().includes(q)) ||
-                      (st.guardianPhone && st.guardianPhone.toLowerCase().includes(q)) ||
-                      (st.guardianName && st.guardianName.toLowerCase().includes(q)) ||
-                      (st.previousSchool && st.previousSchool.toLowerCase().includes(q)) ||
-                      (className || "").includes(q) ||
-                      (st.classId || "").toLowerCase().includes(q);
-
-                    const stStatus = st.status || "Active";
-                    const matchesStatus =
-                      studentsStatusFilter === "All" ||
-                      stStatus === studentsStatusFilter ||
-                      (studentsStatusFilter === StudentStatus.ACTIVE && stStatus.toLowerCase() === "active") ||
-                      (stStatus.toLowerCase() === (studentsStatusFilter || "").toLowerCase());
-
-                    const dept = (st.department || "").toLowerCase();
-                    const cid = (st.classId || "").toLowerCase();
-                    const ccode = (st.courseCode || "").toUpperCase();
-
-                    const matchesSchool =
-                      studentsSchoolFilter === "All" ||
-                      (studentsSchoolFilter === "HLTH" && (cid.startsWith("hlth-") || cid.startsWith("health-") || cid === "c12-cna" || dept.includes("health"))) ||
-                      (studentsSchoolFilter === "BUS" && (cid.startsWith("bus-") || cid.startsWith("cbm-") || dept.includes("business") || dept.includes("management"))) ||
-                      (studentsSchoolFilter === "PROF" && (cid.startsWith("prof-") || cid.startsWith("lang-") || cid.startsWith("int-") || cid.startsWith("kasneb-") || cid.startsWith("chrp-") || dept.includes("professional") || dept.includes("language"))) ||
-                      (studentsSchoolFilter === "ICT" && (cid.startsWith("ict-") || cid.startsWith("soft-") || cid.startsWith("spec-") || dept.includes("ict") || dept.includes("computing"))) ||
-                      (studentsSchoolFilter === "TECH" && (cid.startsWith("tech-") || cid.startsWith("eng-") || dept.includes("technical") || dept.includes("engineering"))) ||
-                      (studentsSchoolFilter === "HOSP" && (cid.startsWith("hosp-") || cid.startsWith("ht-") || cid.startsWith("cul-") || dept.includes("hospitality") || dept.includes("culinary") || dept.includes("tour"))) ||
-                      (studentsSchoolFilter === "JRN" && (cid.startsWith("jrn-") || cid.startsWith("journ-") || cid.startsWith("media-") || dept.includes("journalism") || dept.includes("media") || ccode === "CJMC")) ||
-                      (studentsSchoolFilter === "BEAU" && (cid.startsWith("beau-") || cid.startsWith("cosm-") || cid.startsWith("hair-") || cid.startsWith("beauty-") || dept.includes("cosmetology") || dept.includes("hairdressing") || dept.includes("beauty")));
-
-                    const matchesClass =
-                      studentsClassFilter === "All" ||
-                      st.classId === studentsClassFilter ||
-                      st.courseCode === studentsClassFilter;
-
-                    return matchesSearch && matchesStatus && matchesSchool && matchesClass;
-                  });
-                  return `Showing ${filtered.length} of ${props.students.length} Enrolled Scholars`;
-                })()}
+                Showing {filteredStudentsList.length > 0 ? (studentsPage - 1) * STUDENTS_PER_PAGE + 1 : 0} to {Math.min(studentsPage * STUDENTS_PER_PAGE, filteredStudentsList.length)} of {filteredStudentsList.length} Enrolled Scholars (Total Register: {props.students.length})
               </span>
               <span className="text-[11px] text-slate-500 font-mono">
                 Eastport Central Academic Registry (Term 1 2026)
@@ -12954,182 +12993,156 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(() => {
-                  const filtered = props.students.filter((st) => {
-                    if (!st) return false;
-                    if (isStudentRole) {
-                      const isSelf = props.currentUser?.admissionNo ? (st.admissionNo === props.currentUser.admissionNo || st.id === props.currentUser.id || st.fullName === props.currentUser.fullName) : false;
-                      if (!isSelf) return false;
-                    } else if (isParentRole) {
-                      const isChild = (Array.isArray(props.currentUser?.linkedStudentIds) && props.currentUser.linkedStudentIds.includes(st.id)) || (props.currentUser?.phone && st.guardianPhone === props.currentUser.phone) || (st.guardianId === props.currentUser?.id);
-                      if (!isChild) return false;
-                    }
-                    const q = (studentsSearch || "").toLowerCase().trim();
-                    const className = (props.classes.find((c) => c.id === st.classId)?.name || "").toLowerCase();
-                    const matchesSearch =
-                      !q ||
-                      (st.fullName || "").toLowerCase().includes(q) ||
-                      (st.admissionNo || "").toLowerCase().includes(q) ||
-                      (st.phone && st.phone.toLowerCase().includes(q)) ||
-                      (st.guardianPhone && st.guardianPhone.toLowerCase().includes(q)) ||
-                      (st.guardianName && st.guardianName.toLowerCase().includes(q)) ||
-                      (st.previousSchool && st.previousSchool.toLowerCase().includes(q)) ||
-                      (className || "").includes(q) ||
-                      (st.classId || "").toLowerCase().includes(q);
-
-                    const stStatus = st.status || "Active";
-                    const matchesStatus =
-                      studentsStatusFilter === "All" ||
-                      stStatus === studentsStatusFilter ||
-                      (studentsStatusFilter === StudentStatus.ACTIVE && stStatus.toLowerCase() === "active") ||
-                      (stStatus.toLowerCase() === (studentsStatusFilter || "").toLowerCase());
-
-                    const dept = (st.department || "").toLowerCase();
-                    const cid = (st.classId || "").toLowerCase();
-                    const ccode = (st.courseCode || "").toUpperCase();
-
-                    const matchesSchool =
-                      studentsSchoolFilter === "All" ||
-                      (studentsSchoolFilter === "HLTH" && (cid.startsWith("hlth-") || cid.startsWith("health-") || cid === "c12-cna" || dept.includes("health"))) ||
-                      (studentsSchoolFilter === "BUS" && (cid.startsWith("bus-") || cid.startsWith("cbm-") || dept.includes("business") || dept.includes("management"))) ||
-                      (studentsSchoolFilter === "PROF" && (cid.startsWith("prof-") || cid.startsWith("lang-") || cid.startsWith("int-") || cid.startsWith("kasneb-") || cid.startsWith("chrp-") || dept.includes("professional") || dept.includes("language"))) ||
-                      (studentsSchoolFilter === "ICT" && (cid.startsWith("ict-") || cid.startsWith("soft-") || cid.startsWith("spec-") || dept.includes("ict") || dept.includes("computing"))) ||
-                      (studentsSchoolFilter === "TECH" && (cid.startsWith("tech-") || cid.startsWith("eng-") || dept.includes("technical") || dept.includes("engineering"))) ||
-                      (studentsSchoolFilter === "HOSP" && (cid.startsWith("hosp-") || cid.startsWith("ht-") || cid.startsWith("cul-") || dept.includes("hospitality") || dept.includes("culinary") || dept.includes("tour"))) ||
-                      (studentsSchoolFilter === "JRN" && (cid.startsWith("jrn-") || cid.startsWith("journ-") || cid.startsWith("media-") || dept.includes("journalism") || dept.includes("media") || ccode === "CJMC")) ||
-                      (studentsSchoolFilter === "BEAU" && (cid.startsWith("beau-") || cid.startsWith("cosm-") || cid.startsWith("hair-") || cid.startsWith("beauty-") || dept.includes("cosmetology") || dept.includes("hairdressing") || dept.includes("beauty")));
-
-                    const matchesClass =
-                      studentsClassFilter === "All" ||
-                      st.classId === studentsClassFilter ||
-                      st.courseCode === studentsClassFilter;
-
-                    return matchesSearch && matchesStatus && matchesSchool && matchesClass;
-                  });
-
-                  if (filtered.length === 0) {
-                    return (
-                      <tr>
-                        <td colSpan={7} className="py-12 px-4 text-center bg-slate-50/50">
-                          {props.students.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center gap-2 py-4">
-                              <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                                <Users className="w-5 h-5" />
-                              </div>
-                              <p className="font-extrabold text-slate-700 text-sm">
-                                Zero Enrolled Students in Central Directory
-                              </p>
-                              <p className="text-slate-400 text-xs max-w-md">
-                                The student directory is in a pristine clean-slate state. Click below to onboard your first student via the Manual Registrar Desk.
-                              </p>
-                              {!isStudentOrParentRole && (
-                                <button
-                                  type="button"
-                                  onClick={() => props.onSwitchTab?.("student_onboarding")}
-                                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
-                                >
-                                  <Plus className="w-3.5 h-3.5" />
-                                  <span>Onboard First Learner</span>
-                                </button>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-slate-400 font-bold">
-                              No student records found matching the selected filter criteria.
-                            </span>
+                {paginatedStudents.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 px-4 text-center bg-slate-50/50">
+                      {props.students.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center gap-2 py-4">
+                          <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                            <Users className="w-5 h-5" />
+                          </div>
+                          <p className="font-extrabold text-slate-700 text-sm">
+                            Zero Enrolled Students in Central Directory
+                          </p>
+                          <p className="text-slate-400 text-xs max-w-md">
+                            The student directory is in a pristine clean-slate state. Click below to onboard your first student via the Manual Registrar Desk.
+                          </p>
+                          {!isStudentOrParentRole && (
+                            <button
+                              type="button"
+                              onClick={() => props.onSwitchTab?.("student_onboarding")}
+                              className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Onboard First Learner</span>
+                            </button>
                           )}
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 font-bold">
+                          No student records found matching the selected filter criteria.
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedStudents.map((st) => {
+                    const cName = classesLookupMap.get(st.classId) || st.classId;
+                    const sName = streamsLookupMap.get(st.streamId) || "Not Set";
+                    return (
+                      <tr key={st.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-2.5 px-3 pl-4 font-mono font-bold text-emerald-600 whitespace-nowrap">
+                          {st.admissionNo}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div>
+                            <div className="font-extrabold text-slate-900">
+                              {st.fullName}
+                            </div>
+                            {st.phone ? (
+                              <span className="text-emerald-700 font-mono text-[10px] font-bold flex items-center gap-1 mt-0.5">
+                                <Smartphone className="w-3 h-3 text-emerald-600 shrink-0" />
+                                {st.phone}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 font-mono text-[10px] block">
+                                OTP: No Phone Set
+                              </span>
+                            )}
+                            {st.previousSchool ? (
+                              <span className="text-gray-400 font-sans text-[10px] block">
+                                Prev: {st.previousSchool}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <span className={`font-semibold text-xs ${st.gender === Gender.FEMALE ? "text-rose-700" : "text-blue-700"}`}>{st.gender}</span>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span className="font-semibold text-slate-900 text-xs block truncate max-w-[200px]" title={cName.replace(" (CBC)", "")}>
+                            {cName.replace(" (CBC)", "")}
+                          </span>
+                          <span className="text-slate-500 font-semibold block text-[10px] mt-1 pr-1">
+                            Mode of Study: {sName}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-400 font-mono text-xs whitespace-nowrap">
+                          {formatDate(st.admissionDate || "2026-01-01")}
+                        </td>
+                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full font-bold text-[9px] shadow-3xs uppercase tracking-wider ${
+                              st.status === StudentStatus.ACTIVE
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200/60"
+                                : st.status === StudentStatus.SUSPENDED
+                                  ? "bg-rose-50 text-rose-800 border border-rose-200/60"
+                                  : st.status === StudentStatus.GRADUATED
+                                    ? "bg-indigo-50 text-indigo-800 border border-indigo-200/60"
+                                    : "bg-slate-50 text-slate-700 border border-slate-200/60"
+                            }`}
+                          >
+                            {st.status}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 pr-4 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            {isAdminUser ? (
+                              <button
+                                type="button"
+                                onClick={() => startEditingStudent(st)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors cursor-pointer shadow-3xs"
+                                title="Manage profile, demographics, streams and parent mappings"
+                              >
+                                <span>Profile &amp; Manage</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => startEditingStudent(st)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors cursor-pointer shadow-3xs"
+                                title="View student profile, allergies, and contact details"
+                              >
+                                <span>View Profile</span>
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
-                  }
-
-                  return filtered.map((st) => (
-                    <tr key={st.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-3 pl-4 font-mono font-bold text-emerald-600 whitespace-nowrap">
-                        {st.admissionNo}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div>
-                          <div className="font-extrabold text-slate-900">
-                            {st.fullName}
-                          </div>
-                          {st.phone ? (
-                            <span className="text-emerald-700 font-mono text-[10px] font-bold flex items-center gap-1 mt-0.5">
-                              <Smartphone className="w-3 h-3 text-emerald-600 shrink-0" />
-                              {st.phone}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 font-mono text-[10px] block">
-                              OTP: No Phone Set
-                            </span>
-                          )}
-                          {st.previousSchool ? (
-                            <span className="text-gray-400 font-sans text-[10px] block">
-                              Prev: {st.previousSchool}
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <span className={`font-semibold text-xs ${st.gender === Gender.FEMALE ? "text-rose-700" : "text-blue-700"}`}>{st.gender}</span>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span className="font-semibold text-slate-900 text-xs block truncate max-w-[200px]" title={(props.classes.find((c) => c.id === st.classId)?.name || st.classId).replace(" (CBC)", "")}>
-                          {(props.classes.find((c) => c.id === st.classId)?.name || st.classId).replace(" (CBC)", "")}
-                        </span>
-                        <span className="text-slate-500 font-semibold block text-[10px] mt-1 pr-1">
-                          Mode of Study:{" "}
-                          {props.streams.find((s) => s.id === st.streamId)
-                            ?.name || "Not Set"}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-400 font-mono text-xs whitespace-nowrap">
-                        {formatDate(st.admissionDate || "2026-01-01")}
-                      </td>
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full font-bold text-[9px] shadow-3xs uppercase tracking-wider ${
-                            st.status === StudentStatus.ACTIVE
-                              ? "bg-emerald-50 text-emerald-800 border border-emerald-200/60"
-                              : st.status === StudentStatus.SUSPENDED
-                                ? "bg-rose-50 text-rose-800 border border-rose-200/60"
-                                : st.status === StudentStatus.GRADUATED
-                                  ? "bg-indigo-50 text-indigo-800 border border-indigo-200/60"
-                                  : "bg-slate-50 text-slate-700 border border-slate-200/60"
-                          }`}
-                        >
-                          {st.status}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 pr-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          {isAdminUser ? (
-                            <button
-                              type="button"
-                              onClick={() => startEditingStudent(st)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors cursor-pointer shadow-3xs"
-                              title="Manage profile, demographics, streams and parent mappings"
-                            >
-                              <span>Profile &amp; Manage</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => startEditingStudent(st)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors cursor-pointer shadow-3xs"
-                              title="View student profile, allergies, and contact details"
-                            >
-                              <span>View Profile</span>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ));
-                })()}
+                  })
+                )}
               </tbody>
             </table>
             </div>
+            {totalStudentsPages > 1 && (
+              <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="text-slate-500 font-medium">
+                  Page <strong className="text-slate-800 font-mono">{studentsPage}</strong> of <strong className="text-slate-800 font-mono">{totalStudentsPages}</strong> ({filteredStudentsList.length} total scholars)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={studentsPage <= 1}
+                    onClick={() => setStudentsPage(p => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  >
+                    Previous
+                  </button>
+                  <span className="px-3 py-1.5 font-bold font-mono text-slate-700 bg-slate-200/60 rounded-lg">
+                    {studentsPage} / {totalStudentsPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={studentsPage >= totalStudentsPages}
+                    onClick={() => setStudentsPage(p => Math.min(totalStudentsPages, p + 1))}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Modal for 360° Comprehensive Student Dossier Suite */}
@@ -24264,6 +24277,14 @@ export default function ModuleViewsController(props: ControllerProps) {
                       return matchesClass && matchesStream && matchesQuery;
                     });
 
+                    const rankingsByClassCache = new Map<string, any[]>();
+                    const getRankingsForClass = (classId: string) => {
+                      if (!rankingsByClassCache.has(classId)) {
+                        rankingsByClassCache.set(classId, getStudentRankings(classId, "All", selectedExamId));
+                      }
+                      return rankingsByClassCache.get(classId) || [];
+                    };
+
                     return (
                       <div className="space-y-3.5 animate-fadeIn font-sans">
                         <div className="space-y-3.5">
@@ -24405,10 +24426,10 @@ export default function ModuleViewsController(props: ControllerProps) {
                                       ) : (
                                         matchedStudents.map((student) => {
                                           const isSelected = student.id === scorecardStudentId;
-                                          const rankings = getStudentRankings(student.classId, "All", selectedExamId);
+                                          const rankings = getRankingsForClass(student.classId);
                                           const rankInfo = rankings.find(r => r.studentId === student.id);
-                                          const sStreamName = props.streams.find(s => s.id === student.streamId)?.name || "Not Set";
-                                          const sClassName = props.classes.find(c => c.id === student.classId)?.name || "Not Set";
+                                          const sStreamName = streamsLookupMap.get(student.streamId) || "Not Set";
+                                          const sClassName = classesLookupMap.get(student.classId) || "Not Set";
 
                                           return (
                                             <tr 

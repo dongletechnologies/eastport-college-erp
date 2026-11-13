@@ -1,5 +1,6 @@
 import express from "express";
 import compression from "compression";
+import zlib from "zlib";
 import http from "http";
 import path from "path";
 import fs from "fs";
@@ -63,6 +64,54 @@ async function startServer() {
     }
   });
 
+  // Transparent Brotli Request Body Decompression:
+  // Resolves UnsupportedMediaTypeError: unsupported content encoding "br" in body-parser
+  app.use((req, res, next) => {
+    const encoding = (req.headers["content-encoding"] || "").toLowerCase();
+    if (encoding === "br") {
+      const chunks: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", () => {
+        const buffer = Buffer.concat(chunks);
+        if (buffer.length === 0) {
+          delete req.headers["content-encoding"];
+          req.body = {};
+          return next();
+        }
+        zlib.brotliDecompress(buffer, (err, decoded) => {
+          if (err) {
+            console.warn("[Brotli Decompression Warning]:", err.message);
+            return res.status(400).json({ error: "Invalid Brotli encoding" });
+          }
+          delete req.headers["content-encoding"];
+          req.headers["content-length"] = String(decoded.length);
+          const contentType = (req.headers["content-type"] || "").toLowerCase();
+          if (contentType.includes("application/json")) {
+            try {
+              req.body = JSON.parse(decoded.toString("utf8"));
+              return next();
+            } catch (jsonErr) {
+              return res.status(400).json({ error: "Malformed JSON payload" });
+            }
+          } else if (contentType.includes("application/x-www-form-urlencoded")) {
+            try {
+              const queryStr = decoded.toString("utf8");
+              req.body = Object.fromEntries(new URLSearchParams(queryStr));
+              return next();
+            } catch {
+              return res.status(400).json({ error: "Malformed URL-encoded payload" });
+            }
+          }
+          (req as any).rawBody = decoded;
+          next();
+        });
+      });
+      req.on("error", next);
+    } else {
+      next();
+    }
+  });
+
   app.use(express.json({ limit: "25mb" }));
   app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 
@@ -118,18 +167,44 @@ async function startServer() {
     return storeMap;
   }
 
+  let persistTimer: NodeJS.Timeout | null = null;
+  let isPersisting = false;
+  let pendingPersist = false;
+
   function persistServerStores(storesMap: Map<string, any>): void {
-    try {
-      const obj: Record<string, any> = {};
-      for (const [k, v] of storesMap.entries()) {
-        obj[k] = v;
-      }
-      const dir = path.dirname(SERVER_STORES_FILE);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(SERVER_STORES_FILE, JSON.stringify(obj, null, 2), "utf-8");
-    } catch (e: any) {
-      console.warn("[Server Stores Persist Error]:", e.message);
+    if (persistTimer) {
+      clearTimeout(persistTimer);
     }
+    // Debounce disk persistence by 800ms: batch multiple rapid store updates into a single asynchronous write
+    persistTimer = setTimeout(async () => {
+      if (isPersisting) {
+        pendingPersist = true;
+        return;
+      }
+      isPersisting = true;
+      try {
+        const obj: Record<string, any> = {};
+        for (const [k, v] of storesMap.entries()) {
+          obj[k] = v;
+        }
+        const dir = path.dirname(SERVER_STORES_FILE);
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+        // Non-blocking asynchronous atomic write: prevents event-loop lockups during heavy Excel imports
+        const tempFile = `${SERVER_STORES_FILE}.tmp.${Date.now()}`;
+        const jsonContent = JSON.stringify(obj);
+        await fs.promises.writeFile(tempFile, jsonContent, "utf-8");
+        await fs.promises.rename(tempFile, SERVER_STORES_FILE);
+      } catch (e: any) {
+        console.warn("[Server Stores Persist Error]:", e.message);
+      } finally {
+        isPersisting = false;
+        if (pendingPersist) {
+          pendingPersist = false;
+          persistServerStores(storesMap);
+        }
+      }
+    }, 800);
   }
 
   // Disk-backed document store for persistent state across reboots & local offline execution

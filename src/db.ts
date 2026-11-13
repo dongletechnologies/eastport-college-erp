@@ -78569,13 +78569,17 @@ export class EastportCollegeDatabase {
    */
   public static isObsoleteMockStudent(s: any): boolean {
     if (!s || typeof s !== "object") return true;
+    const id = String(s.id || "").trim();
+    // Obsolete mock ID pattern from ancient seeds: S-001, S-002 ... S-350 (1 to 3 digits) or test IDs
+    if (/^S-\d{1,3}$/i.test(id) || id.startsWith("STD-") || id.startsWith("TEST-")) {
+      return true;
+    }
+
     const adm = String(s.admissionNo || "").trim().toUpperCase();
     // Legitimate registered Eastport students with official admission numbers are strictly preserved
-    if (adm.startsWith("EITC/") || adm.startsWith("EPIC/")) return false;
-
-    const id = String(s.id || "").trim();
-    // Obsolete mock ID pattern from ancient seeds: S-001, S-002 ... S-350 (without proper 4-digit S-0001+ or EITC numbers)
-    if (/^S-\d{1,3}$/i.test(id) && !adm.startsWith("EITC/")) return true;
+    if (adm.startsWith("EITC/") || adm.startsWith("EPIC/")) {
+      return false;
+    }
 
     return false;
   }

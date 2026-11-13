@@ -91,10 +91,27 @@ import {
 } from "./types";
 import { GraduationCap, Bell, Shield, ShieldCheck, Users, ArrowRight, Calendar, Server, HelpCircle, Monitor, Search, ChevronDown, Plus, Menu, Building, RefreshCw, AlertTriangle, AlertCircle, CheckCircle2, Database, Globe, Lock as LockIcon, X, Command, CornerDownLeft, ArrowUp, ArrowDown, User, Mail, Phone, MapPin, LogOut, Wifi, WifiOff, Zap, Radio, Book, Camera, Info } from "lucide-react";
 
+// 1. Initialize DB parameters once on startup outside render lifecycle
+if (typeof window !== "undefined") {
+  try {
+    EastportCollegeDatabase.initialize();
+  } catch (err) {
+    console.warn("[Database Init Warning]:", err);
+  }
+}
+
 export default function App() {
-  // 1. Initialize DB parameters synchronously before loading state
-  EastportCollegeDatabase.initialize();
-  DataConsistencyService.enforceGlobalConsistency({ logAuditTrail: false });
+  // Run non-blocking data consistency audit in idle background slice after mount
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        DataConsistencyService.enforceGlobalConsistency({ logAuditTrail: false });
+      } catch (err) {
+        console.warn("[Background Consistency Audit]:", err);
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   // 2. Load React States with local persisted tables on mount
   const [profile, setProfile] = useState<SchoolProfile>(() => EastportCollegeDatabase.get<SchoolProfile>("profile"));
@@ -781,17 +798,27 @@ export default function App() {
               setExamMarks(serverStores.exam_marks);
             }
 
-            // 2. SECOND: Persist each store individually with dedicated error handling so one full store never halts others
+            // 2. SECOND: Persist stores into local cache using idle time-slicing so browser rendering and interaction never freeze
             const skipKeys = new Set(["consistency_audit_report"]);
-            Object.entries(serverStores).forEach(([k, v]) => {
-              if (v !== undefined && v !== null && !skipKeys.has(k)) {
-                try {
-                  EastportCollegeDatabase.save(k, v, { skipServerPush: true });
-                } catch (saveErr) {
-                  console.warn(`[Sync Pull] Local storage write skipped for key "${k}":`, saveErr);
-                }
+            const entriesToPersist = Object.entries(serverStores).filter(
+              ([k, v]) => v !== undefined && v !== null && !skipKeys.has(k)
+            );
+            
+            const persistInChunks = (items: [string, any][], index = 0) => {
+              if (!isMounted || index >= items.length) return;
+              const [k, v] = items[index];
+              try {
+                EastportCollegeDatabase.save(k, v, { skipServerPush: true });
+              } catch (saveErr) {
+                console.warn(`[Sync Pull] Local storage write skipped for key "${k}":`, saveErr);
               }
-            });
+              if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+                (window as any).requestIdleCallback(() => persistInChunks(items, index + 1), { timeout: 100 });
+              } else {
+                setTimeout(() => persistInChunks(items, index + 1), 16);
+              }
+            };
+            persistInChunks(entriesToPersist);
           }
         }
       } catch {

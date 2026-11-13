@@ -15,3 +15,5 @@ system/database/otp_settings.json
 exports/
 scratch/
 backups/
+system/database/backups/
+*.dump
