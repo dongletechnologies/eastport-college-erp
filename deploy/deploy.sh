@@ -35,7 +35,7 @@ if [ "$(id -u)" -eq 0 ] && [ ! -f "/swapfile" ]; then
   fi
 fi
 
-export NODE_OPTIONS="--max-old-space-size=2048"
+export NODE_OPTIONS="--max-old-space-size=3584"
 
 # 2. Pre-Deployment Snapshot Backup of Current Dist & Environment
 mkdir -p "$BACKUP_DIR" logs
