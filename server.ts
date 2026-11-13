@@ -89,6 +89,7 @@ async function startServer() {
           if (contentType.includes("application/json")) {
             try {
               req.body = JSON.parse(decoded.toString("utf8"));
+              (req as any)._body = true;
               return next();
             } catch (jsonErr) {
               return res.status(400).json({ error: "Malformed JSON payload" });
@@ -97,12 +98,14 @@ async function startServer() {
             try {
               const queryStr = decoded.toString("utf8");
               req.body = Object.fromEntries(new URLSearchParams(queryStr));
+              (req as any)._body = true;
               return next();
             } catch {
               return res.status(400).json({ error: "Malformed URL-encoded payload" });
             }
           }
           (req as any).rawBody = decoded;
+          (req as any)._body = true;
           next();
         });
       });
