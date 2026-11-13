@@ -18,6 +18,7 @@
  */
 
 import React, { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Student,
   SchoolProfile,
@@ -1547,9 +1548,19 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
     });
   };
 
-  return (
-    <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center z-50 p-2 sm:p-4 animate-fadeIn">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[96vh] flex flex-col overflow-hidden text-slate-800">
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      const origOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = origOverflow;
+      };
+    }
+  }, []);
+
+  const modalContent = (
+    <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center z-[100] p-2 sm:p-4 overflow-y-auto animate-fadeIn">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[96vh] flex flex-col overflow-hidden text-slate-800 my-auto">
         
         {/* ========================================================================= */}
         {/* 1. TOP MODAL HEADER & IDENTITY BANNER */}
@@ -3811,7 +3822,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 1: SWITCH / ASSIGN COURSE */}
       {/* ========================================================================= */}
       {showCourseSwitchModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <h4 className="font-black text-sm uppercase text-slate-900">Assign / Change TVETA Program</h4>
@@ -3867,7 +3878,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 1B: ADD ELECTIVE / CUSTOM MODULAR UNIT */}
       {/* ========================================================================= */}
       {showAddCustomUnitModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <div className="flex items-center gap-2">
@@ -3980,7 +3991,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 2: RECORD / EDIT EXAM MARK */}
       {/* ========================================================================= */}
       {showRecordMarkModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <h4 className="font-black text-sm uppercase text-slate-900">Record Continuous Assessment &amp; Exam Mark</h4>
@@ -4097,7 +4108,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 3: SCHEDULE RETAKE */}
       {/* ========================================================================= */}
       {showScheduleRetakeModal && retakeTargetIncident && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <h4 className="font-black text-sm uppercase text-slate-900">Schedule Retake / Supplementary Exam</h4>
@@ -4184,7 +4195,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 4: RECORD RETAKE SCORE */}
       {/* ========================================================================= */}
       {showRecordRetakeScoreModal && retakeTargetIncident && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <h4 className="font-black text-sm uppercase text-slate-900">Record Retake / Supplementary Exam Score</h4>
@@ -4275,7 +4286,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 5: RECORD FEE PAYMENT */}
       {/* ========================================================================= */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <h4 className="font-black text-sm uppercase text-slate-900">Record Fee Payment Receipt</h4>
@@ -4434,7 +4445,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 6: ADJUST FEE STANDING & INVOICING */}
       {/* ========================================================================= */}
       {showAdjustFeeModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <div className="flex items-center gap-2">
@@ -4573,7 +4584,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       {/* SUB-MODAL 7: EDIT EXISTING PAYMENT RECEIPT */}
       {/* ========================================================================= */}
       {editingReceipt && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-60 p-4">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-[110] p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 animate-fadeIn text-slate-800">
             <div className="flex items-center justify-between pb-2 border-b border-slate-150">
               <div>
@@ -4731,6 +4742,11 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
 
     </div>
   );
+
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };
 
 export default StudentDossierModal;

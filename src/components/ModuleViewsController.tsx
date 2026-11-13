@@ -13030,15 +13030,37 @@ export default function ModuleViewsController(props: ControllerProps) {
                     const cName = classesLookupMap.get(st.classId) || st.classId;
                     const sName = streamsLookupMap.get(st.streamId) || "Not Set";
                     return (
-                      <tr key={st.id} className="hover:bg-slate-50/80 transition-colors">
+                      <tr 
+                        key={st.id} 
+                        onClick={() => startEditingStudent(st)}
+                        className="hover:bg-indigo-50/50 transition-colors cursor-pointer group"
+                      >
                         <td className="py-2.5 px-3 pl-4 font-mono font-bold text-emerald-600 whitespace-nowrap">
-                          {st.admissionNo}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startEditingStudent(st);
+                            }}
+                            className="font-mono font-bold text-emerald-600 hover:text-emerald-800 hover:underline cursor-pointer text-left"
+                            title="Open Student 360° Profile Dossier"
+                          >
+                            {st.admissionNo}
+                          </button>
                         </td>
                         <td className="py-2.5 px-3">
                           <div>
-                            <div className="font-extrabold text-slate-900">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startEditingStudent(st);
+                              }}
+                              className="font-extrabold text-slate-900 group-hover:text-indigo-600 hover:underline cursor-pointer text-left block"
+                              title="Open Student 360° Profile Dossier"
+                            >
                               {st.fullName}
-                            </div>
+                            </button>
                             {st.phone ? (
                               <span className="text-emerald-700 font-mono text-[10px] font-bold flex items-center gap-1 mt-0.5">
                                 <Smartphone className="w-3 h-3 text-emerald-600 shrink-0" />
