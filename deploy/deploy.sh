@@ -36,6 +36,7 @@ if [ "$(id -u)" -eq 0 ] && [ ! -f "/swapfile" ]; then
 fi
 
 export NODE_OPTIONS="--max-old-space-size=3584"
+export PATH="$APP_DIR/node_modules/.bin:$PATH"
 
 # 2. Pre-Deployment Snapshot Backup of Current Dist & Environment
 mkdir -p "$BACKUP_DIR" logs
