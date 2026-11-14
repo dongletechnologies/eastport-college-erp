@@ -10831,58 +10831,6 @@ export default function ModuleViewsController(props: ControllerProps) {
                             </div>
                           </div>
 
-                          {/* Public Online Application Portal & Website Integration Banner */}
-                          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 rounded-2xl border border-indigo-800/80 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                            <div className="space-y-1.5 max-w-2xl">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="bg-teal-400 text-slate-950 font-mono text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md tracking-wider">
-                                   LIVE WEB PORTAL LINK
-                                </span>
-                                <span className="text-xs text-teal-300 font-bold">
-                                  Website Student Self-Application Portal
-                                </span>
-                                <span className="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
-                                  Auto-Syncs to Central Admissions
-                                </span>
-                              </div>
-
-                              <p className="text-xs text-slate-300 leading-relaxed">
-                                Share this public portal link on your college website (<span className="text-amber-300 font-mono">"Apply Now"</span> buttons) and social media. When prospective students apply online, their dossiers, KCSE grades, and sponsor details flow straight into this admissions desk automatically.
-                              </p>
-
-                              <div className="flex items-center gap-2 pt-1 font-mono text-[11px] text-teal-300 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800 select-all overflow-x-auto max-w-full">
-                                <span className="text-slate-500 shrink-0">URL:</span>
-                                <span className="truncate">
-                                  {typeof window !== "undefined" ? window.location.origin + window.location.pathname + "#/apply" : "https://eastportinternationalcollege.ac.ke/#/apply"}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const url = window.location.origin + window.location.pathname + "#/apply";
-                                  navigator.clipboard.writeText(url);
-                                  alert(" Public Online Application Portal link copied to clipboard!\n\nYou can now paste this URL into your college website 'Apply Now' button or admissions announcements:\n" + url);
-                                }}
-                                className="px-4 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-black text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
-                              >
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>Copy Link for Website</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => window.open("#/apply", "_blank")}
-                                className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 border border-white/10"
-                              >
-                                <Eye className="w-3.5 h-3.5 text-amber-300" />
-                                <span>Test / Open Portal</span>
-                              </button>
-                            </div>
-                          </div>
-
                           {/* pipeline Detailed Table View */}
                           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-3xs font-sans text-left">
                             <div className="overflow-x-auto">
@@ -12983,19 +12931,17 @@ export default function ModuleViewsController(props: ControllerProps) {
             <table className="w-full text-left text-slate-600 border-collapse">
               <thead>
                 <tr className="bg-slate-50/80 font-bold border-b border-slate-200 text-slate-500 font-mono text-[10px] uppercase tracking-wider">
-                  <th className="py-2.5 px-3 pl-4 text-left w-36 min-w-[120px]">Adm No.</th>
-                  <th className="py-2.5 px-3 text-left w-56 min-w-[170px]">Learner</th>
-                  <th className="py-2.5 px-3 text-center w-20 min-w-[70px]">Gender</th>
-                  <th className="py-2.5 px-3 text-left min-w-[160px]">Class / Program</th>
-                  <th className="py-2.5 px-3 text-left w-28 min-w-[95px]">Adm. Date</th>
+                  <th className="py-2.5 px-3 pl-4 text-left w-40 min-w-[130px]">Adm No.</th>
+                  <th className="py-2.5 px-3 text-left min-w-[200px]">Learner</th>
+                  <th className="py-2.5 px-3 text-left min-w-[200px]">Class / Program</th>
                   <th className="py-2.5 px-3 text-center w-28 min-w-[90px]">Status</th>
-                  <th className="py-2.5 px-3 pr-4 text-right w-36 min-w-[120px]">Actions</th>
+                  <th className="py-2.5 px-3 pr-4 text-right w-40 min-w-[130px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedStudents.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 px-4 text-center bg-slate-50/50">
+                    <td colSpan={5} className="py-12 px-4 text-center bg-slate-50/50">
                       {props.students.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-2 py-4">
                           <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
@@ -13078,19 +13024,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                             ) : null}
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                          <span className={`font-semibold text-xs ${st.gender === Gender.FEMALE ? "text-rose-700" : "text-blue-700"}`}>{st.gender}</span>
-                        </td>
                         <td className="py-2.5 px-3">
-                          <span className="font-semibold text-slate-900 text-xs block truncate max-w-[200px]" title={cName.replace(" (CBC)", "")}>
+                          <span className="font-semibold text-slate-900 text-xs block truncate max-w-[240px]" title={cName.replace(" (CBC)", "")}>
                             {cName.replace(" (CBC)", "")}
                           </span>
                           <span className="text-slate-500 font-semibold block text-[10px] mt-1 pr-1">
                             Mode of Study: {sName}
                           </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-400 font-mono text-xs whitespace-nowrap">
-                          {formatDate(st.admissionDate || "2026-01-01")}
                         </td>
                         <td className="py-2.5 px-3 text-center whitespace-nowrap">
                           <span

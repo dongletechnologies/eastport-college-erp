@@ -3182,6 +3182,68 @@ async function startServer() {
   app.get("/api/auth/sms-balance", handleCarrierBalanceRequest);
   app.post("/api/auth/sms-balance", handleCarrierBalanceRequest);
 
+  // 6b. Update User Account Credentials on First-Time Setup / PIN Change (POST /api/auth/update-credentials)
+  app.post("/api/auth/update-credentials", async (req, res) => {
+    try {
+      const { userId, password, nationalId, phone, email, admissionNo } = req.body;
+      if (!userId || !password) {
+        return res.status(400).json({ success: false, error: "Missing required fields userId or password" });
+      }
+
+      const users = (inMemoryStores.get("user_accounts") as any[]) || [];
+      const updatedUsers = users.map((u: any) => {
+        if (u.id === userId || (u.admissionNo && admissionNo && u.admissionNo.toLowerCase() === admissionNo.toLowerCase())) {
+          return {
+            ...u,
+            password: password,
+            passwordHash: password,
+            rawPasswordHint: password,
+            nationalId: nationalId || u.nationalId,
+            phone: phone || u.phone,
+            email: email || u.email,
+            isPhoneVerified: Boolean(phone && phone.length >= 9) || u.isPhoneVerified,
+            isFirstLogin: false,
+            mustChangePassword: false,
+            updatedAt: new Date().toISOString()
+          };
+        }
+        return u;
+      });
+
+      inMemoryStores.set("user_accounts", updatedUsers);
+      await saveToVpsPostgres("user_accounts", updatedUsers);
+      persistServerStores(inMemoryStores);
+      invalidateSyncPullCache();
+
+      // Also synchronize staff record if user is staff member
+      if (nationalId || phone || email) {
+        const staffList = (inMemoryStores.get("staff") as any[]) || [];
+        const updatedStaff = staffList.map((st: any) => {
+          if (st.id === userId || (st.employeeNo && userId.includes(st.employeeNo))) {
+            return {
+              ...st,
+              nationalId: nationalId || st.nationalId,
+              idNumber: nationalId || st.idNumber,
+              phone: phone || st.phone,
+              email: email || st.email
+            };
+          }
+          return st;
+        });
+        inMemoryStores.set("staff", updatedStaff);
+        await saveToVpsPostgres("staff", updatedStaff);
+      }
+
+      // Broadcast real-time update to all active browser sessions
+      io.emit("realtime_db_sync", { stores: { user_accounts: updatedUsers } });
+
+      return res.json({ success: true, message: "Credentials successfully updated and persisted." });
+    } catch (err: any) {
+      console.error("[Update Credentials Error]:", err);
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
   // 7. Live Google Reviews & Trainee Ratings (GET /api/reviews/google)
   app.get("/api/reviews/google", async (req, res) => {
     try {

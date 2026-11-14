@@ -119,6 +119,29 @@ export default function LoginView({
     return merged;
   });
 
+  // Pull fresh user accounts from server upon opening Login View so updated credentials stick everywhere
+  useEffect(() => {
+    let active = true;
+    const loadFreshAccounts = async () => {
+      try {
+        const res = await fetch("/api/sync/pull?keys=user_accounts");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && data?.stores?.user_accounts && Array.isArray(data.stores.user_accounts)) {
+          const serverAccs = data.stores.user_accounts as UserAccount[];
+          setUserAccounts(serverAccs);
+          EastportCollegeDatabase.save("user_accounts", serverAccs, { skipServerPush: true });
+        }
+      } catch (e) {
+        console.warn("[LoginView] Background accounts refresh note:", e);
+      }
+    };
+    loadFreshAccounts();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const selectedSchoolId = profile.id || "school-1";
 
   // Login View Step: "credentials" -> "otp"
@@ -1315,6 +1338,37 @@ export default function LoginView({
     setUserAccounts(updatedUsers);
     EastportCollegeDatabase.save("user_accounts", updatedUsers);
 
+    // Synchronously persist to PostgreSQL / VPS server so changed PIN & ID stick across all browsers & devices
+    try {
+      await fetch("/api/auth/update-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: targetAcc.id,
+          admissionNo: targetAcc.admissionNo,
+          password: finalPass,
+          nationalId: cleanNationalId,
+          phone: finalPhone,
+          email: finalEmail
+        })
+      });
+      await fetch("/api/sync/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stores: {
+            user_accounts: updatedUsers,
+            ...(isStudent
+              ? { students: updatedStudentsList, parents: updatedParentsList }
+              : { staff: updatedSt })
+          },
+          overwrite: true
+        })
+      });
+    } catch (pushErr) {
+      console.warn("[FirstTimeSetup] Server sync note:", pushErr);
+    }
+
     setFirstTimeUserAccount(null);
 
     // 1. SUPER ADMINISTRATOR: Exempted from SMS OTP
@@ -1420,14 +1474,16 @@ export default function LoginView({
     }
 
     // 3. Verify password
-    const isDevOrSuper = isDeveloperOrSuperAdminAccount(targetAccount);
-    const accountPass = targetAccount.passwordHash || targetAccount.password || (isDevOrSuper ? "Dongle2026!" : "1234");
-    const allowsDefaultPin = !isDevOrSuper && (targetAccount.mustChangePassword === true || targetAccount.isFirstLogin === true || accountPass === "1234");
+    const isDevLead = targetAccount.id === "DEV-001" || targetAccount.employeeNo === "DEV-001" || targetAccount.id === "USR-SUPERADMIN";
+    const accountPass = targetAccount.passwordHash || targetAccount.password || (isDevLead ? "Dongle2026!" : "1234");
+    const isDefaultPin = trimmedPass === "1234" || accountPass === "1234" || !targetAccount.passwordHash;
+    const allowsDefaultPin = targetAccount.mustChangePassword === true || targetAccount.isFirstLogin === true || isDefaultPin;
+
     const isPasswordValid = 
       trimmedPass === accountPass ||
       trimmedPass === targetAccount.password ||
       trimmedPass === targetAccount.passwordHash ||
-      (isDevOrSuper && (trimmedPass === "Dongle2026!" || trimmedPass === "1234")) ||
+      (isDevLead && (trimmedPass === "Dongle2026!" || trimmedPass === "1234")) ||
       (allowsDefaultPin && (trimmedPass === "1234" || trimmedPass === "123456"));
 
     if (!isPasswordValid) {
@@ -1437,10 +1493,10 @@ export default function LoginView({
     }
 
     // 4. Determine if FIRST-TIME LOGIN / MANDATORY PASSWORD CHANGE applies
+    // Mandatory for any user (admins, staff, students) logging in with default PIN 1234 or flagged for first-time onboarding
     const effectivePhone = foundPhone || targetAccount.phone || "";
-    const isDefaultPin = !isDevOrSuper && (trimmedPass === "1234" || accountPass === "1234" || !targetAccount.passwordHash);
-    const isPhoneUnverifiedOrMissing = !isDevOrSuper && (!effectivePhone || !targetAccount.isPhoneVerified || effectivePhone.replace(/\D/g, "").length < 8);
-    const isFirstTimeSession = !isDevOrSuper && (targetAccount.isFirstLogin === true || targetAccount.mustChangePassword === true || isDefaultPin || isPhoneUnverifiedOrMissing);
+    const isPhoneUnverifiedOrMissing = !effectivePhone || !targetAccount.isPhoneVerified || effectivePhone.replace(/\D/g, "").length < 8;
+    const isFirstTimeSession = !isDevLead && (targetAccount.isFirstLogin === true || targetAccount.mustChangePassword === true || isDefaultPin || isPhoneUnverifiedOrMissing);
 
     if (isFirstTimeSession) {
       // First-time setup: prompt user to link phone, provide guardian details (for students), and set strong custom password
