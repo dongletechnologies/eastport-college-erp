@@ -206,8 +206,16 @@ export default function MassStudentIdDownloadModal({
   if (!isOpen) return null;
 
   const modalNode = (
-    <div className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fadeIn font-sans">
-      <div className="bg-white rounded-3xl max-w-5xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] my-auto">
+    <div 
+      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-hidden font-sans"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isGenerating) onClose();
+      }}
+    >
+      <div 
+        className="relative bg-white rounded-3xl max-w-5xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col h-[90vh] max-h-[90vh] animate-fadeIn"
+        onClick={(e) => e.stopPropagation()}
+      >
         
         {/* MODAL HEADER */}
         <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 border-b border-indigo-900/50 flex items-center justify-between shrink-0">

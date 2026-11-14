@@ -1559,8 +1559,16 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
   }, []);
 
   const modalContent = (
-    <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center z-[100] p-2 sm:p-4 overflow-y-auto animate-fadeIn">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[96vh] flex flex-col overflow-hidden text-slate-800 my-auto">
+    <div 
+      className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center z-[100] p-3 sm:p-6 overflow-hidden"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div 
+        className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full h-[92vh] max-h-[92vh] flex flex-col overflow-hidden text-slate-800 animate-fadeIn"
+        onClick={(e) => e.stopPropagation()}
+      >
         
         {/* ========================================================================= */}
         {/* 1. TOP MODAL HEADER & IDENTITY BANNER */}
