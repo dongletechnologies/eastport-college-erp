@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   LayoutDashboard,
   UserPlus,
@@ -445,52 +445,55 @@ export default function Sidebar({
     };
   }).filter(group => group.modules.length > 0);
 
+  // Auto-close on Escape key for native drawer UX
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onMobileClose?.();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen, onMobileClose]);
+
   return (
     <>
-      {/* Mobile Backdrop Overlay */}
+      {/* Mobile Backdrop Overlay with high z-index and smooth blur */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[60] lg:hidden transition-opacity duration-300 ease-in-out"
           onClick={onMobileClose}
+          aria-hidden="true"
         />
       )}
 
       <aside
         id="sidebar-container"
-        className={`fixed inset-y-0 left-0 z-50 w-68 bg-white text-slate-800 flex flex-col h-screen border-r border-slate-200/80 shrink-0 shadow-xs font-sans transition-transform duration-300 transform lg:translate-x-0 lg:static lg:flex ${
+        className={`fixed inset-y-0 left-0 z-[70] w-[288px] sm:w-80 max-w-[85vw] bg-white text-slate-800 flex flex-col h-screen border-r border-slate-200/80 shrink-0 shadow-2xl rounded-r-2xl sm:rounded-r-3xl font-sans transition-transform duration-300 ease-out transform lg:translate-x-0 lg:static lg:flex lg:w-68 lg:rounded-none lg:shadow-xs ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Brand Title Area for Eastport International College */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src="/eastport_sidebar_logo.png" alt="Eastport International Training College Logo" className="w-12 h-12 object-contain shrink-0 drop-shadow-sm" />
-            <div>
-              <h1 className="font-bold text-[11px] text-slate-900 leading-snug font-sans max-w-[155px]">
+          <div className="flex items-center gap-3 min-w-0">
+            <img src="/eastport_sidebar_logo.png" alt="Eastport International Training College Logo" className="w-11 h-11 object-contain shrink-0 drop-shadow-sm" />
+            <div className="min-w-0">
+              <h1 className="font-bold text-[11.5px] text-slate-900 leading-snug font-sans truncate">
                 {schoolName || "Eastport International Training College"}
               </h1>
               <span className="text-[9px] text-amber-600 font-extrabold uppercase tracking-wider block mt-0.5">Campus Portal</span>
             </div>
           </div>
-          {/* Mobile close button & Quick Logout */}
-          <div className="flex items-center gap-1.5 lg:hidden">
-            {onLogout && (
-              <button
-                type="button"
-                onClick={onLogout}
-                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold flex items-center gap-1 shadow-3xs transition-all cursor-pointer"
-                title="Sign Out / Log Out"
-              >
-                <LogOut className="w-3.5 h-3.5 text-rose-600" />
-                <span>Log Out</span>
-              </button>
-            )}
+          {/* Mobile Sleek Dismiss Button - No misplaced floating logout */}
+          <div className="flex items-center lg:hidden shrink-0">
             {onMobileClose && (
               <button
                 type="button"
                 onClick={onMobileClose}
-                className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg cursor-pointer"
-                aria-label="Close sidebar"
+                className="p-2 hover:bg-slate-100 active:bg-slate-200 text-slate-500 hover:text-slate-800 rounded-full cursor-pointer transition-colors border border-slate-200/80 shadow-3xs active:scale-95"
+                aria-label="Close sidebar menu"
+                title="Close menu"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -586,7 +589,10 @@ export default function Sidebar({
           <div className="p-3 border-t border-slate-200/80 bg-slate-50/95 flex items-center justify-between gap-2.5 shrink-0 select-none sticky bottom-0 z-10 shadow-xs">
             <button
               type="button"
-              onClick={onOpenProfile}
+              onClick={() => {
+                onOpenProfile?.();
+                onMobileClose?.();
+              }}
               title={onOpenProfile ? "Click to view Account Profile Dossier" : undefined}
               className={`flex items-center gap-2.5 min-w-0 flex-1 text-left group/acc rounded-lg p-1 -ml-1 transition-all ${
                 onOpenProfile ? "hover:bg-slate-200/60 cursor-pointer" : ""
@@ -623,9 +629,13 @@ export default function Sidebar({
             {onLogout && (
               <button
                 type="button"
-                onClick={onLogout}
+                onClick={() => {
+                  if (window.confirm("Are you sure you want to sign out of Eastport College ERP?")) {
+                    onLogout();
+                  }
+                }}
                 title="Sign Out / Logout"
-                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200/80 transition-all flex items-center justify-center shrink-0 shadow-3xs cursor-pointer"
+                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200/80 active:bg-rose-100 transition-all flex items-center justify-center shrink-0 shadow-3xs cursor-pointer active:scale-95"
                 aria-label="Logout"
               >
                 <LogOut className="w-4 h-4 text-rose-500" />

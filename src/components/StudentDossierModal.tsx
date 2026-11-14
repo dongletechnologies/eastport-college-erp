@@ -109,6 +109,7 @@ import { PassportPhotoUploadModal } from "./PassportPhotoUploadModal";
 import { canManageStudentPassportPhoto } from "../services/passportPhotoService";
 import ParentSearchPicker from "./ParentSearchPicker";
 import LectureVenueCohortPicker from "./LectureVenueCohortPicker";
+import { isTopSystemAdmin } from "../lib/accessControl";
 
 export type DossierTab =
   | "overview"
@@ -191,6 +192,7 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
 
   // Edit Bio Form State
   const [editAdmissionNo, setEditAdmissionNo] = useState(student.admissionNo || "");
+  const [editClassId, setEditClassId] = useState(student.classId || "");
   const [editFullName, setEditFullName] = useState(student.fullName);
   const [editGender, setEditGender] = useState<Gender>(student.gender);
   const [editDob, setEditDob] = useState(student.dateOfBirth || "");
@@ -335,10 +337,22 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
 
   const isAdmin = canEditDossier;
 
+  // Top 3 System Administrators have sovereign authority to edit all records excluding system-generated admissionNo
+  const isTopAdmin = useMemo(() => {
+    return (
+      isTopSystemAdmin(currentUser) ||
+      role === UserRole.SUPER_ADMIN ||
+      role === UserRole.SYSTEM_DEVELOPER ||
+      roleStr.includes("DEVELOPER") ||
+      roleStr.includes("SUPER_ADMIN")
+    );
+  }, [currentUser, role, roleStr]);
+
   // Sync state if student prop changes
   useEffect(() => {
     setStudent(initialStudent);
     setEditAdmissionNo(initialStudent.admissionNo || "");
+    setEditClassId(initialStudent.classId || "");
     setEditFullName(initialStudent.fullName);
     setEditGender(initialStudent.gender);
     setEditDob(initialStudent.dateOfBirth || "");
@@ -615,6 +629,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
     setEditDob(student.dateOfBirth || "");
     setEditPrevSchool(student.previousSchool || "");
     setEditAdmDate(student.admissionDate || "");
+    setEditClassId(student.classId || "");
     setEditStatus(student.status);
     setEditStreamId(student.streamId || "");
     setEditParentId(student.guardianId || "");
@@ -649,6 +664,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
   }, [
     isEditingBio,
     editFullName,
+    editClassId,
     editGender,
     editDob,
     editPrevSchool,
@@ -682,9 +698,19 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       // Admission number is an immutable primary key across all college ledgers & logins
       const cleanAdmissionNo = student.admissionNo;
 
+      // Top 3 Admins can reassign Course Program; automatically synchronize curricular modular units
+      if (editClassId && editClassId !== student.classId) {
+        DataConsistencyService.assignStudentCourse(
+          student.id,
+          editClassId,
+          currentUser?.fullName || (isTopAdmin ? "Top System Admin" : "Academic Registry")
+        );
+      }
+
       const updatedStudent: Student = {
         ...student,
         admissionNo: cleanAdmissionNo,
+        classId: editClassId || student.classId,
         fullName: editFullName.trim(),
         gender: editGender,
         dateOfBirth: editDob,
@@ -1962,19 +1988,28 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                   {/* Top Bar with Title, Status & Save Button */}
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-slate-200 gap-3">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="p-1.5 bg-indigo-100 text-indigo-700 rounded-lg">
                           <Edit className="w-4 h-4" />
                         </span>
                         <h4 className="font-black text-base uppercase text-slate-800 tracking-wide">
                           Edit Student Dossier Records
                         </h4>
-                        <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
-                          Admin Registry Mode
-                        </span>
+                        {isTopAdmin ? (
+                          <span className="text-[10px] font-mono font-bold bg-indigo-100 text-indigo-900 px-2.5 py-0.5 rounded-full border border-indigo-300 flex items-center gap-1 shadow-2xs">
+                            <ShieldCheck className="w-3 h-3 text-indigo-700" />
+                            Top 3 Admin Sovereign Mode (Full Edit Access)
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
+                            Admin Registry Mode
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        Editing authorized operational demographics for <span className="font-bold text-slate-700">{student.fullName}</span>. Permanent identity keys are safely locked.
+                        {isTopAdmin
+                          ? "Top 3 System Administrators can edit all student demographics, course program, matriculation dates, status, contacts, and welfare fields (system-generated admission number is immutable)."
+                          : `Editing authorized operational demographics for ${student.fullName}. System-generated keys are protected.`}
                       </p>
                     </div>
 
@@ -2029,66 +2064,121 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     <div className="flex items-center justify-between">
                       <h5 className="text-xs font-black uppercase text-slate-700 flex items-center gap-1.5">
                         <Lock className="w-3.5 h-3.5 text-slate-500" />
-                        1. Permanent Registry Identification (Protected Keys)
+                        1. Permanent Registry Identification & Core Enrollment
                       </h5>
                       <span className="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
-                        Read-Only Protected
+                        {isTopAdmin ? "Top 3 Admin Authority Enabled" : "Registry Protected"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Admission Number (ADM No.)
-                        </span>
-                        <div className="flex items-center justify-between mt-1">
-                          <span className="font-mono font-black text-sm text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-150">
+                      {/* Admission Number: System Generated & Immutable */}
+                      <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                            <Lock className="w-3 h-3 text-slate-400" />
+                            Admission Number (ADM No.)
+                          </span>
+                          <span className="text-[9px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded-full uppercase">
+                            System Generated
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between mt-1.5">
+                          <span className="font-mono font-black text-sm text-indigo-700 bg-indigo-50/80 px-2.5 py-1 rounded-lg border border-indigo-200">
                             {student.admissionNo}
                           </span>
-                          <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1">
+                          <span className="text-[9.5px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md flex items-center gap-1">
                             <Lock className="w-2.5 h-2.5" /> Immutable
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-400 mt-1">
-                          Locked to safeguard fee ledgers, exam marks, and login sessions.
+                        <p className="text-[10px] text-slate-400 mt-1.5 leading-tight">
+                          System generated upon enrollment. Protected from modification to preserve relational fee bills, receipts, and KNEC exam marks.
                         </p>
                       </div>
 
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Official Admission Date
-                        </span>
-                        <div className="flex items-center justify-between mt-1">
-                          <span className="font-mono font-bold text-slate-800 text-xs py-0.5">
+                      {/* Official Admission Date: Editable by Top 3 Admins */}
+                      <div className={`bg-white p-3.5 rounded-xl border shadow-2xs ${isTopAdmin ? "border-indigo-200" : "border-slate-200"}`}>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 text-slate-700">
+                            <Calendar className="w-3 h-3 text-indigo-600" />
+                            Official Admission Date
+                          </span>
+                          {isTopAdmin ? (
+                            <span className="text-[9px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 px-1.5 py-0.2 rounded uppercase">
+                              Top 3 Admin
+                            </span>
+                          ) : (
+                            <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              Registry Record
+                            </span>
+                          )}
+                        </div>
+                        {isTopAdmin ? (
+                          <input
+                            type="date"
+                            value={editAdmDate}
+                            onChange={(e) => setEditAdmDate(e.target.value)}
+                            className="w-full mt-1.5 bg-indigo-50/30 border border-indigo-300 rounded-lg p-2 text-xs font-mono font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                          />
+                        ) : (
+                          <div className="mt-1 font-mono font-bold text-slate-800 text-xs py-1">
                             {formatDate(student.admissionDate) || "06 Jan 2026"}
-                          </span>
-                          <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                            Registry Record
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-slate-400 mt-1">
-                          Official matriculation timestamp recorded in the registry ledger.
+                          </div>
+                        )}
+                        <p className="text-[10px] text-slate-400 mt-1.5 leading-tight">
+                          {isTopAdmin
+                            ? "Top 3 Admin can adjust student matriculation date for historical or transfer records."
+                            : "Official matriculation timestamp recorded in the registry ledger."}
                         </p>
                       </div>
 
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Enrolled Academic Course
-                        </span>
-                        <div className="flex items-center justify-between mt-1">
-                          <span className="font-bold text-slate-800 text-xs truncate max-w-[150px]" title={matchedCourse?.name || student.classId}>
-                            {matchedCourse?.name || student.classId || "TVETA Course"}
+                      {/* Enrolled Academic Course: Editable by Top 3 Admins */}
+                      <div className={`bg-white p-3.5 rounded-xl border shadow-2xs ${isTopAdmin ? "border-indigo-200" : "border-slate-200"}`}>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 text-slate-700">
+                            <BookOpen className="w-3 h-3 text-indigo-600" />
+                            Enrolled TVETA Course
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => setShowCourseSwitchModal(true)}
-                            className="text-[10px] font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded border border-indigo-200 flex items-center gap-1 cursor-pointer transition-colors"
-                          >
-                            <BookOpen className="w-2.5 h-2.5" /> Switch
-                          </button>
+                          {isTopAdmin ? (
+                            <span className="text-[9px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 px-1.5 py-0.2 rounded uppercase">
+                              Top 3 Admin
+                            </span>
+                          ) : (
+                            <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              Enrolled
+                            </span>
+                          )}
                         </div>
-                        <p className="text-[10px] text-slate-400 mt-1">
-                          To transfer courses, use the guided Curricular Reassignment flow.
+                        {isTopAdmin ? (
+                          <select
+                            value={editClassId}
+                            onChange={(e) => setEditClassId(e.target.value)}
+                            className="w-full mt-1.5 bg-indigo-50/30 border border-indigo-300 rounded-lg p-2 text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none truncate"
+                          >
+                            {EASTPORT_COURSES_CATALOG.map((c) => (
+                              <option key={c.id || c.code} value={c.name}>
+                                {c.code} — {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="font-bold text-slate-800 text-xs truncate max-w-[150px]" title={matchedCourse?.name || student.classId}>
+                              {matchedCourse?.name || student.classId || "TVETA Course"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShowCourseSwitchModal(true)}
+                              className="text-[10px] font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded border border-indigo-200 flex items-center gap-1 cursor-pointer transition-colors"
+                            >
+                              <BookOpen className="w-2.5 h-2.5" /> Switch
+                            </button>
+                          </div>
+                        )}
+                        <p className="text-[10px] text-slate-400 mt-1.5 leading-tight">
+                          {isTopAdmin
+                            ? "Top 3 Admin can reassign course. Curricular modular units will synchronize automatically upon save."
+                            : "To transfer courses, use the guided Curricular Reassignment flow."}
                         </p>
                       </div>
                     </div>

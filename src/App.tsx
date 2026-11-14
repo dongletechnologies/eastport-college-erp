@@ -1888,6 +1888,7 @@ export default function App() {
             userTitle={activeUserDetails.title}
             userPhotoUrl={getProfilePhotoUrl(activeUserDetails.name, undefined, simulatedRole, activeUserDetails.photoUrl || currentUser?.photoUrl)}
             onOpenProfile={() => {
+              setMobileSidebarOpen(false);
               setUserProfileModalOpen(true);
               handleLogActionAndAudit("Profile View", "Opened user profile modal from sidebar user card");
             }}
