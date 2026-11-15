@@ -144,6 +144,7 @@ export interface StudentDossierModalProps {
   role?: string | UserRole;
   currentUser?: any;
   initialTab?: DossierTab;
+  startInEditMode?: boolean;
   onClose: () => void;
   onUpdateStudents: (students: Student[]) => void;
   onUpdateExamMarks?: (marks: ExamMark[]) => void;
@@ -176,6 +177,7 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
   role = UserRole.ADMIN,
   currentUser,
   initialTab = "overview",
+  startInEditMode = false,
   onClose,
   onUpdateStudents,
   onUpdateExamMarks,
@@ -186,7 +188,7 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
   // Active Student State (supports in-modal updates)
   const [student, setStudent] = useState<Student>(initialStudent);
   const [activeTab, setActiveTab] = useState<DossierTab>(initialTab);
-  const [isEditingBio, setIsEditingBio] = useState(false);
+  const [isEditingBio, setIsEditingBio] = useState(Boolean(startInEditMode));
   const [isSavingBio, setIsSavingBio] = useState(false);
   const [bioSaveSuccess, setBioSaveSuccess] = useState(false);
 
@@ -371,6 +373,11 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
     setEditEmergPhone(initialStudent.medicalInfo?.emergencyContactPhone || "");
     setEditPhotoUrl(initialStudent.photoUrl || "");
 
+    if (startInEditMode) {
+      setIsEditingBio(true);
+      setActiveTab("overview");
+    }
+
     if (initialStudent.enrolledUnitCodes && initialStudent.enrolledUnitCodes.length > 0) {
       setSelectedUnitCodes(initialStudent.enrolledUnitCodes);
     } else {
@@ -379,7 +386,7 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
       ) || EASTPORT_COURSES_CATALOG[0];
       setSelectedUnitCodes(initCourse?.units?.map(u => u.unitCode) || []);
     }
-  }, [initialStudent]);
+  }, [initialStudent, startInEditMode]);
 
   // Matched Course from TVETA Catalog
   const matchedCourse = useMemo(() => {
@@ -1708,6 +1715,58 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
 
           {/* Top Quick Actions */}
           <div className="flex items-center gap-2">
+            {canEditDossier && (
+              isEditingBio ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleCancelEditBio}
+                    disabled={isSavingBio}
+                    className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs px-3 py-1.5 rounded-lg transition-all border border-slate-700 cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveBio}
+                    disabled={isSavingBio}
+                    className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 border border-emerald-400/30"
+                    title="Save student dossier changes"
+                  >
+                    {bioSaveSuccess ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                        <span>Saved!</span>
+                      </>
+                    ) : isSavingBio ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Save Dossier</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("overview");
+                    setIsEditingBio(true);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1.5 rounded-lg transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95 border border-emerald-400/30"
+                  title="Edit student dossier records, contacts, and program"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                  <span>Edit Dossier</span>
+                </button>
+              )
+            )}
+
             <button
               type="button"
               onClick={handleDownloadDossierPDF}
@@ -1802,10 +1861,24 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                   <span>National ID/UPI: {student.upi || student.knecNo || "TVET-UPI-8842"}</span>
                 </div>
 
-                <div className="flex items-center gap-2 mt-1.5">
+                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                   <span className="text-[11px] font-extrabold text-indigo-300 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-800/60">
                     {matchedCourse.name} ({matchedCourse.code})
                   </span>
+                  {canEditDossier && !isEditingBio && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("overview");
+                        setIsEditingBio(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 hover:text-white bg-emerald-950/80 hover:bg-emerald-900 px-2.5 py-0.5 rounded border border-emerald-700/70 transition-all cursor-pointer shadow-xs active:scale-95"
+                      title="Edit student demographics, contacts, and program"
+                    >
+                      <Edit className="w-3 h-3 text-emerald-400" />
+                      <span>Edit Student Details</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1855,13 +1928,13 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
         {/* ========================================================================= */}
         {/* 3. TAB NAVIGATION BAR */}
         {/* ========================================================================= */}
-        <div className="bg-slate-100 border-b border-slate-200 px-4 flex items-center justify-between gap-2 overflow-x-auto shrink-0 select-none">
-          <div className="flex items-center gap-1 py-1.5 min-w-max">
+        <div className="bg-slate-100 border-b border-slate-200 px-4 flex items-center justify-between gap-3 shrink-0 select-none">
+          <div className="flex items-center gap-1 py-1.5 overflow-x-auto min-w-0 flex-1">
             
             <button
               type="button"
               onClick={() => setActiveTab("overview")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                 activeTab === "overview"
                   ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
@@ -1874,7 +1947,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <button
               type="button"
               onClick={() => setActiveTab("courses")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                 activeTab === "courses"
                   ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
@@ -1887,7 +1960,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <button
               type="button"
               onClick={() => setActiveTab("academics")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                 activeTab === "academics"
                   ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
@@ -1900,7 +1973,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <button
               type="button"
               onClick={() => setActiveTab("retakes")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                 activeTab === "retakes"
                   ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
@@ -1913,7 +1986,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <button
               type="button"
               onClick={() => setActiveTab("finance")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                 activeTab === "finance"
                   ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
@@ -1926,7 +1999,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <button
               type="button"
               onClick={() => setActiveTab("campus")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                 activeTab === "campus"
                   ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
@@ -1940,7 +2013,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
               <button
                 type="button"
                 onClick={() => setActiveTab("audit")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                   activeTab === "audit"
                     ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
@@ -1953,22 +2026,57 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
 
           </div>
 
-          {/* Edit Bio Toggle Button if Admin */}
-          {canEditDossier && activeTab === "overview" && (
-            <button
-              type="button"
-              onClick={() => {
-                if (isEditingBio) {
-                  handleCancelEditBio();
-                } else {
-                  setIsEditingBio(true);
-                }
-              }}
-              className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm"
-            >
-              <Edit className="w-3.5 h-3.5" />
-              <span>{isEditingBio ? "Close Edit Mode" : "Edit Student Dossier"}</span>
-            </button>
+          {/* Edit Bio & Save Button Container Pinned on the Right */}
+          {canEditDossier && (
+            <div className="shrink-0 flex items-center gap-1.5 py-1.5">
+              {isEditingBio ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleCancelEditBio}
+                    disabled={isSavingBio}
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    Close Edit Mode
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveBio}
+                    disabled={isSavingBio}
+                    className="text-xs font-black px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+                  >
+                    {bioSaveSuccess ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Saved!</span>
+                      </>
+                    ) : isSavingBio ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Save Changes</span>
+                      </>
+                    )}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("overview");
+                    setIsEditingBio(true);
+                  }}
+                  className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                  <span>Edit Student Dossier</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -2526,14 +2634,30 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     
                     {/* Demographics Card */}
                     <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between pb-2 border-b border-slate-150">
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-150 flex-wrap gap-2">
                         <h4 className="font-black text-xs uppercase tracking-wider text-slate-800 flex items-center gap-2">
                           <User className="w-4 h-4 text-indigo-600" />
                           <span>Official Personal & Demographics Record</span>
                         </h4>
-                        <span className="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                          ADM: {student.admissionNo}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                            ADM: {student.admissionNo}
+                          </span>
+                          {canEditDossier && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveTab("overview");
+                                setIsEditingBio(true);
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1 rounded-lg transition-all shadow-xs cursor-pointer active:scale-95"
+                              title="Edit personal details, contacts, and demographics"
+                            >
+                              <Edit className="w-3 h-3" />
+                              <span>Edit Details</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
@@ -2696,6 +2820,21 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                         </h4>
 
                         <div className="space-y-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveTab("overview");
+                              setIsEditingBio(true);
+                            }}
+                            className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-bold border border-indigo-300 bg-indigo-600 text-white hover:bg-indigo-700 transition-all flex items-center justify-between cursor-pointer shadow-sm active:scale-95"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Edit className="w-4 h-4 text-white" />
+                              <span>Edit Student Dossier Details</span>
+                            </span>
+                            <ChevronRight className="w-4 h-4 opacity-80" />
+                          </button>
+
                           <button
                             type="button"
                             onClick={handleTogglePortalStatus}

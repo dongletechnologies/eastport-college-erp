@@ -1594,6 +1594,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
   // Managing Student Editing
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [dossierStartInEditMode, setDossierStartInEditMode] = useState(false);
   const [isEditingProfileForm, setIsEditingProfileForm] = useState(false);
   const [editStudentParentId, setEditStudentParentId] = useState("");
   const [editStudentStreamId, setEditStudentStreamId] = useState("");
@@ -13182,18 +13183,38 @@ export default function ModuleViewsController(props: ControllerProps) {
                         <td className="py-2.5 px-3 pr-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
                             {isAdminUser ? (
-                              <button
-                                type="button"
-                                onClick={() => startEditingStudent(st)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors cursor-pointer shadow-3xs"
-                                title="Manage profile, demographics, streams and parent mappings"
-                              >
-                                <span>Profile &amp; Manage</span>
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDossierStartInEditMode(true);
+                                    startEditingStudent(st);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer shadow-3xs active:scale-95"
+                                  title="Edit student dossier records (demographics, contacts, program)"
+                                >
+                                  <Edit className="w-3 h-3" />
+                                  <span>Edit Dossier</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDossierStartInEditMode(false);
+                                    startEditingStudent(st);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors cursor-pointer shadow-3xs"
+                                  title="View full 360° student profile and manage records"
+                                >
+                                  <span>Profile &amp; Manage</span>
+                                </button>
+                              </>
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => startEditingStudent(st)}
+                                onClick={() => {
+                                  setDossierStartInEditMode(false);
+                                  startEditingStudent(st);
+                                }}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors cursor-pointer shadow-3xs"
                                 title="View student profile, allergies, and contact details"
                               >
@@ -13265,8 +13286,10 @@ export default function ModuleViewsController(props: ControllerProps) {
               role={props.role}
               currentUser={(props as any).currentUser}
               initialTab="overview"
+              startInEditMode={dossierStartInEditMode}
               onClose={() => {
                 setEditingStudent(null);
+                setDossierStartInEditMode(false);
                 setIsEditingProfileForm(false);
               }}
               onUpdateStudents={(newStudents) => {
