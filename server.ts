@@ -17,7 +17,9 @@ import {
   getAllVpsPostgresStores,
   recordMpesaTransaction,
   getVpsMpesaTransactions,
-  logVpsAudit
+  logVpsAudit,
+  syncStoreToRelational,
+  queryVpsDatabase
 } from "./src/db/vpsPostgres";
 import { OnfonSmsService } from "./src/server/onfonService";
 
@@ -243,6 +245,80 @@ async function startServer() {
   app.get("/api/health", handleHealthCheck);
   app.get("/ping", (req, res) => res.status(200).send("pong"));
 
+  // Relational Normalization Audit Endpoint
+  app.get("/api/v2/normalization/status", async (req, res) => {
+    try {
+      const dbStatus = await testVpsDatabaseConnection();
+      let auditRows: any[] = [];
+      if (dbStatus.connected) {
+        const auditRes = await queryVpsDatabase(`
+          SELECT 'students' as table_name, count(*) as row_count, 0 as financial_sum FROM students
+          UNION ALL
+          SELECT 'student_fee_bills', count(*), sum(total_billed) FROM student_fee_bills
+          UNION ALL
+          SELECT 'fee_receipts', count(*), sum(amount_paid) FROM fee_receipts
+          UNION ALL
+          SELECT 'user_accounts', count(*), 0 FROM user_accounts
+          UNION ALL
+          SELECT 'staff', count(*), 0 FROM staff
+          UNION ALL
+          SELECT 'eastport_courses', count(*), 0 FROM eastport_courses
+          UNION ALL
+          SELECT 'school_classes', count(*), 0 FROM school_classes
+          UNION ALL
+          SELECT 'class_streams', count(*), 0 FROM class_streams;
+        `);
+        auditRows = auditRes.rows;
+      }
+      return res.json({
+        success: true,
+        databaseConnected: dbStatus.connected,
+        normalizedTables: auditRows,
+        timestamp: new Date().toISOString()
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e.message });
+    }
+  });
+
+  // Dedicated Relational Student API
+  app.get("/api/v2/students", async (req, res) => {
+    try {
+      const q = req.query.q ? String(req.query.q).toLowerCase() : null;
+      let sql = `SELECT * FROM students`;
+      const params: any[] = [];
+      if (q) {
+        sql += ` WHERE LOWER(full_name) LIKE $1 OR LOWER(admission_no) LIKE $1 OR LOWER(course_name) LIKE $1`;
+        params.push(`%${q}%`);
+      }
+      sql += ` ORDER BY admission_no ASC`;
+      const result = await queryVpsDatabase(sql, params);
+      return res.json({
+        success: true,
+        count: result.rows.length,
+        students: result.rows
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e.message });
+    }
+  });
+
+  // Dedicated Relational Finance Summary API
+  app.get("/api/v2/finance/summary", async (req, res) => {
+    try {
+      const billRes = await queryVpsDatabase(`SELECT count(*) as total_bills, sum(total_billed) as total_billed, sum(paid_amount) as bill_paid, sum(balance) as total_balance FROM student_fee_bills`);
+      const receiptRes = await queryVpsDatabase(`SELECT count(*) as total_receipts, sum(amount_paid) as total_collected FROM fee_receipts WHERE is_reversed = false`);
+      return res.json({
+        success: true,
+        bills: billRes.rows[0],
+        receipts: receiptRes.rows[0],
+        timestamp: new Date().toISOString()
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e.message });
+    }
+  });
+
   io.on("connection", (socket) => {
     activeConnectedUsers++;
     console.log(`[Socket.io Realtime] Client connected: ${socket.id}. Active users: ${activeConnectedUsers}`);
@@ -449,6 +525,10 @@ async function startServer() {
         updates[k] = v;
         inMemoryStores.set(k, v);
         await saveToVpsPostgres(k, v);
+        // Dual-Write Bridge: asynchronous background upsert into 3NF normalized tables
+        syncStoreToRelational(k, v).catch(err => {
+          console.warn(`[Relational Dual-Write Warning for ${k}]:`, err?.message || err);
+        });
       };
 
       if (key && data !== undefined) {
@@ -3217,6 +3297,7 @@ async function startServer() {
 
       inMemoryStores.set("user_accounts", updatedUsers);
       await saveToVpsPostgres("user_accounts", updatedUsers);
+      syncStoreToRelational("user_accounts", updatedUsers).catch(() => {});
       persistServerStores(inMemoryStores);
       invalidateSyncPullCache();
 
@@ -3242,6 +3323,7 @@ async function startServer() {
         });
         inMemoryStores.set("staff", updatedStaff);
         await saveToVpsPostgres("staff", updatedStaff);
+        syncStoreToRelational("staff", updatedStaff).catch(() => {});
       }
 
       // Broadcast real-time update to all active browser sessions
