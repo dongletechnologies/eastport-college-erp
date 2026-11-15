@@ -1849,7 +1849,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
               title="Download official high-definition 360° Student Dossier PDF file"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Download Dossier PDF</span>
+              <span className="hidden sm:inline">Print Official Dossier PDF</span>
             </button>
 
             <button
@@ -4252,6 +4252,62 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
           </div>
 
           <div className="flex items-center gap-2">
+            {canEditDossier && (
+              isEditingBio ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleCancelEditBio}
+                    disabled={isSavingBio}
+                    className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-3.5 py-2 rounded-lg transition-all cursor-pointer disabled:opacity-50"
+                    title="Cancel changes and exit editing mode"
+                  >
+                    Cancel
+                  </button>
+
+                  {isDataAltered && (
+                    <button
+                      type="button"
+                      onClick={handleSaveBio}
+                      disabled={isSavingBio}
+                      className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs px-4 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 border border-emerald-400/30 animate-fade-in"
+                      title="Save altered student dossier records"
+                    >
+                      {bioSaveSuccess ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                          <span>Saved!</span>
+                        </>
+                      ) : isSavingBio ? (
+                        <>
+                          <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Saving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-3.5 h-3.5" />
+                          <span>Save Changes</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("overview");
+                    setIsEditingBio(true);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs px-4 py-2 rounded-lg transition-all shadow-sm flex items-center gap-1.5 cursor-pointer border border-emerald-400/30"
+                  title="Edit student dossier records, contacts, and program"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                  <span>Edit Dossier</span>
+                </button>
+              )
+            )}
+
             <button
               type="button"
               onClick={handleDownloadDossierPDF}
