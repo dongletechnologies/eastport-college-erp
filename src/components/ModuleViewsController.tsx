@@ -237,6 +237,7 @@ import {
 } from "../types";
 import KenyanFinanceView from "./KenyanFinanceView";
 import SchoolFinanceView from "./SchoolFinanceView";
+import { ErrorBoundary } from "./ErrorBoundary";
 import ProcurementModuleView from "./ProcurementModuleView";
 import ReceptionVisitorView, { InquiryRecord } from "./ReceptionVisitorView";
 import ExcelDataImporter from "./ExcelDataImporter";
@@ -30277,32 +30278,34 @@ export default function ModuleViewsController(props: ControllerProps) {
             </div>
           </div>
         ) : (
-          <SchoolFinanceView
-            students={props.students}
-            parents={props.parents}
-            staff={props.staff}
-            classes={props.classes}
-            streams={props.streams}
-            feeBills={props.feeBills}
-            feeReceipts={props.feeReceipts}
-            feeStructures={props.feeStructures}
-            onUpdateFeeStructures={props.onUpdateFeeStructures}
-            expenses={props.expenses}
-            assets={props.assets}
-            announcements={props.announcements}
-            dms={props.dms}
-            onUpdateAnnouncements={props.onUpdateAnnouncements}
-            onUpdateFeeBills={props.onUpdateFeeBills}
-            onUpdateFeeReceipts={props.onUpdateFeeReceipts}
-            onUpdateStudents={props.onUpdateStudents}
-            onUpdateExpenses={props.onUpdateExpenses}
-            onUpdateAssets={props.onUpdateAssets}
-            onUpdateDms={props.onUpdateDms}
-            role={props.role}
-            profile={props.profile}
-            currentUser={props.currentUser}
-            isReadOnly={isUserSystemReadOnly(props.currentUser) || !canEditFinance(props.currentUser, props.role)}
-          />
+          <ErrorBoundary title="Fees & Fee Collections Ledger">
+            <SchoolFinanceView
+              students={props.students || []}
+              parents={props.parents || []}
+              staff={props.staff || []}
+              classes={props.classes || []}
+              streams={props.streams || []}
+              feeBills={props.feeBills || []}
+              feeReceipts={props.feeReceipts || []}
+              feeStructures={props.feeStructures}
+              onUpdateFeeStructures={props.onUpdateFeeStructures}
+              expenses={props.expenses || []}
+              assets={props.assets || []}
+              announcements={props.announcements || []}
+              dms={props.dms || []}
+              onUpdateAnnouncements={props.onUpdateAnnouncements}
+              onUpdateFeeBills={props.onUpdateFeeBills}
+              onUpdateFeeReceipts={props.onUpdateFeeReceipts}
+              onUpdateStudents={props.onUpdateStudents}
+              onUpdateExpenses={props.onUpdateExpenses}
+              onUpdateAssets={props.onUpdateAssets}
+              onUpdateDms={props.onUpdateDms}
+              role={props.role}
+              profile={props.profile}
+              currentUser={props.currentUser}
+              isReadOnly={isUserSystemReadOnly(props.currentUser) || !canEditFinance(props.currentUser, props.role)}
+            />
+          </ErrorBoundary>
         )
       )}
 
@@ -30322,32 +30325,34 @@ export default function ModuleViewsController(props: ControllerProps) {
             </div>
           </div>
         ) : (
-          <SchoolFinanceView
-            students={props.students}
-            parents={props.parents}
-            staff={props.staff}
-            classes={props.classes}
-            streams={props.streams}
-            feeBills={props.feeBills}
-            feeReceipts={props.feeReceipts}
-            feeStructures={props.feeStructures}
-            onUpdateFeeStructures={props.onUpdateFeeStructures}
-            expenses={props.expenses}
-            assets={props.assets}
-            announcements={props.announcements}
-            dms={props.dms}
-            onUpdateAnnouncements={props.onUpdateAnnouncements}
-            onUpdateFeeBills={props.onUpdateFeeBills}
-            onUpdateFeeReceipts={props.onUpdateFeeReceipts}
-            onUpdateStudents={props.onUpdateStudents}
-            onUpdateExpenses={props.onUpdateExpenses}
-            onUpdateAssets={props.onUpdateAssets}
-            onUpdateDms={props.onUpdateDms}
-            role={props.role}
-            profile={props.profile}
-            currentUser={props.currentUser}
-            isReadOnly={isUserSystemReadOnly(props.currentUser) || !canEditFinance(props.currentUser, props.role)}
-          />
+          <ErrorBoundary title="Institutional Finance Ledger & Treasury Desk">
+            <SchoolFinanceView
+              students={props.students || []}
+              parents={props.parents || []}
+              staff={props.staff || []}
+              classes={props.classes || []}
+              streams={props.streams || []}
+              feeBills={props.feeBills || []}
+              feeReceipts={props.feeReceipts || []}
+              feeStructures={props.feeStructures}
+              onUpdateFeeStructures={props.onUpdateFeeStructures}
+              expenses={props.expenses || []}
+              assets={props.assets || []}
+              announcements={props.announcements || []}
+              dms={props.dms || []}
+              onUpdateAnnouncements={props.onUpdateAnnouncements}
+              onUpdateFeeBills={props.onUpdateFeeBills}
+              onUpdateFeeReceipts={props.onUpdateFeeReceipts}
+              onUpdateStudents={props.onUpdateStudents}
+              onUpdateExpenses={props.onUpdateExpenses}
+              onUpdateAssets={props.onUpdateAssets}
+              onUpdateDms={props.onUpdateDms}
+              role={props.role}
+              profile={props.profile}
+              currentUser={props.currentUser}
+              isReadOnly={isUserSystemReadOnly(props.currentUser) || !canEditFinance(props.currentUser, props.role)}
+            />
+          </ErrorBoundary>
         )
       )}
 

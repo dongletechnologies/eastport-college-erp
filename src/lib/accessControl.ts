@@ -241,9 +241,13 @@ export function canAccessFinance(user?: UserIdentity | null, roleString?: string
     r.includes("principal") ||
     r.includes("deputy") ||
     r.includes("dean") ||
+    r.includes("director") ||
+    r.includes("developer") ||
     r.includes("registrar") ||
     r.includes("admin") ||
     r.includes("auditor") ||
+    r.includes("accountant") ||
+    r.includes("bursar") ||
     r.includes("parent") ||
     r.includes("student")
   ) {

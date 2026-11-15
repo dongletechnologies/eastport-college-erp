@@ -260,20 +260,20 @@ interface SchoolFinanceViewProps {
 }
 
 export default function SchoolFinanceView({
-  students,
-  parents,
-  staff,
-  classes,
-  streams,
-  feeBills,
-  feeReceipts,
+  students = [],
+  parents = [],
+  staff = [],
+  classes = [],
+  streams = [],
+  feeBills = [],
+  feeReceipts = [],
   feeStructures: feeStructuresProp,
   onUpdateFeeStructures: onUpdateFeeStructuresProp,
-  otherIncomes: initialOtherIncomesProp,
-  expenses: initialExpensesProp,
-  assets: initialAssetsProp,
-  announcements: announcementsProp,
-  dms: dmsProp,
+  otherIncomes: initialOtherIncomesProp = [],
+  expenses: initialExpensesProp = [],
+  assets: initialAssetsProp = [],
+  announcements: announcementsProp = [],
+  dms: dmsProp = [],
   onUpdateAnnouncements,
   onUpdateFeeBills,
   onUpdateFeeReceipts,
@@ -282,10 +282,10 @@ export default function SchoolFinanceView({
   onUpdateExpenses,
   onUpdateAssets,
   onUpdateDms,
-  role,
+  role = "",
   profile,
   currentUser,
-  isReadOnly
+  isReadOnly = false
 }: SchoolFinanceViewProps) {
   const brand = getSchoolBrandOptions(profile);
 
@@ -317,7 +317,16 @@ export default function SchoolFinanceView({
   // -----------------------------------------------------------------------------
   // ACTIVE SUB-TABS (Dashboard, Payments, Invoicing, Balances & Reminders, Fee Structures, Parent Portal)
   // -----------------------------------------------------------------------------
-  const isParentOrStudentRole = role === "Parent / Guardian" || role === "Student";
+  const normalizedRoleStr = (role || "").toLowerCase().trim();
+  const isParentOrStudentRole =
+    role === "Parent / Guardian" ||
+    role === "Student" ||
+    role === "Parent" ||
+    normalizedRoleStr === "student" ||
+    normalizedRoleStr === "parent" ||
+    normalizedRoleStr.includes("student") ||
+    normalizedRoleStr.includes("parent");
+
   const hasFinanceEditPrivilege = canEditFinance(currentUser, role) && !isReadOnly;
   const canManageFinance = hasFinanceEditPrivilege;
   // Enforce fee vote-head alterations restricted to Top 3 Admins, Bursar, Principal & Leadership
@@ -412,10 +421,10 @@ export default function SchoolFinanceView({
   // -----------------------------------------------------------------------------
   // 1. DYNAMIC FINANCIAL CALCULATIONS
   // -----------------------------------------------------------------------------
-  const totalBilled = feeBills.reduce((sum, b) => sum + ((Number(b.totalBilled) || Number(b.totalAmount) || 0) - (Number(b.discount) || 0)), 0);
-  const totalPaid = feeReceipts && feeReceipts.length > 0
-    ? feeReceipts.filter(r => !r.isReversed).reduce((sum, r) => sum + Number(r.amountPaid || 0), 0)
-    : feeBills.reduce((sum, b) => sum + Number(b.paidAmount || 0), 0);
+  const totalBilled = (feeBills || []).reduce((sum, b) => sum + ((Number(b?.totalBilled) || Number(b?.totalAmount) || 0) - (Number(b?.discount) || 0)), 0);
+  const totalPaid = (feeReceipts && feeReceipts.length > 0)
+    ? feeReceipts.filter(r => !r?.isReversed).reduce((sum, r) => sum + (Number(r?.amountPaid) || 0), 0)
+    : (feeBills || []).reduce((sum, b) => sum + (Number(b?.paidAmount) || 0), 0);
   const totalOutstanding = Math.max(0, totalBilled - totalPaid);
   const collectionRate = totalBilled > 0 ? (totalPaid / totalBilled) * 100 : 0;
 
@@ -434,6 +443,24 @@ export default function SchoolFinanceView({
   const [statementTermFilter, setStatementTermFilter] = useState("All");
   const [statementJournalSearch, setStatementJournalSearch] = useState("");
   const [showPaidBreakdown, setShowPaidBreakdown] = useState(false);
+
+  // Auto-select student dossier when logged in as Student or Parent
+  useEffect(() => {
+    if (isParentOrStudentRole && !selectedStudentForStatement && Array.isArray(students) && students.length > 0) {
+      const match = students.find(s => 
+        (currentUser?.id && (s.id === currentUser.id || s.id === currentUser.id.replace(/^usr-/, "") || s.admissionNo === currentUser.id)) ||
+        (currentUser?.employeeNo && s.admissionNo === currentUser.employeeNo) ||
+        (s.admissionNo && currentUser?.email && currentUser.email.toLowerCase().includes(s.admissionNo.toLowerCase())) ||
+        (currentUser?.phone && s.primaryContactPhone && s.primaryContactPhone.replace(/\D/g, "").includes(currentUser.phone.replace(/\D/g, "").slice(-8))) ||
+        (currentUser?.phone && s.guardianPhone && s.guardianPhone.replace(/\D/g, "").includes(currentUser.phone.replace(/\D/g, "").slice(-8)))
+      );
+      if (match) {
+        setSelectedStudentForStatement(match);
+      } else if (students.length > 0 && isParentOrStudentRole) {
+        setSelectedStudentForStatement(students[0]);
+      }
+    }
+  }, [isParentOrStudentRole, currentUser, students, selectedStudentForStatement]);
 
   // -----------------------------------------------------------------------------
   // 2. FEE PAYMENT STATE (Fee Desk)
@@ -4504,36 +4531,38 @@ export default function SchoolFinanceView({
         {/* ========================== SUB-TAB: STUDENT STATEMENTS ========================== */}
         {activeSubTab === "statements" && (
           <div className="space-y-3.5">
-            {/* Header description */}
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
-              <div>
-                <h3 className="text-base font-black text-slate-800">Student Account Ledger Statements</h3>
-                <p className="text-xs text-slate-500 font-medium">Query complete account histories, verify billings, review payments, and export or print official term-wise statements in pop-up windows.</p>
-              </div>
+            {!isParentOrStudentRole && (
+              <>
+                {/* Header description */}
+                <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-4">
+                  <div>
+                    <h3 className="text-base font-black text-slate-800">Student Account Ledger Statements</h3>
+                    <p className="text-xs text-slate-500 font-medium">Query complete account histories, verify billings, review payments, and export or print official term-wise statements in pop-up windows.</p>
+                  </div>
 
-              {/* Search Bar */}
-              <div className="space-y-2">
-                <label className="text-[10px] uppercase font-black text-slate-400 tracking-wider">
-                  Select Student to View Statement
-                </label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={statementSearch}
-                    onChange={(e) => setStatementSearch(e.target.value)}
-                    placeholder="Search by student name or admission number..."
-                    className="w-full bg-slate-50 p-3 pl-10 border border-slate-200 rounded-xl text-xs outline-hidden focus:border-[var(--primary-brand)] focus:bg-white transition-all font-semibold"
-                  />
-                </div>
+                  {/* Search Bar */}
+                  <div className="space-y-2">
+                    <label className="text-[10px] uppercase font-black text-slate-400 tracking-wider">
+                      Select Student to View Statement
+                    </label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={statementSearch}
+                        onChange={(e) => setStatementSearch(e.target.value)}
+                        placeholder="Search by student name or admission number..."
+                        className="w-full bg-slate-50 p-3 pl-10 border border-slate-200 rounded-xl text-xs outline-hidden focus:border-[var(--primary-brand)] focus:bg-white transition-all font-semibold"
+                      />
+                    </div>
 
-                {statementSearch.trim() !== "" && (
-                  <div className="bg-white border border-slate-200 rounded-xl max-h-48 overflow-y-auto mt-1 divide-y divide-slate-100 shadow-lg z-20 relative">
-                    {students
-                      .filter(s => 
-                        s.fullName.toLowerCase().includes(statementSearch.toLowerCase()) ||
-                        s.admissionNo.toLowerCase().includes(statementSearch.toLowerCase())
-                      )
+                    {statementSearch.trim() !== "" && (
+                      <div className="bg-white border border-slate-200 rounded-xl max-h-48 overflow-y-auto mt-1 divide-y divide-slate-100 shadow-lg z-20 relative">
+                        {(students || [])
+                          .filter(s => 
+                            (s.fullName || "").toLowerCase().includes(statementSearch.toLowerCase()) ||
+                            (s.admissionNo || "").toLowerCase().includes(statementSearch.toLowerCase())
+                          )
                       .map(s => {
                         const sBill = feeBills.find(b => b.studentId === s.id);
                         return (
@@ -4764,6 +4793,19 @@ export default function SchoolFinanceView({
                 </table>
               </div>
             </div>
+            </>
+            )}
+
+            {/* Student/Parent View: Standby Card if Auto-Select is resolving */}
+            {isParentOrStudentRole && !selectedStudentForStatement && (
+              <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center space-y-3 font-sans shadow-3xs">
+                <FileText className="w-10 h-10 text-indigo-600 mx-auto" />
+                <h4 className="text-base font-black text-slate-900">Student Account Ledger Statement</h4>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Retrieving your registered academic dossier, fee assessments, and verified transaction receipts...
+                </p>
+              </div>
+            )}
 
             {/* DEDICATED POP-UP MODAL FOR STUDENT ACCOUNT LEDGER STATEMENT */}
             {selectedStudentForStatement && (() => {
@@ -7106,20 +7148,20 @@ export default function SchoolFinanceView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {courses
+                    {(courses || [])
                       .filter(crs => {
                         if (courseFilterSchool !== "All" && crs.school !== courseFilterSchool) return false;
                         if (courseFilterDiscount === "Discounted" && !crs.hasSpecialDiscount) return false;
                         if (courseFilterDiscount === "Standard" && crs.hasSpecialDiscount) return false;
                         if (courseFilterDiscount === "Popular" && !crs.isPopularOffer) return false;
                         if (!courseSearchTerm.trim()) return true;
-                        const q = courseSearchTerm.toLowerCase();
+                        const q = (courseSearchTerm || "").toLowerCase();
                         return (
-                          crs.code.toLowerCase().includes(q) ||
-                          crs.name.toLowerCase().includes(q) ||
-                          crs.school.toLowerCase().includes(q) ||
-                          (crs.examBody && crs.examBody.toLowerCase().includes(q)) ||
-                          (crs.kcsePrerequisite && crs.kcsePrerequisite.toLowerCase().includes(q))
+                          (crs.code || "").toLowerCase().includes(q) ||
+                          (crs.name || "").toLowerCase().includes(q) ||
+                          (crs.school || "").toLowerCase().includes(q) ||
+                          (crs.examBody && (crs.examBody || "").toLowerCase().includes(q)) ||
+                          (crs.kcsePrerequisite && (crs.kcsePrerequisite || "").toLowerCase().includes(q))
                         );
                       })
                       .map(crs => {
@@ -7289,7 +7331,7 @@ export default function SchoolFinanceView({
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">One-Time Admission Levies</span>
                 <div className="flex items-center justify-between">
                   <strong className="text-2xl font-black text-emerald-800">
-                    KES {standardFees.filter(f => f.category === "One-Time (On Admission)").reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                    KES {(standardFees || []).filter(f => f.category === "One-Time (On Admission)").reduce((sum, f) => sum + (Number(f.amount) || 0), 0).toLocaleString()}
                   </strong>
                   <CreditCard className="w-6 h-6 text-emerald-600" />
                 </div>
@@ -7302,7 +7344,7 @@ export default function SchoolFinanceView({
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Recurring Termly Levies</span>
                 <div className="flex items-center justify-between">
                   <strong className="text-2xl font-black text-blue-900">
-                    KES {standardFees.filter(f => f.category === "Recurring (Per Term/Semester)").reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                    KES {(standardFees || []).filter(f => f.category === "Recurring (Per Term/Semester)").reduce((sum, f) => sum + (Number(f.amount) || 0), 0).toLocaleString()}
                   </strong>
                   <RefreshCw className="w-6 h-6 text-blue-600" />
                 </div>
@@ -7372,7 +7414,7 @@ export default function SchoolFinanceView({
                   <div className="flex sm:flex-col items-center sm:items-end justify-between shrink-0 bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-xl border sm:border-0 border-slate-100">
                     <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">One-Time Subtotal</span>
                     <strong className="text-sm md:text-base font-black text-emerald-700 font-mono">
-                      KES {standardFees.filter(f => f.category === "One-Time (On Admission)").reduce((sum, f) => sum + f.amount, 0).toLocaleString()}
+                      KES {(standardFees || []).filter(f => f.category === "One-Time (On Admission)").reduce((sum, f) => sum + (Number(f.amount) || 0), 0).toLocaleString()}
                     </strong>
                   </div>
                 </div>
@@ -8459,23 +8501,23 @@ export default function SchoolFinanceView({
 
         {/* ========================== SUB-TAB: OTHER REVENUE & GRANTS ========================== */}
         {activeSubTab === "other_income" && (() => {
-          const filteredIncomes = otherIncomes.filter(item => {
+          const filteredIncomes = (otherIncomes || []).filter(item => {
             const matchesCat = nfiCategoryFilter === "All" || item.sourceCategory === nfiCategoryFilter;
-            const q = nfiSearchQuery.toLowerCase();
+            const q = (nfiSearchQuery || "").toLowerCase();
             const matchesSearch = !q || 
-              item.sourceName.toLowerCase().includes(q) ||
-              item.sourceCategory.toLowerCase().includes(q) ||
-              item.referenceNo.toLowerCase().includes(q) ||
-              item.description.toLowerCase().includes(q) ||
-              item.receivedBy.toLowerCase().includes(q) ||
-              (item.payerName && item.payerName.toLowerCase().includes(q));
+              (item.sourceName || "").toLowerCase().includes(q) ||
+              (item.sourceCategory || "").toLowerCase().includes(q) ||
+              (item.referenceNo || "").toLowerCase().includes(q) ||
+              (item.description || "").toLowerCase().includes(q) ||
+              (item.receivedBy || "").toLowerCase().includes(q) ||
+              (item.payerName && (item.payerName || "").toLowerCase().includes(q));
             return matchesCat && matchesSearch;
           });
 
-          const totalFilteredAmount = filteredIncomes.reduce((sum, i) => sum + i.amount, 0);
-          const capitationTotal = otherIncomes.filter(i => i.sourceCategory === "Government Capitation & Grants").reduce((sum, i) => sum + i.amount, 0);
-          const commercialTotal = otherIncomes.filter(i => ["Facility & Bus Hire", "Canteen & Farm Produce Sales", "Uniforms, Badges & Books"].includes(i.sourceCategory)).reduce((sum, i) => sum + i.amount, 0);
-          const donationsTotal = otherIncomes.filter(i => ["Donations, Alumni & Philanthropy", "Project Harambee & Fundraising", "Tender, Registration & Application Fees"].includes(i.sourceCategory)).reduce((sum, i) => sum + i.amount, 0);
+          const totalFilteredAmount = filteredIncomes.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+          const capitationTotal = (otherIncomes || []).filter(i => i.sourceCategory === "Government Capitation & Grants").reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+          const commercialTotal = (otherIncomes || []).filter(i => ["Facility & Bus Hire", "Canteen & Farm Produce Sales", "Uniforms, Badges & Books"].includes(i.sourceCategory)).reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+          const donationsTotal = (otherIncomes || []).filter(i => ["Donations, Alumni & Philanthropy", "Project Harambee & Fundraising", "Tender, Registration & Application Fees"].includes(i.sourceCategory)).reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
 
           return (
             <div className="space-y-3.5">
@@ -8814,14 +8856,17 @@ export default function SchoolFinanceView({
 
         {/* ========================== SUB-TAB: GENERAL LEDGER JOURNAL ========================== */}
         {activeSubTab === "journal_entries" && (() => {
-          const filteredJournals = journalEntries.filter(j => 
-            j.refNo.toLowerCase().includes(jrnSearch.toLowerCase()) ||
-            j.description.toLowerCase().includes(jrnSearch.toLowerCase()) ||
-            j.debitAccount.toLowerCase().includes(jrnSearch.toLowerCase()) ||
-            j.creditAccount.toLowerCase().includes(jrnSearch.toLowerCase())
-          );
+          const filteredJournals = (journalEntries || []).filter(j => {
+            const q = (jrnSearch || "").toLowerCase();
+            return (
+              (j.refNo || "").toLowerCase().includes(q) ||
+              (j.description || "").toLowerCase().includes(q) ||
+              (j.debitAccount || "").toLowerCase().includes(q) ||
+              (j.creditAccount || "").toLowerCase().includes(q)
+            );
+          });
 
-          const totalJournalAmount = journalEntries.reduce((sum, j) => sum + j.amount, 0);
+          const totalJournalAmount = (journalEntries || []).reduce((sum, j) => sum + (Number(j.amount) || 0), 0);
 
           return (
             <div className="space-y-3.5">

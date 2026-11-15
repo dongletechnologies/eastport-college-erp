@@ -582,7 +582,7 @@ export default function Sidebar({
 
       <aside
         id="sidebar-container"
-        className={`fixed inset-y-0 left-0 z-[70] w-[288px] sm:w-80 max-w-[85vw] bg-white text-slate-800 flex flex-col h-screen border-r border-slate-200/80 shrink-0 shadow-2xl rounded-r-2xl sm:rounded-r-3xl font-sans transition-transform duration-300 ease-out transform lg:translate-x-0 lg:static lg:flex lg:w-68 lg:rounded-none lg:shadow-xs ${
+        className={`fixed inset-y-0 left-0 z-[70] w-[288px] sm:w-80 max-w-[85vw] bg-white text-slate-800 flex flex-col h-[100dvh] max-h-[100dvh] border-r border-slate-200/80 shrink-0 shadow-2xl rounded-r-2xl sm:rounded-r-3xl font-sans transition-transform duration-300 ease-out transform lg:translate-x-0 lg:static lg:flex lg:w-68 lg:rounded-none lg:shadow-xs ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -698,20 +698,21 @@ export default function Sidebar({
         const resolvedTitle = matchingStaff ? formatDualRoleTitle(matchingStaff, displayTitle) : displayTitle;
 
         return (
-          <div className="p-3 border-t border-slate-200/80 bg-slate-50/95 flex items-center justify-between gap-2.5 shrink-0 select-none sticky bottom-0 z-10 shadow-xs">
+          <div className="p-3 border-t border-slate-200/80 bg-slate-50/95 shrink-0 select-none sticky bottom-0 z-10 shadow-xs pb-[max(env(safe-area-inset-bottom),0.75rem)] space-y-2">
             <button
               type="button"
+              id="sidebar-user-profile-btn"
               onClick={() => {
                 onOpenProfile?.();
                 onMobileClose?.();
               }}
               title={onOpenProfile ? "Click to view Account Profile Dossier" : undefined}
-              className={`flex items-center gap-2.5 min-w-0 flex-1 text-left group/acc rounded-lg p-1 -ml-1 transition-all ${
-                onOpenProfile ? "hover:bg-slate-200/60 cursor-pointer" : ""
+              className={`w-full flex items-center gap-2.5 text-left group/acc rounded-xl p-2 bg-white/70 hover:bg-white border border-slate-200/60 shadow-3xs transition-all ${
+                onOpenProfile ? "cursor-pointer" : ""
               }`}
             >
               {/* User Profile Photo (matching top-right navigation photo) */}
-              <div className="w-9 h-9 rounded-full bg-slate-800 text-white overflow-hidden shadow-xs shrink-0 border border-slate-200 group-hover/acc:ring-2 group-hover/acc:ring-[#00a2e8]/50 transition-all flex items-center justify-center">
+              <div className="w-9 h-9 rounded-full bg-slate-800 text-white overflow-hidden shadow-xs shrink-0 border border-slate-200 group-hover/acc:ring-2 group-hover/acc:ring-blue-500/50 transition-all flex items-center justify-center">
                 <img
                   src={displayPhoto}
                   alt={displayName}
@@ -722,7 +723,7 @@ export default function Sidebar({
 
               {/* Account Identity Text Stack: Name, Role, and Active Status */}
               <div className="min-w-0 flex-1 flex flex-col justify-center">
-                <p className="text-[12px] font-bold text-slate-900 leading-tight truncate group-hover/acc:text-[#00a2e8] transition-colors">
+                <p className="text-[12px] font-bold text-slate-900 leading-tight truncate group-hover/acc:text-blue-900 transition-colors">
                   {displayName}
                 </p>
                 <p className="text-[10px] text-slate-500 font-semibold leading-tight truncate mt-0.5" title={resolvedTitle}>
@@ -737,20 +738,22 @@ export default function Sidebar({
               </div>
             </button>
 
-            {/* Logout Action Button */}
+            {/* Clean Full-Width Logout Action Button (Intelligent, Mobile-Optimized) */}
             {onLogout && (
               <button
                 type="button"
+                id="sidebar-signout-btn"
                 onClick={() => {
                   if (window.confirm("Are you sure you want to sign out of Eastport College ERP?")) {
                     onLogout();
                   }
                 }}
-                title="Sign Out / Logout"
-                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200/80 active:bg-rose-100 transition-all flex items-center justify-center shrink-0 shadow-3xs cursor-pointer active:scale-95"
+                title="Sign Out / Logout of Eastport College ERP"
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 rounded-xl border border-rose-200/70 transition-all cursor-pointer shadow-3xs active:scale-[0.98]"
                 aria-label="Logout"
               >
-                <LogOut className="w-4 h-4 text-rose-500" />
+                <LogOut className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                <span>Sign Out of ERP</span>
               </button>
             )}
           </div>

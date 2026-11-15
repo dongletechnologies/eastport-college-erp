@@ -3185,14 +3185,19 @@ async function startServer() {
   // 6b. Update User Account Credentials on First-Time Setup / PIN Change (POST /api/auth/update-credentials)
   app.post("/api/auth/update-credentials", async (req, res) => {
     try {
-      const { userId, password, nationalId, phone, email, admissionNo } = req.body;
+      const { userId, password, nationalId, phone, email, admissionNo, employeeNo } = req.body;
       if (!userId || !password) {
         return res.status(400).json({ success: false, error: "Missing required fields userId or password" });
       }
 
       const users = (inMemoryStores.get("user_accounts") as any[]) || [];
       const updatedUsers = users.map((u: any) => {
-        if (u.id === userId || (u.admissionNo && admissionNo && u.admissionNo.toLowerCase() === admissionNo.toLowerCase())) {
+        const matchesId = u.id === userId;
+        const matchesAdm = Boolean(admissionNo && u.admissionNo && u.admissionNo.toLowerCase() === String(admissionNo).toLowerCase());
+        const matchesEmp = Boolean(employeeNo && u.employeeNo && u.employeeNo.toLowerCase() === String(employeeNo).toLowerCase());
+        const matchesEmail = Boolean(email && u.email && u.email.toLowerCase() === String(email).toLowerCase());
+
+        if (matchesId || matchesAdm || matchesEmp || matchesEmail) {
           return {
             ...u,
             password: password,
@@ -3201,7 +3206,7 @@ async function startServer() {
             nationalId: nationalId || u.nationalId,
             phone: phone || u.phone,
             email: email || u.email,
-            isPhoneVerified: Boolean(phone && phone.length >= 9) || u.isPhoneVerified,
+            isPhoneVerified: Boolean(phone && String(phone).replace(/\D/g, "").length >= 9) || u.isPhoneVerified,
             isFirstLogin: false,
             mustChangePassword: false,
             updatedAt: new Date().toISOString()
@@ -3216,10 +3221,15 @@ async function startServer() {
       invalidateSyncPullCache();
 
       // Also synchronize staff record if user is staff member
-      if (nationalId || phone || email) {
+      if (nationalId || phone || email || employeeNo) {
         const staffList = (inMemoryStores.get("staff") as any[]) || [];
         const updatedStaff = staffList.map((st: any) => {
-          if (st.id === userId || (st.employeeNo && userId.includes(st.employeeNo))) {
+          const matchesStaffId = st.id === userId;
+          const matchesStaffEmp = Boolean(employeeNo && st.employeeNo && st.employeeNo.toLowerCase() === String(employeeNo).toLowerCase()) ||
+                                 Boolean(userId && st.employeeNo && String(userId).includes(st.employeeNo));
+          const matchesStaffEmail = Boolean(email && st.email && st.email.toLowerCase() === String(email).toLowerCase());
+
+          if (matchesStaffId || matchesStaffEmp || matchesStaffEmail) {
             return {
               ...st,
               nationalId: nationalId || st.nationalId,

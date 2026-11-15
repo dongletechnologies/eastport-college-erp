@@ -1346,6 +1346,7 @@ export default function LoginView({
         body: JSON.stringify({
           userId: targetAcc.id,
           admissionNo: targetAcc.admissionNo,
+          employeeNo: targetAcc.employeeNo,
           password: finalPass,
           nationalId: cleanNationalId,
           phone: finalPhone,
