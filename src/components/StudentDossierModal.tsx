@@ -368,43 +368,23 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
   const [newUnitLecturer, setNewUnitLecturer] = useState<string>(staff[0]?.fullName || "Dr. Bernard Ochieng");
 
   const roleStr = String(role || "").toUpperCase();
-  const canEditDossier = useMemo(() => {
-    return (
-      role === UserRole.SUPER_ADMIN ||
-      role === UserRole.ADMIN ||
-      role === UserRole.PRINCIPAL ||
-      role === UserRole.DEPUTY_PRINCIPAL ||
-      role === UserRole.ACADEMIC_DEAN ||
-      role === UserRole.ACCOUNTANT ||
-      roleStr.includes("ADMIN") ||
-      roleStr.includes("PRINCIPAL") ||
-      roleStr.includes("REGISTRAR") ||
-      roleStr.includes("DEAN") ||
-      roleStr.includes("ACCOUNTANT") ||
-      roleStr.includes("DIRECTOR")
-    );
-  }, [role, roleStr]);
-
-  const isStaffOrAdmin = useMemo(() => {
-    return (
-      canEditDossier ||
-      roleStr.includes("TEACHER") ||
-      roleStr.includes("STAFF") ||
-      roleStr.includes("LECTURER") ||
-      role === UserRole.TEACHER ||
-      role === UserRole.CLASS_TEACHER
-    );
-  }, [canEditDossier, roleStr, role]);
-
   const isStudentOrParent = useMemo(() => {
     return (
-      !canEditDossier &&
-      (roleStr.includes("STUDENT") ||
-        roleStr.includes("PARENT") ||
-        role === UserRole.STUDENT ||
-        role === UserRole.PARENT)
+      roleStr.includes("STUDENT") ||
+      roleStr.includes("PARENT") ||
+      role === UserRole.STUDENT ||
+      role === UserRole.PARENT
     );
-  }, [canEditDossier, roleStr, role]);
+  }, [roleStr, role]);
+
+  const canEditDossier = useMemo(() => {
+    // Non-student/parent users (all administrative, developer, academic, and operations staff) can edit student dossier records
+    return !isStudentOrParent;
+  }, [isStudentOrParent]);
+
+  const isStaffOrAdmin = useMemo(() => {
+    return !isStudentOrParent;
+  }, [isStudentOrParent]);
 
   const isAdmin = canEditDossier;
 
@@ -415,7 +395,8 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
       role === UserRole.SUPER_ADMIN ||
       role === UserRole.SYSTEM_DEVELOPER ||
       roleStr.includes("DEVELOPER") ||
-      roleStr.includes("SUPER_ADMIN")
+      roleStr.includes("SUPER_ADMIN") ||
+      roleStr.includes("ADMIN")
     );
   }, [currentUser, role, roleStr]);
 

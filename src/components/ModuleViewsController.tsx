@@ -13182,7 +13182,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                         </td>
                         <td className="py-2.5 px-3 pr-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                            {isAdminUser ? (
+                            {!isStudentOrParentRole ? (
                               <button
                                 type="button"
                                 onClick={() => {
