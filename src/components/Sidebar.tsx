@@ -400,19 +400,6 @@ export default function Sidebar({
       const rawAllowed = rolePermissions?.[mod.id] || mod.rolesAllowed;
       const allowedRoles = Array.isArray(rawAllowed) ? rawAllowed : [];
 
-      // Explicit finance module security: Teachers/instructors do not have access to finance
-      if (mod.id === "finance_ledger" || mod.id === "fees" || mod.id === "finance_overview") {
-        const canViewFinance = canAccessFinance({ role, fullName: userName, employeeNo: userCode });
-        if (!canViewFinance) return false;
-      }
-
-      // Explicit website CMS and User Portal Gateway security: Strictly restricted to the Top 3 Admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru)
-      // Director Moses Terer and Principal Kipkoech Mutai MUST NOT SEE IT
-      if (mod.id === "website_cms" || mod.id === "user_portal_gateway") {
-        const isTopAdmin = isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role });
-        if (!isTopAdmin) return false;
-      }
-
       const isMutaiOrPrin =
         role === "Principal" ||
         role === "Principal / Director" ||
@@ -421,8 +408,133 @@ export default function Sidebar({
         userCode === "EITC/STF/ADM/001/026" ||
         userCode === "ST-PRIN";
 
+      const isExecutiveOrTopAdmin =
+        isSystemDeveloper ||
+        isSuperAdmin ||
+        isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role }) ||
+        role === "School Admin" ||
+        isMutaiOrPrin;
+
+      // 1. Strict Security Governor: User Accounts & System Administration is ONLY accessible to Sovereign & Executive Administrators
+      // Students, Parents, Teachers, Support Staff CANNOT see or access user accounts or administrative control panels
+      if (
+        mod.id === "user_accounts" ||
+        mod.id === "administration" ||
+        mod.id === "developer_controls" ||
+        mod.id === "settings" ||
+        mod.id === "data_consistency" ||
+        mod.id === "sms_otp" ||
+        mod.id === "data_import"
+      ) {
+        if (!isExecutiveOrTopAdmin) return false;
+      }
+
+      // 2. Explicit website CMS and User Portal Gateway security: Strictly restricted to Top 3 Admins
+      if (mod.id === "website_cms" || mod.id === "user_portal_gateway") {
+        const isTopAdmin = isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role });
+        if (!isTopAdmin) return false;
+      }
+
+      // 3. Explicit finance module security: Teachers/instructors and non-finance staff do not have access to finance
+      if (mod.id === "finance_ledger" || mod.id === "fees" || mod.id === "finance_overview") {
+        const canViewFinance = canAccessFinance({ role, fullName: userName, employeeNo: userCode });
+        if (!canViewFinance) return false;
+      }
+
+      // 4. Strict Portal Scoping for Students
+      const normalizedRole = (role || "").toLowerCase().trim();
+      const isStudent = role === "Student" || normalizedRole === "student";
+      if (isStudent) {
+        const studentAllowed = [
+          "dashboard",
+          "academics",
+          "timetabling",
+          "assignments",
+          "library",
+          "exam_access_cards",
+          "exams",
+          "finance_ledger",
+          "transport",
+          "hostel",
+          "meals",
+          "health",
+          "events",
+          "communication",
+          "alumni"
+        ];
+        if (!studentAllowed.includes(mod.id)) return false;
+      }
+
+      // 5. Strict Portal Scoping for Parents / Guardians
+      const isParent = role === "Parent" || role === "Parent / Guardian" || normalizedRole.includes("parent");
+      if (isParent) {
+        const parentAllowed = [
+          "dashboard",
+          "academics",
+          "timetabling",
+          "assignments",
+          "library",
+          "exam_access_cards",
+          "exams",
+          "finance_ledger",
+          "transport",
+          "hostel",
+          "meals",
+          "health",
+          "events",
+          "communication"
+        ];
+        if (!parentAllowed.includes(mod.id)) return false;
+      }
+
+      // 6. Strict Portal Scoping for Teaching Faculty (Teachers & Lecturers)
+      const isTeacher =
+        (role === "Teacher" || role === "Class Teacher" || normalizedRole.includes("teacher") || normalizedRole.includes("lecturer")) &&
+        !isExecutiveOrTopAdmin;
+      if (isTeacher) {
+        const teacherAllowed = [
+          "dashboard",
+          "academics",
+          "timetabling",
+          "assignments",
+          "library",
+          "attendance",
+          "exam_access_cards",
+          "exams",
+          "students",
+          "staff_leave",
+          "events",
+          "communication",
+          "alumni",
+          "discipline"
+        ];
+        if (!teacherAllowed.includes(mod.id)) return false;
+      }
+
+      // 7. Strict Portal Scoping for Specific Non-Teaching Staff Roles
+      if (!isExecutiveOrTopAdmin && !isTeacher && !isStudent && !isParent) {
+        if (normalizedRole.includes("librarian")) {
+          if (!["dashboard", "library", "staff_leave", "events", "communication", "alumni"].includes(mod.id)) return false;
+        } else if (normalizedRole.includes("receptionist") || normalizedRole.includes("marketer")) {
+          if (!["dashboard", "reception", "visitor_gate_book", "admissions", "students", "parents", "staff_leave", "events", "communication", "alumni"].includes(mod.id)) return false;
+        } else if (normalizedRole.includes("store") || normalizedRole.includes("inventory")) {
+          if (!["dashboard", "inventory", "procurement", "staff_leave", "events", "communication", "alumni"].includes(mod.id)) return false;
+        } else if (normalizedRole.includes("security") || normalizedRole.includes("guard")) {
+          if (!["dashboard", "visitor_gate_book", "admin_attendance", "staff_leave", "events", "communication"].includes(mod.id)) return false;
+        } else if (normalizedRole.includes("nurse") || normalizedRole.includes("clinic")) {
+          if (!["dashboard", "health", "staff_leave", "events", "communication", "alumni"].includes(mod.id)) return false;
+        } else if (normalizedRole.includes("transport")) {
+          if (!["dashboard", "transport", "staff_leave", "events", "communication", "alumni"].includes(mod.id)) return false;
+        } else if (normalizedRole.includes("hostel") || normalizedRole.includes("warden")) {
+          if (!["dashboard", "hostel", "meals", "staff_leave", "events", "communication", "alumni"].includes(mod.id)) return false;
+        } else if (normalizedRole.includes("accountant") || normalizedRole.includes("bursar") || normalizedRole.includes("finance")) {
+          if (!["dashboard", "finance_ledger", "procurement", "inventory", "students", "parents", "admissions", "staff_leave", "events", "communication", "reports", "alumni"].includes(mod.id)) return false;
+        }
+      }
+
       const matchRole =
         isSystemDeveloper ||
+        isSuperAdmin ||
         allowedRoles.includes(role) ||
         (isMutaiOrPrin && (
           allowedRoles.includes("Principal") ||

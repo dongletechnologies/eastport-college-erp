@@ -384,6 +384,7 @@ interface AcademicReportsSuiteProps {
   teacherSubjects: TeacherSubjectAllocation[];
   gradingScales: GradeScale[];
   role?: string;
+  currentUser?: any;
   onUpdateExamMarks?: (marks: ExamMark[]) => void;
   onRefreshData?: () => void;
 }
@@ -403,7 +404,19 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
     "Hostel Warden"
   ].includes(role);
   const isAuditor = role === "System Auditor";
-  const canEditMarks = !isAuditor && !isNonAcademicRole && ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Examinations Officer", "Teacher", "Class Teacher"].includes(role);
+  const isMutaiOrPrincipal = 
+    role === "Principal" || 
+    role === "Principal / Director" || 
+    role === "School Admin" ||
+    role === "Super Admin" ||
+    ((props.currentUser?.fullName || "").toLowerCase().includes("mutai")) ||
+    props.currentUser?.id === "USR-ADMIN-MUTAI" ||
+    props.currentUser?.id === "ST-PRIN";
+
+  const canEditMarks = !isAuditor && !isNonAcademicRole && (
+    ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Examinations Officer", "Teacher", "Class Teacher"].includes(role) ||
+    isMutaiOrPrincipal
+  );
 
   if (isNonAcademicRole) {
     return (
@@ -1198,25 +1211,6 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
           </span>
         </button>
       </div>
-
-      {!canEditMarks && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between text-xs text-amber-900 font-sans shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-100 rounded-lg text-amber-800 font-bold shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-extrabold block text-amber-950">Academic Reports & Score Ledgers — Read-Only Mode</span>
-              <span className="text-[11px] text-amber-800/90 font-medium">
-                Active role (&ldquo;{role}&rdquo;) can view student academic transcripts, class merit lists, and academic analytics. Modifying exam marks, editing teacher remarks, or altering grading scales is reserved for Teachers and Academic Administrators.
-              </span>
-            </div>
-          </div>
-          <span className="px-2.5 py-1 bg-amber-200/80 text-amber-900 font-extrabold text-[10px] uppercase rounded-md tracking-wider shrink-0">
-            Read Only
-          </span>
-        </div>
-      )}
 
       {/* RENDERING DYNAMIC SUBTABS */}
       {reportsSubTab === "analytics" && (() => {

@@ -27,7 +27,7 @@ interface ContractTenderViewProps {
 }
 
 export default function ProcurementContractTenderView({ role, onLog }: ContractTenderViewProps) {
-  const canEditContracts = ["Super Admin", "School Admin", "Principal / Director", "Accountant / Bursar"].includes(role);
+  const canEditContracts = ["Super Admin", "School Admin", "Principal", "Principal / Director", "Accountant / Bursar"].includes(role);
   // Load local state from DB
   const [contracts, setContracts] = useState<ProcurementContract[]>(() =>
     EastportCollegeDatabase.get<ProcurementContract[]>("contracts") || []

@@ -77793,6 +77793,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<string, string[]> = {
   data_consistency: ["Super Admin", "System Developer", "System Auditor"],
   data_import: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director", "Academic Dean"],
   developer_controls: ["System Developer"],
+  user_accounts: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"],
+  sms_otp: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"],
   administration: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director", "System Auditor"],
   settings: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"]
 };

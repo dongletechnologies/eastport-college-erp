@@ -3609,31 +3609,6 @@ export default function SchoolFinanceView({
         </div>
       </div>
 
-      {/* Executive Audit & Read-Only Governance Banner */}
-      {!canManageFinance && !isParentOrStudentRole && !isSchoolDirector(currentUser) && (role !== "School Director") && !(role || "").toLowerCase().includes("director") && (
-        <div className="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-sans shadow-3xs mb-4">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0 border border-amber-200 shadow-2xs">
-              <Shield className="w-5 h-5 text-amber-700" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-extrabold text-xs text-amber-950 uppercase tracking-wider">Executive Read-Only &amp; Institutional Audit Mode</span>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-200/80 text-amber-900 uppercase">View-Only</span>
-              </div>
-              <p className="text-[11px] text-amber-800 font-medium mt-0.5 leading-relaxed">
-                You have institutional review &amp; audit access to view all ledgers, fee collections, bank balances, and financial statements. Fee collection posting, invoicing, and journal entries are restricted to the Bursar and System Administrators.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-            <span className="text-[10px] text-amber-800 font-mono font-bold bg-amber-100/90 px-2.5 py-1 rounded-lg border border-amber-200">
-              Auditor: {role}
-            </span>
-          </div>
-        </div>
-      )}
-
       {/* Executive Financial Intelligence Command Center & KPI Ribbon */}
       {!isParentOrStudentRole && (
         <div className="space-y-4 mb-6">

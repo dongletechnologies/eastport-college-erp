@@ -62,9 +62,9 @@ export default function ProcurementDeliveryView({
   assets,
   onUpdateAssets
 }: DeliveryViewProps) {
-  const canMakePayments = ["Accountant / Bursar", "Super Admin", "School Admin", "Principal / Director"].includes(role);
-  const canEditInvoices = ["Accountant / Bursar", "Super Admin", "School Admin", "Principal / Director"].includes(role);
-  const canEditGRNs = ["Store Manager", "Accountant / Bursar", "Super Admin", "School Admin", "Principal / Director"].includes(role);
+  const canMakePayments = ["Accountant / Bursar", "Super Admin", "School Admin", "Principal", "Principal / Director"].includes(role);
+  const canEditInvoices = ["Accountant / Bursar", "Super Admin", "School Admin", "Principal", "Principal / Director"].includes(role);
+  const canEditGRNs = ["Store Manager", "Accountant / Bursar", "Super Admin", "School Admin", "Principal", "Principal / Director"].includes(role);
 
   // Load local state from DB
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(() =>

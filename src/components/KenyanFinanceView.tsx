@@ -1721,24 +1721,6 @@ export default function KenyanFinanceView({
 
         {/* RIGHT SIDE: ACTIVE FINANCIAL WORKSPACE CONTAINER */}
         <div className="flex-1 w-full space-y-3.5">
-          {!canManageFinance && role !== "School Director" && !(role || "").toLowerCase().includes("director") && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between text-xs text-amber-900 font-sans shadow-2xs">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-amber-100 rounded-lg text-amber-800 font-bold shrink-0">
-                  <LockIcon className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="font-extrabold block text-amber-950">Financial Management Console — Read-Only Mode</span>
-                  <span className="text-[11px] text-amber-800/90 font-medium">
-                    Active role (&ldquo;{role}&rdquo;) can inspect financial statements, ledger entries, and payment records. Executing fee transactions, billing runs, or expense disbursements is restricted to Bursars and Administrators.
-                  </span>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 bg-amber-200/80 text-amber-900 font-extrabold text-[10px] uppercase rounded-md tracking-wider shrink-0">
-                Read Only
-              </span>
-            </div>
-          )}
 
       {/* -----------------------------------------------------------------------------
           TAB 1: FEE PAYMENT DESK (Screenshot 1, 3)

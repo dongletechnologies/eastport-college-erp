@@ -5727,7 +5727,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     targetDate: string = attSelectedDate,
     remarks?: string
   ) => {
-    const canManageAttendance = ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
+    const canManageAttendance = isPrincipal || ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
     const student = props.students.find((s) => s.id === stdId);
     if (!student) return;
 
@@ -5819,7 +5819,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     remarks: string,
     targetDate: string = attSelectedDate
   ) => {
-    const canManageAttendance = ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
+    const canManageAttendance = isPrincipal || ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
     const student = props.students.find((s) => s.id === stdId);
     if (!student || !canManageAttendance) return;
 
@@ -5888,7 +5888,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     studentsList: typeof props.students,
     targetDate: string = attSelectedDate
   ) => {
-    const canManageAttendance = ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
+    const canManageAttendance = isPrincipal || ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
 
     if (!canManageAttendance) {
       alert("Notice: Attendance marking is restricted to Tutors, Lecturers, and Academic Staff.");
@@ -5977,7 +5977,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     targetDate: string = attSelectedDate,
     studentsList: typeof props.students
   ) => {
-    const canManageAttendance = ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
+    const canManageAttendance = isPrincipal || ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
 
     if (!canManageAttendance) {
       alert("Permission Restricted: Attendance registers can only be saved and locked by Tutors, Lecturers, or Academic Administrators.");
@@ -6149,7 +6149,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     remarks?: string,
     checkInTime?: string
   ) => {
-    const isAdminForStaffAtt = ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
+    const isAdminForStaffAtt = isPrincipal || ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
     if (!isAdminForStaffAtt) {
       alert("Access Denied: Only an Administrator or HR Manager can mark staff attendance.");
       return;
@@ -6199,7 +6199,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     remarks: string,
     targetDate: string = attSelectedDate
   ) => {
-    const isAdminForStaffAtt = ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
+    const isAdminForStaffAtt = isPrincipal || ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
     if (!isAdminForStaffAtt) return;
 
     const existingIndex = props.staffAttendance.findIndex(
@@ -6232,7 +6232,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     checkInTime: string,
     targetDate: string = attSelectedDate
   ) => {
-    const isAdminForStaffAtt = ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
+    const isAdminForStaffAtt = isPrincipal || ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
     if (!isAdminForStaffAtt) return;
 
     const existingIndex = props.staffAttendance.findIndex(
@@ -6265,7 +6265,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     timeOut: string,
     targetDate: string = attSelectedDate
   ) => {
-    const isAdminForStaffAtt = ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
+    const isAdminForStaffAtt = isPrincipal || ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
     if (!isAdminForStaffAtt) return;
 
     const existingIndex = props.staffAttendance.findIndex(
@@ -6367,7 +6367,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     staffList: typeof props.staff,
     targetDate: string = attSelectedDate
   ) => {
-    const isAdminForStaffAtt = ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
+    const isAdminForStaffAtt = isPrincipal || ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "HR Manager", "System Administrator", "Principal Super Admin"].includes(props.role);
     if (!isAdminForStaffAtt) {
       alert("Access Restricted: Only an Administrator or HR Manager can mark staff attendance.");
       return;
@@ -8031,8 +8031,129 @@ export default function ModuleViewsController(props: ControllerProps) {
     );
   }
 
-  const currentAllowedRoles = Array.isArray(props.rolePermissions?.[currentTab]) ? props.rolePermissions[currentTab] : [];
-  const isTabAccessAllowed = isSuperAdminRole || currentAllowedRoles.length === 0 || currentAllowedRoles.includes(props.role);
+  const isExecutiveOrTopAdmin =
+    isSuperAdminRole ||
+    isPrincipal ||
+    isTopSystemAdmin(props.currentUser) ||
+    props.role === "School Admin" ||
+    props.role === "Principal" ||
+    props.role === "Principal / Director" ||
+    ((props.currentUser?.fullName || "").toLowerCase().includes("mutai"));
+
+  // 1. Strict Security Governor: User Accounts & Administrative Modules
+  // Strictly restricted to School Administrators, Principal Mutai, and Super Admins
+  if (
+    [
+      "user_accounts",
+      "administration",
+      "developer_controls",
+      "settings",
+      "data_consistency",
+      "sms_otp",
+      "website_cms",
+      "user_portal_gateway",
+      "data_import"
+    ].includes(currentTab)
+  ) {
+    if (!isExecutiveOrTopAdmin) {
+      return (
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
+          <div className="w-16 h-16 bg-rose-100 text-rose-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase font-sans">Access Restricted: Administrative Control</h2>
+          <p className="text-slate-600 text-xs font-medium mt-2 leading-relaxed">
+            System administration settings, user accounts management, security permissions matrix, and audit logs are restricted exclusively to authorized School Administrators.
+          </p>
+          <div className="mt-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-950 font-semibold text-left flex items-start gap-2.5">
+            <Shield className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+            <span>Your active role (&ldquo;{props.role}&rdquo;) does not possess administrative privileges. Access to system control panels is strictly locked.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => props.onSwitchTab?.("dashboard")}
+            className="mt-6 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
+          >
+            Return to Dashboard
+          </button>
+        </div>
+      );
+    }
+  }
+
+  // 2. Strict Portal Scoping for Students & Parents
+  if (isStudentRole || isParentRole) {
+    const forbiddenForStudents = [
+      "user_accounts", "administration", "developer_controls", "settings", "data_consistency",
+      "data_import", "reports", "students", "teachers", "non_teaching_staff", "parents",
+      "staff_leave", "admin_attendance", "visitor_gate_book", "reception", "admissions",
+      "procurement", "inventory", "attendance", "discipline", "documents", "website_cms", "sms_otp"
+    ];
+    if (forbiddenForStudents.includes(currentTab)) {
+      return (
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
+          <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase font-sans">Access Restricted: Student Portal</h2>
+          <p className="text-slate-600 text-xs font-medium mt-2 leading-relaxed">
+            This module contains institutional administrative, staff, or faculty records that are not part of the Student Portal.
+          </p>
+          <button
+            type="button"
+            onClick={() => props.onSwitchTab?.("dashboard")}
+            className="mt-6 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
+          >
+            Return to Student Dashboard
+          </button>
+        </div>
+      );
+    }
+  }
+
+  // 3. Strict Portal Scoping for Teaching Faculty
+  const isTeacherUser =
+    (props.role === "Teacher" || props.role === "Class Teacher" || (props.role || "").toLowerCase().includes("teacher") || (props.role || "").toLowerCase().includes("lecturer")) &&
+    !isExecutiveOrTopAdmin;
+  if (isTeacherUser) {
+    const forbiddenForTeachers = [
+      "user_accounts", "administration", "developer_controls", "settings", "data_consistency",
+      "data_import", "reports", "teachers", "non_teaching_staff", "admin_attendance",
+      "visitor_gate_book", "reception", "admissions", "procurement", "inventory",
+      "transport", "hostel", "clinic", "health", "meals", "documents", "website_cms", "sms_otp",
+      "finance_ledger", "fees", "finance_overview"
+    ];
+    if (forbiddenForTeachers.includes(currentTab)) {
+      return (
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
+          <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase font-sans">Access Restricted: Teaching Faculty Portal</h2>
+          <p className="text-slate-600 text-xs font-medium mt-2 leading-relaxed">
+            This section is restricted to non-academic operational departments and school leadership. As academic teaching faculty, your portal provides access to Timetables, Course Units, Lecture Rollbooks, LMS, Examinations, and Mark Entry.
+          </p>
+          <button
+            type="button"
+            onClick={() => props.onSwitchTab?.("dashboard")}
+            className="mt-6 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
+          >
+            Return to Faculty Dashboard
+          </button>
+        </div>
+      );
+    }
+  }
+
+  const rawPerms = Array.isArray(props.rolePermissions?.[currentTab]) && props.rolePermissions[currentTab].length > 0
+    ? props.rolePermissions[currentTab]
+    : (INITIAL_ROLE_PERMISSIONS[currentTab] || []);
+  const currentAllowedRoles = Array.isArray(rawPerms) ? rawPerms : [];
+  const isTabAccessAllowed =
+    isSuperAdminRole ||
+    isExecutiveOrTopAdmin ||
+    currentAllowedRoles.includes(props.role) ||
+    (isPrincipal && (currentAllowedRoles.includes("Principal") || currentAllowedRoles.includes("Principal / Director") || currentAllowedRoles.includes("School Admin")));
 
   if (!isTabAccessAllowed) {
     return (
@@ -8050,16 +8171,26 @@ export default function ModuleViewsController(props: ControllerProps) {
           </p>
         </div>
         <div className="pt-2 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              if (props.onSwitchRole) props.onSwitchRole(UserRole.SUPER_ADMIN);
-            }}
-            className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <Shield className="w-4 h-4 text-amber-400" />
-            <span>Switch Role / View Security Matrix</span>
-          </button>
+          {isExecutiveOrTopAdmin ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (props.onSwitchRole) props.onSwitchRole(UserRole.SUPER_ADMIN);
+              }}
+              className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
+            >
+              <Shield className="w-4 h-4 text-amber-400" />
+              <span>Switch Role / View Security Matrix</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => props.onSwitchTab?.("dashboard")}
+              className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
+            >
+              <span>Return to Dashboard</span>
+            </button>
+          )}
         </div>
       </div>
     );
@@ -18775,7 +18906,7 @@ export default function ModuleViewsController(props: ControllerProps) {
               const totalFiltered = filteredStaff.length;
               const totalMarked = presentCount + absentCount + leaveCount;
               const presentPct = totalMarked > 0 ? Math.round((presentCount / totalMarked) * 100) : 0;
-              const canManage = ["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "HR Manager"].includes(props.role);
+              const canManage = isPrincipal || ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "HR Manager"].includes(props.role);
 
               return (
                 <div className="space-y-5">
@@ -19105,7 +19236,7 @@ export default function ModuleViewsController(props: ControllerProps) {
             });
 
             // Unit Tutor Access Verification
-            const isGlobalAdmin = isSuperAdminUser || ["School Admin", "Principal / Director", "Deputy Principal", "Academic Dean"].includes(props.role);
+            const isGlobalAdmin = isSuperAdminUser || isPrincipal || ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean"].includes(props.role);
             const activeStaffId = loggedInStaff?.id || props.staff[0]?.id || "";
             const isTutorRole = (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
 
@@ -19116,7 +19247,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                   : true)
               : true;
 
-            const canManageAttendance = ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
+            const canManageAttendance = isPrincipal || ["Teacher", "Tutor", "Lecturer", "Academic Dean", "Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "System Administrator", "Principal Super Admin", "Class Teacher"].includes(props.role) || (props.role as string).toLowerCase().includes("teacher") || (props.role as string).toLowerCase().includes("tutor") || (props.role as string).toLowerCase().includes("lecturer");
             const canUserAccessUnit = isGlobalAdmin || (canManageAttendance && (!isTutorRole || isAllocatedUnitTutor));
             const selectedUnitObj = props.subjects.find(s => s.id === attSelectedUnitId);
             const selectedPeriodObj = resolvedPeriods.find(p => p.id === attSelectedPeriodId);
@@ -22351,7 +22482,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                       >
                         <span>Recorded Marks Ledger</span>
                       </button>
-                      {["Super Admin", "School Admin", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher"].includes(props.role) && (
+                      {(isPrincipal || ["Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher"].includes(props.role)) && (
                         <>
                           <button
                             type="button"
@@ -35135,6 +35266,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           teacherSubjects={props.teacherSubjects}
           gradingScales={props.gradingScales}
           role={props.role}
+          currentUser={props.currentUser}
         />
       )}
 
