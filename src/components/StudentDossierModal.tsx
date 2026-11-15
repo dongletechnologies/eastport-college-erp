@@ -214,6 +214,74 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
   const [editEmergPhone, setEditEmergPhone] = useState(student.medicalInfo?.emergencyContactPhone || "");
   const [editPhotoUrl, setEditPhotoUrl] = useState(student.photoUrl || "");
 
+  // Enforce conditional Save: only true when data has actually been altered in edit mode
+  const isDataAltered = useMemo(() => {
+    if (!isEditingBio) return false;
+    const origAdmissionNo = (student.admissionNo || "").trim();
+    const origFullName = (student.fullName || "").trim();
+    const origClassId = student.classId || "";
+    const origStreamId = student.streamId || "";
+    const origGender = student.gender;
+    const origDob = student.dateOfBirth || "";
+    const origPrevSchool = (student.previousSchool || "").trim();
+    const origAdmDate = student.admissionDate || "";
+    const origStatus = student.status;
+    const origParentId = student.guardianId || "";
+    const origPhone = (student.phone || "").trim();
+    const origEmail = (student.email || "").trim();
+    const origNationalId = (student.nationalId || student.upi || "").trim();
+    const origBloodGroup = (student.medicalInfo?.bloodGroup || "").trim();
+    const origAllergies = (student.medicalInfo?.allergies?.join(", ") || "").trim();
+    const origChronic = (student.medicalInfo?.chronicConditions || "").trim();
+    const origEmergName = (student.medicalInfo?.emergencyContactName || "").trim();
+    const origEmergPhone = (student.medicalInfo?.emergencyContactPhone || "").trim();
+    const origPhotoUrl = student.photoUrl || "";
+
+    return (
+      editAdmissionNo.trim() !== origAdmissionNo ||
+      editFullName.trim() !== origFullName ||
+      editClassId !== origClassId ||
+      editStreamId !== origStreamId ||
+      editGender !== origGender ||
+      editDob !== origDob ||
+      editPrevSchool.trim() !== origPrevSchool ||
+      editAdmDate !== origAdmDate ||
+      editStatus !== origStatus ||
+      editParentId !== origParentId ||
+      editPhone.trim() !== origPhone ||
+      editEmail.trim() !== origEmail ||
+      editNationalId.trim() !== origNationalId ||
+      editBloodGroup.trim() !== origBloodGroup ||
+      editAllergies.trim() !== origAllergies ||
+      editChronic.trim() !== origChronic ||
+      editEmergName.trim() !== origEmergName ||
+      editEmergPhone.trim() !== origEmergPhone ||
+      editPhotoUrl !== origPhotoUrl
+    );
+  }, [
+    isEditingBio,
+    student,
+    editAdmissionNo,
+    editFullName,
+    editClassId,
+    editStreamId,
+    editGender,
+    editDob,
+    editPrevSchool,
+    editAdmDate,
+    editStatus,
+    editParentId,
+    editPhone,
+    editEmail,
+    editNationalId,
+    editBloodGroup,
+    editAllergies,
+    editChronic,
+    editEmergName,
+    editEmergPhone,
+    editPhotoUrl,
+  ]);
+
   // Sub-Modals State
   const [showCourseSwitchModal, setShowCourseSwitchModal] = useState(false);
   const [selectedCourseForSwitch, setSelectedCourseForSwitch] = useState("");
@@ -661,7 +729,9 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        handleSaveBio();
+        if (isDataAltered) {
+          handleSaveBio();
+        }
       } else if (e.key === "Escape") {
         e.preventDefault();
         handleCancelEditBio();
@@ -671,6 +741,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     isEditingBio,
+    isDataAltered,
     editFullName,
     editClassId,
     editGender,
@@ -1724,33 +1795,36 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     onClick={handleCancelEditBio}
                     disabled={isSavingBio}
                     className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition-all border border-slate-700 cursor-pointer disabled:opacity-50"
+                    title="Cancel changes and exit editing mode"
                   >
                     Cancel
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveBio}
-                    disabled={isSavingBio}
-                    className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-[11px] sm:text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 border border-emerald-400/30"
-                    title="Save student dossier changes"
-                  >
-                    {bioSaveSuccess ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-                        <span>Saved!</span>
-                      </>
-                    ) : isSavingBio ? (
-                      <>
-                        <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Save Dossier</span>
-                      </>
-                    )}
-                  </button>
+                  {isDataAltered && (
+                    <button
+                      type="button"
+                      onClick={handleSaveBio}
+                      disabled={isSavingBio}
+                      className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-[11px] sm:text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 border border-emerald-400/30 animate-fade-in"
+                      title="Save altered dossier records"
+                    >
+                      {bioSaveSuccess ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                          <span>Saved!</span>
+                        </>
+                      ) : isSavingBio ? (
+                        <>
+                          <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Saving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-3.5 h-3.5" />
+                          <span>Save Dossier</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <button
@@ -2026,59 +2100,6 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             )}
 
           </div>
-
-          {/* Edit Bio & Save Button Container Pinned on the Right (Visible on tablet & desktop) */}
-          {canEditDossier && (
-            <div className="shrink-0 hidden sm:flex items-center gap-1.5 py-1.5">
-              {isEditingBio ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleCancelEditBio}
-                    disabled={isSavingBio}
-                    className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    Close Edit Mode
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveBio}
-                    disabled={isSavingBio}
-                    className="text-xs font-black px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
-                  >
-                    {bioSaveSuccess ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Saved!</span>
-                      </>
-                    ) : isSavingBio ? (
-                      <>
-                        <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Save Changes</span>
-                      </>
-                    )}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("overview");
-                    setIsEditingBio(true);
-                  }}
-                  className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm"
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                  <span>Edit Student Dossier</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* ========================================================================= */}
@@ -2120,44 +2141,6 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                           ? "Top 3 System Administrators can edit all student demographics, course program, matriculation dates, status, contacts, and welfare fields (system-generated admission number is immutable)."
                           : `Editing authorized operational demographics for ${student.fullName}. System-generated keys are protected.`}
                       </p>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-                      <button
-                        type="button"
-                        onClick={handleCancelEditBio}
-                        disabled={isSavingBio}
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all cursor-pointer disabled:opacity-50"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveBio}
-                        disabled={isSavingBio}
-                        className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs px-5 py-2 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:shadow cursor-pointer disabled:opacity-50"
-                        title="Shortcut: Ctrl+S"
-                      >
-                        {bioSaveSuccess ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4 text-white" />
-                            <span>Saved!</span>
-                          </>
-                        ) : isSavingBio ? (
-                          <>
-                            <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                            <span>Saving...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save className="w-3.5 h-3.5" />
-                            <span>Save Changes</span>
-                            <span className="hidden sm:inline-block text-[10px] bg-emerald-700/60 text-emerald-100 px-1.5 py-0.2 rounded font-mono font-normal">
-                              Ctrl+S
-                            </span>
-                          </>
-                        )}
-                      </button>
                     </div>
                   </div>
 
@@ -2581,50 +2564,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     </div>
                   </div>
 
-                  {/* PROMINENT DEDICATED BOTTOM SAVE ACTION BAR */}
-                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs p-3 sm:p-4 rounded-xl border-2 border-emerald-500/30 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3 mt-4">
-                    <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-600">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>
-                        All updates are audited in the <b>System Audit Trail</b>. Press <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px] font-bold text-slate-700">Ctrl+S</kbd> to save anytime.
-                      </span>
-                    </div>
 
-                    <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
-                      <button
-                        type="button"
-                        onClick={handleCancelEditBio}
-                        disabled={isSavingBio}
-                        className="w-1/2 sm:w-auto px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-all cursor-pointer disabled:opacity-50 text-center"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveBio}
-                        disabled={isSavingBio}
-                        className="w-1/2 sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs sm:text-sm px-5 sm:px-6 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-center"
-                        title="Shortcut: Ctrl+S"
-                      >
-                        {bioSaveSuccess ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4 text-white" />
-                            <span>Saved Successfully!</span>
-                          </>
-                        ) : isSavingBio ? (
-                          <>
-                            <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                            <span>Saving Changes...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save className="w-4 h-4" />
-                            <span>Save Changes</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
                 </div>
               ) : (
                 /* VIEW DOSSIER PROFILE */
@@ -2679,7 +2619,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                           <div className="mt-0.5">
                             <span className="font-extrabold text-slate-900 font-mono flex items-center gap-1">
                               <Smartphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              {student.phone || "Not Set (Click Edit Bio)"}
+                              {student.phone || "Not Set (Click Edit Dossier)"}
                             </span>
                             {student.phone ? (
                               <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded mt-0.5 border border-emerald-200">
