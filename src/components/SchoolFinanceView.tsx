@@ -343,10 +343,10 @@ export default function SchoolFinanceView({
   // Notifications
   const [notification, setNotification] = useState<{
     message: string;
-    type: "success" | "info" | "warning";
+    type: "success" | "info" | "warning" | "error";
   } | null>(null);
 
-  const triggerToast = (message: string, type: "success" | "info" | "warning" = "success") => {
+  const triggerToast = (message: string, type: "success" | "info" | "warning" | "error" = "success") => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 5000);
   };
@@ -451,7 +451,7 @@ export default function SchoolFinanceView({
         (currentUser?.id && (s.id === currentUser.id || s.id === currentUser.id.replace(/^usr-/, "") || s.admissionNo === currentUser.id)) ||
         (currentUser?.employeeNo && s.admissionNo === currentUser.employeeNo) ||
         (s.admissionNo && currentUser?.email && currentUser.email.toLowerCase().includes(s.admissionNo.toLowerCase())) ||
-        (currentUser?.phone && s.primaryContactPhone && s.primaryContactPhone.replace(/\D/g, "").includes(currentUser.phone.replace(/\D/g, "").slice(-8))) ||
+        (currentUser?.phone && ((s as any).primaryContactPhone || s.phone) && ((s as any).primaryContactPhone || s.phone).replace(/\D/g, "").includes(currentUser.phone.replace(/\D/g, "").slice(-8))) ||
         (currentUser?.phone && s.guardianPhone && s.guardianPhone.replace(/\D/g, "").includes(currentUser.phone.replace(/\D/g, "").slice(-8)))
       );
       if (match) {
@@ -3578,7 +3578,7 @@ export default function SchoolFinanceView({
       {/* Toast Notification */}
       {notification && (
         <div className="fixed top-6 right-6 z-50 flex items-center gap-3 bg-slate-900 text-white px-5 py-4 rounded-2xl shadow-xl animate-bounce">
-          <div className={`w-2.5 h-2.5 rounded-full ${notification.type === "success" ? "bg-emerald-500" : notification.type === "warning" ? "bg-amber-500" : "bg-blue-500"}`}></div>
+          <div className={`w-2.5 h-2.5 rounded-full ${notification.type === "success" ? "bg-emerald-500" : notification.type === "warning" ? "bg-amber-500" : notification.type === "error" ? "bg-rose-500" : "bg-blue-500"}`}></div>
           <span className="text-xs font-bold">{notification.message}</span>
         </div>
       )}

@@ -3528,9 +3528,9 @@ async function startServer() {
 
     // Live Onfon Media Carrier Balance Synchronization on Startup & Periodic Auto-Refresh
     setTimeout(() => {
-      syncLiveCarrierUnits().then(bal => {
-        if (bal.success && typeof bal.remainingUnits === "number") {
-          console.log(`[Onfon Media] Live carrier balance synchronized: ${bal.remainingUnits} units remaining (${bal.accountName}).`);
+      syncLiveCarrierUnits().then((bal: any) => {
+        if (bal && bal.success && typeof bal.remainingUnits === "number") {
+          console.log(`[Onfon Media] Live carrier balance synchronized: ${bal.remainingUnits} units remaining (${bal.accountName || "Default"}).`);
         }
       }).catch((e: any) => {
         console.warn("[Onfon Media Startup Sync Notice]:", e.message);

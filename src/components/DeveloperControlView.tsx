@@ -39,7 +39,8 @@ import {
   Upload,
   Save,
   HardDrive,
-  Sparkles
+  Sparkles,
+  Monitor
 } from "lucide-react";
 import { EastportCollegeDatabase } from "../db";
 import { ProfileFieldEditPolicy, StudentLoginPolicy, StaffLoginPolicy, SystemDeveloperConfig } from "../types";
@@ -1579,6 +1580,37 @@ export default function DeveloperControlView(props: DeveloperControlViewProps) {
                       >
                         <Users className="w-3.5 h-3.5" />
                         <span>Launch User Portal Gateway →</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Provision 6: ERP Multi-Device Screen Viewport Simulator */}
+                  <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 flex flex-col justify-between gap-3 transition-colors md:col-span-2">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-emerald-950">
+                          <Monitor className="w-4 h-4 text-emerald-600" />
+                          <span>ERP Multi-Device Screen Viewport Simulator</span>
+                        </div>
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 border border-emerald-300">
+                          MULTI-DEVICE TEST BED
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
+                        Simulate, test, and inspect the entire live ERP application across Mobile (375px), Tablet / iPad (768px), Laptop (1280px), and Desktop Widescreen (1440px) viewports with genuine hardware bezels, orientation rotation, and live reactive database state.
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-emerald-200/60">
+                      <span className="text-[11px] font-bold text-emerald-950">Available to: All Administrators & Developers</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          window.dispatchEvent(new CustomEvent("open_erp_screen_view_modal"));
+                        }}
+                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-sm transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                      >
+                        <Smartphone className="w-3.5 h-3.5" />
+                        <span>Launch Screen View Simulator →</span>
                       </button>
                     </div>
                   </div>

@@ -1353,6 +1353,9 @@ export default function LoginView({
           email: finalEmail
         })
       });
+      const currentStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
+      const currentParents = EastportCollegeDatabase.get<Parent[]>("parents") || [];
+      const currentStaff = EastportCollegeDatabase.get<Staff[]>("staff") || [];
       await fetch("/api/sync/push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1360,8 +1363,8 @@ export default function LoginView({
           stores: {
             user_accounts: updatedUsers,
             ...(isStudent
-              ? { students: updatedStudentsList, parents: updatedParentsList }
-              : { staff: updatedSt })
+              ? { students: currentStudents, parents: currentParents }
+              : { staff: currentStaff })
           },
           overwrite: true
         })

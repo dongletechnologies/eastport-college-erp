@@ -23,6 +23,7 @@ import { UserProfileModal } from "./components/UserProfileModal";
 import { DirectUserPortalAccessModal } from "./components/DirectUserPortalAccessModal";
 import { WebsiteCmsModal } from "./components/WebsiteCmsModal";
 import { MobileBottomNav } from "./components/MobileBottomNav";
+import { ErpScreenViewModal } from "./components/ErpScreenViewModal";
 import { isTopSystemAdmin } from "./lib/accessControl";
 import { getProfilePhotoUrl } from "./lib/avatarUtils";
 import { getUserProfile } from "./lib/userProfileSync";
@@ -415,6 +416,23 @@ export default function App() {
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
+  const [isScreenViewModalOpen, setIsScreenViewModalOpen] = useState<boolean>(false);
+
+  // Dynamic window resize listener to ensure flawless layout updates across devices
+  useEffect(() => {
+    const handleWindowResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileSidebarOpen(false);
+      }
+    };
+    const handleOpenScreenView = () => setIsScreenViewModalOpen(true);
+    window.addEventListener("resize", handleWindowResize, { passive: true });
+    window.addEventListener("open_erp_screen_view_modal", handleOpenScreenView);
+    return () => {
+      window.removeEventListener("resize", handleWindowResize);
+      window.removeEventListener("open_erp_screen_view_modal", handleOpenScreenView);
+    };
+  }, []);
   const [execModeState, setExecModeState] = useState<{ activeMode: 'simulator' | 'live_vps'; status: string; details: string; latencyMs: number }>({
     activeMode: 'simulator',
     status: 'fallback',
@@ -1978,6 +1996,17 @@ export default function App() {
 
           {/* Right part: Mobile Quick Action Cluster (< md) */}
           <div className="flex items-center gap-1.5 sm:gap-2 md:hidden shrink-0">
+            {/* Mobile ERP Screen View Switcher */}
+            <button
+              type="button"
+              onClick={() => setIsScreenViewModalOpen(true)}
+              className="p-2 text-indigo-700 hover:text-indigo-950 hover:bg-indigo-50 rounded-xl transition-all border border-indigo-200 shadow-3xs cursor-pointer touch-press active:scale-95"
+              title="ERP Multi-Device Screen Viewport Simulator"
+              aria-label="Screen Viewport Simulator"
+            >
+              <Monitor className="w-4 h-4 text-indigo-600" />
+            </button>
+
             {/* Mobile Search Button */}
             <button
               type="button"
@@ -2093,6 +2122,17 @@ export default function App() {
             >
               <Globe className="w-3.5 h-3.5 text-indigo-600" />
               <span className="hidden sm:inline">College Website</span>
+            </button>
+
+            {/* ERP Multi-Device Screen Viewport Simulator Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsScreenViewModalOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-bold transition-all border border-indigo-200 cursor-pointer shadow-3xs shrink-0"
+              title="Inspect & Test ERP in Mobile (375px), Tablet (768px), Laptop (1280px), and Desktop (1440px) Viewports"
+            >
+              <Monitor className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="hidden lg:inline">Screen View</span>
             </button>
 
             {/* Quick Action Notification & User Profile buttons matching layout */}
@@ -2559,6 +2599,13 @@ export default function App() {
                 currentUserName={impersonatedSession ? impersonatedSession.originalUser.fullName : (currentUser?.fullName || "Administrator")}
               />
             )}
+
+            {/* Interactive Multi-Device ERP Screen Viewport Simulator Modal */}
+            <ErpScreenViewModal
+              isOpen={isScreenViewModalOpen}
+              onClose={() => setIsScreenViewModalOpen(false)}
+              currentTab={activeTab}
+            />
 
           </div>
         </main>

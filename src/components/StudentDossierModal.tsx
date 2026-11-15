@@ -81,7 +81,8 @@ import {
   Sliders,
   Trash2,
   QrCode,
-  ShieldCheck
+  ShieldCheck,
+  Calendar
 } from "lucide-react";
 import QRCode from "qrcode";
 import {
@@ -1689,32 +1690,32 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
         {/* ========================================================================= */}
         {/* 1. TOP MODAL HEADER & IDENTITY BANNER */}
         {/* ========================================================================= */}
-        <div className="bg-slate-950 text-white px-5 py-3.5 border-b border-slate-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-black">
-              <Shield className="w-5 h-5" />
+        <div className="bg-slate-950 text-white px-3 sm:px-5 py-3 sm:py-3.5 border-b border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-black shrink-0">
+              <Shield className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-extrabold text-sm sm:text-base tracking-wide uppercase">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h2 className="font-extrabold text-xs sm:text-base tracking-wide uppercase truncate">
                   Student 360° Comprehensive Dossier
                 </h2>
-                <span className="text-[10px] font-black bg-indigo-900/80 text-indigo-200 px-2 py-0.5 rounded-full border border-indigo-700/50">
+                <span className="text-[9px] sm:text-[10px] font-black bg-indigo-900/80 text-indigo-200 px-1.5 sm:px-2 py-0.5 rounded-full border border-indigo-700/50 whitespace-nowrap">
                   TVETA CBET ACCREDITED
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-slate-400 flex items-center gap-1 sm:gap-1.5 mt-0.5 truncate">
                 <span>Ref: <code className="font-mono text-amber-300 font-bold">{student.admissionNo}</code></span>
                 <span>•</span>
-                <span>{student.fullName}</span>
-                <span>•</span>
-                <span className="text-emerald-400 font-semibold">{matchedCourse.name}</span>
+                <span className="truncate">{student.fullName}</span>
+                <span className="hidden sm:inline">•</span>
+                <span className="text-emerald-400 font-semibold truncate hidden sm:inline">{matchedCourse.name}</span>
               </p>
             </div>
           </div>
 
           {/* Top Quick Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {canEditDossier && (
               isEditingBio ? (
                 <div className="flex items-center gap-1.5">
@@ -1722,7 +1723,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     type="button"
                     onClick={handleCancelEditBio}
                     disabled={isSavingBio}
-                    className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs px-3 py-1.5 rounded-lg transition-all border border-slate-700 cursor-pointer disabled:opacity-50"
+                    className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition-all border border-slate-700 cursor-pointer disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -1730,7 +1731,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     type="button"
                     onClick={handleSaveBio}
                     disabled={isSavingBio}
-                    className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 border border-emerald-400/30"
+                    className="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-[11px] sm:text-xs px-3 sm:px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 border border-emerald-400/30"
                     title="Save student dossier changes"
                   >
                     {bioSaveSuccess ? (
@@ -1758,7 +1759,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     setActiveTab("overview");
                     setIsEditingBio(true);
                   }}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3 py-1.5 rounded-lg transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95 border border-emerald-400/30"
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95 border border-emerald-400/30"
                   title="Edit student dossier records, contacts, and program"
                 >
                   <Edit className="w-3.5 h-3.5" />
@@ -1770,7 +1771,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <button
               type="button"
               onClick={handleDownloadDossierPDF}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
               title="Download official high-definition 360° Student Dossier PDF file"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -1780,10 +1781,10 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1 sm:p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
               title="Close Dossier"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
@@ -2026,9 +2027,9 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
 
           </div>
 
-          {/* Edit Bio & Save Button Container Pinned on the Right */}
+          {/* Edit Bio & Save Button Container Pinned on the Right (Visible on tablet & desktop) */}
           {canEditDossier && (
-            <div className="shrink-0 flex items-center gap-1.5 py-1.5">
+            <div className="shrink-0 hidden sm:flex items-center gap-1.5 py-1.5">
               {isEditingBio ? (
                 <>
                   <button
@@ -2581,20 +2582,20 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                   </div>
 
                   {/* PROMINENT DEDICATED BOTTOM SAVE ACTION BAR */}
-                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs p-4 rounded-xl border-2 border-emerald-500/30 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3 mt-4">
-                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs p-3 sm:p-4 rounded-xl border-2 border-emerald-500/30 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3 mt-4">
+                    <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-600">
                       <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>
                         All updates are audited in the <b>System Audit Trail</b>. Press <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px] font-bold text-slate-700">Ctrl+S</kbd> to save anytime.
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                    <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
                       <button
                         type="button"
                         onClick={handleCancelEditBio}
                         disabled={isSavingBio}
-                        className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-all cursor-pointer disabled:opacity-50"
+                        className="w-1/2 sm:w-auto px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-all cursor-pointer disabled:opacity-50 text-center"
                       >
                         Cancel
                       </button>
@@ -2602,7 +2603,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                         type="button"
                         onClick={handleSaveBio}
                         disabled={isSavingBio}
-                        className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-sm px-6 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                        className="w-1/2 sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs sm:text-sm px-5 sm:px-6 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-center"
                         title="Shortcut: Ctrl+S"
                       >
                         {bioSaveSuccess ? (
