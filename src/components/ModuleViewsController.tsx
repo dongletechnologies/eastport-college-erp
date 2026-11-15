@@ -565,6 +565,99 @@ export default function ModuleViewsController(props: ControllerProps) {
   const canManageProcurement = !isAuditor && (isAdminUser || props.role === "Accountant / Bursar" || props.role === "Store Manager" || props.role === "Storekeeper" || props.role === "Inventory Officer");
   const canManageInventory = !isAuditor && (isAdminUser || props.role === "Store Manager" || props.role === "Storekeeper" || props.role === "Inventory Officer");
 
+  // Authorized Roles for Editing Student Dossier:
+  // - Top 3 System Admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru)
+  // - Principal (Kipkoech Mutai) & Deputy Principal (Dr. Emmanuel Kibet) & Academic Dean
+  // - Administrators (Super Admin, School Admin, System Admin)
+  // - Authorized Administrative Registry: Registrar (Academic Registrar) & Finance (Sharon Bowen, Accountants, Bursars)
+  // - STRICTLY EXCLUDED: Teaching staff (Teachers, Lecturers, Tutors, Instructors) and operations staff with no such authority (Wardens, Nurses, Drivers, Storekeepers, Guards, Receptionists, Students, Parents)
+  const canEditStudentDossier = useMemo(() => {
+    const rLower = (props.role || "").toLowerCase().trim();
+    const userRoleLower = (props.currentUser?.role || "").toLowerCase().trim();
+    const nameLower = (props.currentUser?.fullName || "").toLowerCase().trim();
+
+    if (isTopSystemAdmin(props.currentUser) || isTopSystemAdmin({ fullName: nameLower, role: props.role || userRoleLower })) {
+      return true;
+    }
+
+    if (isStudentOrParentRole) {
+      return false;
+    }
+
+    // Exclude general operations staff
+    if (
+      rLower.includes("nurse") ||
+      rLower.includes("warden") ||
+      rLower.includes("librarian") ||
+      rLower.includes("driver") ||
+      rLower.includes("transport") ||
+      rLower.includes("store") ||
+      rLower.includes("inventory") ||
+      rLower.includes("security") ||
+      rLower.includes("guard") ||
+      rLower.includes("receptionist") ||
+      rLower.includes("cook") ||
+      rLower.includes("cleaner") ||
+      rLower.includes("ground") ||
+      rLower.includes("caterer")
+    ) {
+      return false;
+    }
+
+    // Exclude teaching staff
+    const isTeachingStaff =
+      rLower.includes("teacher") ||
+      rLower.includes("lecturer") ||
+      rLower.includes("tutor") ||
+      rLower.includes("instructor") ||
+      rLower.includes("trainer") ||
+      rLower === "faculty";
+
+    const hasLeadershipExemption =
+      rLower.includes("principal") ||
+      rLower.includes("deputy") ||
+      rLower.includes("dean") ||
+      rLower.includes("admin") ||
+      rLower.includes("registrar");
+
+    if (isTeachingStaff && !hasLeadershipExemption) {
+      return false;
+    }
+
+    // Principal & Executive Leadership (Principal can edit)
+    if (
+      isPrincipalOrDeputy(props.currentUser, props.role) ||
+      props.role === UserRole.PRINCIPAL ||
+      props.role === UserRole.DEPUTY_PRINCIPAL ||
+      props.role === UserRole.ACADEMIC_DEAN ||
+      rLower.includes("principal") ||
+      rLower.includes("director") ||
+      rLower.includes("dean")
+    ) {
+      return true;
+    }
+
+    // Registrar, Finance, Admin
+    if (
+      rLower.includes("registrar") ||
+      rLower.includes("academic registrar") ||
+      isFinanceStaff(props.currentUser, props.role) ||
+      rLower.includes("finance") ||
+      rLower.includes("accountant") ||
+      rLower.includes("bursar") ||
+      props.role === UserRole.ACCOUNTANT ||
+      props.role === UserRole.ADMIN ||
+      props.role === UserRole.SUPER_ADMIN ||
+      props.role === UserRole.SYSTEM_DEVELOPER ||
+      rLower.includes("admin") ||
+      rLower.includes("developer")
+    ) {
+      return true;
+    }
+
+    return false;
+  }, [props.currentUser, props.role, isStudentOrParentRole]);
+
   // Active Logged In Student Profile (for Student & Parent Scoped Views)
   const targetStudentId = useMemo(() => {
     if (props.activeStudentId) return props.activeStudentId;
@@ -13182,7 +13275,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                         </td>
                         <td className="py-2.5 px-3 pr-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                            {!isStudentOrParentRole ? (
+                            {canEditStudentDossier ? (
                               <button
                                 type="button"
                                 onClick={() => {

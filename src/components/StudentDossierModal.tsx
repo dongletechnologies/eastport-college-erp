@@ -110,7 +110,7 @@ import { PassportPhotoUploadModal } from "./PassportPhotoUploadModal";
 import { canManageStudentPassportPhoto } from "../services/passportPhotoService";
 import ParentSearchPicker from "./ParentSearchPicker";
 import LectureVenueCohortPicker from "./LectureVenueCohortPicker";
-import { isTopSystemAdmin } from "../lib/accessControl";
+import { isTopSystemAdmin, isPrincipalOrDeputy, isFinanceStaff } from "../lib/accessControl";
 
 export type DossierTab =
   | "overview"
@@ -377,14 +377,104 @@ export const StudentDossierModal: React.FC<StudentDossierModalProps> = ({
     );
   }, [roleStr, role]);
 
+  // Authorization for Editing Student Dossier:
+  // - Top 3 System Admins (Kevin Obiye, Kevin Nyabuto, Purity Wanjiru)
+  // - Principal (Kipkoech Mutai) & Deputy Principal (Dr. Emmanuel Kibet) & Academic Dean
+  // - Administrators (Super Admin, School Admin, System Admin)
+  // - Authorized Administrative Registry: Registrar (Academic Registrar) & Finance (Sharon Bowen, Accountants, Bursars)
+  // - STRICTLY EXCLUDED: Teaching staff (Teachers, Lecturers, Tutors, Instructors) and operations staff with no such authority (Wardens, Nurses, Drivers, Storekeepers, Guards, Receptionists, Students, Parents)
   const canEditDossier = useMemo(() => {
-    // Non-student/parent users (all administrative, developer, academic, and operations staff) can edit student dossier records
-    return !isStudentOrParent;
-  }, [isStudentOrParent]);
+    const rLower = (role || "").toLowerCase().trim();
+    const userRoleLower = (currentUser?.role || "").toLowerCase().trim();
+    const nameLower = (currentUser?.fullName || "").toLowerCase().trim();
+
+    // 1. Top 3 System Administrators ALWAYS have full sovereign authority
+    if (isTopSystemAdmin(currentUser) || isTopSystemAdmin({ fullName: nameLower, role: role || userRoleLower })) {
+      return true;
+    }
+
+    // 2. Explicitly deny Students & Parents
+    if (isStudentOrParent) {
+      return false;
+    }
+
+    // 3. Explicitly deny Support & Operations staff with no registry authority
+    if (
+      rLower.includes("nurse") ||
+      rLower.includes("warden") ||
+      rLower.includes("librarian") ||
+      rLower.includes("driver") ||
+      rLower.includes("transport") ||
+      rLower.includes("store") ||
+      rLower.includes("inventory") ||
+      rLower.includes("security") ||
+      rLower.includes("guard") ||
+      rLower.includes("receptionist") ||
+      rLower.includes("cook") ||
+      rLower.includes("cleaner") ||
+      rLower.includes("ground") ||
+      rLower.includes("caterer")
+    ) {
+      return false;
+    }
+
+    // 4. Explicitly deny pure Teaching Staff (Teachers, Lecturers, Tutors, Instructors)
+    const isTeachingStaff =
+      rLower.includes("teacher") ||
+      rLower.includes("lecturer") ||
+      rLower.includes("tutor") ||
+      rLower.includes("instructor") ||
+      rLower.includes("trainer") ||
+      rLower === "faculty";
+
+    const hasLeadershipExemption =
+      rLower.includes("principal") ||
+      rLower.includes("deputy") ||
+      rLower.includes("dean") ||
+      rLower.includes("admin") ||
+      rLower.includes("registrar");
+
+    if (isTeachingStaff && !hasLeadershipExemption) {
+      return false;
+    }
+
+    // 5. Authorized leadership: Principal, Deputy Principal, Director, Academic Dean (Principal can edit)
+    if (
+      isPrincipalOrDeputy(currentUser, role) ||
+      role === UserRole.PRINCIPAL ||
+      role === UserRole.DEPUTY_PRINCIPAL ||
+      role === UserRole.ACADEMIC_DEAN ||
+      rLower.includes("principal") ||
+      rLower.includes("director") ||
+      rLower.includes("dean")
+    ) {
+      return true;
+    }
+
+    // 6. Authorized administrative & financial registry: Registrar, Finance / Accountant / Bursar, Admin
+    if (
+      rLower.includes("registrar") ||
+      rLower.includes("academic registrar") ||
+      isFinanceStaff(currentUser, role) ||
+      rLower.includes("finance") ||
+      rLower.includes("accountant") ||
+      rLower.includes("bursar") ||
+      role === UserRole.ACCOUNTANT ||
+      role === UserRole.ADMIN ||
+      role === UserRole.SUPER_ADMIN ||
+      role === UserRole.SYSTEM_DEVELOPER ||
+      rLower.includes("admin") ||
+      rLower.includes("developer")
+    ) {
+      return true;
+    }
+
+    return false;
+  }, [currentUser, role, isStudentOrParent]);
 
   const isStaffOrAdmin = useMemo(() => {
-    return !isStudentOrParent;
-  }, [isStudentOrParent]);
+    return canEditDossier;
+  }, [canEditDossier]);
 
   const isAdmin = canEditDossier;
 
