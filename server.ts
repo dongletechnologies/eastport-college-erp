@@ -2137,6 +2137,11 @@ async function startServer() {
     ...loadPersistedOtpSettings()
   };
 
+  if (serverOtpSettings.apiKey) {
+    process.env.ONFON_API_KEY = serverOtpSettings.apiKey;
+    process.env.SMS_API_KEY = serverOtpSettings.apiKey;
+  }
+
   // Synchronizes live units balance directly with Onfon Media (carrier account: eastportint)
   const syncLiveCarrierUnits = async (overrides: Record<string, any> = {}) => {
     try {
@@ -3228,7 +3233,14 @@ async function startServer() {
         }
       ], {
         senderIdOverride: senderId,
-        bypassDuplicateCheck: true
+        bypassDuplicateCheck: true,
+        customConfig: {
+          apiUrl: process.env.ONFON_API_URL || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
+          apiKey: serverOtpSettings.apiKey || process.env.ONFON_API_KEY,
+          clientId: serverOtpSettings.clientId || process.env.ONFON_CLIENT_ID || "eastportint",
+          accessKey: process.env.ONFON_ACCESS_KEY || serverOtpSettings.clientId || "eastportint",
+          senderId: serverOtpSettings.senderId || process.env.ONFON_SENDER_ID || "EASTPORTINT"
+        }
       });
 
       return res.json({
