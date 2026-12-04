@@ -140,9 +140,11 @@ async function startServer() {
   });
 
   // Attempt PostgreSQL schema initialization if database credentials are present
+  let pgConnectedAtBoot = false;
   try {
     const initRes = await initVpsPostgresSchema();
     if (initRes.success) {
+      pgConnectedAtBoot = true;
       console.log("[PostgreSQL VPS Ready] Schema initialized and tables verified.");
     } else {
       console.log(`[PostgreSQL Status] ${initRes.message}`);
@@ -152,6 +154,8 @@ async function startServer() {
   }
 
   // Server-Side Persistent Document Store on Disk (system/database/server_data_stores.json)
+  // NOTE: Excluded from Git so git pull/reset NEVER alters live runtime state.
+  // In production with PostgreSQL, PostgreSQL app_data_stores is ALWAYS authoritative.
   const SERVER_STORES_FILE = path.join(process.cwd(), "system", "database", "server_data_stores.json");
 
   function loadPersistedServerStores(): Map<string, any> {
@@ -162,7 +166,9 @@ async function startServer() {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           for (const [k, v] of Object.entries(parsed)) {
-            storeMap.set(k, v);
+            if (k !== "consistency_audit_report") {
+              storeMap.set(k, v);
+            }
           }
         }
       }
@@ -190,7 +196,9 @@ async function startServer() {
       try {
         const obj: Record<string, any> = {};
         for (const [k, v] of storesMap.entries()) {
-          obj[k] = v;
+          if (k !== "consistency_audit_report") {
+            obj[k] = v;
+          }
         }
         const dir = path.dirname(SERVER_STORES_FILE);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -212,8 +220,23 @@ async function startServer() {
     }, 800);
   }
 
-  // Disk-backed document store for persistent state across reboots & local offline execution
+  // Hydrate authoritative live production stores from PostgreSQL FIRST, then fill any local-only keys from disk
   const inMemoryStores = loadPersistedServerStores();
+  if (pgConnectedAtBoot) {
+    try {
+      const pgStores = await getAllVpsPostgresStores();
+      let pgKeyCount = 0;
+      for (const [k, v] of Object.entries(pgStores)) {
+        if (k !== "consistency_audit_report" && v !== undefined && v !== null) {
+          inMemoryStores.set(k, v);
+          pgKeyCount++;
+        }
+      }
+      console.log(`[Production Data Guard] Hydrated ${pgKeyCount} authoritative stores directly from live PostgreSQL.`);
+    } catch (e: any) {
+      console.warn("[PostgreSQL Boot Hydration Warning]:", e.message);
+    }
+  }
 
   // In-memory M-Pesa transaction store fallback
   const inMemoryMpesaTransactions: any[] = [];
@@ -490,17 +513,58 @@ async function startServer() {
     }
   });
 
-  // 2. Push Store Updates from Client to Server / PostgreSQL (POST /api/sync/push)
+  // 2. Push Store Updates from Client UI to Server / PostgreSQL (POST /api/sync/push)
+  // Strict Production Data Integrity Guard:
+  // - Never allows empty/unhydrated clients or background tasks to wipe or truncate live production collections.
+  // - Only explicit UI changes or expressly confirmed admin operations can alter live records.
+  const PROTECTED_ARRAY_STORES = new Set([
+    "user_accounts",
+    "students",
+    "staff",
+    "parents",
+    "fee_bills",
+    "fee_receipts",
+    "fee_structures",
+    "fee_categories",
+    "classes",
+    "streams",
+    "subjects",
+    "courses",
+    "eastport_courses",
+    "exams",
+    "exam_marks",
+    "expenses",
+    "applicants",
+    "books",
+    "book_issues",
+    "assets",
+    "dorms",
+    "beds",
+    "announcements",
+    "events",
+    "timetable_entries",
+    "student_attendance",
+    "staff_attendance",
+    "files"
+  ]);
+
   app.post("/api/sync/push", async (req, res) => {
     try {
-      const { key, data, stores, senderSocketId, overwrite } = req.body;
+      const { key, data, stores, senderSocketId, overwrite, confirmDestructivePurge, source } = req.body;
+      const isExplicitPurgeConfirmed = overwrite === true && confirmDestructivePurge === "CONFIRM_PRODUCTION_PURGE";
 
       const updates: Record<string, any> = {};
+      const blockedKeys: string[] = [];
 
       const applyStoreUpdate = async (k: string, v: any) => {
+        // Never persist ephemeral diagnostic audit blobs into production database
+        if (k === "consistency_audit_report") {
+          return;
+        }
+
         // Prevent legacy client browsers from pushing obsolete unverified mock receipts
         if (k === "fee_receipts" && Array.isArray(v) && v.length > 2000) {
-          const currentStudents = (inMemoryStores.get("students") as any[]) || [];
+          const currentStudents = (await getFromVpsPostgres<any[]>("students")) || (inMemoryStores.get("students") as any[]) || [];
           if (currentStudents.length > 0) {
             const validStudentIds = new Set(currentStudents.map((s: any) => s.id));
             const validAdmissions = new Set(currentStudents.map((s: any) => (s.admissionNo || "").toUpperCase()));
@@ -511,17 +575,47 @@ async function startServer() {
           }
         }
 
-        // Zero-data-loss merge safeguard: protect critical collections from accidental client truncation unless explicit overwrite is requested
-        if (!overwrite && ["user_accounts", "students", "fee_bills", "fee_receipts"].includes(k) && Array.isArray(v)) {
-          const existing = (await getFromVpsPostgres<any[]>(k)) || (inMemoryStores.get(k) as any[]) || [];
-          if (Array.isArray(existing) && existing.length > v.length) {
-            const vIds = new Set(v.map((item: any) => item?.id).filter(Boolean));
-            const missing = existing.filter((item: any) => item?.id && !vIds.has(item.id));
-            if (missing.length > 0) {
-              v = [...v, ...missing];
+        const existing = (await getFromVpsPostgres<any>(k)) ?? inMemoryStores.get(k);
+
+        // Guard 1: Never allow an empty array [] to wipe an existing populated production collection
+        if (Array.isArray(v) && v.length === 0 && Array.isArray(existing) && existing.length > 0 && !isExplicitPurgeConfirmed) {
+          console.warn(`[Production Data Guard] Blocked empty-array overwrite on '${k}' (preserving ${existing.length} live records; source=${source || "unknown"}).`);
+          blockedKeys.push(k);
+          return;
+        }
+
+        // Guard 2: Never allow an empty object {} to wipe a populated singleton config (profile, website_cms, role_permissions)
+        if (
+          v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0 &&
+          existing && typeof existing === "object" && !Array.isArray(existing) && Object.keys(existing).length > 0 &&
+          !isExplicitPurgeConfirmed
+        ) {
+          console.warn(`[Production Data Guard] Blocked empty-object overwrite on '${k}'.`);
+          blockedKeys.push(k);
+          return;
+        }
+
+        // Guard 3: Zero-data-loss merge safeguard across ALL core production collections
+        // Protects live data from accidental client truncation or stale cache overwrites unless expressly authorized
+        if (PROTECTED_ARRAY_STORES.has(k) && Array.isArray(v) && Array.isArray(existing) && existing.length > 0) {
+          if (!isExplicitPurgeConfirmed) {
+            // Even if overwrite=true was passed without explicit purge confirmation, block catastrophic >50% drops
+            const isCatastrophicDrop = existing.length >= 10 && v.length < Math.floor(existing.length * 0.5);
+            if (!overwrite || isCatastrophicDrop) {
+              if (existing.length > v.length) {
+                const vIds = new Set(v.map((item: any) => item?.id).filter(Boolean));
+                const missing = existing.filter((item: any) => item?.id && !vIds.has(item.id));
+                if (missing.length > 0) {
+                  if (isCatastrophicDrop) {
+                    console.warn(`[Production Data Guard] Prevented sudden drop on '${k}' (${existing.length} -> ${v.length}); merged ${missing.length} live records back.`);
+                  }
+                  v = [...v, ...missing];
+                }
+              }
             }
           }
         }
+
         updates[k] = v;
         inMemoryStores.set(k, v);
         await saveToVpsPostgres(k, v);
@@ -541,26 +635,29 @@ async function startServer() {
         }
       }
 
-      // Persist to server disk so all client data entry sticks across reboots & local offline execution
-      persistServerStores(inMemoryStores);
-      invalidateSyncPullCache();
+      if (Object.keys(updates).length > 0) {
+        // Persist to server disk so all client data entry sticks across reboots & local offline execution
+        persistServerStores(inMemoryStores);
+        invalidateSyncPullCache();
 
-      // Broadcast live sync notification to all connected clients (except sender if provided)
-      if (senderSocketId) {
-        io.except(senderSocketId).emit("realtime_db_sync", {
-          stores: updates,
-          timestamp: new Date().toISOString()
-        });
-      } else {
-        io.emit("realtime_db_sync", {
-          stores: updates,
-          timestamp: new Date().toISOString()
-        });
+        // Broadcast live sync notification to all connected clients (except sender if provided)
+        if (senderSocketId) {
+          io.except(senderSocketId).emit("realtime_db_sync", {
+            stores: updates,
+            timestamp: new Date().toISOString()
+          });
+        } else {
+          io.emit("realtime_db_sync", {
+            stores: updates,
+            timestamp: new Date().toISOString()
+          });
+        }
       }
 
       return res.json({
         success: true,
         updatedKeys: Object.keys(updates),
+        blockedKeys,
         timestamp: new Date().toISOString()
       });
     } catch (err: any) {

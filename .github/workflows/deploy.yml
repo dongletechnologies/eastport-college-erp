@@ -27,10 +27,11 @@ jobs:
       - name: Install Dependencies
         run: npm ci --prefer-offline --no-audit || npm install --prefer-offline --no-audit
 
-      - name: Run Test Suite (PostgreSQL Audit Logs & Clean-Slate Purge)
+      - name: Run Test Suite (PostgreSQL Audit Logs, Clean-Slate Purge & Production Data Safety)
         run: |
           npx tsx tests/postgresAuditVps.test.ts
           npx tsx tests/cleanSlateBrowserStudents.test.ts
+          npx tsx tests/productionDataSafety.test.ts
 
       - name: Production Bundle Build (Vite Frontend & Node Backend)
         run: npm run build
@@ -82,7 +83,19 @@ jobs:
             echo "   Target: /var/www/eastport-erp"
             echo "=========================================================="
             cd /var/www/eastport-erp
+            # Pre-stash live runtime JSON stores before old/new deploy.sh executes git reset --hard
+            mkdir -p /var/backups/eastport-erp/ci_runtime_stash
+            for f in server_data_stores.json ncba_settings.json ncba_transactions.json otp_settings.json; do
+              [ -f "system/database/$f" ] && cp -p "system/database/$f" "/var/backups/eastport-erp/ci_runtime_stash/$f"
+            done
             bash deploy/deploy.sh
+            # Guarantee live runtime JSON stores remain intact after deploy
+            mkdir -p system/database
+            for f in server_data_stores.json ncba_settings.json ncba_transactions.json otp_settings.json; do
+              if [ ! -f "system/database/$f" ] && [ -f "/var/backups/eastport-erp/ci_runtime_stash/$f" ]; then
+                cp -p "/var/backups/eastport-erp/ci_runtime_stash/$f" "system/database/$f"
+              fi
+            done
 
       - name: Inform Missing Credentials
         if: steps.check_credentials.outputs.has_credentials != 'true'

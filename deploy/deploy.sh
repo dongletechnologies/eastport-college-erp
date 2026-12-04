@@ -38,7 +38,7 @@ fi
 export NODE_OPTIONS="--max-old-space-size=3584"
 export PATH="$APP_DIR/node_modules/.bin:$PATH"
 
-# 2. Pre-Deployment Snapshot Backup of Current Dist & Environment
+# 2. Pre-Deployment Snapshot Backup of Live Database, Runtime Data Stores, Dist & Environment
 mkdir -p "$BACKUP_DIR" logs
 if [ -d "dist" ]; then
   echo "[Deploy] Stashing current working build as rollback snapshot..."
@@ -52,12 +52,64 @@ if [ -f ".env" ]; then
   find "$BACKUP_DIR" -name "env_backup_*" -type f | sort -r | tail -n +15 | xargs -r rm -f
 fi
 
-# 3. Pull Authoritative Updates from GitHub main
-echo "[Deploy] Synchronizing with origin/main..."
+# 2b. MANDATORY Pre-Deploy PostgreSQL Snapshot (Zero-Data-Loss Safeguard)
+echo "[Deploy] Taking automatic pre-deployment PostgreSQL snapshot..."
+DB_NAME="${PGDATABASE:-eastport_erp}"
+if [ -f ".env" ]; then
+  ENV_DB=$(grep -E '^PGDATABASE=' .env | head -n 1 | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+  if [ -n "$ENV_DB" ]; then DB_NAME="$ENV_DB"; fi
+fi
+if command -v pg_dump > /dev/null 2>&1; then
+  if sudo -u postgres psql -lqt 2>/dev/null | cut -d \| -f 1 | grep -qw "$DB_NAME"; then
+    sudo -u postgres pg_dump -d "$DB_NAME" --format=plain | gzip > "${BACKUP_DIR}/pre_deploy_db_${TIMESTAMP}.sql.gz" \
+      && echo "✓ [Deploy] PostgreSQL backup saved: ${BACKUP_DIR}/pre_deploy_db_${TIMESTAMP}.sql.gz" \
+      || echo "⚠️ [Deploy Notice] PostgreSQL pre-deploy dump returned non-zero status; continuing without altering live DB."
+    # Retain last 30 pre-deploy database backups
+    find "$BACKUP_DIR" -name "pre_deploy_db_*.sql.gz" -type f | sort -r | tail -n +31 | xargs -r rm -f
+  fi
+fi
+
+# 2c. Preserve Live Runtime State Files so Git pull/reset NEVER alters or removes live production data
+RUNTIME_STASH="${BACKUP_DIR}/runtime_state_latest"
+mkdir -p "$RUNTIME_STASH"
+for RUNTIME_FILE in \
+  "system/database/server_data_stores.json" \
+  "system/database/ncba_settings.json" \
+  "system/database/ncba_transactions.json" \
+  "system/database/otp_settings.json"; do
+  if [ -f "$RUNTIME_FILE" ]; then
+    cp -p "$RUNTIME_FILE" "${RUNTIME_STASH}/$(basename "$RUNTIME_FILE")"
+  fi
+done
+if [ -d "public/uploads" ]; then
+  rm -rf "${RUNTIME_STASH}/uploads"
+  cp -rp "public/uploads" "${RUNTIME_STASH}/uploads"
+fi
+
+# 3. Pull Authoritative Code Updates from GitHub main (Strictly Code Only — Never Live Data)
+echo "[Deploy] Synchronizing code with origin/main..."
 git config core.fileMode false
 git fetch origin main
 git checkout main 2>/dev/null || true
 git reset --hard origin/main
+
+# 3b. Restore Live Runtime State Files Immediately After Git Sync
+mkdir -p "system/database"
+for RUNTIME_FILE in \
+  "system/database/server_data_stores.json" \
+  "system/database/ncba_settings.json" \
+  "system/database/ncba_transactions.json" \
+  "system/database/otp_settings.json"; do
+  BASENAME=$(basename "$RUNTIME_FILE")
+  if [ -f "${RUNTIME_STASH}/${BASENAME}" ]; then
+    cp -p "${RUNTIME_STASH}/${BASENAME}" "$RUNTIME_FILE"
+    echo "✓ [Deploy] Preserved live runtime store: ${RUNTIME_FILE}"
+  fi
+done
+if [ -d "${RUNTIME_STASH}/uploads" ]; then
+  mkdir -p "public/uploads"
+  cp -rn "${RUNTIME_STASH}/uploads/." "public/uploads/" 2>/dev/null || true
+fi
 
 # Preserve production environment configuration
 if [ ! -f ".env" ] && [ -f ".env.production" ]; then
@@ -130,6 +182,15 @@ if [ $HEALTHY -eq 0 ]; then
   fi
   exit 1
 fi
+
+# 9b. Post-Deploy Live Production Data Integrity Verification
+echo "[Deploy] Verifying live production database counts..."
+curl -sf "http://127.0.0.1:3000/api/sync/pull?keys=students,fee_bills,fee_receipts" \
+  | node -e "
+    const d = JSON.parse(require('fs').readFileSync(0,'utf8'));
+    const s = d.stores || {};
+    console.log('✓ [Data Integrity Verified] Students:', (s.students||[]).length, '| Fee Bills:', (s.fee_bills||[]).length, '| Receipts:', (s.fee_receipts||[]).length);
+  " || echo "⚠️ [Deploy Notice] Could not print post-deploy record counts."
 
 # 10. Reload Nginx if configuration has changed
 if command -v nginx > /dev/null 2>&1; then

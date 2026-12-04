@@ -64,11 +64,22 @@ async function runDatabaseInit() {
       console.warn('⚠️  Warning: schema.sql not found at', schemaPath);
     }
 
+    const forceSeed = process.argv.includes('--force-seed-production');
+    let hasLiveProductionData = false;
+    try {
+      const checkRes = await client.query(`SELECT COUNT(*) AS cnt FROM app_data_stores WHERE key IN ('students', 'fee_bills', 'fee_receipts')`);
+      hasLiveProductionData = Number(checkRes.rows[0]?.cnt || 0) > 0;
+    } catch {}
+
     if (fs.existsSync(seedsPath)) {
-      console.log(' Populating Initial Seed Data (system/database/seeds.sql)...');
-      const seedsSql = fs.readFileSync(seedsPath, 'utf8');
-      await client.query(seedsSql);
-      console.log(' Seed records (Admin, Schools, Courses, Voteheads, Hostels) loaded.');
+      if (hasLiveProductionData && !forceSeed) {
+        console.log(' 🛡️  [Production Data Guard] Live data already exists in app_data_stores — skipping seeds.sql to keep production data untouched.');
+      } else {
+        console.log(' Populating Initial Seed Data (system/database/seeds.sql)...');
+        const seedsSql = fs.readFileSync(seedsPath, 'utf8');
+        await client.query(seedsSql);
+        console.log(' Seed records (Admin, Schools, Courses, Voteheads, Hostels) loaded.');
+      }
     } else {
       console.warn('⚠️  Warning: seeds.sql not found at', seedsPath);
     }

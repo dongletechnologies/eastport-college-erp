@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eastport ERP</string>
+    <string name="institution_full_name">Eastport International Training College</string>
+    <string name="portal_subtitle">Official Campus ERP &amp; Student Portal</string>
+    <string name="loading_portal">Connecting securely to Eastport Portal…</string>
+    <string name="offline_title">No Internet Connection</string>
+    <string name="offline_message">Unable to reach eastportinternationalcollege.ac.ke. Please check your mobile data or Wi-Fi and tap Retry.</string>
+    <string name="retry_connection">Retry Connection</string>
+    <string name="press_back_exit">Press back again to exit Eastport ERP</string>
+</resources>

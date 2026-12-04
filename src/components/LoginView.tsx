@@ -1356,19 +1356,26 @@ export default function LoginView({
       const currentStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
       const currentParents = EastportCollegeDatabase.get<Parent[]>("parents") || [];
       const currentStaff = EastportCollegeDatabase.get<Staff[]>("staff") || [];
-      await fetch("/api/sync/push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          stores: {
-            user_accounts: updatedUsers,
-            ...(isStudent
-              ? { students: currentStudents, parents: currentParents }
-              : { staff: currentStaff })
-          },
-          overwrite: true
-        })
-      });
+      const syncStores: Record<string, any> = {};
+      if (Array.isArray(updatedUsers) && updatedUsers.length > 0) {
+        syncStores.user_accounts = updatedUsers;
+      }
+      if (isStudent) {
+        if (Array.isArray(currentStudents) && currentStudents.length > 0) syncStores.students = currentStudents;
+        if (Array.isArray(currentParents) && currentParents.length > 0) syncStores.parents = currentParents;
+      } else {
+        if (Array.isArray(currentStaff) && currentStaff.length > 0) syncStores.staff = currentStaff;
+      }
+      if (Object.keys(syncStores).length > 0) {
+        await fetch("/api/sync/push", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: "ui",
+            stores: syncStores
+          })
+        });
+      }
     } catch (pushErr) {
       console.warn("[FirstTimeSetup] Server sync note:", pushErr);
     }

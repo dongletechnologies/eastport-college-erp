@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="eastport_navy">#1E296B</color>
+    <color name="eastport_navy_dark">#141C4F</color>
+    <color name="eastport_gold">#F59E0B</color>
+    <color name="eastport_white">#FFFFFF</color>
+    <color name="eastport_surface">#F8FAFC</color>
+    <color name="eastport_text_primary">#0F172A</color>
+    <color name="eastport_text_secondary">#475569</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

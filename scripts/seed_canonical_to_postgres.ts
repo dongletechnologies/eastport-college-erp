@@ -78,6 +78,39 @@ async function seedCanonicalToPostgres() {
     client = await pool.connect();
     console.log(`✅ Connected to PostgreSQL Server successfully.`);
 
+    // 0. PRODUCTION DATA SAFETY LOCK: Refuse to seed/alter a live database that already contains production data
+    const forceSeed = process.argv.includes('--force-seed-production');
+    if (!forceSeed) {
+      try {
+        const existingCheck = await client.query(`
+          SELECT
+            (SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'app_data_stores') AS has_stores_table,
+            (SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'students') AS has_students_table
+        `);
+        const hasStoresTable = Number(existingCheck.rows[0]?.has_stores_table || 0) > 0;
+        const hasStudentsTable = Number(existingCheck.rows[0]?.has_students_table || 0) > 0;
+        let liveStoreCount = 0;
+        let liveStudentCount = 0;
+        if (hasStoresTable) {
+          const r = await client.query(`SELECT COUNT(*) AS cnt FROM app_data_stores WHERE key IN ('students', 'fee_bills', 'fee_receipts', 'user_accounts')`);
+          liveStoreCount = Number(r.rows[0]?.cnt || 0);
+        }
+        if (hasStudentsTable) {
+          const r = await client.query(`SELECT COUNT(*) AS cnt FROM students`);
+          liveStudentCount = Number(r.rows[0]?.cnt || 0);
+        }
+        if (liveStoreCount > 0 || liveStudentCount > 0) {
+          console.error('🛡️  [PRODUCTION DATA SAFETY LOCK] Aborting seeder!');
+          console.error(`    Live production data detected (${liveStudentCount} students, ${liveStoreCount} core stores).`);
+          console.error('    Live database is strictly preserved and cannot be altered by seed scripts.');
+          console.error('    Pass --force-seed-production ONLY if expressly authorized to overwrite.');
+          process.exit(0);
+        }
+      } catch (checkErr: any) {
+        console.warn('[Safety Check Notice]:', checkErr.message);
+      }
+    }
+
     // 1. Run Schema Migration (schema.sql)
     const schemaPath = path.resolve(process.cwd(), 'system', 'database', 'schema.sql');
     if (fs.existsSync(schemaPath)) {

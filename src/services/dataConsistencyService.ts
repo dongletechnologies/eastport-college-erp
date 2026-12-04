@@ -121,10 +121,12 @@ export class DataConsistencyService {
     schoolId?: string;
     logAuditTrail?: boolean;
     forceRecalculateBalances?: boolean;
+    skipServerPush?: boolean;
   }): ConsistencyAuditReport {
     const schoolId = options?.schoolId || "school-1";
     const logAuditTrail = options?.logAuditTrail !== false;
     const forceRecalculate = options?.forceRecalculateBalances !== false;
+    const saveOpts = options?.skipServerPush ? { skipServerPush: true } : undefined;
 
     const issues: ConsistencyIssue[] = [];
     let totalRecordsAudited = 0;
@@ -144,7 +146,7 @@ export class DataConsistencyService {
     const origParentsLen = parents.length;
     parents = parents.filter(p => p && p.id && !/^P-\d+$/i.test(p.id) && !(p.email && p.email.includes("guardian.") && p.email.includes("@eastportcollege.ac.ke")));
     if (parents.length !== origParentsLen) {
-      EastportCollegeDatabase.save("parents", parents);
+      EastportCollegeDatabase.save("parents", parents, saveOpts);
     }
     let staff = EastportCollegeDatabase.get<Staff[]>("staff") || [];
     let classes = EastportCollegeDatabase.get<SchoolClass[]>("classes") || [];
@@ -220,7 +222,7 @@ export class DataConsistencyService {
     // Ensure baseline classes exist
     if (classes.length === 0) {
       classes = [...INITIAL_CLASSES];
-      EastportCollegeDatabase.save("classes", classes);
+      EastportCollegeDatabase.save("classes", classes, saveOpts);
       recordIssue("ACADEMIC_CURRICULUM", "CRITICAL", "classes", "ALL", "Class table was empty; restored standard TVETA classes", true, "Seeded standard classes");
     }
 
@@ -233,21 +235,21 @@ export class DataConsistencyService {
         academicYearId: "2026",
         classTeacherId: "ST-01"
       });
-      EastportCollegeDatabase.save("classes", classes);
+      EastportCollegeDatabase.save("classes", classes, saveOpts);
       recordIssue("ACADEMIC_CURRICULUM", "WARNING", "classes", "C12-CNA", "Missing C12-CNA class definition; created entry", true, "Added C12-CNA class");
     }
 
     // Ensure standard subjects exist
     if (subjects.length === 0) {
       subjects = [...INITIAL_SUBJECTS];
-      EastportCollegeDatabase.save("subjects", subjects);
+      EastportCollegeDatabase.save("subjects", subjects, saveOpts);
       recordIssue("ACADEMIC_CURRICULUM", "CRITICAL", "subjects", "ALL", "Subjects registry empty; restored official curriculum catalog", true, "Seeded initial subjects");
     }
 
     // Ensure standard rooms exist
     if (rooms.length === 0) {
       rooms = [...INITIAL_ROOMS];
-      EastportCollegeDatabase.save("rooms", rooms);
+      EastportCollegeDatabase.save("rooms", rooms, saveOpts);
       recordIssue("ACADEMIC_CURRICULUM", "WARNING", "rooms", "ALL", "Lecture halls empty; restored standard campus venues", true, "Seeded lecture rooms");
     }
 
@@ -319,7 +321,7 @@ export class DataConsistencyService {
     }
 
     if (staffModified) {
-      EastportCollegeDatabase.save("staff", staff);
+      EastportCollegeDatabase.save("staff", staff, saveOpts);
     }
 
     // 2.2 Ensure every staff member has an active user account & synchronized attributes
@@ -919,20 +921,20 @@ export class DataConsistencyService {
     // -------------------------------------------------------------
     // SAVE DISCREPANCIES / HEALED DATA BACK TO PERSISTENCE
     // -------------------------------------------------------------
-    if (studentsModified) EastportCollegeDatabase.save("students", students);
-    if (parentsModified) EastportCollegeDatabase.save("parents", parents);
-    if (userAccountsModified) EastportCollegeDatabase.save("user_accounts", userAccounts);
-    if (feeBillsModified) EastportCollegeDatabase.save("fee_bills", feeBills);
-    if (feeReceiptsModified) EastportCollegeDatabase.save("fee_receipts", feeReceipts);
-    if (reqsModified) EastportCollegeDatabase.save("procurement_requisitions", requisitions);
-    if (posModified) EastportCollegeDatabase.save("purchase_orders", purchaseOrders);
-    if (budgetsModified) EastportCollegeDatabase.save("procurement_budget_lines", budgetLines);
-    if (timetableModified) EastportCollegeDatabase.save("timetable_entries", timetableEntries);
-    if (marksModified) EastportCollegeDatabase.save("exam_marks", examMarks);
-    if (enrollmentsModified) EastportCollegeDatabase.save("student_course_enrollments", studentCourseEnrollments);
-    if (retakesModified) EastportCollegeDatabase.save("retake_incidents", retakeIncidents);
-    if (bookIssuesModified) EastportCollegeDatabase.save("book_issues", bookIssues);
-    if (bedsModified) EastportCollegeDatabase.save("beds", beds);
+    if (studentsModified) EastportCollegeDatabase.save("students", students, saveOpts);
+    if (parentsModified) EastportCollegeDatabase.save("parents", parents, saveOpts);
+    if (userAccountsModified) EastportCollegeDatabase.save("user_accounts", userAccounts, saveOpts);
+    if (feeBillsModified) EastportCollegeDatabase.save("fee_bills", feeBills, saveOpts);
+    if (feeReceiptsModified) EastportCollegeDatabase.save("fee_receipts", feeReceipts, saveOpts);
+    if (reqsModified) EastportCollegeDatabase.save("procurement_requisitions", requisitions, saveOpts);
+    if (posModified) EastportCollegeDatabase.save("purchase_orders", purchaseOrders, saveOpts);
+    if (budgetsModified) EastportCollegeDatabase.save("procurement_budget_lines", budgetLines, saveOpts);
+    if (timetableModified) EastportCollegeDatabase.save("timetable_entries", timetableEntries, saveOpts);
+    if (marksModified) EastportCollegeDatabase.save("exam_marks", examMarks, saveOpts);
+    if (enrollmentsModified) EastportCollegeDatabase.save("student_course_enrollments", studentCourseEnrollments, saveOpts);
+    if (retakesModified) EastportCollegeDatabase.save("retake_incidents", retakeIncidents, saveOpts);
+    if (bookIssuesModified) EastportCollegeDatabase.save("book_issues", bookIssues, saveOpts);
+    if (bedsModified) EastportCollegeDatabase.save("beds", beds, saveOpts);
 
     // -------------------------------------------------------------
     // COMPOSE FINAL AUDIT REPORT
@@ -957,7 +959,7 @@ export class DataConsistencyService {
     };
 
     this.lastReport = report;
-    EastportCollegeDatabase.save("consistency_audit_report", report);
+    EastportCollegeDatabase.save("consistency_audit_report", report, { skipServerPush: true });
 
     if (logAuditTrail && issuesHealed > 0) {
       EastportCollegeDatabase.logAction(

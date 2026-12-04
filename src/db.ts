@@ -78835,7 +78835,7 @@ export class EastportCollegeDatabase {
         });
 
       const consolidatedStaff = Array.from(uniqueStaffMap.values());
-      this.save("staff", consolidatedStaff);
+      this.save("staff", consolidatedStaff, { skipServerPush: true });
       this.memoryStore.set("staff", consolidatedStaff);
       this.memoryStore.set(`${activeSchoolId}_staff`, consolidatedStaff);
 
@@ -79283,7 +79283,7 @@ export class EastportCollegeDatabase {
       });
 
       newAccs = Array.from(uniqueAccountsMap.values());
-      this.save("user_accounts", newAccs);
+      this.save("user_accounts", newAccs, { skipServerPush: true });
     } catch {
       // Safe fallback
     }
@@ -79308,7 +79308,7 @@ export class EastportCollegeDatabase {
           r => r !== "Principal / Director" && r !== "School Admin"
         );
       }
-      this.save("role_permissions", permsToSave);
+      this.save("role_permissions", permsToSave, { skipServerPush: true });
     } catch {
       // Safe fallback
     }
@@ -79317,7 +79317,7 @@ export class EastportCollegeDatabase {
     try {
       const currentProfile = this.get<SchoolProfile>("profile");
       if (!currentProfile || !currentProfile.id) {
-        this.save("profile", INITIAL_PROFILE);
+        this.save("profile", INITIAL_PROFILE, { skipServerPush: true });
       } else {
         let profileUpdated = false;
         const mergedProfile = { ...INITIAL_PROFILE, ...currentProfile };
@@ -79338,7 +79338,7 @@ export class EastportCollegeDatabase {
           profileUpdated = true;
         }
         if (profileUpdated) {
-          this.save("profile", mergedProfile);
+          this.save("profile", mergedProfile, { skipServerPush: true });
         }
       }
     } catch {
@@ -79358,7 +79358,7 @@ export class EastportCollegeDatabase {
         return !isDummy;
       });
 
-      this.save("parents", genuineParents);
+      this.save("parents", genuineParents, { skipServerPush: true });
       this.memoryStore.set("parents", genuineParents);
       this.memoryStore.set("school-1_parents", genuineParents);
 
@@ -79392,7 +79392,7 @@ export class EastportCollegeDatabase {
           }
           return true;
         });
-        this.save("user_accounts", genuineUsers);
+        this.save("user_accounts", genuineUsers, { skipServerPush: true });
       }
 
       // Also clean up any legacy dummy guardian links from students
@@ -79413,7 +79413,7 @@ export class EastportCollegeDatabase {
           return st;
         });
         if (studentsModified) {
-          this.save("students", cleanedStudents);
+          this.save("students", cleanedStudents, { skipServerPush: true });
         }
       }
     } catch (e) {
@@ -79466,7 +79466,7 @@ export class EastportCollegeDatabase {
 
         const deduplicatedStudents = Array.from(uniqueStudentMap.values());
         if (deduplicatedStudents.length !== storedStudents.length) {
-          this.save("students", deduplicatedStudents);
+          this.save("students", deduplicatedStudents, { skipServerPush: true });
           this.memoryStore.set("students", deduplicatedStudents);
         }
       }
@@ -79527,7 +79527,7 @@ export class EastportCollegeDatabase {
       });
 
       const deduplicatedStaff = Array.from(uniqueStaffMap.values());
-      this.save("staff", deduplicatedStaff);
+      this.save("staff", deduplicatedStaff, { skipServerPush: true });
       this.memoryStore.set("staff", deduplicatedStaff);
       const activeSchoolId = (typeof window !== "undefined" && window.localStorage) ? this.getActiveSchoolId() : "school-1";
       this.memoryStore.set(`${activeSchoolId}_staff`, deduplicatedStaff);
@@ -79541,14 +79541,14 @@ export class EastportCollegeDatabase {
       console.warn("Anti-duplication governor notice:", e);
     }
 
-    // 5c. Merge and sync latest institutional text guides, policy manuals, and audit records
+    // 5c. Merge and sync latest institutional text guides, policy manuals, and audit records (local cache only)
     try {
       const storedFiles = this.get<SchoolFile[]>("files") || [];
       const fileMap = new Map<string, SchoolFile>();
       INITIAL_FILES.forEach(f => fileMap.set(f.id, f));
       storedFiles.forEach(f => fileMap.set(f.id, f));
       const updatedFiles = Array.from(fileMap.values());
-      this.save("files", updatedFiles);
+      this.save("files", updatedFiles, { skipServerPush: true });
       this.memoryStore.set("files", updatedFiles);
 
       const storedLogs = this.get<SystemAuditLog[]>("audit_logs") || [];
@@ -79556,7 +79556,7 @@ export class EastportCollegeDatabase {
       INITIAL_AUDIT_LOGS.forEach(l => logMap.set(l.id, l));
       storedLogs.forEach(l => logMap.set(l.id, l));
       const updatedLogs = Array.from(logMap.values());
-      this.save("audit_logs", updatedLogs);
+      this.save("audit_logs", updatedLogs, { skipServerPush: true });
       this.memoryStore.set("audit_logs", updatedLogs);
     } catch (e) {
       console.warn("Files & Logs sync notice:", e);
@@ -79628,7 +79628,14 @@ export class EastportCollegeDatabase {
     return defData;
   }
 
-  public static save<T>(key: string, data: T, options?: { skipServerPush?: boolean }): void {
+  // Production Data Guard: Prevents fresh/unhydrated clients or APK boots from pushing seed data to live DB
+  public static hasHydratedFromServer = false;
+
+  public static markServerHydrated(): void {
+    this.hasHydratedFromServer = true;
+  }
+
+  public static save<T>(key: string, data: T, options?: { skipServerPush?: boolean; forceServerPush?: boolean; source?: string }): void {
     const isGlobal = this.GLOBAL_KEYS.includes(key);
     const activeSchoolId = (typeof window !== "undefined" && window.localStorage) ? this.getActiveSchoolId() : "school-1";
     const memKey = isGlobal ? key : `${activeSchoolId}_${key}`;
@@ -79670,14 +79677,20 @@ export class EastportCollegeDatabase {
       }
     }
 
-    // Server-Side Sticky Persistence: Asynchronously push to /api/sync/push to write to VPS PostgreSQL & cluster
-    if (!options?.skipServerPush) {
+    // Server-Side Sticky Persistence: Strictly push ONLY genuine UI mutations AFTER initial live server hydration.
+    // Prevents fresh browsers, newly installed mobile APKs, or background boot tasks from altering live production data.
+    const canPushToLiveServer =
+      !options?.skipServerPush &&
+      key !== "consistency_audit_report" &&
+      (this.hasHydratedFromServer || options?.forceServerPush === true);
+
+    if (canPushToLiveServer) {
       try {
         if (typeof window !== "undefined" && typeof fetch === "function") {
           fetch("/api/sync/push", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key, data })
+            body: JSON.stringify({ key, data, source: options?.source || "ui" })
           }).catch(() => {
             // Non-blocking offline fallback
           });

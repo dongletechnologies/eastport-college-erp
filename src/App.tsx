@@ -102,11 +102,12 @@ if (typeof window !== "undefined") {
 }
 
 export default function App() {
-  // Run non-blocking data consistency audit in idle background slice after mount
+  // Run non-blocking local-only data consistency audit in idle background slice after mount
+  // Strictly read-only with respect to the live VPS database (never pushes background mutations)
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        DataConsistencyService.enforceGlobalConsistency({ logAuditTrail: false });
+        DataConsistencyService.enforceGlobalConsistency({ logAuditTrail: false, skipServerPush: true });
       } catch (err) {
         console.warn("[Background Consistency Audit]:", err);
       }
@@ -139,7 +140,7 @@ export default function App() {
       const updated = [...existing];
       if (!hasSat) updated.push({ id: "SAT", name: "Saturday" });
       if (!hasSun) updated.push({ id: "SUN", name: "Sunday" });
-      EastportCollegeDatabase.save("timetable_days", updated);
+      EastportCollegeDatabase.save("timetable_days", updated, { skipServerPush: true });
       return updated;
     }
     return existing;
@@ -187,7 +188,7 @@ export default function App() {
       if (!hasSun) {
         updated.push({ id: "MP-7", dayOfWeek: "Sunday", breakfast: "Mandazi & Spiced Milk Tea", lunch: "Chicken Rice Pilau & Fresh Juice", dinner: "Chapati, Beef Stew & Cabbage" });
       }
-      EastportCollegeDatabase.save("meals", updated);
+      EastportCollegeDatabase.save("meals", updated, { skipServerPush: true });
       return updated;
     }
     return existing;
@@ -778,8 +779,17 @@ export default function App() {
           if (json?.stores && typeof json.stores === "object") {
             const serverStores = json.stores;
 
-            // 1. FIRST: Instantly populate React state in memory so views render without waiting for or depending on localStorage
-            if (serverStores.students && Array.isArray(serverStores.students) && serverStores.students.length > 0) {
+            // 1. FIRST: Instantly populate React state in memory directly from live authoritative production DB
+            if (serverStores.profile && typeof serverStores.profile === "object") {
+              setProfile(serverStores.profile);
+            }
+            if (serverStores.years && Array.isArray(serverStores.years) && serverStores.years.length > 0) {
+              setYears(serverStores.years);
+            }
+            if (serverStores.terms && Array.isArray(serverStores.terms) && serverStores.terms.length > 0) {
+              setTerms(serverStores.terms);
+            }
+            if (serverStores.students && Array.isArray(serverStores.students)) {
               const cleanStudents = serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s));
               setStudents(cleanStudents);
               console.log(`[Sync Pull] Loaded and set ${cleanStudents.length} verified students in state.`);
@@ -790,31 +800,82 @@ export default function App() {
             if (serverStores.fee_receipts && Array.isArray(serverStores.fee_receipts)) {
               setFeeReceipts(serverStores.fee_receipts);
             }
+            if (serverStores.fee_categories && Array.isArray(serverStores.fee_categories)) {
+              setFeeCategories(serverStores.fee_categories);
+            }
+            if (serverStores.fee_structures && Array.isArray(serverStores.fee_structures)) {
+              setFeeStructures(serverStores.fee_structures);
+            }
+            if (serverStores.expenses && Array.isArray(serverStores.expenses)) {
+              setExpenses(serverStores.expenses);
+            }
             if (serverStores.classes && Array.isArray(serverStores.classes)) {
               setClasses(serverStores.classes);
             }
-            if (serverStores.staff && Array.isArray(serverStores.staff) && serverStores.staff.length > 0) {
-              const localStaff = EastportCollegeDatabase.get<Staff[]>("staff") || [];
-              const mergedStaffMap = new Map<string, Staff>();
-              [...serverStores.staff, ...localStaff].forEach((st: any) => {
-                if (st && (st.id || st.employeeNo || st.fullName)) {
-                  const key = String(st.id || st.employeeNo || st.fullName).trim().toLowerCase();
-                  if (!mergedStaffMap.has(key)) {
-                    mergedStaffMap.set(key, st);
-                  } else {
-                    mergedStaffMap.set(key, { ...mergedStaffMap.get(key)!, ...st });
-                  }
-                }
-              });
-              const combinedStaff = Array.from(mergedStaffMap.values());
-              setStaff(combinedStaff);
+            if (serverStores.streams && Array.isArray(serverStores.streams)) {
+              setStreams(serverStores.streams);
             }
-            if (serverStores.parents && Array.isArray(serverStores.parents) && serverStores.parents.length > 0) {
+            if (serverStores.subjects && Array.isArray(serverStores.subjects)) {
+              setSubjects(serverStores.subjects);
+            }
+            if (serverStores.rooms && Array.isArray(serverStores.rooms)) {
+              setRooms(serverStores.rooms);
+            }
+            if (serverStores.staff && Array.isArray(serverStores.staff) && serverStores.staff.length > 0) {
+              // Live production server staff strictly takes precedence over local cache defaults
+              setStaff(serverStores.staff);
+            }
+            if (serverStores.parents && Array.isArray(serverStores.parents)) {
               setParents(serverStores.parents);
             }
-            if (serverStores.exam_marks && Array.isArray(serverStores.exam_marks) && serverStores.exam_marks.length > 0) {
+            if (serverStores.applicants && Array.isArray(serverStores.applicants)) {
+              setApplicants(serverStores.applicants);
+            }
+            if (serverStores.exam_marks && Array.isArray(serverStores.exam_marks)) {
               setExamMarks(serverStores.exam_marks);
             }
+            if (serverStores.exams && Array.isArray(serverStores.exams)) {
+              setExams(serverStores.exams);
+            }
+            if (serverStores.student_attendance && Array.isArray(serverStores.student_attendance)) {
+              setStudentAttendance(serverStores.student_attendance);
+            }
+            if (serverStores.staff_attendance && Array.isArray(serverStores.staff_attendance)) {
+              setStaffAttendance(serverStores.staff_attendance);
+            }
+            if (serverStores.announcements && Array.isArray(serverStores.announcements)) {
+              setAnnouncements(serverStores.announcements);
+            }
+            if (serverStores.books && Array.isArray(serverStores.books)) {
+              setBooks(serverStores.books);
+            }
+            if (serverStores.book_issues && Array.isArray(serverStores.book_issues)) {
+              setBookIssues(serverStores.book_issues);
+            }
+            if (serverStores.assets && Array.isArray(serverStores.assets)) {
+              setAssets(serverStores.assets);
+            }
+            if (serverStores.dorms && Array.isArray(serverStores.dorms)) {
+              setDorms(serverStores.dorms);
+            }
+            if (serverStores.beds && Array.isArray(serverStores.beds)) {
+              setBeds(serverStores.beds);
+            }
+            if (serverStores.events && Array.isArray(serverStores.events)) {
+              setEvents(serverStores.events);
+            }
+            if (serverStores.timetable_entries && Array.isArray(serverStores.timetable_entries)) {
+              setEntries(serverStores.timetable_entries);
+            }
+            if (serverStores.files && Array.isArray(serverStores.files)) {
+              setFiles(serverStores.files);
+            }
+            if (serverStores.audit_logs && Array.isArray(serverStores.audit_logs)) {
+              setAuditLogs(serverStores.audit_logs);
+            }
+
+            // Mark client as hydrated with authoritative live production state; UI mutations may now safely sync
+            EastportCollegeDatabase.markServerHydrated();
 
             // 2. SECOND: Persist stores into local cache using idle time-slicing so browser rendering and interaction never freeze
             const skipKeys = new Set(["consistency_audit_report"]);
