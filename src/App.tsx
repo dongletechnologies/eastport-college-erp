@@ -1281,6 +1281,10 @@ export default function App() {
     setProfileDropdownOpen(false);
     setUserProfileModalOpen(false);
     setMobileSidebarOpen(false);
+    const isMobileApp = typeof window !== "undefined" && (/EastportMobileApp/i.test(navigator.userAgent || "") || Boolean((window as any).EastportAndroidBridge));
+    if (isMobileApp) {
+      window.location.hash = "#/portal";
+    }
     handleLogActionAndAudit("Session Logged Out", "User signed out of institutional portal session");
   };
 
@@ -1829,8 +1833,15 @@ export default function App() {
     );
   }
 
+  // Detect official Eastport Android APK WebView — the mobile app strictly opens the ERP Login Portal directly
+  const isMobileApkApp =
+    typeof window !== "undefined" &&
+    (/EastportMobileApp/i.test(navigator.userAgent || "") ||
+      Boolean((window as any).EastportAndroidBridge));
+
   // Check if hash route explicitly targets the ERP Login Portal
   const isExplicitPortalRoute =
+    isMobileApkApp ||
     currentHash.startsWith("#/portal") ||
     currentHash.startsWith("#/login") ||
     currentHash.startsWith("#/signin") ||
@@ -2171,19 +2182,21 @@ export default function App() {
               </kbd>
             </button>
 
-            {/* Public College Website Link Button */}
-            <button
-              type="button"
-              onClick={() => {
-                sessionStorage.removeItem("eastport_view_mode");
-                window.location.hash = "#/website";
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 cursor-pointer shadow-3xs shrink-0"
-              title="Visit Public College Website & 253 Accredited Courses"
-            >
-              <Globe className="w-3.5 h-3.5 text-indigo-600" />
-              <span className="hidden sm:inline">College Website</span>
-            </button>
+            {/* Public College Website Link Button (hidden inside Eastport Mobile APK) */}
+            {!isMobileApkApp && (
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.removeItem("eastport_view_mode");
+                  window.location.hash = "#/website";
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 cursor-pointer shadow-3xs shrink-0"
+                title="Visit Public College Website & 253 Accredited Courses"
+              >
+                <Globe className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="hidden sm:inline">College Website</span>
+              </button>
+            )}
 
             {/* ERP Multi-Device Screen Viewport Simulator Trigger */}
             <button

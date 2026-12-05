@@ -128,6 +128,9 @@ public class MainActivity extends AppCompatActivity {
         if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
             String url = intent.getData().toString();
             if (url.startsWith("https://eastportinternationalcollege.ac.ke")) {
+                if (!url.contains("#/")) {
+                    return PORTAL_URL;
+                }
                 return url;
             }
         }
@@ -313,6 +316,28 @@ public class MainActivity extends AppCompatActivity {
         String bridgeScript = "(function(){"
                 + "if(window.__eastportNativeBridgeReady)return;"
                 + "window.__eastportNativeBridgeReady=true;"
+                + "function enforcePortalMode(){"
+                + "  var h=(window.location.hash||'').toLowerCase();"
+                + "  if(!h||h==='#'||h==='#/'||h.indexOf('#/website')===0||h.indexOf('#/home')===0){"
+                + "    window.location.hash='#/portal';"
+                + "  }"
+                + "  var btns=document.querySelectorAll('button,a');"
+                + "  for(var i=0;i<btns.length;i++){"
+                + "    var txt=(btns[i].textContent||'').trim().toLowerCase();"
+                + "    var title=(btns[i].getAttribute('title')||'').toLowerCase();"
+                + "    if(txt==='visit college website'||txt==='college website'||txt.indexOf('back to college website')!==-1||txt.indexOf('return to college website')!==-1||title.indexOf('visit public college website')!==-1){"
+                + "      btns[i].style.display='none';"
+                + "      if(btns[i].parentElement&&btns[i].parentElement.children.length===1&&btns[i].parentElement.tagName==='DIV'){"
+                + "        btns[i].parentElement.style.display='none';"
+                + "      }"
+                + "    }"
+                + "  }"
+                + "}"
+                + "enforcePortalMode();"
+                + "window.addEventListener('hashchange',enforcePortalMode);"
+                + "if(window.MutationObserver&&document.body){"
+                + "  new MutationObserver(enforcePortalMode).observe(document.body,{childList:true,subtree:true});"
+                + "}"
                 + "window.print=function(){if(window.EastportAndroidBridge){window.EastportAndroidBridge.printCurrentPage();}};"
                 + "document.addEventListener('click',function(e){"
                 + "  var a=e.target&&e.target.closest?e.target.closest('a[download]'):null;"

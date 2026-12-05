@@ -2210,19 +2210,21 @@ export default function LoginView({
               <span className="hidden sm:inline">Info@eastportinternationalcollege.ac.ke</span>
             </div>
 
-            {/* Direct Link to College Website */}
-            <div className="pt-1.5 sm:pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  sessionStorage.removeItem("eastport_view_mode");
-                  window.location.hash = "#/website";
-                }}
-                className="w-full py-1.5 sm:py-2 px-3 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/35 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
-              >
-                <span>Visit College Website</span>
-              </button>
-            </div>
+            {/* Direct Link to College Website (hidden inside Eastport Mobile APK) */}
+            {!(typeof window !== "undefined" && (/EastportMobileApp/i.test(navigator.userAgent || "") || Boolean((window as any).EastportAndroidBridge))) && (
+              <div className="pt-1.5 sm:pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.removeItem("eastport_view_mode");
+                    window.location.hash = "#/website";
+                  }}
+                  className="w-full py-1.5 sm:py-2 px-3 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/35 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
+                >
+                  <span>Visit College Website</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
