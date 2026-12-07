@@ -34,7 +34,9 @@ import {
   TrendingUp,
   ShieldAlert,
   ArrowRight,
-  Printer
+  Printer,
+  Megaphone,
+  ClipboardList
 } from "lucide-react";
 import {
   Student,
@@ -48,6 +50,7 @@ import {
 } from "../types";
 import { AlumniService, INITIAL_ALUMNI_RECORDS, INITIAL_GRADUATION_COHORTS } from "../services/alumniService";
 import { EastportCollegeDatabase } from "../db";
+import GraduationPostingAndListSection from "./GraduationPostingAndListSection";
 
 interface AlumniClearanceViewProps {
   role: string;
@@ -57,6 +60,8 @@ interface AlumniClearanceViewProps {
   schoolName?: string;
   logAction?: (action: string, details: string) => void;
   onSwitchTab?: (tabId: string) => void;
+  onUpdateStudents?: (students: Student[]) => void;
+  onPostAnnouncement?: (title: string, content: string, targetAudience: string) => void;
 }
 
 export default function AlumniClearanceView({
@@ -66,25 +71,39 @@ export default function AlumniClearanceView({
   staff = [],
   schoolName = "Eastport International Training College",
   logAction,
-  onSwitchTab
+  onSwitchTab,
+  onUpdateStudents,
+  onPostAnnouncement
 }: AlumniClearanceViewProps) {
   const [activeSubTab, setActiveSubTab] = useState<
-    "directory" | "clearance_hub" | "batch_wizard" | "certificate_register" | "career_analytics"
-  >("directory");
+    "graduation_list" | "graduation_postings" | "directory" | "clearance_hub" | "batch_wizard" | "certificate_register" | "career_analytics"
+  >("graduation_list");
 
   // Role & Permissions
   const isStudentRole = role === "Student";
   const isParentRole = role === "Parent / Guardian" || role === "Parent";
   const isStudentOrParent = isStudentRole || isParentRole;
   const isAdminRole = [
+    "System Developer",
     "Super Admin",
     "Principal Super Admin",
     "School Admin",
+    "Principal",
     "Principal / Director",
+    "School Director",
     "Deputy Principal",
     "Academic Dean",
+    "Dean of Studies",
+    "Examination Master",
     "System Auditor"
   ].includes(role);
+  const canManageGraduation =
+    !isStudentOrParent &&
+    (isAdminRole ||
+      role.includes("Accountant") ||
+      role.includes("Bursar") ||
+      role.includes("Registrar") ||
+      role.includes("Receptionist"));
 
   const canSignOffDept = (deptKey: ClearanceDepartmentKey): boolean => {
     if (isStudentOrParent) return false;
@@ -343,24 +362,34 @@ export default function AlumniClearanceView({
               </span>
             </div>
             <h1 className="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
-              <span>Alumni Archive &amp; Graduation Clearance Hub</span>
+              <span>Graduation Posting, Official Lists &amp; Alumni Hub</span>
             </h1>
             <p className="text-xs text-slate-200 max-w-2xl leading-relaxed">
-              Automated record keeping for {schoolName} graduates, digital 6-department institutional clearance, certificate issuance tracking, and TVET graduate career placement analytics.
+              Publish official graduation congregations, build and approve course-grouped graduation lists for {schoolName}, manage 6-department institutional clearance, and track alumni &amp; certificate dispatch.
             </p>
           </div>
 
-          {/* Quick Action Button */}
-          <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveSubTab("batch_wizard")}
-              className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Graduate Cohort Wizard</span>
-            </button>
-          </div>
+          {/* Quick Action Buttons */}
+          {canManageGraduation && (
+            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("graduation_postings")}
+                className="px-3.5 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <Megaphone className="w-4 h-4" />
+                <span>Graduation Postings</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("graduation_list")}
+                className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+              >
+                <ClipboardList className="w-4 h-4" />
+                <span>Official Graduation List</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Metric Cards Bar */}
@@ -401,6 +430,32 @@ export default function AlumniClearanceView({
 
       {/* Navigation Sub-Tabs */}
       <div className="bg-white rounded-xl border border-slate-200 p-1.5 flex items-center gap-1.5 overflow-x-auto shadow-2xs">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("graduation_list")}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+            activeSubTab === "graduation_list"
+              ? "bg-[#0b3c5d] text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          <ClipboardList className="w-3.5 h-3.5" />
+          <span>Graduation List</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("graduation_postings")}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+            activeSubTab === "graduation_postings"
+              ? "bg-[#0b3c5d] text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          <Megaphone className="w-3.5 h-3.5" />
+          <span>Graduation Postings</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setActiveSubTab("directory")}
@@ -475,6 +530,29 @@ export default function AlumniClearanceView({
           <span>Career &amp; Employment Insights</span>
         </button>
       </div>
+
+      {/* ========================================================================= */}
+      {/* 0. GRADUATION POSTING & OFFICIAL GRADUATION LIST LISTING                  */}
+      {/* ========================================================================= */}
+      {(activeSubTab === "graduation_list" || activeSubTab === "graduation_postings") && (
+        <GraduationPostingAndListSection
+          mode={activeSubTab}
+          onSwitchMode={(nextMode) => setActiveSubTab(nextMode)}
+          role={role}
+          currentUser={currentUser}
+          students={students}
+          canManageGraduation={canManageGraduation}
+          isStudentOrParent={isStudentOrParent}
+          schoolName={schoolName}
+          onSyncExternal={() => {
+            setAlumniList(AlumniService.getAlumni());
+            setClearanceList(AlumniService.getClearanceRecords());
+          }}
+          onUpdateStudents={onUpdateStudents}
+          onPostAnnouncement={onPostAnnouncement}
+          logAction={logAction}
+        />
+      )}
 
       {/* ========================================================================= */}
       {/* 1. ALUMNI DIRECTORY & RECORDS ARCHIVE */}

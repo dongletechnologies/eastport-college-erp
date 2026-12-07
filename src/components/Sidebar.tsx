@@ -187,7 +187,7 @@ export default function Sidebar({
         { id: "attendance", name: "Lecture & Lab Rollbook", icon: CheckSquare, rolesAllowed: ["System Developer"] },
         { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["System Developer"] },
         { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["System Developer"] },
-        { id: "alumni", name: "Alumni & Clearance", icon: GraduationCap, rolesAllowed: ["System Developer"] }
+        { id: "alumni", name: "Graduation & Alumni", icon: GraduationCap, rolesAllowed: ["System Developer"] }
       ]
     },
     {
@@ -263,7 +263,7 @@ export default function Sidebar({
         { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "alumni", name: "Alumni & Clearance", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
+        { id: "alumni", name: "Graduation & Alumni", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
@@ -336,7 +336,7 @@ export default function Sidebar({
         { id: "attendance", name: "Lecture & Lab Rollbook", icon: CheckSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor"] },
         { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor", "Student", "Parent / Guardian"] },
         { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "alumni", name: "Alumni & Clearance", icon: GraduationCap, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "System Auditor", "Student"] }
+        { id: "alumni", name: "Graduation & Alumni", icon: GraduationCap, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal", "Principal / Director", "School Director", "Deputy Principal", "Academic Dean", "Dean of Studies", "Examination Master", "Accountant / Bursar", "Accountant", "Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "System Auditor", "Student", "Parent / Guardian"] }
       ]
     },
     {

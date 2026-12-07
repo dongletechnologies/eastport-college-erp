@@ -545,7 +545,12 @@ async function startServer() {
     "timetable_entries",
     "student_attendance",
     "staff_attendance",
-    "files"
+    "files",
+    "graduation_postings",
+    "graduation_list_entries",
+    "alumni_records",
+    "student_clearance_records",
+    "graduation_cohorts"
   ]);
 
   app.post("/api/sync/push", async (req, res) => {

@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import * as XLSX from "xlsx";
 import {
   Student,
   StudentStatus,
@@ -7,6 +8,9 @@ import {
   DepartmentClearanceStatus,
   ClearanceDepartmentKey,
   GraduationCohort,
+  GraduationPosting,
+  GraduationListEntry,
+  GraduationListEntryStatus,
   BookIssue
 } from "../types";
 import { EastportCollegeDatabase } from "../db";
@@ -14,14 +18,45 @@ import { addEastportCollegeFooterToPdf } from "../lib/logoPresets";
 import { getInstitutionProfile, renderOfficialPdfLetterhead } from "../utils/officialLetterhead";
 
 // Helper to deduce award level from class/course ID
-function deduceAwardLevel(courseName: string, classId?: string): AlumniRecord["awardLevel"] {
+export function deduceAwardLevel(courseName: string, classId?: string): AlumniRecord["awardLevel"] {
   const lower = `${courseName} ${classId || ""}`.toLowerCase();
-  if (lower.includes("diploma")) return "Diploma";
-  if (lower.includes("craft") || lower.includes("certificate")) return "Craft Certificate";
-  if (lower.includes("artisan")) return "Artisan";
   if (lower.includes("higher diploma") || lower.includes("h.dip")) return "Higher Diploma";
+  if (lower.includes("diploma")) return "Diploma";
+  if (lower.includes("computer package") || lower.includes("short course") || lower.includes("phlebotomy") || lower.includes("/pc/") || lower.includes("cls-pc")) return "Short Course";
+  if (lower.includes("craft") || lower.includes("certificate") || lower.includes("caregiv") || lower.includes("cna") || lower.includes("nurse assistant")) return "Craft Certificate";
+  if (lower.includes("artisan")) return "Artisan";
   if (lower.includes("kasneb") || lower.includes("cpa") || lower.includes("cdacc") || lower.includes("chrp")) return "Professional (KASNEB/CDACC)";
   return "Diploma";
+}
+
+export function resolveStudentCourseName(student: Student): string {
+  const s = student as any;
+  return String(s.courseName || s.course || s.program || s.className || student.classId || "TVET Program").trim();
+}
+
+export function resolveStudentDepartment(student: Student): string {
+  const s = student as any;
+  if (s.department || s.schoolDepartment) return String(s.department || s.schoolDepartment);
+  const course = resolveStudentCourseName(student).toLowerCase();
+  if (course.includes("health") || course.includes("nurse") || course.includes("caregiv") || course.includes("perioperative") || course.includes("phlebotomy") || course.includes("nutrition") || course.includes("cna")) {
+    return "School of Health and Social Sciences";
+  }
+  if (course.includes("computer") || course.includes("ict") || course.includes("software") || course.includes("cyber")) {
+    return "School of Information Communication Technology";
+  }
+  if (course.includes("hospitality") || course.includes("catering") || course.includes("culinary") || course.includes("tourism")) {
+    return "School of Hospitality and Institutional Management";
+  }
+  if (course.includes("hair") || course.includes("beauty") || course.includes("cosmetology") || course.includes("fashion")) {
+    return "School of Beauty, Hairdressing and Personal Care";
+  }
+  if (course.includes("business") || course.includes("account") || course.includes("cpa") || course.includes("human resource") || course.includes("supply")) {
+    return "School of Business Studies";
+  }
+  if (course.includes("electrical") || course.includes("plumbing") || course.includes("automotive") || course.includes("mechanical") || course.includes("welding")) {
+    return "School of Technical Studies";
+  }
+  return "Academic Faculty";
 }
 
 // Initial seed alumni for realistic records
@@ -772,5 +807,516 @@ export class AlumniService {
     // Save/Download PDF
     const filename = `EITC_Clearance_${clearance.admissionNo.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
     doc.save(filename);
+  }
+
+  // =========================================================================
+  // GRADUATION POSTING & OFFICIAL GRADUATION LIST ENGINE
+  // =========================================================================
+
+  /**
+   * Retrieve all official graduation postings from persistence (read-only; never auto-seeds live DB)
+   */
+  static getGraduationPostings(): GraduationPosting[] {
+    const stored = EastportCollegeDatabase.get<GraduationPosting[]>("graduation_postings");
+    return Array.isArray(stored) ? stored : [];
+  }
+
+  /**
+   * Create or update a graduation congregation posting (explicit UI action)
+   */
+  static saveGraduationPosting(posting: GraduationPosting): GraduationPosting[] {
+    const existing = this.getGraduationPostings();
+    const nowIso = new Date().toISOString();
+    const record: GraduationPosting = {
+      ...posting,
+      updatedAt: nowIso,
+      createdAt: posting.createdAt || nowIso,
+      publishedAt:
+        posting.status === "Provisional List Open" || posting.status === "Final List Published"
+          ? posting.publishedAt || nowIso
+          : posting.publishedAt
+    };
+
+    const idx = existing.findIndex(p => p.id === record.id);
+    const updated = idx >= 0
+      ? existing.map(p => (p.id === record.id ? record : p))
+      : [record, ...existing];
+
+    EastportCollegeDatabase.save("graduation_postings", updated);
+    return updated;
+  }
+
+  /**
+   * Delete a draft graduation posting (and optionally clean its provisional list entries)
+   */
+  static deleteGraduationPosting(postingId: string): GraduationPosting[] {
+    const updated = this.getGraduationPostings().filter(p => p.id !== postingId);
+    EastportCollegeDatabase.save("graduation_postings", updated);
+    return updated;
+  }
+
+  /**
+   * Retrieve official graduation list entries (all or filtered by postingId)
+   */
+  static getGraduationListEntries(postingId?: string): GraduationListEntry[] {
+    const stored = EastportCollegeDatabase.get<GraduationListEntry[]>("graduation_list_entries");
+    const list = Array.isArray(stored) ? stored : [];
+    if (!postingId || postingId === "ALL") return list;
+    return list.filter(e => e.postingId === postingId);
+  }
+
+  /**
+   * Post selected students onto a Graduation List (deduplicated per posting)
+   */
+  static postStudentsToGraduationList(
+    postingId: string,
+    selectedStudents: Student[],
+    options: {
+      defaultClassification?: string;
+      overrideAwardLevel?: AlumniRecord["awardLevel"] | "AUTO";
+      defaultListStatus?: GraduationListEntryStatus;
+      defaultGownSize?: GraduationListEntry["gownSize"];
+      postedBy: string;
+    }
+  ): { added: number; skipped: number; entries: GraduationListEntry[] } {
+    const allEntries = this.getGraduationListEntries();
+    const existingForPosting = allEntries.filter(e => e.postingId === postingId);
+    const existingStudentIds = new Set(existingForPosting.map(e => e.studentId));
+    const existingAdmNos = new Set(existingForPosting.map(e => (e.admissionNo || "").toLowerCase()));
+
+    const nowDate = new Date().toISOString().split("T")[0];
+    const newEntries: GraduationListEntry[] = [];
+    let skipped = 0;
+
+    for (const st of selectedStudents) {
+      if (!st || !st.id) continue;
+      const admLower = (st.admissionNo || "").toLowerCase();
+      if (existingStudentIds.has(st.id) || (admLower && existingAdmNos.has(admLower))) {
+        skipped++;
+        continue;
+      }
+
+      const courseName = resolveStudentCourseName(st);
+      const deptName = resolveStudentDepartment(st);
+      const bal = typeof st.balance === "number" ? st.balance : 0;
+      const feeCleared = bal <= 0;
+      const award =
+        options.overrideAwardLevel && options.overrideAwardLevel !== "AUTO"
+          ? options.overrideAwardLevel
+          : deduceAwardLevel(courseName, st.classId);
+
+      const listStatus: GraduationListEntryStatus =
+        options.defaultListStatus === "Cleared & Approved" && !feeCleared
+          ? "Provisional"
+          : (options.defaultListStatus || (feeCleared ? "Cleared & Approved" : "Provisional"));
+
+      newEntries.push({
+        id: `GRAD-${postingId}-${st.id.replace(/[^a-zA-Z0-9]/g, "")}`,
+        postingId,
+        studentId: st.id,
+        admissionNo: st.admissionNo,
+        fullName: st.fullName,
+        gender: st.gender || "Male",
+        phone: st.phone || "",
+        email: st.email || "",
+        nationalId: st.nationalId || "",
+        courseId: st.classId || "",
+        courseName,
+        schoolDepartment: deptName,
+        awardLevel: award,
+        classification: options.defaultClassification || "Credit",
+        feeBalanceSnapshot: bal,
+        feeCleared,
+        listStatus,
+        gownSize: options.defaultGownSize || "M",
+        remarks: feeCleared ? "Fee cleared — eligible for conferment." : `Pending fee balance of KES ${bal.toLocaleString()}.`,
+        postedBy: options.postedBy,
+        postedAt: nowDate,
+        approvedBy: listStatus === "Cleared & Approved" ? options.postedBy : undefined,
+        approvedAt: listStatus === "Cleared & Approved" ? nowDate : undefined
+      });
+    }
+
+    const combined = [...newEntries, ...allEntries];
+    if (newEntries.length > 0) {
+      EastportCollegeDatabase.save("graduation_list_entries", combined);
+      EastportCollegeDatabase.logAction(
+        "Graduation List Posting",
+        options.postedBy,
+        `Posted ${newEntries.length} candidate(s) to Graduation List (${postingId}).`,
+        "alumni"
+      );
+    }
+
+    return { added: newEntries.length, skipped, entries: combined };
+  }
+
+  /**
+   * Update a single graduand's entry on the Graduation List
+   */
+  static updateGraduationListEntry(
+    entryId: string,
+    updates: Partial<GraduationListEntry>
+  ): GraduationListEntry[] {
+    const all = this.getGraduationListEntries();
+    const updated = all.map(e => (e.id === entryId ? { ...e, ...updates } : e));
+    EastportCollegeDatabase.save("graduation_list_entries", updated);
+    return updated;
+  }
+
+  /**
+   * Remove a single graduand entry from a provisional/draft Graduation List
+   */
+  static removeGraduationListEntry(entryId: string): GraduationListEntry[] {
+    const all = this.getGraduationListEntries();
+    const updated = all.filter(e => e.id !== entryId);
+    EastportCollegeDatabase.save("graduation_list_entries", updated);
+    return updated;
+  }
+
+  /**
+   * Bulk-approve all Provisional candidates in a posting whose live fee balance is <= 0
+   */
+  static bulkApproveClearedCandidates(
+    postingId: string,
+    liveStudents: Student[],
+    approverName: string
+  ): { approvedCount: number; entries: GraduationListEntry[] } {
+    const studentMap = new Map<string, Student>();
+    liveStudents.forEach(s => {
+      studentMap.set(s.id, s);
+      if (s.admissionNo) studentMap.set(s.admissionNo.toLowerCase(), s);
+    });
+
+    const today = new Date().toISOString().split("T")[0];
+    let approvedCount = 0;
+    const all = this.getGraduationListEntries();
+    const updated = all.map(entry => {
+      if (entry.postingId !== postingId || entry.listStatus !== "Provisional") return entry;
+      const liveSt = studentMap.get(entry.studentId) || studentMap.get((entry.admissionNo || "").toLowerCase());
+      const liveBal = liveSt && typeof liveSt.balance === "number" ? liveSt.balance : entry.feeBalanceSnapshot;
+      if (liveBal <= 0) {
+        approvedCount++;
+        return {
+          ...entry,
+          feeBalanceSnapshot: liveBal,
+          feeCleared: true,
+          listStatus: "Cleared & Approved" as GraduationListEntryStatus,
+          approvedBy: approverName,
+          approvedAt: today,
+          remarks: "Fee balance verified KES 0 — Approved for official graduation list."
+        };
+      }
+      return entry;
+    });
+
+    if (approvedCount > 0) {
+      EastportCollegeDatabase.save("graduation_list_entries", updated);
+      EastportCollegeDatabase.logAction(
+        "Graduation List Bulk Approval",
+        approverName,
+        `Bulk-approved ${approvedCount} fee-cleared candidate(s) for posting ${postingId}.`,
+        "alumni"
+      );
+    }
+
+    return { approvedCount, entries: updated };
+  }
+
+  /**
+   * Confer & graduate all Cleared & Approved graduands on a posting into the Alumni Archive
+   */
+  static conferGraduationPostingList(
+    posting: GraduationPosting,
+    liveStudents: Student[],
+    officerName: string
+  ): { conferredCount: number; alumni: AlumniRecord[]; entries: GraduationListEntry[]; updatedStudents: Student[] } {
+    const studentMap = new Map<string, Student>();
+    liveStudents.forEach(s => {
+      studentMap.set(s.id, s);
+      if (s.admissionNo) studentMap.set(s.admissionNo.toLowerCase(), s);
+    });
+
+    const allEntries = this.getGraduationListEntries();
+    const targetEntries = allEntries.filter(
+      e => e.postingId === posting.id && e.listStatus === "Cleared & Approved"
+    );
+
+    const createdAlumni: AlumniRecord[] = [];
+    const conferredIds = new Set<string>();
+
+    for (const entry of targetEntries) {
+      const st = studentMap.get(entry.studentId) || studentMap.get((entry.admissionNo || "").toLowerCase());
+      if (st) {
+        const { alumni } = this.graduateStudent(st, {
+          cohort: posting.title,
+          graduationYear: posting.graduationYear,
+          graduationDate: posting.graduationDate,
+          courseName: entry.courseName,
+          departmentName: entry.schoolDepartment || resolveStudentDepartment(st),
+          awardLevel: entry.awardLevel,
+          finalGrade: entry.classification
+        });
+        createdAlumni.push(alumni);
+        conferredIds.add(entry.id);
+      }
+    }
+
+    const updatedEntries = allEntries.map(e =>
+      conferredIds.has(e.id)
+        ? {
+            ...e,
+            listStatus: "Conferred" as GraduationListEntryStatus,
+            remarks: `Conferred at ${posting.title} on ${posting.graduationDate}.`
+          }
+        : e
+    );
+
+    if (conferredIds.size > 0) {
+      EastportCollegeDatabase.save("graduation_list_entries", updatedEntries);
+      this.saveGraduationPosting({ ...posting, status: "Conferred" });
+      EastportCollegeDatabase.logAction(
+        "Graduation Conferment Executed",
+        officerName,
+        `Officially conferred ${conferredIds.size} graduand(s) under ${posting.title} and transitioned them to Alumni Archive.`,
+        "alumni"
+      );
+    }
+
+    const updatedStudents = EastportCollegeDatabase.get<Student[]>("students") || liveStudents;
+    return {
+      conferredCount: conferredIds.size,
+      alumni: createdAlumni,
+      entries: updatedEntries,
+      updatedStudents
+    };
+  }
+
+  /**
+   * Generate Official Print-Ready Graduation List PDF (Course-Grouped Booklet Format)
+   */
+  static generateGraduationListPdf(
+    posting: GraduationPosting,
+    entries: GraduationListEntry[],
+    liveStudents: Student[]
+  ): void {
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4"
+    });
+
+    const studentMap = new Map<string, Student>();
+    liveStudents.forEach(s => {
+      studentMap.set(s.id, s);
+      if (s.admissionNo) studentMap.set(s.admissionNo.toLowerCase(), s);
+    });
+
+    const dateStr = posting.graduationDate || new Date().toLocaleDateString("en-GB");
+    const statusLabel =
+      posting.status === "Final List Published" || posting.status === "Conferred"
+        ? "OFFICIAL GRADUATION LIST"
+        : "PROVISIONAL GRADUATION LIST";
+
+    let curY = renderOfficialPdfLetterhead(
+      doc,
+      statusLabel,
+      posting.title,
+      `CONGREGATION ${posting.graduationYear} • ${posting.status.toUpperCase()}`,
+      dateStr
+    );
+
+    // Ceremony metadata summary banner
+    curY += 2;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(12, curY, 186, 17, 1.5, 1.5, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Ceremony Date: ${posting.graduationDate}`, 16, curY + 5.5);
+    doc.text(`Venue: ${posting.venue}`, 76, curY + 5.5, { maxWidth: 118 });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(71, 85, 105);
+    const clearedCount = entries.filter(e => e.listStatus === "Cleared & Approved" || e.listStatus === "Conferred").length;
+    const provisionalCount = entries.filter(e => e.listStatus === "Provisional").length;
+    doc.text(
+      `Total Listed Graduands: ${entries.length}   |   Cleared & Approved: ${clearedCount}   |   Provisional: ${provisionalCount}${posting.clearanceDeadline ? `   |   Clearance Deadline: ${posting.clearanceDeadline}` : ""}`,
+      16,
+      curY + 12.5
+    );
+
+    curY += 22;
+
+    // Group graduands by Course / Program
+    const grouped = new Map<string, GraduationListEntry[]>();
+    entries.forEach(entry => {
+      const courseKey = entry.courseName || "General Program";
+      if (!grouped.has(courseKey)) grouped.set(courseKey, []);
+      grouped.get(courseKey)!.push(entry);
+    });
+
+    const sortedGroups = Array.from(grouped.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+
+    const drawTableHeader = (y: number): number => {
+      doc.setFillColor(15, 23, 42);
+      doc.rect(12, y, 186, 6.2, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(6.6);
+      doc.setTextColor(255, 255, 255);
+      doc.text("#", 14.5, y + 4.2);
+      doc.text("ADMISSION NO.", 22, y + 4.2);
+      doc.text("GRADUAND FULL NAME", 56, y + 4.2);
+      doc.text("AWARD", 118, y + 4.2);
+      doc.text("CLASSIFICATION", 145, y + 4.2);
+      doc.text("STATUS", 174, y + 4.2);
+      return y + 6.2;
+    };
+
+    const ensureSpace = (neededMm: number) => {
+      if (curY + neededMm > 274) {
+        addEastportCollegeFooterToPdf(doc);
+        doc.addPage();
+        curY = 16;
+      }
+    };
+
+    let globalIdx = 1;
+    for (const [courseName, groupEntries] of sortedGroups) {
+      ensureSpace(18);
+      // Course Group Heading
+      doc.setFillColor(238, 242, 255);
+      doc.setDrawColor(199, 210, 254);
+      doc.rect(12, curY, 186, 6.5, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(30, 58, 138);
+      doc.text(`${courseName.toUpperCase()} (${groupEntries.length} Graduand${groupEntries.length === 1 ? "" : "s"})`, 15, curY + 4.5, { maxWidth: 180 });
+      curY += 6.5;
+
+      curY = drawTableHeader(curY);
+
+      const sortedStudents = [...groupEntries].sort((a, b) => a.fullName.localeCompare(b.fullName));
+      for (let i = 0; i < sortedStudents.length; i++) {
+        ensureSpace(7.5);
+        if (curY === 16) {
+          curY = drawTableHeader(curY);
+        }
+        const item = sortedStudents[i];
+        const liveSt = studentMap.get(item.studentId) || studentMap.get((item.admissionNo || "").toLowerCase());
+        const liveBal = liveSt && typeof liveSt.balance === "number" ? liveSt.balance : item.feeBalanceSnapshot;
+
+        doc.setFillColor(i % 2 === 0 ? 255 : 248, i % 2 === 0 ? 255 : 250, i % 2 === 0 ? 255 : 252);
+        doc.rect(12, curY, 186, 6.2, "F");
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.15);
+        doc.rect(12, curY, 186, 6.2, "S");
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.6);
+        doc.setTextColor(71, 85, 105);
+        doc.text(String(globalIdx++), 14.5, curY + 4.2);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(30, 58, 138);
+        doc.text(item.admissionNo || "-", 22, curY + 4.2, { maxWidth: 32 });
+
+        doc.setTextColor(15, 23, 42);
+        doc.text((item.fullName || "").toUpperCase(), 56, curY + 4.2, { maxWidth: 60 });
+
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(51, 65, 85);
+        doc.text(item.awardLevel || "Diploma", 118, curY + 4.2, { maxWidth: 25 });
+        doc.text(item.classification || "Credit", 145, curY + 4.2, { maxWidth: 27 });
+
+        doc.setFont("helvetica", "bold");
+        if (item.listStatus === "Cleared & Approved" || item.listStatus === "Conferred") {
+          doc.setTextColor(5, 150, 105);
+        } else if (item.listStatus === "Deferred") {
+          doc.setTextColor(225, 29, 72);
+        } else {
+          doc.setTextColor(180, 83, 9);
+        }
+        const statusText = item.listStatus === "Cleared & Approved" ? "APPROVED" : item.listStatus.toUpperCase();
+        doc.text(liveBal > 0 && item.listStatus === "Provisional" ? "PROVISIONAL (BAL)" : statusText, 174, curY + 4.2, { maxWidth: 23 });
+
+        curY += 6.2;
+      }
+      curY += 3.5;
+    }
+
+    // Official Sign-Off Block
+    ensureSpace(24);
+    curY += 4;
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.3);
+
+    doc.line(16, curY + 8, 62, curY + 8);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.5);
+    doc.setTextColor(30, 41, 59);
+    doc.text("ACADEMIC REGISTRAR / DEAN", 39, curY + 12, { align: "center" });
+
+    doc.line(76, curY + 8, 122, curY + 8);
+    doc.text("FINANCE OFFICER / BURSAR", 99, curY + 12, { align: "center" });
+
+    doc.line(136, curY + 8, 182, curY + 8);
+    doc.text("PRINCIPAL / DIRECTOR (SEAL)", 159, curY + 12, { align: "center" });
+
+    addEastportCollegeFooterToPdf(doc);
+
+    const safeTitle = posting.title.replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 40);
+    doc.save(`EITC_Graduation_List_${posting.graduationYear}_${safeTitle}.pdf`);
+  }
+
+  /**
+   * Export Official Graduation List to Excel (.xlsx)
+   */
+  static exportGraduationListExcel(
+    posting: GraduationPosting,
+    entries: GraduationListEntry[],
+    liveStudents: Student[]
+  ): void {
+    const studentMap = new Map<string, Student>();
+    liveStudents.forEach(s => {
+      studentMap.set(s.id, s);
+      if (s.admissionNo) studentMap.set(s.admissionNo.toLowerCase(), s);
+    });
+
+    const sorted = [...entries].sort((a, b) =>
+      (a.courseName || "").localeCompare(b.courseName || "") || a.fullName.localeCompare(b.fullName)
+    );
+
+    const rows = sorted.map((e, idx) => {
+      const liveSt = studentMap.get(e.studentId) || studentMap.get((e.admissionNo || "").toLowerCase());
+      const liveBal = liveSt && typeof liveSt.balance === "number" ? liveSt.balance : e.feeBalanceSnapshot;
+      return {
+        "#": idx + 1,
+        "Admission No": e.admissionNo,
+        "Full Name": e.fullName.toUpperCase(),
+        "Gender": e.gender,
+        "Phone": e.phone || liveSt?.phone || "",
+        "Course / Program": e.courseName,
+        "School / Department": e.schoolDepartment || "",
+        "Award Level": e.awardLevel,
+        "Classification": e.classification,
+        "Live Fee Balance (KES)": liveBal,
+        "Fee Clearance": liveBal <= 0 ? "Cleared" : "Has Balance",
+        "Graduation List Status": e.listStatus,
+        "Gown Size": e.gownSize || "M",
+        "Approved By": e.approvedBy || "",
+        "Remarks": e.remarks || ""
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, `GradList_${posting.graduationYear}`);
+    const safeTitle = posting.title.replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 36);
+    XLSX.writeFile(workbook, `EITC_Graduation_List_${posting.graduationYear}_${safeTitle}.xlsx`);
   }
 }

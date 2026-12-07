@@ -612,6 +612,14 @@ export default function App() {
         if (data.stores.parents) setParents(data.stores.parents);
         if (data.stores.exam_marks) setExamMarks(data.stores.exam_marks);
         if (data.stores.attendance) setStudentAttendance(data.stores.attendance);
+        if (
+          data.stores.graduation_postings ||
+          data.stores.graduation_list_entries ||
+          data.stores.alumni_records ||
+          data.stores.student_clearance_records
+        ) {
+          window.dispatchEvent(new CustomEvent("eastport_graduation_synced"));
+        }
         if (data.stores.user_accounts) {
           try {
             const rawCur = localStorage.getItem("eastport_college_current_user");
@@ -876,6 +884,14 @@ export default function App() {
 
             // Mark client as hydrated with authoritative live production state; UI mutations may now safely sync
             EastportCollegeDatabase.markServerHydrated();
+            if (
+              serverStores.graduation_postings ||
+              serverStores.graduation_list_entries ||
+              serverStores.alumni_records ||
+              serverStores.student_clearance_records
+            ) {
+              setTimeout(() => window.dispatchEvent(new CustomEvent("eastport_graduation_synced")), 150);
+            }
 
             // 2. SECOND: Persist stores into local cache using idle time-slicing so browser rendering and interaction never freeze
             const skipKeys = new Set(["consistency_audit_report"]);
@@ -2487,8 +2503,8 @@ export default function App() {
               />
             )}
 
-            {/* 3. Dedicated TVETA Alumni & 6-Department Institutional Clearance Hub */}
-            {(activeTab === "alumni" || activeTab === "clearance") && (
+            {/* 3. Dedicated TVETA Graduation Posting, Official Lists & Alumni Clearance Hub */}
+            {(activeTab === "alumni" || activeTab === "clearance" || activeTab === "graduation") && (
               <AlumniClearanceView
                 role={simulatedRole}
                 currentUser={currentUser}
@@ -2497,11 +2513,23 @@ export default function App() {
                 schoolName={profile?.name || "Eastport International Training College"}
                 logAction={(action, details) => handleLogActionAndAudit(action, details)}
                 onSwitchTab={(tabId) => setActiveTab(tabId)}
+                onUpdateStudents={(v) => syncStateAndLog("students", v, setStudents)}
+                onPostAnnouncement={(title, content) => {
+                  const newNotice: Announcement = {
+                    id: `ANN-GRAD-${Date.now()}`,
+                    title,
+                    content,
+                    recipientType: "All",
+                    author: currentUser?.fullName || simulatedRole || "Academic Registrar",
+                    date: new Date().toISOString().split("T")[0]
+                  };
+                  syncStateAndLog("announcements", [newNotice, ...announcements], setAnnouncements);
+                }}
               />
             )}
 
             {/* 4. Aggregated Views for remaining modules */}
-            {activeTab !== "dashboard" && activeTab !== "timetabling" && activeTab !== "auto_scheduler" && activeTab !== "auto-scheduler" && activeTab !== "alumni" && activeTab !== "clearance" && (
+            {activeTab !== "dashboard" && activeTab !== "timetabling" && activeTab !== "auto_scheduler" && activeTab !== "auto-scheduler" && activeTab !== "alumni" && activeTab !== "clearance" && activeTab !== "graduation" && (
               <ModuleViewsController
                 currentTab={activeTab}
                 currentUser={currentUser}

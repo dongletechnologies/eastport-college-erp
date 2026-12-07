@@ -1680,6 +1680,64 @@ export interface GraduationCohort {
   status: "Upcoming" | "Active Clearance" | "Completed" | "Archived";
 }
 
+export type GraduationPostingStatus =
+  | "Draft"
+  | "Provisional List Open"
+  | "Final List Published"
+  | "Conferred";
+
+export interface GraduationPosting {
+  id: string;
+  title: string; // e.g. "6th Annual TVETA Graduation Congregation - Class of 2026"
+  graduationYear: number;
+  graduationDate: string;
+  venue: string;
+  theme?: string;
+  chiefGuest?: string;
+  clearanceDeadline?: string;
+  rehearsalDate?: string;
+  gownCollectionDates?: string;
+  graduationFeeKes?: number;
+  noticeInstructions?: string;
+  status: GraduationPostingStatus;
+  publishedAt?: string;
+  postedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type GraduationListEntryStatus =
+  | "Provisional"
+  | "Cleared & Approved"
+  | "Deferred"
+  | "Conferred";
+
+export interface GraduationListEntry {
+  id: string;
+  postingId: string;
+  studentId: string;
+  admissionNo: string;
+  fullName: string;
+  gender: Gender | string;
+  phone?: string;
+  email?: string;
+  nationalId?: string;
+  courseId?: string;
+  courseName: string;
+  schoolDepartment?: string;
+  awardLevel: "Artisan" | "Craft Certificate" | "Diploma" | "Higher Diploma" | "Professional (KASNEB/CDACC)" | "Short Course";
+  classification: "Distinction" | "Credit" | "Pass" | "Merit" | "Competent (CDACC)" | string;
+  feeBalanceSnapshot: number;
+  feeCleared: boolean;
+  listStatus: GraduationListEntryStatus;
+  gownSize?: "S" | "M" | "L" | "XL" | "XXL";
+  remarks?: string;
+  postedBy?: string;
+  postedAt: string;
+  approvedBy?: string;
+  approvedAt?: string;
+}
+
 // ==========================================
 // 28. STUDENT AUTHENTICATION & LOGIN GOVERNANCE POLICY
 // ==========================================

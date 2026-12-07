@@ -79801,7 +79801,8 @@ export class EastportCollegeDatabase {
       "payment_vouchers", "contracts", "tenders", "tender_submissions", "tender_evaluations",
       "supplier_performance", "procurement_budgets", "procurement_budget_lines",
       "procurement_audit_logs", "zkteco_devices", "biometric_gate_logs", "principal_todos",
-      "audit_logs", "system_developer_config", "retake_incidents", "courses", "eastport_courses", "website_cms"
+      "audit_logs", "system_developer_config", "retake_incidents", "courses", "eastport_courses", "website_cms",
+      "graduation_postings", "graduation_list_entries", "alumni_records", "student_clearance_records", "graduation_cohorts"
     ];
 
     const collections: Record<string, any> = {};
