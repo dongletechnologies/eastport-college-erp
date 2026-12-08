@@ -52,6 +52,11 @@ import {
   WebsiteCmsContent,
   COLLEGE_PHOTO_PRESETS
 } from "../services/websiteCmsService";
+import {
+  saveAndPublishEventsToWebsite,
+  DEFAULT_COLLEGE_SCHOOL_EVENTS,
+  EVENT_CATEGORIES
+} from "../services/websiteEventsService";
 import { UserPortalGatewayView } from "./UserPortalGatewayView";
 import { WebsiteCmsModuleView } from "./WebsiteCmsModuleView";
 import StudentOnboardingDesk from "./StudentOnboardingDesk";
@@ -2066,20 +2071,21 @@ export default function ModuleViewsController(props: ControllerProps) {
   const [showNewThreadModal, setShowNewThreadModal] = useState(false);
   const [forumReplyInputs, setForumReplyInputs] = useState<Record<string, string>>({});
 
-  // 14. Events state fields (Lama Dev & Rayyan compliance)
+  // 14. Events state fields (Lama Dev & Rayyan compliance + Direct Website Publishing)
   const [evtTitle, setEvtTitle] = useState("");
   const [evtDesc, setEvtDesc] = useState("");
   const [evtDate, setEvtDate] = useState(() => new Date().toISOString().split("T")[0]);
-  const [evtStart, setEvtStart] = useState("10:00");
-  const [evtEnd, setEvtEnd] = useState("12:00");
-  const [evtLocation, setEvtLocation] = useState("Main Assembly Square");
-  const [evtCategory, setEvtCategory] = useState<
-    "Academic" | "Sports" | "Holiday" | "Meeting" | "Exam" | "Co-curricular"
-  >("Academic");
+  const [evtStart, setEvtStart] = useState("08:30");
+  const [evtEnd, setEvtEnd] = useState("15:00");
+  const [evtLocation, setEvtLocation] = useState("Chai Plaza 2nd Floor, Kericho CBD");
+  const [evtCategory, setEvtCategory] = useState<SchoolEvent["category"]>("Academic");
   const [evtAudience, setEvtAudience] = useState<
     "All" | "Students" | "Teachers" | "Staff" | "Parents"
   >("All");
   const [evtOrganizer, setEvtOrganizer] = useState("Dean of Students");
+  const [evtPublishToWebsite, setEvtPublishToWebsite] = useState<boolean>(true);
+  const [evtFeaturedOnWebsite, setEvtFeaturedOnWebsite] = useState<boolean>(false);
+  const [evtWebsiteSyncNotice, setEvtWebsiteSyncNotice] = useState<string>("");
 
   // Event Edit & Audience Filter States
   const [editingEvent, setEditingEvent] = useState<SchoolEvent | null>(null);
@@ -2088,16 +2094,16 @@ export default function ModuleViewsController(props: ControllerProps) {
   const [editEvtTitle, setEditEvtTitle] = useState("");
   const [editEvtDesc, setEditEvtDesc] = useState("");
   const [editEvtDate, setEditEvtDate] = useState("");
-  const [editEvtStart, setEditEvtStart] = useState("10:00");
-  const [editEvtEnd, setEditEvtEnd] = useState("12:00");
-  const [editEvtLocation, setEditEvtLocation] = useState("Main Assembly Square");
-  const [editEvtCategory, setEditEvtCategory] = useState<
-    "Academic" | "Sports" | "Holiday" | "Meeting" | "Exam" | "Co-curricular"
-  >("Academic");
+  const [editEvtStart, setEditEvtStart] = useState("08:30");
+  const [editEvtEnd, setEditEvtEnd] = useState("15:00");
+  const [editEvtLocation, setEditEvtLocation] = useState("Chai Plaza 2nd Floor, Kericho CBD");
+  const [editEvtCategory, setEditEvtCategory] = useState<SchoolEvent["category"]>("Academic");
   const [editEvtAudience, setEditEvtAudience] = useState<
     "All" | "Students" | "Teachers" | "Staff" | "Parents"
   >("All");
   const [editEvtOrganizer, setEditEvtOrganizer] = useState("Dean of Students");
+  const [editEvtPublishToWebsite, setEditEvtPublishToWebsite] = useState<boolean>(true);
+  const [editEvtFeaturedOnWebsite, setEditEvtFeaturedOnWebsite] = useState<boolean>(false);
 
   // 14b. Event Participation & Certificate Generator States
   const [eventsSubTab, setEventsSubTab] = useState<"calendar" | "certificates">("calendar");
@@ -5778,17 +5784,24 @@ export default function ModuleViewsController(props: ControllerProps) {
     setShowAddForm(true);
   };
 
+  const triggerEventsWebsiteNotice = (message: string) => {
+    setEvtWebsiteSyncNotice(message);
+    setTimeout(() => setEvtWebsiteSyncNotice(""), 5000);
+  };
+
   const handleOpenEditEvent = (evt: SchoolEvent) => {
     setEditingEvent(evt);
     setEditEvtTitle(evt.title || "");
     setEditEvtDesc(evt.description || "");
     setEditEvtDate(evt.date || new Date().toISOString().split("T")[0]);
-    setEditEvtStart(evt.startTime || "10:00");
-    setEditEvtEnd(evt.endTime || "12:00");
-    setEditEvtLocation(evt.location || "Main Assembly Square");
-    setEditEvtCategory(evt.category as any || "Academic");
+    setEditEvtStart(evt.startTime || "08:30");
+    setEditEvtEnd(evt.endTime || "15:00");
+    setEditEvtLocation(evt.location || "Chai Plaza 2nd Floor, Kericho CBD");
+    setEditEvtCategory((evt.category as SchoolEvent["category"]) || "Academic");
     setEditEvtAudience((evt.audience as any) || "All");
     setEditEvtOrganizer(evt.organizer || "Lead System Administrator");
+    setEditEvtPublishToWebsite(evt.publishToWebsite !== false);
+    setEditEvtFeaturedOnWebsite(Boolean(evt.featuredOnWebsite));
     setShowEditEventModal(true);
   };
 
@@ -5796,6 +5809,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     e.preventDefault();
     if (!editingEvent || !editEvtTitle.trim()) return;
 
+    const actorName = props.currentUser?.fullName || "Administrator";
     const updatedEvent: SchoolEvent = {
       ...editingEvent,
       title: editEvtTitle.trim(),
@@ -5806,25 +5820,124 @@ export default function ModuleViewsController(props: ControllerProps) {
       location: editEvtLocation.trim(),
       category: editEvtCategory,
       audience: editEvtAudience,
-      organizer: editEvtOrganizer.trim() || "Lead System Administrator"
+      organizer: editEvtOrganizer.trim() || actorName,
+      publishToWebsite: editEvtPublishToWebsite,
+      featuredOnWebsite: editEvtPublishToWebsite && editEvtFeaturedOnWebsite,
+      updatedAt: new Date().toISOString(),
+      updatedBy: actorName
     };
 
-    const updatedEvents = props.events.map((ev) => (ev.id === editingEvent.id ? updatedEvent : ev));
+    const updatedEvents = props.events.map((ev) => {
+      if (ev.id === editingEvent.id) return updatedEvent;
+      if (updatedEvent.featuredOnWebsite && ev.featuredOnWebsite) {
+        return { ...ev, featuredOnWebsite: false };
+      }
+      return ev;
+    });
     props.onUpdateEvents(updatedEvents);
-    EastportCollegeDatabase.save("events", updatedEvents);
-    logAction("Event Updated", `Updated event: ${updatedEvent.title} (${updatedEvent.audience} audience)`);
+    saveAndPublishEventsToWebsite(
+      updatedEvents,
+      actorName,
+      `Updated & synced event "${updatedEvent.title}" (${updatedEvent.date}) to live website.`
+    );
+    logAction("Event Updated", `Updated event: ${updatedEvent.title} (${updatedEvent.audience} audience, Website: ${updatedEvent.publishToWebsite ? "Published" : "Internal Only"})`);
+    triggerEventsWebsiteNotice(
+      updatedEvent.publishToWebsite
+        ? `"${updatedEvent.title}" updated and published directly to the live college website!`
+        : `"${updatedEvent.title}" updated (saved as internal ERP-only event).`
+    );
     setShowEditEventModal(false);
     setEditingEvent(null);
   };
 
-  const handleDeleteEvent = (eventId: string, eventTitle: string) => {
-    if (!window.confirm(`Are you sure you want to delete the school event: "${eventTitle}"? This will remove it from all Staff, Student, and Parent dashboards.`)) {
+  const handleToggleEventWebsitePublish = (evt: SchoolEvent) => {
+    const actorName = props.currentUser?.fullName || "Administrator";
+    const nextPublish = evt.publishToWebsite === false;
+    const updatedEvents = props.events.map((ev) =>
+      ev.id === evt.id
+        ? {
+            ...ev,
+            publishToWebsite: nextPublish,
+            featuredOnWebsite: nextPublish ? ev.featuredOnWebsite : false,
+            updatedAt: new Date().toISOString(),
+            updatedBy: actorName
+          }
+        : ev
+    );
+    props.onUpdateEvents(updatedEvents);
+    saveAndPublishEventsToWebsite(
+      updatedEvents,
+      actorName,
+      `${nextPublish ? "Published" : "Unpublished"} event "${evt.title}" on public website.`
+    );
+    triggerEventsWebsiteNotice(
+      nextPublish
+        ? `"${evt.title}" is now LIVE on the public college website!`
+        : `"${evt.title}" removed from the public college website.`
+    );
+  };
+
+  const handleToggleEventWebsiteFeatured = (evt: SchoolEvent) => {
+    const actorName = props.currentUser?.fullName || "Administrator";
+    const nextFeatured = !evt.featuredOnWebsite;
+    const updatedEvents = props.events.map((ev) =>
+      ev.id === evt.id
+        ? {
+            ...ev,
+            publishToWebsite: true,
+            featuredOnWebsite: nextFeatured,
+            updatedAt: new Date().toISOString(),
+            updatedBy: actorName
+          }
+        : nextFeatured
+          ? { ...ev, featuredOnWebsite: false }
+          : ev
+    );
+    props.onUpdateEvents(updatedEvents);
+    saveAndPublishEventsToWebsite(
+      updatedEvents,
+      actorName,
+      `${nextFeatured ? "Featured" : "Unfeatured"} "${evt.title}" on the public website homepage banner.`
+    );
+    triggerEventsWebsiteNotice(
+      nextFeatured
+        ? `"${evt.title}" is now pinned as the Featured Homepage Banner on the live website!`
+        : `"${evt.title}" unpinned from the website homepage spotlight.`
+    );
+  };
+
+  const handleImportOfficialCollegeEvents = () => {
+    const actorName = props.currentUser?.fullName || "Administrator";
+    const existingIds = new Set(props.events.map((ev) => ev.id));
+    const toAdd = DEFAULT_COLLEGE_SCHOOL_EVENTS.filter((ev) => !existingIds.has(ev.id));
+    if (toAdd.length === 0) {
+      triggerEventsWebsiteNotice("Official college events (including 11/12/2026 Graduation) are already in your calendar.");
       return;
     }
+    const merged = [...toAdd, ...props.events];
+    props.onUpdateEvents(merged);
+    saveAndPublishEventsToWebsite(
+      merged,
+      actorName,
+      `Imported ${toAdd.length} official college events (including 11/12/2026 Graduation Ceremony) and published to website.`
+    );
+    triggerEventsWebsiteNotice(`Loaded ${toAdd.length} official college events (including 11/12/2026 Graduation Ceremony) and synced directly to the live website!`);
+  };
+
+  const handleDeleteEvent = (eventId: string, eventTitle: string) => {
+    if (!window.confirm(`Are you sure you want to delete the school event: "${eventTitle}"? This will remove it from all Staff, Student, Parent dashboards and the public website.`)) {
+      return;
+    }
+    const actorName = props.currentUser?.fullName || "Administrator";
     const updatedEvents = props.events.filter((ev) => ev.id !== eventId);
     props.onUpdateEvents(updatedEvents);
-    EastportCollegeDatabase.save("events", updatedEvents);
+    saveAndPublishEventsToWebsite(
+      updatedEvents,
+      actorName,
+      `Deleted event "${eventTitle}" and updated live website calendar.`
+    );
     logAction("Event Deleted", `Deleted school event: ${eventTitle} (ID: ${eventId})`);
+    triggerEventsWebsiteNotice(`Deleted "${eventTitle}" and synced changes to the live website.`);
   };
 
   const handleSetStudentAttendanceStatus = (
@@ -28123,28 +28236,74 @@ export default function ModuleViewsController(props: ControllerProps) {
             {/* TAB 1: SCHOOL CALENDAR & SCHEDULE */}
             {eventsSubTab === "calendar" && (
               <div className="space-y-3.5">
-                <div className="bg-white p-5 rounded-2xl border border-slate-150 shadow-2xs flex items-center justify-between">
+                <div className="bg-white p-5 rounded-2xl border border-slate-150 shadow-2xs flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-800">Term Calendar Events Roster</h3>
-                    <p className="text-xs text-slate-500">Schedule meetings, academic project weeks, or sports competitions.</p>
+                    <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <span>Term Calendar Events Roster</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Live Website Sync Active
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Create, edit, or feature events (such as the 11/12/2026 Graduation Ceremony) — published events update the live college website immediately.
+                    </p>
                   </div>
 
-                  <button
-                    id="btn-toggle-evt-form"
-                    onClick={() => setShowAddForm(!showAddForm)}
-                    className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-                  >
-                    <Plus className="w-4 h-4 text-sky-400" />
-                    {showAddForm ? "Hide Form" : "Schedule New Event"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!props.events.some((ev) => ev.id === "EVT-GRAD-2026") && (
+                      <button
+                        type="button"
+                        onClick={handleImportOfficialCollegeEvents}
+                        className="px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                        title="Import official Eastport College events including the 11/12/2026 Graduation Ceremony so you can edit them directly"
+                      >
+                        <GraduationCap className="w-4 h-4 text-amber-600" />
+                        <span>Load 11/12/2026 Graduation &amp; Almanac</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveAndPublishEventsToWebsite(
+                          props.events,
+                          props.currentUser?.fullName || "Administrator",
+                          "Manually synced & published all active college events to the public website."
+                        );
+                        triggerEventsWebsiteNotice(
+                          `Synced ${props.events.filter((ev) => ev.publishToWebsite !== false).length} published event(s) directly to the live website!`
+                        );
+                      }}
+                      className="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>Publish All to Website</span>
+                    </button>
+
+                    <button
+                      id="btn-toggle-evt-form"
+                      onClick={() => setShowAddForm(!showAddForm)}
+                      className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                    >
+                      <Plus className="w-4 h-4 text-sky-400" />
+                      {showAddForm ? "Hide Form" : "Schedule New Event"}
+                    </button>
+                  </div>
                 </div>
+
+                {evtWebsiteSyncNotice && (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2 animate-fadeIn">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{evtWebsiteSyncNotice}</span>
+                  </div>
+                )}
 
                 {/* DYNAMIC REGISTER EVENT FORM */}
                 {showAddForm && (
-                  <div className="bg-white p-6 rounded-2xl border border-sky-200 shadow-lg max-w-xl animate-in fade-in duration-200">
+                  <div className="bg-white p-6 rounded-2xl border border-sky-200 shadow-lg max-w-2xl animate-in fade-in duration-200">
                     <h3 className="text-sm font-bold text-sky-900 mb-4 flex items-center gap-1.5 pb-2 border-b border-slate-100">
                       <Calendar className="w-4 h-4 text-sky-600" />
-                      Schedule New School Calendar Event
+                      Schedule New College Calendar &amp; Website Event
                     </h3>
 
                     <form
@@ -28153,30 +28312,48 @@ export default function ModuleViewsController(props: ControllerProps) {
                         e.preventDefault();
                         if (!evtTitle || !evtDesc) return;
 
+                        const actorName = props.currentUser?.fullName || "Administrator";
                         const newEvt: SchoolEvent = {
-                          id: "EVT-" + Math.floor(Math.random() * 10000),
-                          title: evtTitle,
-                          description: evtDesc,
+                          id: "EVT-" + Date.now().toString(36).toUpperCase(),
+                          title: evtTitle.trim(),
+                          description: evtDesc.trim(),
                           date: evtDate,
                           startTime: evtStart,
                           endTime: evtEnd,
-                          location: evtLocation,
+                          location: evtLocation.trim(),
                           category: evtCategory,
                           audience: evtAudience,
-                          organizer: evtOrganizer,
+                          organizer: evtOrganizer.trim() || actorName,
+                          publishToWebsite: evtPublishToWebsite,
+                          featuredOnWebsite: evtPublishToWebsite && evtFeaturedOnWebsite,
+                          updatedAt: new Date().toISOString(),
+                          updatedBy: actorName
                         };
 
-                        const updatedEvents = [newEvt, ...props.events];
+                        const baseEvents = newEvt.featuredOnWebsite
+                          ? props.events.map((ev) => ({ ...ev, featuredOnWebsite: false }))
+                          : props.events;
+                        const updatedEvents = [newEvt, ...baseEvents];
                         props.onUpdateEvents(updatedEvents);
-                        EastportCollegeDatabase.save("events", updatedEvents);
+                        saveAndPublishEventsToWebsite(
+                          updatedEvents,
+                          actorName,
+                          `Created event "${newEvt.title}" (${newEvt.date}) and synced to website.`
+                        );
                         logAction(
                           "Create Event",
-                          `Scheduled calendar school event: ${evtTitle}`
+                          `Scheduled calendar school event: ${newEvt.title} (Website: ${newEvt.publishToWebsite ? "Published" : "Internal"})`
+                        );
+                        triggerEventsWebsiteNotice(
+                          newEvt.publishToWebsite
+                            ? `"${newEvt.title}" created and published directly to the live website!`
+                            : `"${newEvt.title}" created (internal ERP calendar only).`
                         );
 
                         // Reset form fields
                         setEvtTitle("");
                         setEvtDesc("");
+                        setEvtFeaturedOnWebsite(false);
                         setShowAddForm(false);
                       }}
                       className="space-y-4"
@@ -28280,14 +28457,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                             id="evt-category-select"
                             className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:ring-1 focus:ring-indigo-500"
                             value={evtCategory}
-                            onChange={(e) => setEvtCategory(e.target.value as any)}
+                            onChange={(e) => setEvtCategory(e.target.value as SchoolEvent["category"])}
                           >
-                            <option value="Academic">Academic</option>
-                            <option value="Sports">Sports / Extra-Curricular Fixture</option>
-                            <option value="Holiday">Public Holiday / Term Break</option>
-                            <option value="Meeting">Parent-Teacher Conference (AGM)</option>
-                            <option value="Exam">Exam / Assessment Season</option>
-                            <option value="Co-curricular">Co-curricular / Clubs</option>
+                            {EVENT_CATEGORIES.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat}
+                              </option>
+                            ))}
                           </select>
                         </div>
 
@@ -28325,6 +28501,33 @@ export default function ModuleViewsController(props: ControllerProps) {
                         </div>
                       </div>
 
+                      {/* Direct Website Publishing Controls */}
+                      <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+                        <label className="flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={evtPublishToWebsite}
+                            onChange={(e) => {
+                              setEvtPublishToWebsite(e.target.checked);
+                              if (!e.target.checked) setEvtFeaturedOnWebsite(false);
+                            }}
+                            className="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+                          />
+                          <span>Publish directly to Public College Website (eastportinternationalcollege.ac.ke)</span>
+                        </label>
+                        {evtPublishToWebsite && (
+                          <label className="flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer pl-5">
+                            <input
+                              type="checkbox"
+                              checked={evtFeaturedOnWebsite}
+                              onChange={(e) => setEvtFeaturedOnWebsite(e.target.checked)}
+                              className="rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                            />
+                            <span>Pin as Featured Homepage Spotlight Banner (e.g. Upcoming Graduation Ceremony)</span>
+                          </label>
+                        )}
+                      </div>
+
                       <div className="flex justify-end gap-2 pt-2">
                         <button
                           type="button"
@@ -28337,7 +28540,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           type="submit"
                           className="px-4 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer shadow-xs"
                         >
-                          Confirm Event Schedule
+                          {evtPublishToWebsite ? "Save & Publish to Website" : "Confirm Event Schedule"}
                         </button>
                       </div>
                     </form>
@@ -28404,9 +28607,11 @@ export default function ModuleViewsController(props: ControllerProps) {
 
                     return displayEvents.map((evt) => {
                       let badgeStyle = "bg-indigo-50 text-indigo-800 border-indigo-200";
+                      if (evt.category === "Graduation") badgeStyle = "bg-amber-50 text-amber-900 border-amber-300";
+                      if (evt.category === "Admissions") badgeStyle = "bg-emerald-50 text-emerald-800 border-emerald-200";
                       if (evt.category === "Exam") badgeStyle = "bg-rose-50 text-rose-800 border-rose-200";
                       if (evt.category === "Meeting") badgeStyle = "bg-emerald-50 text-emerald-800 border-emerald-200";
-                      if (evt.category === "Sports") badgeStyle = "bg-amber-50 text-amber-800 border-amber-200";
+                      if (evt.category === "Sports" || evt.category === "Campus Life") badgeStyle = "bg-sky-50 text-sky-800 border-sky-200";
                       if (evt.category === "Holiday") badgeStyle = "bg-purple-50 text-purple-800 border-purple-200";
                       if (evt.category === "Academic" || evt.category === "Co-curricular") badgeStyle = "bg-indigo-50 text-indigo-800 border-indigo-200";
 
@@ -28477,6 +28682,32 @@ export default function ModuleViewsController(props: ControllerProps) {
                                 <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
                                   Audience: {evt.audience}
                                 </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleEventWebsitePublish(evt)}
+                                  className={`text-[10px] font-extrabold border px-2 py-0.5 rounded-full flex items-center gap-1 cursor-pointer transition-colors ${
+                                    evt.publishToWebsite !== false
+                                      ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                                      : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
+                                  }`}
+                                  title="Click to toggle whether this event is visible on the live public college website"
+                                >
+                                  <Globe className="w-2.5 h-2.5" />
+                                  <span>{evt.publishToWebsite !== false ? "Live on Website" : "Internal Only"}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleEventWebsiteFeatured(evt)}
+                                  className={`text-[10px] font-extrabold border px-2 py-0.5 rounded-full flex items-center gap-1 cursor-pointer transition-colors ${
+                                    evt.featuredOnWebsite
+                                      ? "bg-amber-500 text-slate-950 border-amber-600"
+                                      : "bg-amber-50/60 text-amber-800 border-amber-200 hover:bg-amber-100"
+                                  }`}
+                                  title="Pin or unpin as the Featured Spotlight Banner on the website homepage"
+                                >
+                                  <Sparkles className="w-2.5 h-2.5" />
+                                  <span>{evt.featuredOnWebsite ? "Featured Banner" : "Pin to Banner"}</span>
+                                </button>
                               </div>
                             </div>
 
@@ -28664,15 +28895,14 @@ export default function ModuleViewsController(props: ControllerProps) {
                             </label>
                             <select
                               value={editEvtCategory}
-                              onChange={(e) => setEditEvtCategory(e.target.value as any)}
+                              onChange={(e) => setEditEvtCategory(e.target.value as SchoolEvent["category"])}
                               className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-800"
                             >
-                              <option value="Academic">Academic</option>
-                              <option value="Sports">Sports</option>
-                              <option value="Holiday">Holiday</option>
-                              <option value="Meeting">Meeting</option>
-                              <option value="Exam">Exam</option>
-                              <option value="Co-curricular">Co-curricular</option>
+                              {EVENT_CATEGORIES.map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              ))}
                             </select>
                           </div>
                           <div>
@@ -28705,6 +28935,33 @@ export default function ModuleViewsController(props: ControllerProps) {
                           </div>
                         </div>
 
+                        {/* Website Publishing Controls inside Edit Modal */}
+                        <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+                          <label className="flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={editEvtPublishToWebsite}
+                              onChange={(e) => {
+                                setEditEvtPublishToWebsite(e.target.checked);
+                                if (!e.target.checked) setEditEvtFeaturedOnWebsite(false);
+                              }}
+                              className="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+                            />
+                            <span>Publish directly to Live College Website</span>
+                          </label>
+                          {editEvtPublishToWebsite && (
+                            <label className="flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer pl-5">
+                              <input
+                                type="checkbox"
+                                checked={editEvtFeaturedOnWebsite}
+                                onChange={(e) => setEditEvtFeaturedOnWebsite(e.target.checked)}
+                                className="rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                              />
+                              <span>Pin as Featured Homepage Spotlight Banner</span>
+                            </label>
+                          )}
+                        </div>
+
                         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                           <button
                             type="button"
@@ -28720,7 +28977,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                             type="submit"
                             className="px-5 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer"
                           >
-                            Save Event Changes
+                            {editEvtPublishToWebsite ? "Save & Update Live Website" : "Save Event Changes"}
                           </button>
                         </div>
                       </form>

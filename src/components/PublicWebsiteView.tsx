@@ -73,6 +73,12 @@ import { EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS, EastportCollegeDatabase } f
 import { EastportCourse, SchoolEvent, SchoolProfile, UserAccount, UserRole } from "../types";
 import { PublicOnlineApplicationPortal } from "./PublicOnlineApplicationPortal";
 import { getWebsiteCmsContent, WebsiteCmsContent } from "../services/websiteCmsService";
+import {
+  WebsiteEventItem,
+  loadPublicWebsiteEvents,
+  getFeaturedWebsiteEvent,
+  fetchLivePublicEventsAndCms
+} from "../services/websiteEventsService";
 import { WebsiteCmsModal } from "./WebsiteCmsModal";
 import { EASTPORT_BLOG_POSTS, EastportBlogPost } from "../data/eastportBlogData";
 
@@ -230,153 +236,8 @@ export const getCourseAccreditationCategory = (course: EastportCourse): CourseAc
   };
 };
 
-export interface WebsiteEventItem {
-  id: string;
-  date: string;
-  month: string;
-  title: string;
-  category: string;
-  badgeColor: string;
-  location: string;
-  description: string;
-}
-
-const DEFAULT_COLLEGE_EVENTS: WebsiteEventItem[] = [
-  {
-    id: "ev-1",
-    date: "May 4 – May 8, 2026",
-    month: "MAY 2026",
-    title: "May 2026 Cohort Reporting & Orientation Week",
-    category: "Admissions",
-    badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    location: "Chai Plaza 2nd Floor, Main Hall",
-    description: "Official reporting for newly admitted Diploma, Craft Certificate, and Artisan students. In-person document verification, student ID issuance, and lab tours."
-  },
-  {
-    id: "ev-2",
-    date: "May 29, 2026",
-    month: "MAY 2026",
-    title: "KNEC July 2026 Series Examination Candidate Registration Closes",
-    category: "Examinations",
-    badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-    location: "KNEC Examination Desk, Centre 518112",
-    description: "Strict national deadline for candidate entry registration, index number verification, and assessment clearance for national KNEC examinations."
-  },
-  {
-    id: "ev-3",
-    date: "June 18 – June 19, 2026",
-    month: "JUN 2026",
-    title: "Annual South Rift TVET Innovation & Clinical Science Exhibition",
-    category: "Campus Life",
-    badgeColor: "bg-[#1b2a6b]/8 text-[#1b2a6b] border-[#1b2a6b]/20",
-    location: "Eastport Computer Labs & Chai Plaza Exhibition Floor",
-    description: "Showcasing student-built clinical software, electronic circuit systems, culinary showpieces, and mobile diagnostics with corporate judges and employers."
-  },
-  {
-    id: "ev-4",
-    date: "July 6 – July 24, 2026",
-    month: "JUL 2026",
-    title: "KNEC National Diploma & Certificate Examinations",
-    category: "Examinations",
-    badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-    location: "KNEC Examination Centre 518112 Halls",
-    description: "Administration of national theory and practical examinations under official KNEC invigilators and security personnel."
-  },
-  {
-    id: "ev-5",
-    date: "August 3, 2026",
-    month: "AUG 2026",
-    title: "September 2026 Cohort Early Applications Open",
-    category: "Admissions",
-    badgeColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    location: "Online Portal & Admissions Office",
-    description: "Early processing of admission letters and county bursary clearance for the September 2026 intake across all 11 faculties."
-  },
-  {
-    id: "ev-6",
-    date: "October 16, 2026",
-    month: "OCT 2026",
-    title: "Annual Sports, Athletics & Inter-Faculty Gala Day",
-    category: "Campus Life",
-    badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
-    location: "Kericho Green Stadium Linkage",
-    description: "Inter-faculty soccer, volleyball, netball, table tennis, and athletics competitions fostering teamwork and campus community."
-  },
-  {
-    id: "ev-7",
-    date: "November 23 – November 27, 2026",
-    month: "NOV 2026",
-    title: "KASNEB Professional CPA & ATD Examinations",
-    category: "Examinations",
-    badgeColor: "bg-rose-50 text-rose-800 border-rose-200",
-    location: "Eastport Business & Professional Exam Centre",
-    description: "National sitting for CPA Foundation, Intermediate, and Advanced papers alongside ATD and CIFA qualifications."
-  },
-  {
-    id: "ev-8",
-    date: "December 4, 2026",
-    month: "DEC 2026",
-    title: "12th Annual Graduation & Valedictory Ceremony",
-    category: "Graduation",
-    badgeColor: "bg-[#1b2a6b]/8 text-[#1b2a6b] border-[#1b2a6b]/20",
-    location: "Eastport College Kericho Convention Grounds",
-    description: "Conferment of Diplomas, Craft Certificates, and Artisan Credentials to the graduating class of 2026, attended by industry partners and county leaders."
-  }
-];
-
-export const loadWebsiteEvents = (): WebsiteEventItem[] => {
-  try {
-    const dbEvents = EastportCollegeDatabase.get<SchoolEvent[]>("events");
-    if (dbEvents && Array.isArray(dbEvents) && dbEvents.length > 0) {
-      return dbEvents.map((ev) => {
-        let monthStr = "UPCOMING";
-        try {
-          if (ev.date) {
-            const parts = ev.date.split("-");
-            if (parts.length === 3) {
-              const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-              monthStr = d.toLocaleString("en-US", { month: "short" }).toUpperCase() + " " + d.getFullYear();
-            }
-          }
-        } catch {}
-
-        let badgeColor = "bg-[#1b2a6b]/8 text-[#1b2a6b] border-[#1b2a6b]/20";
-        const cat = (ev.category || "").toLowerCase();
-        if (cat.includes("exam") || cat.includes("academic")) {
-          badgeColor = "bg-rose-50 text-rose-800 border-rose-200";
-        } else if (cat.includes("sport") || cat.includes("co-curricular")) {
-          badgeColor = "bg-amber-50 text-amber-800 border-amber-200";
-        } else if (cat.includes("admiss") || cat.includes("holiday") || cat.includes("meeting")) {
-          badgeColor = "bg-emerald-50 text-emerald-800 border-emerald-200";
-        } else if (cat.includes("graduat")) {
-          badgeColor = "bg-purple-50 text-purple-800 border-purple-200";
-        }
-
-        const timeSuffix = ev.startTime && ev.endTime ? ` (${ev.startTime} - ${ev.endTime})` : "";
-
-        return {
-          id: ev.id,
-          date: `${ev.date}${timeSuffix}`,
-          month: monthStr,
-          title: ev.title,
-          category: ev.category || "Academic",
-          badgeColor,
-          location: ev.location || "Chai Plaza 2nd Floor, Kericho CBD",
-          description: ev.description || ""
-        };
-      });
-    }
-
-    const stored = localStorage.getItem("eastport_events_catalog");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {
-    console.warn("Could not load events for public website:", e);
-  }
-  return DEFAULT_COLLEGE_EVENTS;
-};
+export type { WebsiteEventItem };
+export const loadWebsiteEvents = (): WebsiteEventItem[] => loadPublicWebsiteEvents();
 
 export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   onOpenPortalLogin,
@@ -668,19 +529,41 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [isGazetteFullScreen, setIsGazetteFullScreen] = useState(false);
 
   // Dynamic College Academic Calendar (Synchronized live from Eastport ERP events database)
-  const [websiteEvents, setWebsiteEvents] = useState<WebsiteEventItem[]>(() => loadWebsiteEvents());
+  const [websiteEvents, setWebsiteEvents] = useState<WebsiteEventItem[]>(() => loadPublicWebsiteEvents());
 
   useEffect(() => {
-    const handleEventsSync = () => {
-      setWebsiteEvents(loadWebsiteEvents());
+    let active = true;
+    const handleEventsSync = (e?: Event) => {
+      const customEv = e as CustomEvent<SchoolEvent[]> | undefined;
+      if (customEv?.detail && Array.isArray(customEv.detail)) {
+        setWebsiteEvents(loadPublicWebsiteEvents(customEv.detail));
+      } else {
+        setWebsiteEvents(loadPublicWebsiteEvents());
+      }
     };
+
+    // Hydrate directly from live backend server so external visitors always get the latest ERP-published events & CMS
+    fetchLivePublicEventsAndCms().then(({ events: liveEvents, websiteCms }) => {
+      if (!active) return;
+      if (liveEvents && liveEvents.length > 0) {
+        setWebsiteEvents(loadPublicWebsiteEvents(liveEvents));
+      }
+      if (websiteCms) {
+        setCmsContent(getWebsiteCmsContent());
+      }
+    });
+
     window.addEventListener("eastport_events_updated", handleEventsSync);
     window.addEventListener("storage", handleEventsSync);
     return () => {
+      active = false;
       window.removeEventListener("eastport_events_updated", handleEventsSync);
       window.removeEventListener("storage", handleEventsSync);
     };
   }, []);
+
+  // Featured homepage spotlight event (e.g. Upcoming Graduation Ceremony on 11/12/2026)
+  const featuredWebsiteEvent = useMemo(() => getFeaturedWebsiteEvent(websiteEvents), [websiteEvents]);
 
   // Dynamically derived event categories for category pills
   const availableEventCategories = useMemo(() => {
@@ -1278,6 +1161,159 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </div>
               </div>
             </section>
+
+            {/* LIVE FEATURED EVENT & UPCOMING COLLEGE EVENTS SPOTLIGHT (Synced Directly from ERP) */}
+            {websiteEvents.length > 0 && (
+              <section className="py-12 bg-slate-50 border-b border-slate-200">
+                <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 space-y-6">
+                  {featuredWebsiteEvent && (
+                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#1b2a6b] via-[#172359] to-slate-950 text-white p-6 sm:p-8 shadow-xl border border-[#1b2a6b]/40">
+                      <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-amber-400/15 blur-2xl pointer-events-none" />
+                      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                        <div className="space-y-3 max-w-3xl">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase tracking-wider shadow-xs">
+                              <GraduationCap className="w-3.5 h-3.5" />
+                              <span>Upcoming {featuredWebsiteEvent.category} Highlight</span>
+                            </span>
+                            {featuredWebsiteEvent.countdownLabel && (
+                              <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-mono font-black uppercase">
+                                {featuredWebsiteEvent.countdownLabel}
+                              </span>
+                            )}
+                            {featuredWebsiteEvent.kenyanDate && (
+                              <span className="px-2.5 py-1 rounded-full bg-white/10 text-amber-200 border border-white/15 text-[11px] font-mono font-bold">
+                                {featuredWebsiteEvent.kenyanDate}
+                              </span>
+                            )}
+                          </div>
+
+                          <h2 className="text-2xl sm:text-3xl font-black font-serif tracking-tight text-white">
+                            {featuredWebsiteEvent.title}
+                          </h2>
+
+                          <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            {featuredWebsiteEvent.description}
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-amber-100 font-medium">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Calendar className="w-4 h-4 text-amber-400 shrink-0" />
+                              <strong className="text-white">{featuredWebsiteEvent.date}</strong>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
+                              <span>{featuredWebsiteEvent.location}</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
+                          <div className="bg-white/10 backdrop-blur-xs border border-white/20 rounded-2xl px-5 py-3 text-center min-w-[140px]">
+                            <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">
+                              {featuredWebsiteEvent.monthShort} {featuredWebsiteEvent.year}
+                            </div>
+                            <div className="text-3xl font-black font-mono text-white leading-none my-1">
+                              {featuredWebsiteEvent.dayNumber}
+                            </div>
+                            <div className="text-[10px] font-mono text-slate-300">
+                              {featuredWebsiteEvent.startTime ? `${featuredWebsiteEvent.startTime} EAT` : "Official Date"}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCalendarCategoryFilter("all");
+                              setCalendarModalOpen(true);
+                            }}
+                            className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                          >
+                            <Calendar className="w-4 h-4" />
+                            <span>{featuredWebsiteEvent.ctaLabel || "View Full Events Calendar"}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Upcoming Events Strip */}
+                  <div className="space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-mono font-bold text-[#1b2a6b] uppercase tracking-widest">
+                          Official College Almanac
+                        </p>
+                        <h3 className="text-xl sm:text-2xl font-black text-slate-950 font-serif">
+                          Upcoming College Events &amp; Key Dates
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCalendarCategoryFilter("all");
+                          setCalendarModalOpen(true);
+                        }}
+                        className="text-xs font-extrabold text-[#1b2a6b] hover:text-amber-700 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <span>View All {websiteEvents.length} College Events</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                      {websiteEvents.slice(0, 4).map((ev) => (
+                        <div
+                          key={ev.id}
+                          onClick={() => {
+                            setCalendarCategoryFilter("all");
+                            setCalendarModalOpen(true);
+                          }}
+                          className={`rounded-2xl bg-white border p-4 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                            ev.featuredOnWebsite ? "border-amber-300 ring-1 ring-amber-200/70" : "border-slate-200 hover:border-[#1b2a6b]/30"
+                          }`}
+                        >
+                          <div className="space-y-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="px-2.5 py-1.5 rounded-xl bg-[#1b2a6b]/8 border border-[#1b2a6b]/15 text-center min-w-[52px]">
+                                <div className="text-base font-black font-mono text-[#1b2a6b] leading-none">
+                                  {ev.dayNumber}
+                                </div>
+                                <div className="text-[9px] font-mono font-bold text-slate-600 uppercase mt-0.5">
+                                  {ev.monthShort} {ev.year}
+                                </div>
+                              </div>
+                              <div className="flex flex-col items-end gap-1">
+                                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${ev.badgeColor}`}>
+                                  {ev.category}
+                                </span>
+                                {ev.countdownLabel && (
+                                  <span className="text-[10px] font-bold text-emerald-700">
+                                    {ev.countdownLabel}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <h4 className="text-sm font-black text-slate-900 leading-snug line-clamp-2">
+                              {ev.title}
+                            </h4>
+                            <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                              {ev.description}
+                            </p>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 flex items-center gap-1.5 text-[11px] text-slate-500">
+                            <MapPin className="w-3.5 h-3.5 text-[#1b2a6b] shrink-0" />
+                            <span className="truncate">{ev.location}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* Photographic Campus Facilities Carousel / Grid */}
             <section className="py-16 bg-white border-b border-slate-200">

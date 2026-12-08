@@ -1186,9 +1186,23 @@ export interface SchoolEvent {
   startTime: string;
   endTime: string;
   location: string;
-  category: "Academic" | "Sports" | "Holiday" | "Meeting" | "Exam" | "Co-curricular";
+  category:
+    | "Academic"
+    | "Graduation"
+    | "Admissions"
+    | "Sports"
+    | "Holiday"
+    | "Meeting"
+    | "Exam"
+    | "Co-curricular"
+    | "Campus Life";
   audience: "All" | "Students" | "Teachers" | "Parents" | "Staff" | string;
   organizer: string;
+  publishToWebsite?: boolean;
+  featuredOnWebsite?: boolean;
+  ctaLabel?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface EventParticipant {

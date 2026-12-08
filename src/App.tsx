@@ -617,6 +617,16 @@ export default function App() {
         if (data.stores.fee_structures) setFeeStructures(data.stores.fee_structures);
         if (data.stores.exam_marks) setExamMarks(data.stores.exam_marks);
         if (data.stores.attendance) setStudentAttendance(data.stores.attendance);
+        if (data.stores.events && Array.isArray(data.stores.events)) {
+          setEvents(data.stores.events);
+          window.dispatchEvent(new CustomEvent("eastport_events_updated", { detail: data.stores.events }));
+        }
+        if (data.stores.website_cms && typeof data.stores.website_cms === "object") {
+          try {
+            localStorage.setItem("eastport_website_cms", JSON.stringify(data.stores.website_cms));
+          } catch {}
+          window.dispatchEvent(new CustomEvent("eastport_website_cms_updated", { detail: data.stores.website_cms }));
+        }
         if (
           data.stores.graduation_postings ||
           data.stores.graduation_list_entries ||
@@ -878,6 +888,17 @@ export default function App() {
             }
             if (serverStores.events && Array.isArray(serverStores.events)) {
               setEvents(serverStores.events);
+              setTimeout(() => {
+                window.dispatchEvent(new CustomEvent("eastport_events_updated", { detail: serverStores.events }));
+              }, 120);
+            }
+            if (serverStores.website_cms && typeof serverStores.website_cms === "object" && Object.keys(serverStores.website_cms).length > 0) {
+              try {
+                localStorage.setItem("eastport_website_cms", JSON.stringify(serverStores.website_cms));
+              } catch {}
+              setTimeout(() => {
+                window.dispatchEvent(new CustomEvent("eastport_website_cms_updated", { detail: serverStores.website_cms }));
+              }, 120);
             }
             if (serverStores.timetable_entries && Array.isArray(serverStores.timetable_entries)) {
               setEntries(serverStores.timetable_entries);

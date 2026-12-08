@@ -37,7 +37,13 @@ import {
   BookOpen,
   HelpCircle,
   Eye,
-  Check
+  Check,
+  Calendar,
+  GraduationCap,
+  Plus,
+  Pencil,
+  Trash2,
+  Star
 } from "lucide-react";
 import {
   WebsiteCmsContent,
@@ -46,6 +52,13 @@ import {
   getWebsiteCmsContent,
   saveWebsiteCmsContent
 } from "../services/websiteCmsService";
+import {
+  DEFAULT_COLLEGE_SCHOOL_EVENTS,
+  EVENT_CATEGORIES,
+  getStoredSchoolEvents,
+  saveAndPublishEventsToWebsite
+} from "../services/websiteEventsService";
+import { SchoolEvent } from "../types";
 import { isTopSystemAdmin } from "../lib/accessControl";
 import { WebsiteCmsModal } from "./WebsiteCmsModal";
 
@@ -70,7 +83,13 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
 
   // Visual Editor Sub Tabs
   const [editorSubTab, setEditorSubTab] = useState<
-    "hero_photos" | "facilities_photos" | "homepage_content" | "about_identity" | "admissions_fees" | "contacts_social"
+    | "hero_photos"
+    | "facilities_photos"
+    | "homepage_content"
+    | "about_identity"
+    | "admissions_fees"
+    | "contacts_social"
+    | "events_calendar"
   >("hero_photos");
 
   // CMS Content State
@@ -82,16 +101,66 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
   const [previewKey, setPreviewKey] = useState(1);
   const [isModalEditorOpen, setIsModalEditorOpen] = useState(false);
 
-  // Sync external updates
+  // Live College Events & Graduation Editor State (Synced directly with PostgreSQL "events" store)
+  const [cmsEvents, setCmsEvents] = useState<SchoolEvent[]>(() => {
+    const stored = getStoredSchoolEvents();
+    return stored.length > 0 ? stored : DEFAULT_COLLEGE_SCHOOL_EVENTS;
+  });
+  const [cmsUsingDefaultEvents, setCmsUsingDefaultEvents] = useState<boolean>(() => getStoredSchoolEvents().length === 0);
+  const [editingCmsEventId, setEditingCmsEventId] = useState<string | null>(null);
+  const [cmsEventForm, setCmsEventForm] = useState<{
+    title: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    location: string;
+    category: SchoolEvent["category"];
+    audience: string;
+    organizer: string;
+    description: string;
+    publishToWebsite: boolean;
+    featuredOnWebsite: boolean;
+  }>({
+    title: "",
+    date: "2026-12-11",
+    startTime: "08:30",
+    endTime: "15:00",
+    location: "Eastport College Kericho Convention Grounds",
+    category: "Graduation",
+    audience: "All",
+    organizer: userName || "Office of the Registrar",
+    description: "",
+    publishToWebsite: true,
+    featuredOnWebsite: false
+  });
+  const [showCmsEventForm, setShowCmsEventForm] = useState(false);
+
+  // Sync external updates (CMS + Events)
   useEffect(() => {
     const handleCmsUpdate = (e: Event) => {
       const customEv = e as CustomEvent<WebsiteCmsContent>;
       if (customEv.detail) {
         setCms(customEv.detail);
+      } else {
+        setCms(getWebsiteCmsContent());
       }
     };
+    const handleEventsUpdate = () => {
+      const stored = getStoredSchoolEvents();
+      if (stored.length > 0) {
+        setCmsEvents(stored);
+        setCmsUsingDefaultEvents(false);
+      }
+      setPreviewKey((prev) => prev + 1);
+    };
     window.addEventListener("eastport-cms-updated", handleCmsUpdate);
-    return () => window.removeEventListener("eastport-cms-updated", handleCmsUpdate);
+    window.addEventListener("eastport_website_cms_updated", handleCmsUpdate);
+    window.addEventListener("eastport_events_updated", handleEventsUpdate);
+    return () => {
+      window.removeEventListener("eastport-cms-updated", handleCmsUpdate);
+      window.removeEventListener("eastport_website_cms_updated", handleCmsUpdate);
+      window.removeEventListener("eastport_events_updated", handleEventsUpdate);
+    };
   }, []);
 
   if (!isAuthorized) {
@@ -413,6 +482,22 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>6. Contacts &amp; Social Links</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEditorSubTab("events_calendar")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                editorSubTab === "events_calendar"
+                  ? "bg-amber-500 text-slate-950 shadow-3xs"
+                  : "bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100"
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>7. Events &amp; Graduation (Live)</span>
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white/80 text-amber-900">
+                {cmsEvents.filter((ev) => ev.publishToWebsite !== false).length}
+              </span>
             </button>
           </div>
 
@@ -985,6 +1070,461 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
             </div>
           )}
 
+          {/* SUB-SECTION 7: LIVE COLLEGE EVENTS & GRADUATION MANAGER */}
+          {editorSubTab === "events_calendar" && (
+            <div className="space-y-5 animate-fadeIn">
+              <div className="bg-gradient-to-r from-[#1b2a6b] to-slate-900 text-white rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800 shadow-sm">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                      <GraduationCap className="w-3 h-3" />
+                      Direct Website Publishing
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-bold">
+                      Synced to PostgreSQL &amp; Live Website
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-black font-serif">
+                    College Events &amp; Graduation Ceremony Publisher
+                  </h3>
+                  <p className="text-xs text-slate-300 max-w-2xl">
+                    Add, edit, pin to the Homepage Spotlight Banner, or unpublish events directly from the ERP. Changes update{" "}
+                    <span className="font-mono text-amber-300">eastportinternationalcollege.ac.ke</span> immediately for all visitors.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCmsEventId(null);
+                      setCmsEventForm({
+                        title: "",
+                        date: "2026-12-11",
+                        startTime: "08:30",
+                        endTime: "15:00",
+                        location: "Eastport College Kericho Convention Grounds",
+                        category: "Graduation",
+                        audience: "All",
+                        organizer: userName || "Office of the Registrar",
+                        description: "",
+                        publishToWebsite: true,
+                        featuredOnWebsite: false
+                      });
+                      setShowCmsEventForm(true);
+                    }}
+                    className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add New Website Event</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const saved = saveAndPublishEventsToWebsite(
+                        cmsEvents,
+                        userName,
+                        "Published complete Website Events & Graduation Calendar from Website CMS."
+                      );
+                      setCmsEvents(saved);
+                      setCmsUsingDefaultEvents(false);
+                      setPreviewKey((prev) => prev + 1);
+                      triggerSaveSuccess(`Published ${saved.filter((ev) => ev.publishToWebsite !== false).length} event(s) directly to the live website!`);
+                    }}
+                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Globe className="w-4 h-4" />
+                    <span>Sync All to Live Site</span>
+                  </button>
+                </div>
+              </div>
+
+              {cmsUsingDefaultEvents && (
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span>
+                    Showing the official default college events (including the <strong>11/12/2026 Graduation Ceremony</strong>). Edit any event below or click{" "}
+                    <strong>Sync All to Live Site</strong> to customize them in the live database.
+                  </span>
+                </div>
+              )}
+
+              {/* Add / Edit Website Event Form */}
+              {showCmsEventForm && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!cmsEventForm.title.trim() || !cmsEventForm.date) return;
+
+                    const record: SchoolEvent = {
+                      id: editingCmsEventId || `EVT-${Date.now().toString(36).toUpperCase()}`,
+                      title: cmsEventForm.title.trim(),
+                      description: cmsEventForm.description.trim(),
+                      date: cmsEventForm.date,
+                      startTime: cmsEventForm.startTime || "08:30",
+                      endTime: cmsEventForm.endTime || "15:00",
+                      location: cmsEventForm.location.trim() || "Chai Plaza 2nd Floor, Kericho CBD",
+                      category: cmsEventForm.category,
+                      audience: cmsEventForm.audience || "All",
+                      organizer: cmsEventForm.organizer.trim() || userName,
+                      publishToWebsite: cmsEventForm.publishToWebsite,
+                      featuredOnWebsite: cmsEventForm.publishToWebsite && cmsEventForm.featuredOnWebsite,
+                      updatedAt: new Date().toISOString(),
+                      updatedBy: userName
+                    };
+
+                    let nextList: SchoolEvent[];
+                    if (editingCmsEventId) {
+                      nextList = cmsEvents.map((ev) => {
+                        if (ev.id === editingCmsEventId) return record;
+                        if (record.featuredOnWebsite && ev.featuredOnWebsite) {
+                          return { ...ev, featuredOnWebsite: false };
+                        }
+                        return ev;
+                      });
+                    } else {
+                      const base = record.featuredOnWebsite
+                        ? cmsEvents.map((ev) => ({ ...ev, featuredOnWebsite: false }))
+                        : cmsEvents;
+                      nextList = [record, ...base];
+                    }
+
+                    const saved = saveAndPublishEventsToWebsite(
+                      nextList,
+                      userName,
+                      `${editingCmsEventId ? "Updated" : "Published"} event "${record.title}" (${record.date}) directly from Website CMS.`
+                    );
+                    setCmsEvents(saved);
+                    setCmsUsingDefaultEvents(false);
+                    setShowCmsEventForm(false);
+                    setEditingCmsEventId(null);
+                    setPreviewKey((prev) => prev + 1);
+                    triggerSaveSuccess(`Event "${record.title}" saved and published directly to the live website!`);
+                  }}
+                  className="bg-white border-2 border-indigo-200 rounded-3xl p-5 sm:p-6 shadow-md space-y-4"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-indigo-600" />
+                      <span>{editingCmsEventId ? "Edit Event & Update Live Website" : "Create New Event & Publish to Website"}</span>
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCmsEventForm(false);
+                        setEditingCmsEventId(null);
+                      }}
+                      className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Event Title *</label>
+                      <input
+                        type="text"
+                        required
+                        value={cmsEventForm.title}
+                        onChange={(e) => setCmsEventForm({ ...cmsEventForm, title: e.target.value })}
+                        placeholder="e.g. 12th Annual Graduation & Valedictory Ceremony"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Event Date *</label>
+                      <input
+                        type="date"
+                        required
+                        value={cmsEventForm.date}
+                        onChange={(e) => setCmsEventForm({ ...cmsEventForm, date: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Start Time</label>
+                        <input
+                          type="text"
+                          value={cmsEventForm.startTime}
+                          onChange={(e) => setCmsEventForm({ ...cmsEventForm, startTime: e.target.value })}
+                          placeholder="08:30"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">End Time</label>
+                        <input
+                          type="text"
+                          value={cmsEventForm.endTime}
+                          onChange={(e) => setCmsEventForm({ ...cmsEventForm, endTime: e.target.value })}
+                          placeholder="15:00"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Venue / Location *</label>
+                      <input
+                        type="text"
+                        required
+                        value={cmsEventForm.location}
+                        onChange={(e) => setCmsEventForm({ ...cmsEventForm, location: e.target.value })}
+                        placeholder="e.g. Eastport College Kericho Convention Grounds"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Category</label>
+                        <select
+                          value={cmsEventForm.category}
+                          onChange={(e) =>
+                            setCmsEventForm({
+                              ...cmsEventForm,
+                              category: e.target.value as SchoolEvent["category"]
+                            })
+                          }
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold"
+                        >
+                          {EVENT_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Organizer</label>
+                        <input
+                          type="text"
+                          value={cmsEventForm.organizer}
+                          onChange={(e) => setCmsEventForm({ ...cmsEventForm, organizer: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"
+                        />
+                      </div>
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Event Description &amp; Public Instructions *</label>
+                      <textarea
+                        rows={3}
+                        required
+                        value={cmsEventForm.description}
+                        onChange={(e) => setCmsEventForm({ ...cmsEventForm, description: e.target.value })}
+                        placeholder="Describe ceremony schedule, dress code, gown collection, clearance deadline, or reporting details..."
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+                    <label className="flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={cmsEventForm.publishToWebsite}
+                        onChange={(e) =>
+                          setCmsEventForm({
+                            ...cmsEventForm,
+                            publishToWebsite: e.target.checked,
+                            featuredOnWebsite: e.target.checked ? cmsEventForm.featuredOnWebsite : false
+                          })
+                        }
+                      />
+                      <span>Visible on Live College Website</span>
+                    </label>
+                    {cmsEventForm.publishToWebsite && (
+                      <label className="flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer pl-5">
+                        <input
+                          type="checkbox"
+                          checked={cmsEventForm.featuredOnWebsite}
+                          onChange={(e) =>
+                            setCmsEventForm({ ...cmsEventForm, featuredOnWebsite: e.target.checked })
+                          }
+                        />
+                        <span>Pin as Featured Homepage Spotlight Banner (appears prominently at the top of the home page)</span>
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCmsEventForm(false);
+                        setEditingCmsEventId(null);
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{editingCmsEventId ? "Save & Update Live Website" : "Publish Event to Live Website"}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Existing Events List */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {cmsEvents.map((ev) => {
+                  const isLive = ev.publishToWebsite !== false;
+                  return (
+                    <div
+                      key={ev.id}
+                      className={`rounded-2xl border p-4 bg-white shadow-2xs flex flex-col justify-between gap-3 transition-all ${
+                        ev.featuredOnWebsite ? "border-amber-400 ring-1 ring-amber-200" : "border-slate-200"
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-indigo-50 text-indigo-800 border border-indigo-200">
+                              {ev.category}
+                            </span>
+                            <span className="text-[11px] font-mono font-bold text-slate-600">
+                              {ev.date} ({ev.startTime} – {ev.endTime})
+                            </span>
+                          </div>
+                          {ev.featuredOnWebsite && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 flex items-center gap-1">
+                              <Star className="w-3 h-3 fill-slate-950" />
+                              Homepage Banner
+                            </span>
+                          )}
+                        </div>
+
+                        <h4 className="text-sm font-black text-slate-900">{ev.title}</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">{ev.description}</p>
+                        <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span>{ev.location}</span>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextList = cmsEvents.map((item) =>
+                                item.id === ev.id
+                                  ? {
+                                      ...item,
+                                      publishToWebsite: !isLive,
+                                      featuredOnWebsite: !isLive ? item.featuredOnWebsite : false,
+                                      updatedAt: new Date().toISOString(),
+                                      updatedBy: userName
+                                    }
+                                  : item
+                              );
+                              const saved = saveAndPublishEventsToWebsite(nextList, userName);
+                              setCmsEvents(saved);
+                              setCmsUsingDefaultEvents(false);
+                              setPreviewKey((prev) => prev + 1);
+                              triggerSaveSuccess(
+                                !isLive
+                                  ? `"${ev.title}" is now LIVE on the public website.`
+                                  : `"${ev.title}" hidden from the public website.`
+                              );
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                              isLive
+                                ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                                : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
+                            }`}
+                          >
+                            {isLive ? "Live on Website" : "Hidden (Internal)"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextFeatured = !ev.featuredOnWebsite;
+                              const nextList = cmsEvents.map((item) =>
+                                item.id === ev.id
+                                  ? {
+                                      ...item,
+                                      publishToWebsite: true,
+                                      featuredOnWebsite: nextFeatured,
+                                      updatedAt: new Date().toISOString(),
+                                      updatedBy: userName
+                                    }
+                                  : nextFeatured
+                                    ? { ...item, featuredOnWebsite: false }
+                                    : item
+                              );
+                              const saved = saveAndPublishEventsToWebsite(nextList, userName);
+                              setCmsEvents(saved);
+                              setCmsUsingDefaultEvents(false);
+                              setPreviewKey((prev) => prev + 1);
+                              triggerSaveSuccess(
+                                nextFeatured
+                                  ? `"${ev.title}" pinned to Homepage Spotlight Banner!`
+                                  : `"${ev.title}" unpinned from Homepage Spotlight.`
+                              );
+                            }}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 cursor-pointer"
+                          >
+                            {ev.featuredOnWebsite ? "Unpin Banner" : "Pin to Banner"}
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCmsEventId(ev.id);
+                              setCmsEventForm({
+                                title: ev.title,
+                                date: ev.date,
+                                startTime: ev.startTime || "08:30",
+                                endTime: ev.endTime || "15:00",
+                                location: ev.location || "",
+                                category: ev.category || "Academic",
+                                audience: ev.audience || "All",
+                                organizer: ev.organizer || userName,
+                                description: ev.description || "",
+                                publishToWebsite: ev.publishToWebsite !== false,
+                                featuredOnWebsite: Boolean(ev.featuredOnWebsite)
+                              });
+                              setShowCmsEventForm(true);
+                            }}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 flex items-center gap-1 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!window.confirm(`Delete event "${ev.title}" from the ERP and live website?`)) return;
+                              const nextList = cmsEvents.filter((item) => item.id !== ev.id);
+                              const saved = saveAndPublishEventsToWebsite(nextList, userName);
+                              setCmsEvents(saved);
+                              setCmsUsingDefaultEvents(false);
+                              setPreviewKey((prev) => prev + 1);
+                              triggerSaveSuccess(`Deleted "${ev.title}" and updated live website.`);
+                            }}
+                            className="p-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+                            title="Delete Event"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Bottom Save Bar */}
           <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
             <span className="text-[11px] text-slate-500">
@@ -1194,7 +1734,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
           setCms(updated);
           setPreviewKey((prev) => prev + 1);
         }}
-        currentUserName={currentUserName}
+        currentUserName={userName}
       />
     </div>
   );
