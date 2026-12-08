@@ -7,7 +7,27 @@
  */
 
 import { EastportCollegeDatabase } from "../db";
-import { SchoolEvent } from "../types";
+import { GraduationListEntry, GraduationPosting, SchoolEvent } from "../types";
+
+export interface PublicGraduandItem {
+  id: string;
+  admissionNo: string;
+  fullName: string;
+  courseName: string;
+  schoolDepartment?: string;
+  awardLevel: GraduationListEntry["awardLevel"];
+  classification: string;
+  listStatus: GraduationListEntry["listStatus"];
+}
+
+export interface PublicGraduationListBundle {
+  posting: GraduationPosting;
+  graduands: PublicGraduandItem[];
+  totalCount: number;
+  approvedCount: number;
+  provisionalCount: number;
+  courses: string[];
+}
 
 export interface WebsiteEventItem {
   id: string;
@@ -374,21 +394,28 @@ export function saveAndPublishEventsToWebsite(
 }
 
 /**
- * Fetch authoritative public events & website CMS directly from the live backend server
- * so external visitors (unauthenticated) always see the latest ERP-published updates.
+ * Fetch authoritative public events, website CMS, and published graduation lists
+ * directly from the live backend server so external visitors always see the latest ERP updates.
  */
 export async function fetchLivePublicEventsAndCms(): Promise<{
   events?: SchoolEvent[];
   websiteCms?: any;
+  graduationPostings?: GraduationPosting[];
+  graduationListEntries?: GraduationListEntry[];
 }> {
   try {
-    const resp = await fetch("/api/sync/pull?keys=events,website_cms", {
+    const resp = await fetch("/api/sync/pull?keys=events,website_cms,graduation_postings,graduation_list_entries", {
       cache: "no-store"
     });
     if (!resp.ok) return {};
     const data = await resp.json();
     const stores = data?.stores || {};
-    const result: { events?: SchoolEvent[]; websiteCms?: any } = {};
+    const result: {
+      events?: SchoolEvent[];
+      websiteCms?: any;
+      graduationPostings?: GraduationPosting[];
+      graduationListEntries?: GraduationListEntry[];
+    } = {};
 
     if (Array.isArray(stores.events) && stores.events.length > 0) {
       result.events = stores.events;
@@ -401,9 +428,103 @@ export async function fetchLivePublicEventsAndCms(): Promise<{
         localStorage.setItem("eastport_website_cms", JSON.stringify(stores.website_cms));
       } catch {}
     }
+    if (Array.isArray(stores.graduation_postings)) {
+      result.graduationPostings = stores.graduation_postings;
+      EastportCollegeDatabase.save("graduation_postings", stores.graduation_postings, { skipServerPush: true });
+    }
+    if (Array.isArray(stores.graduation_list_entries)) {
+      result.graduationListEntries = stores.graduation_list_entries;
+      EastportCollegeDatabase.save("graduation_list_entries", stores.graduation_list_entries, { skipServerPush: true });
+    }
     return result;
   } catch (err) {
     console.warn("[WebsiteEvents] Live public fetch notice:", err);
     return {};
+  }
+}
+
+/**
+ * Load all Graduation Postings that are authorized for public website display,
+ * stripping private student fields (phone, email, national ID, fee balances) so
+ * only official graduation booklet columns appear publicly.
+ */
+export function loadPublicGraduationLists(
+  overridePostings?: GraduationPosting[] | null,
+  overrideEntries?: GraduationListEntry[] | null
+): PublicGraduationListBundle[] {
+  try {
+    const rawPostings =
+      Array.isArray(overridePostings)
+        ? overridePostings
+        : EastportCollegeDatabase.get<GraduationPosting[]>("graduation_postings") || [];
+    const rawEntries =
+      Array.isArray(overrideEntries)
+        ? overrideEntries
+        : EastportCollegeDatabase.get<GraduationListEntry[]>("graduation_list_entries") || [];
+
+    if (!Array.isArray(rawPostings) || rawPostings.length === 0) return [];
+
+    const publicPostings = rawPostings
+      .filter((p) => {
+        if (!p || !p.id || p.status === "Draft") return false;
+        if (p.publishToWebsite === true) return true;
+        if (p.publishToWebsite === false) return false;
+        // Default: Final List Published or Conferred postings are visible unless explicitly hidden
+        return p.status === "Final List Published" || p.status === "Conferred";
+      })
+      .sort((a, b) => (b.graduationDate || "").localeCompare(a.graduationDate || ""));
+
+    return publicPostings.map((posting) => {
+      const scope =
+        posting.publicListScope ||
+        (posting.status === "Provisional List Open" ? "provisional_and_approved" : "approved_only");
+
+      const matching = (Array.isArray(rawEntries) ? rawEntries : [])
+        .filter((e) => {
+          if (!e || e.postingId !== posting.id) return false;
+          if (e.listStatus === "Deferred") return false;
+          if (scope === "provisional_and_approved") {
+            return (
+              e.listStatus === "Provisional" ||
+              e.listStatus === "Cleared & Approved" ||
+              e.listStatus === "Conferred"
+            );
+          }
+          return e.listStatus === "Cleared & Approved" || e.listStatus === "Conferred";
+        })
+        .map<PublicGraduandItem>((e) => ({
+          id: e.id,
+          admissionNo: e.admissionNo,
+          fullName: e.fullName,
+          courseName: e.courseName,
+          schoolDepartment: e.schoolDepartment,
+          awardLevel: e.awardLevel,
+          classification: e.classification,
+          listStatus: e.listStatus
+        }))
+        .sort(
+          (a, b) =>
+            (a.courseName || "").localeCompare(b.courseName || "") ||
+            (a.fullName || "").localeCompare(b.fullName || "")
+        );
+
+      const courses = Array.from(new Set(matching.map((m) => m.courseName).filter(Boolean))).sort();
+      const approvedCount = matching.filter(
+        (m) => m.listStatus === "Cleared & Approved" || m.listStatus === "Conferred"
+      ).length;
+      const provisionalCount = matching.filter((m) => m.listStatus === "Provisional").length;
+
+      return {
+        posting,
+        graduands: matching,
+        totalCount: matching.length,
+        approvedCount,
+        provisionalCount,
+        courses
+      };
+    });
+  } catch (err) {
+    console.warn("[WebsiteEvents] Failed to load public graduation lists:", err);
+    return [];
   }
 }

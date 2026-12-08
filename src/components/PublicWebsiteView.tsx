@@ -75,7 +75,9 @@ import { PublicOnlineApplicationPortal } from "./PublicOnlineApplicationPortal";
 import { getWebsiteCmsContent, WebsiteCmsContent } from "../services/websiteCmsService";
 import {
   WebsiteEventItem,
+  PublicGraduationListBundle,
   loadPublicWebsiteEvents,
+  loadPublicGraduationLists,
   getFeaturedWebsiteEvent,
   fetchLivePublicEventsAndCms
 } from "../services/websiteEventsService";
@@ -522,6 +524,15 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [calendarModalOpen, setCalendarModalOpen] = useState(false);
   const [calendarCategoryFilter, setCalendarCategoryFilter] = useState<string>("all");
 
+  // Official Public Graduation List Modal State (Live-synced from ERP Graduation Module)
+  const [graduationListModalOpen, setGraduationListModalOpen] = useState(false);
+  const [publicGraduationLists, setPublicGraduationLists] = useState<PublicGraduationListBundle[]>(() =>
+    loadPublicGraduationLists()
+  );
+  const [selectedPublicGradPostingId, setSelectedPublicGradPostingId] = useState<string>("");
+  const [publicGradSearch, setPublicGradSearch] = useState<string>("");
+  const [publicGradCourseFilter, setPublicGradCourseFilter] = useState<string>("All");
+
   // Newsletter Subscription State
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterRole, setNewsletterRole] = useState("Prospective Student");
@@ -541,9 +552,12 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         setWebsiteEvents(loadPublicWebsiteEvents());
       }
     };
+    const handleGraduationSync = () => {
+      setPublicGraduationLists(loadPublicGraduationLists());
+    };
 
-    // Hydrate directly from live backend server so external visitors always get the latest ERP-published events & CMS
-    fetchLivePublicEventsAndCms().then(({ events: liveEvents, websiteCms }) => {
+    // Hydrate directly from live backend server so external visitors always get the latest ERP-published events, CMS & graduation lists
+    fetchLivePublicEventsAndCms().then(({ events: liveEvents, websiteCms, graduationPostings, graduationListEntries }) => {
       if (!active) return;
       if (liveEvents && liveEvents.length > 0) {
         setWebsiteEvents(loadPublicWebsiteEvents(liveEvents));
@@ -551,16 +565,56 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       if (websiteCms) {
         setCmsContent(getWebsiteCmsContent());
       }
+      if (graduationPostings || graduationListEntries) {
+        setPublicGraduationLists(loadPublicGraduationLists(graduationPostings, graduationListEntries));
+      }
     });
 
     window.addEventListener("eastport_events_updated", handleEventsSync);
+    window.addEventListener("eastport_graduation_synced", handleGraduationSync);
     window.addEventListener("storage", handleEventsSync);
+    window.addEventListener("storage", handleGraduationSync);
     return () => {
       active = false;
       window.removeEventListener("eastport_events_updated", handleEventsSync);
+      window.removeEventListener("eastport_graduation_synced", handleGraduationSync);
       window.removeEventListener("storage", handleEventsSync);
+      window.removeEventListener("storage", handleGraduationSync);
     };
   }, []);
+
+  const activePublicGradBundle = useMemo(() => {
+    if (publicGraduationLists.length === 0) return null;
+    if (selectedPublicGradPostingId) {
+      const match = publicGraduationLists.find((b) => b.posting.id === selectedPublicGradPostingId);
+      if (match) return match;
+    }
+    return publicGraduationLists[0];
+  }, [publicGraduationLists, selectedPublicGradPostingId]);
+
+  const filteredPublicGraduands = useMemo(() => {
+    if (!activePublicGradBundle) return [];
+    const q = publicGradSearch.trim().toLowerCase();
+    return activePublicGradBundle.graduands.filter((g) => {
+      const matchSearch =
+        !q ||
+        g.fullName.toLowerCase().includes(q) ||
+        g.admissionNo.toLowerCase().includes(q) ||
+        g.courseName.toLowerCase().includes(q);
+      const matchCourse = publicGradCourseFilter === "All" || g.courseName === publicGradCourseFilter;
+      return matchSearch && matchCourse;
+    });
+  }, [activePublicGradBundle, publicGradSearch, publicGradCourseFilter]);
+
+  const groupedPublicGraduands = useMemo(() => {
+    const map = new Map<string, typeof filteredPublicGraduands>();
+    filteredPublicGraduands.forEach((g) => {
+      const key = g.courseName || "General Program";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(g);
+    });
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filteredPublicGraduands]);
 
   // Featured homepage spotlight event (e.g. Upcoming Graduation Ceremony on 11/12/2026)
   const featuredWebsiteEvent = useMemo(() => getFeaturedWebsiteEvent(websiteEvents), [websiteEvents]);
@@ -1221,17 +1275,37 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCalendarCategoryFilter("all");
-                              setCalendarModalOpen(true);
-                            }}
-                            className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                          >
-                            <Calendar className="w-4 h-4" />
-                            <span>{featuredWebsiteEvent.ctaLabel || "View Full Events Calendar"}</span>
-                          </button>
+                          <div className="flex flex-col sm:flex-row lg:flex-col gap-2 w-full sm:w-auto">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPublicGradSearch("");
+                                setPublicGradCourseFilter("All");
+                                setGraduationListModalOpen(true);
+                              }}
+                              className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                            >
+                              <GraduationCap className="w-4 h-4" />
+                              <span>
+                                Official Graduation List
+                                {activePublicGradBundle && activePublicGradBundle.totalCount > 0
+                                  ? ` (${activePublicGradBundle.totalCount})`
+                                  : ""}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCalendarCategoryFilter("all");
+                                setCalendarModalOpen(true);
+                              }}
+                              className="px-5 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                            >
+                              <Calendar className="w-3.5 h-3.5 text-amber-300" />
+                              <span>{featuredWebsiteEvent.ctaLabel || "View Full Events Calendar"}</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -4002,6 +4076,241 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               >
                 <GraduationCap className="w-4 h-4" />
                 <span>Apply for this Course Now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7a. OFFICIAL PUBLIC GRADUATION LIST LOOKUP MODAL (Synced Live from ERP) */}
+      {graduationListModalOpen && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setGraduationListModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-4xl w-full text-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-slideUp border border-slate-200 cursor-default"
+          >
+            {/* Header */}
+            <div className="p-5 sm:p-6 bg-gradient-to-r from-[#1b2a6b] to-slate-900 text-white flex items-start justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-mono font-black uppercase bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">
+                    Official Graduation List
+                  </span>
+                  <span className="text-[10px] font-mono font-bold bg-white/10 text-amber-200 border border-white/20 px-2.5 py-0.5 rounded-full">
+                    {activePublicGradBundle?.posting.graduationDate || "2026-12-11 (11/12/2026)"}
+                  </span>
+                  {activePublicGradBundle && (
+                    <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full">
+                      {activePublicGradBundle.posting.status}
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black font-serif text-white">
+                  {activePublicGradBundle?.posting.title || "12th Annual Graduation & Valedictory Ceremony — Class of 2026"}
+                </h3>
+                <p className="text-xs text-slate-300">
+                  Verify your name, admission number, course program, and award classification directly from the Office of the Registrar.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGraduationListModalOpen(false)}
+                className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {activePublicGradBundle && activePublicGradBundle.totalCount > 0 ? (
+              <>
+                {/* Ceremony Info Strip + Multi-Posting Selector */}
+                <div className="px-5 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 space-y-3">
+                  {publicGraduationLists.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-bold text-slate-500 uppercase">Select Congregation:</span>
+                      <select
+                        value={activePublicGradBundle.posting.id}
+                        onChange={(e) => {
+                          setSelectedPublicGradPostingId(e.target.value);
+                          setPublicGradCourseFilter("All");
+                        }}
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                      >
+                        {publicGraduationLists.map((b) => (
+                          <option key={b.posting.id} value={b.posting.id}>
+                            {b.posting.title} ({b.posting.graduationDate}) — {b.totalCount} Graduands
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="bg-white rounded-xl p-2.5 border border-slate-200">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Ceremony Date</span>
+                      <span className="font-mono font-black text-[#1b2a6b]">{activePublicGradBundle.posting.graduationDate}</span>
+                    </div>
+                    <div className="bg-white rounded-xl p-2.5 border border-slate-200">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Venue</span>
+                      <span className="font-bold text-slate-800 line-clamp-1">{activePublicGradBundle.posting.venue}</span>
+                    </div>
+                    <div className="bg-white rounded-xl p-2.5 border border-slate-200">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Gown Collection</span>
+                      <span className="font-bold text-slate-700 line-clamp-1">{activePublicGradBundle.posting.gownCollectionDates || "Registrar Desk"}</span>
+                    </div>
+                    <div className="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
+                      <span className="text-[10px] font-bold uppercase text-emerald-700 block">Published Graduands</span>
+                      <span className="font-mono font-black text-emerald-900 text-sm">
+                        {activePublicGradBundle.totalCount} Listed
+                      </span>
+                    </div>
+                  </div>
+
+                  {activePublicGradBundle.posting.noticeInstructions && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
+                      <strong>Registrar Notice:</strong> {activePublicGradBundle.posting.noticeInstructions}
+                    </div>
+                  )}
+
+                  {/* Search & Course Filter */}
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={publicGradSearch}
+                        onChange={(e) => setPublicGradSearch(e.target.value)}
+                        placeholder="Search by Student Name or Admission No (e.g. EITC/CNA/001/26)..."
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1b2a6b]"
+                      />
+                    </div>
+                    <select
+                      value={publicGradCourseFilter}
+                      onChange={(e) => setPublicGradCourseFilter(e.target.value)}
+                      className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 sm:max-w-xs"
+                    >
+                      <option value="All">All Courses ({activePublicGradBundle.courses.length})</option>
+                      {activePublicGradBundle.courses.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Course-Grouped Official Graduation List */}
+                <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
+                  {groupedPublicGraduands.length === 0 ? (
+                    <div className="py-10 text-center space-y-2">
+                      <GraduationCap className="w-10 h-10 text-slate-300 mx-auto" />
+                      <p className="text-sm font-bold text-slate-700">No graduand matched "{publicGradSearch}"</p>
+                      <p className="text-xs text-slate-500">
+                        Check the spelling of your name or admission number, or contact the Academic Registrar desk.
+                      </p>
+                    </div>
+                  ) : (
+                    groupedPublicGraduands.map(([courseName, list]) => (
+                      <div key={courseName} className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-2xs">
+                        <div className="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+                          <h4 className="text-xs sm:text-sm font-black tracking-tight">{courseName}</h4>
+                          <span className="text-[10px] font-mono font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
+                            {list.length} {list.length === 1 ? "Graduand" : "Graduands"}
+                          </span>
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {list.map((g, idx) => (
+                            <div
+                              key={g.id}
+                              className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50 text-xs"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="text-[10px] font-mono font-bold text-slate-400 w-6 shrink-0">
+                                  {String(idx + 1).padStart(2, "0")}.
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="font-black text-slate-900 truncate">{g.fullName}</div>
+                                  <div className="text-[11px] font-mono font-bold text-[#1b2a6b]">
+                                    {g.admissionNo} &bull; {g.awardLevel}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0 pl-9 sm:pl-0">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                  {g.classification}
+                                </span>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                    g.listStatus === "Cleared & Approved" || g.listStatus === "Conferred"
+                                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                      : "bg-amber-50 text-amber-800 border-amber-200"
+                                  }`}
+                                >
+                                  {g.listStatus}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="p-8 sm:p-10 text-center space-y-4">
+                <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
+                  <GraduationCap className="w-8 h-8 text-amber-600" />
+                </div>
+                <div className="space-y-1.5 max-w-xl mx-auto">
+                  <h4 className="text-lg font-black text-slate-900 font-serif">
+                    Official Graduation List — Friday, 11 December 2026 (11/12/2026)
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    The Office of the Academic Registrar is finalizing clearance verification for the Class of 2026. Once published from the ERP Graduation Office, all approved graduands will appear live and searchable here by Name, Admission Number, and Course.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGraduationListModalOpen(false);
+                      onOpenPortalLogin();
+                    }}
+                    className="px-5 py-2.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs cursor-pointer"
+                  >
+                    Student Portal Login (Check Clearance)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGraduationListModalOpen(false);
+                      navigateToPage("contact");
+                    }}
+                    className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+                  >
+                    Contact Registrar Desk
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-500 font-mono">
+                Office of the Academic Registrar &bull; Eastport International Training College
+              </span>
+              <button
+                type="button"
+                onClick={() => setGraduationListModalOpen(false)}
+                className="px-5 py-2 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

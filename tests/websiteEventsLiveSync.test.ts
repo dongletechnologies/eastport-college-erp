@@ -7,10 +7,11 @@ import {
   DEFAULT_COLLEGE_SCHOOL_EVENTS,
   formatSchoolEventForWebsite,
   getFeaturedWebsiteEvent,
+  loadPublicGraduationLists,
   loadPublicWebsiteEvents,
   saveAndPublishEventsToWebsite
 } from "../src/services/websiteEventsService";
-import { SchoolEvent } from "../src/types";
+import { GraduationListEntry, GraduationPosting, SchoolEvent } from "../src/types";
 
 const ROOT = path.resolve(process.cwd());
 
@@ -110,5 +111,89 @@ describe("Live Website Events & 11/12/2026 Graduation Ceremony Sync", () => {
 
     assert.match(appTsx, /eastport_events_updated/, "App.tsx must dispatch eastport_events_updated on server/socket sync");
     assert.match(appTsx, /eastport_website_cms_updated/, "App.tsx must dispatch eastport_website_cms_updated on server/socket sync");
+  });
+
+  it("4. Public Graduation List publishes approved/provisional graduands cleanly while stripping private student fields", () => {
+    const postings: GraduationPosting[] = [
+      {
+        id: "GRAD-2026-DEC11",
+        title: "12th Annual Graduation & Valedictory Ceremony - Class of 2026",
+        graduationYear: 2026,
+        graduationDate: "2026-12-11",
+        venue: "Eastport College Kericho Convention Grounds",
+        status: "Final List Published",
+        publishToWebsite: true,
+        publicListScope: "approved_only",
+        createdAt: "2026-12-08T10:00:00Z",
+        updatedAt: "2026-12-08T10:00:00Z"
+      },
+      {
+        id: "GRAD-DRAFT-HIDDEN",
+        title: "Draft Internal Only",
+        graduationYear: 2027,
+        graduationDate: "2027-12-10",
+        venue: "Kericho",
+        status: "Draft",
+        publishToWebsite: true,
+        createdAt: "2026-12-08T10:00:00Z",
+        updatedAt: "2026-12-08T10:00:00Z"
+      }
+    ];
+
+    const entries: GraduationListEntry[] = [
+      {
+        id: "GLE-1",
+        postingId: "GRAD-2026-DEC11",
+        studentId: "ST-1",
+        admissionNo: "EITC/CNA/001/26",
+        fullName: "Faith Chepkemoi",
+        gender: "Female",
+        phone: "0712345678",
+        email: "faith@example.com",
+        nationalId: "39123456",
+        courseName: "Certified Nurse Assistant (CNA)",
+        awardLevel: "Craft Certificate",
+        classification: "Distinction",
+        feeBalanceSnapshot: 0,
+        feeCleared: true,
+        listStatus: "Cleared & Approved",
+        postedAt: "2026-12-08"
+      },
+      {
+        id: "GLE-2",
+        postingId: "GRAD-2026-DEC11",
+        studentId: "ST-2",
+        admissionNo: "EITC/CNA/002/26",
+        fullName: "Deferred Candidate",
+        gender: "Male",
+        phone: "0799999999",
+        courseName: "Certified Nurse Assistant (CNA)",
+        awardLevel: "Craft Certificate",
+        classification: "Pass",
+        feeBalanceSnapshot: 15000,
+        feeCleared: false,
+        listStatus: "Deferred",
+        postedAt: "2026-12-08"
+      }
+    ];
+
+    const bundles = loadPublicGraduationLists(postings, entries);
+    assert.equal(bundles.length, 1, "Draft postings must never appear publicly");
+    assert.equal(bundles[0].posting.graduationDate, "2026-12-11");
+    assert.equal(bundles[0].totalCount, 1, "Deferred students must never appear on public graduation list");
+
+    const publicGrad = bundles[0].graduands[0] as any;
+    assert.equal(publicGrad.fullName, "Faith Chepkemoi");
+    assert.equal(publicGrad.admissionNo, "EITC/CNA/001/26");
+    assert.equal(publicGrad.phone, undefined, "Private phone number must be stripped from public graduation list");
+    assert.equal(publicGrad.email, undefined, "Private email must be stripped from public graduation list");
+    assert.equal(publicGrad.nationalId, undefined, "Private nationalId must be stripped from public graduation list");
+    assert.equal(publicGrad.feeBalanceSnapshot, undefined, "Private fee balance must be stripped from public graduation list");
+
+    const gradSection = fs.readFileSync(path.join(ROOT, "src/components/GraduationPostingAndListSection.tsx"), "utf8");
+    const publicWebsite = fs.readFileSync(path.join(ROOT, "src/components/PublicWebsiteView.tsx"), "utf8");
+    assert.match(gradSection, /2026-12-11/, "GraduationPostingAndListSection must default to 2026-12-11");
+    assert.match(gradSection, /handleTogglePostingWebsite/, "GraduationPostingAndListSection must wire website publish toggle");
+    assert.match(publicWebsite, /graduationListModalOpen/, "PublicWebsiteView must render Official Graduation List modal");
   });
 });

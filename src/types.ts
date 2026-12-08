@@ -1714,6 +1714,8 @@ export interface GraduationPosting {
   graduationFeeKes?: number;
   noticeInstructions?: string;
   status: GraduationPostingStatus;
+  publishToWebsite?: boolean;
+  publicListScope?: "approved_only" | "provisional_and_approved";
   publishedAt?: string;
   postedBy?: string;
   createdAt: string;

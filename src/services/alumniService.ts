@@ -844,6 +844,9 @@ export class AlumniService {
       : [record, ...existing];
 
     EastportCollegeDatabase.save("graduation_postings", updated);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("eastport_graduation_synced"));
+    }
     return updated;
   }
 
@@ -853,6 +856,9 @@ export class AlumniService {
   static deleteGraduationPosting(postingId: string): GraduationPosting[] {
     const updated = this.getGraduationPostings().filter(p => p.id !== postingId);
     EastportCollegeDatabase.save("graduation_postings", updated);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("eastport_graduation_synced"));
+    }
     return updated;
   }
 
@@ -947,6 +953,9 @@ export class AlumniService {
         `Posted ${newEntries.length} candidate(s) to Graduation List (${postingId}).`,
         "alumni"
       );
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("eastport_graduation_synced"));
+      }
     }
 
     return { added: newEntries.length, skipped, entries: combined };
@@ -962,6 +971,9 @@ export class AlumniService {
     const all = this.getGraduationListEntries();
     const updated = all.map(e => (e.id === entryId ? { ...e, ...updates } : e));
     EastportCollegeDatabase.save("graduation_list_entries", updated);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("eastport_graduation_synced"));
+    }
     return updated;
   }
 
@@ -972,6 +984,9 @@ export class AlumniService {
     const all = this.getGraduationListEntries();
     const updated = all.filter(e => e.id !== entryId);
     EastportCollegeDatabase.save("graduation_list_entries", updated);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("eastport_graduation_synced"));
+    }
     return updated;
   }
 
