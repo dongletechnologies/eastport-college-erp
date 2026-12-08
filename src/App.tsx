@@ -610,6 +610,11 @@ export default function App() {
         if (data.stores.fee_receipts) setFeeReceipts(data.stores.fee_receipts);
         if (data.stores.staff) setStaff(data.stores.staff);
         if (data.stores.parents) setParents(data.stores.parents);
+        if (data.stores.applicants) setApplicants(data.stores.applicants);
+        if (data.stores.announcements) setAnnouncements(data.stores.announcements);
+        if (data.stores.classes) setClasses(data.stores.classes);
+        if (data.stores.exams) setExams(data.stores.exams);
+        if (data.stores.fee_structures) setFeeStructures(data.stores.fee_structures);
         if (data.stores.exam_marks) setExamMarks(data.stores.exam_marks);
         if (data.stores.attendance) setStudentAttendance(data.stores.attendance);
         if (
@@ -682,12 +687,14 @@ export default function App() {
       if (data?.applicant) {
         setApplicants(prev => {
           if (prev.some(a => a.id === data.applicant.id)) return prev;
-          return [data.applicant, ...prev];
+          const next = [data.applicant, ...prev];
+          EastportCollegeDatabase.save("applicants", next, { skipServerPush: true });
+          return next;
         });
         addLiveToast({
           type: "info",
           title: "New Online Application Received",
-          message: `${data.applicant.fullName || "Applicant"} submitted an application for ${data.applicant.courseName || "TVET Program"}.`,
+          message: `${data.applicant.fullName || "Applicant"} submitted an application for ${data.applicant.courseName || data.applicant.classApplied || data.applicant.intendedGrade || "TVET Program"}.`,
           targetTab: "admissions",
           actionText: "Review Application"
         });

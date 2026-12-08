@@ -495,9 +495,10 @@ export class DataPoolingService {
     resolvedPayments.forEach((pay, idx) => {
       const receiptId = `REC-${Date.now()}-${Math.floor(100 + Math.random() * 900)}-${idx + 1}`;
       const recYear = pay.date ? pay.date.substring(0, 4) : activeYearId;
-      const sysGeneratedRecNo = `EITC/REC/${recYear}/${Math.floor(1000 + Math.random() * 9000)}`;
+      const recMonth = pay.date && pay.date.length >= 7 ? pay.date.substring(5, 7) : String(new Date().getMonth() + 1).padStart(2, "0");
+      const sysGeneratedRecNo = getNextReceiptNumber(updatedReceiptsList, recYear, recMonth);
 
-      // Use offline receipt book serial if entered, otherwise fallback to system format
+      // Use offline receipt book serial if entered, otherwise use standardized EITC-YYMM-SEQ format
       const effectiveReceiptNo = (pay.manualReceiptNumber && pay.manualReceiptNumber.trim())
         ? pay.manualReceiptNumber.trim().toUpperCase()
         : sysGeneratedRecNo;
@@ -546,7 +547,7 @@ export class DataPoolingService {
       }
     }
 
-    // 4. Create Student
+    // 4. Create Student (with full courseName & department metadata for Dossier, Transcripts, and Graduation Lists)
     const newStudent: Student = {
       id: studentId,
       admissionNo: admissionNo,
@@ -575,6 +576,8 @@ export class DataPoolingService {
       prepaid: totalPaid > totalInvoiceAmount ? (totalPaid - totalInvoiceAmount) : 0,
       photoUrl: ""
     };
+    (newStudent as any).courseName = course?.name || params.applicantData?.classApplied || classId;
+    (newStudent as any).department = course?.school || "Academic Faculty";
 
     const updatedStudents = [newStudent, ...currentStudents];
 

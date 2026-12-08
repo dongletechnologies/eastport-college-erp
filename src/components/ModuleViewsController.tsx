@@ -5613,7 +5613,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     }
   };
 
-  // Convert applicant to student
+  // Convert applicant to student (preserves enrolled applicant audit trail & populates complete course/contact metadata)
   const handleApproveApplicant = (
     applicant: Applicant,
     chosenClassId?: string,
@@ -5621,12 +5621,8 @@ export default function ModuleViewsController(props: ControllerProps) {
     chosenParentMode?: "new" | "existing",
     selectedParentId?: string,
   ) => {
-    const nextAdmNo = getNextAdmissionNumber(props.students, applicant.classApplied || chosenClassId || "CBM", 2026);
-    const studentId = "S-" + Math.floor(Math.random() * 100000);
-
     const finalClassId = chosenClassId || applicant.classApplied;
     const finalStreamId = chosenStreamId || applicant.streamApplied || "C8-N";
-    const mode = chosenParentMode || "new";
 
     const poolingResult = DataPoolingService.poolNewStudentEnrollment({
       applicantData: applicant,
@@ -5635,9 +5631,13 @@ export default function ModuleViewsController(props: ControllerProps) {
       dateOfBirth: applicant.dateOfBirth,
       classId: finalClassId,
       streamId: finalStreamId,
+      guardianId: chosenParentMode === "existing" ? selectedParentId : undefined,
       guardianName: applicant.guardianName,
       guardianPhone: applicant.guardianPhone,
       guardianEmail: applicant.guardianEmail,
+      studentPhone: (applicant as any).phone || (applicant as any).studentPhone || applicant.guardianPhone,
+      studentEmail: (applicant as any).email || (applicant as any).studentEmail || applicant.guardianEmail,
+      studyMode: (applicant as any).studyMode,
       previousSchool: applicant.previousSchool,
       kcseGrade: applicant.kcseGrade,
       kcseIndexNo: applicant.kcseIndexNo,
@@ -5647,12 +5647,23 @@ export default function ModuleViewsController(props: ControllerProps) {
       currentStudents: props.students,
       currentParents: props.parents,
       currentFeeBills: props.feeBills,
+      currentReceipts: props.feeReceipts,
       currentExamMarks: props.examMarks,
-      activeYearId: props.profile?.currentYearId || "2026",
+      activeYearId: props.profile?.currentYearId || String(new Date().getFullYear()),
       activeTermId: props.profile?.currentTermId || "Y2026-T1"
     });
 
-    const updatedApplicants = props.applicants.filter((any) => any.id !== applicant.id);
+    // Preserve applicant history as "Enrolled" (compatible with zero-data-loss server merge & Enrolled KPI counters)
+    const updatedApplicants = props.applicants.map((item) =>
+      item.id === applicant.id
+        ? {
+            ...item,
+            status: "Enrolled" as any,
+            enrolledStudentId: poolingResult.newStudent.id,
+            enrolledAdmissionNo: poolingResult.newStudent.admissionNo
+          }
+        : item
+    );
     props.onUpdateApplicants(updatedApplicants);
     props.onUpdateStudents(poolingResult.updatedStudents);
     props.onUpdateParents(poolingResult.updatedParents);

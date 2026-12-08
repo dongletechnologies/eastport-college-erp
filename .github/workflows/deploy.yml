@@ -27,12 +27,13 @@ jobs:
       - name: Install Dependencies
         run: npm ci --prefer-offline --no-audit || npm install --prefer-offline --no-audit
 
-      - name: Run Test Suite (PostgreSQL Audit Logs, Clean-Slate Purge, Data Safety & Graduation)
+      - name: Run Test Suite (PostgreSQL Audit Logs, Clean-Slate Purge, Data Safety, Graduation & Full Lifecycle)
         run: |
           npx tsx tests/postgresAuditVps.test.ts
           npx tsx tests/cleanSlateBrowserStudents.test.ts
           npx tsx tests/productionDataSafety.test.ts
           npx tsx tests/graduationPostingAndList.test.ts
+          npx tsx tests/studentLifecycleEndToEnd.test.ts
 
       - name: Production Bundle Build (Vite Frontend & Node Backend)
         run: npm run build

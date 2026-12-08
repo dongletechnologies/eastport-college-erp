@@ -222,14 +222,14 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Submit Application
-  const handleSubmitApplication = (e: React.FormEvent) => {
+  // Submit Application (atomically persisted directly to live VPS PostgreSQL via POST /api/public/apply)
+  const handleSubmitApplication = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const coursePrefix = (selectedCourse?.code || "APP").replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase();
-    const appRef = `APP-2026-${coursePrefix}-${randomSuffix}`;
+    const appRef = `APP-${new Date().getFullYear()}-${coursePrefix}-${randomSuffix}`;
     const today = new Date().toISOString().split("T")[0];
 
     const newApplicant: Applicant = {
@@ -242,7 +242,7 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
       guardianName: parentName || "Self / Sponsor",
       guardianPhone: parentPhone || applicantPhone,
       guardianEmail: parentEmail || applicantEmail,
-      status: "Approved", // Ready for instant admissions desk review & reporting
+      status: "Pending", // Submitted online — awaiting Admissions Registrar review & enrolment
       applicationDate: today,
       appliedDate: today,
       previousSchool: previousSchool || "Secondary School",
@@ -263,128 +263,130 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
         passportPhoto: photoUploaded
       }
     };
+    (newApplicant as any).phone = applicantPhone || parentPhone;
+    (newApplicant as any).email = applicantEmail || parentEmail;
+    (newApplicant as any).studyMode = studyMode;
+    (newApplicant as any).intakeSession = intakeSession;
+    (newApplicant as any).courseCode = selectedCourse?.code || "";
+    (newApplicant as any).courseName = selectedCourse?.name || "";
 
-    // Save to Database with multi-desk consistency and instant audit trail
+    const inquiryEntry = {
+      id: appRef,
+      studentName: fullName.trim(),
+      parentName: parentName || "Self / Sponsor",
+      phone: applicantPhone || parentPhone,
+      email: applicantEmail || parentEmail,
+      intendedGrade: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Course",
+      status: "Pending Approval",
+      source: "Self-Service Portal",
+      notes: `Direct Online Application | Intake: ${intakeSession} | Study Mode: ${studyMode} | KCSE Grade: ${kcseMeanGrade} | KCSE Index: ${kcseIndexNo || "N/A"} | ID/BirthCert: ${nationalIdNo || "N/A"} | Location: ${county}, ${town} | Fee: KES ${(selectedCourse?.tuitionFee || 25000).toLocaleString()}/Term`,
+      dateCreated: today
+    };
+
+    const leadEntry = {
+      id: appRef,
+      studentName: fullName.trim(),
+      parentName: parentName || "Self / Sponsor",
+      phone: applicantPhone || parentPhone,
+      email: applicantEmail || parentEmail,
+      gradeApplying: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Course",
+      courseCode: selectedCourse?.code || "GEN",
+      courseName: selectedCourse?.name || "Academic Programme",
+      school: selectedCourse?.school || "Academic Department",
+      level: selectedCourse?.level || "Diploma",
+      tuitionFee: selectedCourse?.tuitionFee || 25000,
+      intakeSession,
+      studyMode,
+      kcseGrade: kcseMeanGrade,
+      kcseIndexNo,
+      county,
+      status: "Pending Approval",
+      isOnlineSubmission: true,
+      stage: "online_lead",
+      leadScore: 98,
+      submittedAt: new Date().toISOString(),
+      createdDate: today,
+      documentsReady: kcseUploaded && idUploaded
+    };
+
+    // 1. Persist directly to live VPS PostgreSQL server via dedicated public application API
     try {
-      // 1. Save to applicants table
-      let existingApplicants: Applicant[] = [];
-      try {
-        existingApplicants = EastportCollegeDatabase.get<Applicant[]>("applicants") || [];
-      } catch {}
-      const updatedApplicants = [newApplicant, ...existingApplicants.filter(a => a.id !== newApplicant.id)];
-      EastportCollegeDatabase.save("applicants", updatedApplicants);
+      const resp = await fetch("/api/public/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          applicant: newApplicant,
+          inquiry: inquiryEntry,
+          lead: leadEntry
+        })
+      });
+      if (!resp.ok) {
+        const errJson = await resp.json().catch(() => ({}));
+        throw new Error(errJson.error || `Server returned HTTP ${resp.status}`);
+      }
+    } catch (serverErr: any) {
+      console.error("Online application server submission failed:", serverErr);
+      setIsSubmitting(false);
+      alert(
+        `Unable to submit your application to Eastport Admissions right now (${serverErr?.message || "Network error"}). Please check your internet connection and tap Submit again.`
+      );
+      return;
+    }
 
-      // 2. Save to Inquiries desk (reception_admission_inquiries) for Admissions CRM & Review Desk
+    // 2. Mirror locally for immediate same-browser session responsiveness (strictly skipServerPush since server already persisted atomically)
+    try {
+      const existingApplicants = EastportCollegeDatabase.get<Applicant[]>("applicants") || [];
+      const updatedApplicants = [newApplicant, ...existingApplicants.filter(a => a.id !== newApplicant.id)];
+      EastportCollegeDatabase.save("applicants", updatedApplicants, { skipServerPush: true });
+
       let existingInquiries: any[] = [];
       try {
         const storedInq = localStorage.getItem("reception_admission_inquiries");
         if (storedInq) existingInquiries = JSON.parse(storedInq);
       } catch {}
-      const inquiryEntry = {
-        id: appRef,
-        studentName: fullName.trim(),
-        parentName: parentName || "Self / Sponsor",
-        phone: applicantPhone || parentPhone,
-        email: applicantEmail || parentEmail,
-        intendedGrade: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Course",
-        status: "Pending Approval",
-        source: "Self-Service Portal",
-        notes: `Direct Online Application | Intake: ${intakeSession} | Study Mode: ${studyMode} | KCSE Grade: ${kcseMeanGrade} | KCSE Index: ${kcseIndexNo || "N/A"} | ID/BirthCert: ${nationalIdNo || "N/A"} | Location: ${county}, ${town} | Fee: KES ${(selectedCourse?.tuitionFee || 25000).toLocaleString()}/Term`,
-        dateCreated: today
-      };
       const updatedInquiries = [inquiryEntry, ...existingInquiries.filter(i => i.id !== appRef)];
       localStorage.setItem("reception_admission_inquiries", JSON.stringify(updatedInquiries));
-      EastportCollegeDatabase.save("inquiries" as any, updatedInquiries);
+      EastportCollegeDatabase.save("inquiries" as any, updatedInquiries, { skipServerPush: true });
 
-      // 3. Save to eastport_admission_leads for Marketing & Enrolment Pipeline
       let existingLeads: any[] = [];
       try {
         const storedLeads = localStorage.getItem("eastport_admission_leads");
         if (storedLeads) existingLeads = JSON.parse(storedLeads);
       } catch {}
-      const leadEntry = {
-        id: appRef,
-        studentName: fullName.trim(),
-        parentName: parentName || "Self / Sponsor",
-        phone: applicantPhone || parentPhone,
-        email: applicantEmail || parentEmail,
-        gradeApplying: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Course",
-        courseCode: selectedCourse?.code || "GEN",
-        courseName: selectedCourse?.name || "Academic Programme",
-        school: selectedCourse?.school || "Academic Department",
-        level: selectedCourse?.level || "Diploma",
-        tuitionFee: selectedCourse?.tuitionFee || 25000,
-        intakeSession,
-        studyMode,
-        kcseGrade: kcseMeanGrade,
-        kcseIndexNo,
-        county,
-        status: "Pending Approval",
-        isOnlineSubmission: true,
-        stage: "online_lead",
-        leadScore: 98,
-        submittedAt: new Date().toISOString(),
-        createdDate: today,
-        documentsReady: kcseUploaded && idUploaded
-      };
       const updatedLeads = [leadEntry, ...existingLeads.filter(l => l.id !== appRef)];
       localStorage.setItem("eastport_admission_leads", JSON.stringify(updatedLeads));
-      EastportCollegeDatabase.save("leads" as any, updatedLeads);
+      EastportCollegeDatabase.save("leads" as any, updatedLeads, { skipServerPush: true });
 
-      // 4. Log detailed entry into institutional audit logs
-      EastportCollegeDatabase.logAction(
-        "Online Application Received",
-        `Public Online Portal`,
-        `New direct applicant registered: ${fullName.trim()} for ${selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Academic Programme"} (Ref: ${appRef}). Target Intake: ${intakeSession}. KCSE Grade: ${kcseMeanGrade}. Inbound to Admissions Review Desk.`,
-        "Admissions"
-      );
-
-      // 5. Broadcast live events to notify open admin tabs & sockets
-      try {
-        window.dispatchEvent(new CustomEvent("admissions_application_submitted", {
-          detail: { applicant: newApplicant, inquiry: inquiryEntry, lead: leadEntry }
-        }));
-        window.dispatchEvent(new Event("storage"));
-      } catch {}
-
-      try {
-        const socket = getRealtimeSocket();
-        if (socket) {
-          socket.emit("online_application_submitted", {
-            applicant: newApplicant,
-            inquiry: inquiryEntry,
-            lead: leadEntry
-          });
-        }
-      } catch {}
+      window.dispatchEvent(new CustomEvent("admissions_application_submitted", {
+        detail: { applicant: newApplicant, inquiry: inquiryEntry, lead: leadEntry }
+      }));
+      window.dispatchEvent(new Event("storage"));
     } catch (err) {
-      console.error("Failed saving applicant:", err);
+      console.warn("Local applicant mirror notice:", err);
     }
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setGeneratedAppNumber(appRef);
-      setSubmittedApplicantData({
-        ...newApplicant,
-        courseName: selectedCourse?.name,
-        courseCode: selectedCourse?.code,
-        courseLevel: selectedCourse?.level,
-        tuitionFee: selectedCourse?.tuitionFee,
-        examBody: selectedCourse?.examBody,
-        duration: selectedCourse?.duration,
-        kcsePrerequisite: selectedCourse?.kcsePrerequisite,
-        studyMode,
-        intakeSession,
-        county,
-        town,
-        kcseMeanGrade,
-        parentName,
-        parentPhone,
-        parentRelationship
-      });
-      setSubmissionComplete(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 1000);
+    setIsSubmitting(false);
+    setGeneratedAppNumber(appRef);
+    setSubmittedApplicantData({
+      ...newApplicant,
+      courseName: selectedCourse?.name,
+      courseCode: selectedCourse?.code,
+      courseLevel: selectedCourse?.level,
+      tuitionFee: selectedCourse?.tuitionFee,
+      examBody: selectedCourse?.examBody,
+      duration: selectedCourse?.duration,
+      kcsePrerequisite: selectedCourse?.kcsePrerequisite,
+      studyMode,
+      intakeSession,
+      county,
+      town,
+      kcseMeanGrade,
+      parentName,
+      parentPhone,
+      parentRelationship
+    });
+    setSubmissionComplete(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Print / Download Application Acknowledgment Slip

@@ -424,6 +424,12 @@ async function startServer() {
       io.emit("realtime_announcement", data);
     });
 
+    // 11. PUBLIC ONLINE APPLICATION SUBMITTED
+    socket.on("online_application_submitted", (data: any) => {
+      console.log(`[Realtime Sync] Online Application Submitted: ${data?.applicant?.fullName || "Applicant"}`);
+      socket.broadcast.emit("online_application_submitted", data);
+    });
+
     socket.on("disconnect", () => {
       activeConnectedUsers = Math.max(0, activeConnectedUsers - 1);
       console.log(`[Socket.io Realtime] Client disconnected: ${socket.id}. Active users: ${activeConnectedUsers}`);
@@ -687,6 +693,105 @@ async function startServer() {
     }
   });
 
+  // 4. Dedicated Public Online Application Endpoint (POST /api/public/apply)
+  // Atomically persists prospective student applications directly into live PostgreSQL without requiring client hydration
+  app.post("/api/public/apply", async (req, res) => {
+    try {
+      const { applicant, inquiry, lead } = req.body || {};
+      if (!applicant || !applicant.id || !applicant.fullName || String(applicant.fullName).trim().length < 2) {
+        return res.status(400).json({ success: false, error: "Applicant full name and reference ID are required." });
+      }
+
+      const cleanApplicant = {
+        ...applicant,
+        fullName: String(applicant.fullName).trim(),
+        selfApplied: true,
+        applicationSource: applicant.applicationSource || "Online Website Portal",
+        submittedAt: new Date().toISOString()
+      };
+
+      const existingApplicants =
+        (await getFromVpsPostgres<any[]>("applicants")) ||
+        (inMemoryStores.get("applicants") as any[]) ||
+        [];
+      const safeApplicants = Array.isArray(existingApplicants) ? existingApplicants : [];
+      const updatedApplicants = [
+        cleanApplicant,
+        ...safeApplicants.filter((a: any) => a && a.id !== cleanApplicant.id)
+      ];
+
+      inMemoryStores.set("applicants", updatedApplicants);
+      await saveToVpsPostgres("applicants", updatedApplicants);
+
+      const syncUpdates: Record<string, any> = { applicants: updatedApplicants };
+
+      if (inquiry && inquiry.id) {
+        const existingInquiries =
+          (await getFromVpsPostgres<any[]>("inquiries")) ||
+          (inMemoryStores.get("inquiries") as any[]) ||
+          [];
+        const safeInq = Array.isArray(existingInquiries) ? existingInquiries : [];
+        const updatedInquiries = [inquiry, ...safeInq.filter((i: any) => i && i.id !== inquiry.id)];
+        inMemoryStores.set("inquiries", updatedInquiries);
+        await saveToVpsPostgres("inquiries", updatedInquiries);
+        syncUpdates.inquiries = updatedInquiries;
+      }
+
+      if (lead && lead.id) {
+        const existingLeads =
+          (await getFromVpsPostgres<any[]>("leads")) ||
+          (inMemoryStores.get("leads") as any[]) ||
+          [];
+        const safeLeads = Array.isArray(existingLeads) ? existingLeads : [];
+        const updatedLeads = [lead, ...safeLeads.filter((l: any) => l && l.id !== lead.id)];
+        inMemoryStores.set("leads", updatedLeads);
+        await saveToVpsPostgres("leads", updatedLeads);
+        syncUpdates.leads = updatedLeads;
+      }
+
+      persistServerStores(inMemoryStores);
+      invalidateSyncPullCache();
+
+      logVpsAudit({
+        id: `AUD-APP-${Date.now()}`,
+        action: "Online Application Received",
+        user: "Public Online Portal",
+        role: "Applicant",
+        module: "Admissions",
+        details: {
+          applicationId: cleanApplicant.id,
+          fullName: cleanApplicant.fullName,
+          course: cleanApplicant.classApplied || cleanApplicant.intendedGrade
+        },
+        ipAddress: req.ip || "127.0.0.1"
+      }).catch(() => {});
+
+      io.emit("realtime_db_sync", {
+        stores: syncUpdates,
+        timestamp: new Date().toISOString()
+      });
+      io.emit("online_application_submitted", {
+        applicant: {
+          ...cleanApplicant,
+          courseName: cleanApplicant.classApplied || cleanApplicant.intendedGrade || "TVET Program"
+        },
+        inquiry,
+        lead,
+        timestamp: new Date().toISOString()
+      });
+
+      return res.json({
+        success: true,
+        applicationId: cleanApplicant.id,
+        totalApplicants: updatedApplicants.length,
+        timestamp: new Date().toISOString()
+      });
+    } catch (err: any) {
+      console.error("[Public Apply Error]:", err);
+      return res.status(500).json({ success: false, error: err.message || "Failed to persist online application." });
+    }
+  });
+
   // ============================================================================
   // M-PESA DARAJA C2B & STK PUSH WEBHOOK AND TRANSACTION REST API ENDPOINTS
   // ============================================================================
@@ -736,13 +841,132 @@ async function startServer() {
         created_at: new Date().toISOString()
       };
 
-      // Persist to PostgreSQL or in-memory
+      // Persist raw M-Pesa transaction to PostgreSQL or in-memory
       await recordMpesaTransaction(txRecord);
       inMemoryMpesaTransactions.unshift(txRecord);
 
+      // Idempotent Auto-Credit into Student Financial Ledger (fee_receipts + fee_bills + student balance)
+      let creditedReceipt: any = null;
+      if (transAmount > 0 && billRefNumber) {
+        try {
+          const studentsList =
+            (await getFromVpsPostgres<any[]>("students")) ||
+            (inMemoryStores.get("students") as any[]) ||
+            [];
+          const receiptsList =
+            (await getFromVpsPostgres<any[]>("fee_receipts")) ||
+            (inMemoryStores.get("fee_receipts") as any[]) ||
+            [];
+          const billsList =
+            (await getFromVpsPostgres<any[]>("fee_bills")) ||
+            (inMemoryStores.get("fee_bills") as any[]) ||
+            [];
+
+          const refNorm = billRefNumber.replace(/\s+/g, "").toUpperCase();
+          const msisdnTail = msisdn.slice(-9);
+          const matchedStudent = Array.isArray(studentsList)
+            ? studentsList.find((s: any) => {
+                if (!s) return false;
+                const admNorm = String(s.admissionNo || "").replace(/\s+/g, "").toUpperCase();
+                if (admNorm && (admNorm === refNorm || admNorm.replace(/\//g, "") === refNorm.replace(/\//g, ""))) {
+                  return true;
+                }
+                const sPhone = String(s.phone || "").replace(/\D/g, "");
+                return Boolean(msisdnTail.length === 9 && sPhone.endsWith(msisdnTail) && !refNorm.startsWith("EITC"));
+              })
+            : null;
+
+          const alreadyCredited = Array.isArray(receiptsList) && receiptsList.some(
+            (r: any) => r && String(r.referenceNo || r.referenceNumber || "").toUpperCase() === String(transId).toUpperCase()
+          );
+
+          if (matchedStudent && !alreadyCredited) {
+            const now = new Date();
+            const yy = String(now.getFullYear()).slice(-2);
+            const mm = String(now.getMonth() + 1).padStart(2, "0");
+            const seq = String((Array.isArray(receiptsList) ? receiptsList.length : 0) + 1).padStart(3, "0");
+            const shortReceiptNo = `EITC-${yy}${mm}-${seq}`;
+            const todayStr = now.toISOString().split("T")[0];
+
+            let remainingToAllocate = transAmount;
+            let primaryBillId = `BILL-MPESA-${matchedStudent.id}`;
+            const updatedBills = (Array.isArray(billsList) ? billsList : []).map((b: any) => {
+              if (!b || b.studentId !== matchedStudent.id || remainingToAllocate <= 0) return b;
+              const currentBal = Number(b.balance) || Math.max(0, (Number(b.totalBilled) || 0) - (Number(b.paidAmount) || 0));
+              if (currentBal <= 0) return b;
+              primaryBillId = b.id;
+              const applied = Math.min(currentBal, remainingToAllocate);
+              const nextPaid = (Number(b.paidAmount) || 0) + applied;
+              const nextBal = Math.max(0, (Number(b.totalBilled) || 0) - nextPaid);
+              remainingToAllocate -= applied;
+              return {
+                ...b,
+                paidAmount: nextPaid,
+                balance: nextBal,
+                status: nextBal <= 0 ? "PAID" : "PARTIAL"
+              };
+            });
+
+            const prevBal = Number(matchedStudent.balance) || 0;
+            const nextStudentBal = Math.max(0, prevBal - transAmount);
+            const nextPrepaid = (Number(matchedStudent.prepaid) || 0) + Math.max(0, transAmount - prevBal);
+
+            const updatedStudents = studentsList.map((s: any) =>
+              s && s.id === matchedStudent.id
+                ? { ...s, balance: nextStudentBal, prepaid: nextPrepaid }
+                : s
+            );
+
+            creditedReceipt = {
+              id: `REC-MPESA-${transId}`,
+              receiptNumber: shortReceiptNo,
+              studentId: matchedStudent.id,
+              studentName: matchedStudent.fullName,
+              admissionNo: matchedStudent.admissionNo,
+              billId: primaryBillId,
+              amountPaid: transAmount,
+              amount: transAmount,
+              paymentMethod: "M-Pesa Paybill 888880",
+              referenceNo: transId,
+              date: todayStr,
+              receivedBy: "SAFARICOM DARAJA C2B GATEWAY",
+              payerName: payerFullName,
+              paymentReason: "Tuition & College Fees (M-Pesa C2B)",
+              notes: `Auto-credited M-Pesa C2B payment (${transId}) from +${msisdn}`
+            };
+
+            const updatedReceipts = [creditedReceipt, ...(Array.isArray(receiptsList) ? receiptsList : [])];
+
+            inMemoryStores.set("fee_receipts", updatedReceipts);
+            inMemoryStores.set("fee_bills", updatedBills);
+            inMemoryStores.set("students", updatedStudents);
+            await saveToVpsPostgres("fee_receipts", updatedReceipts);
+            await saveToVpsPostgres("fee_bills", updatedBills);
+            await saveToVpsPostgres("students", updatedStudents);
+            syncStoreToRelational("fee_receipts", [creditedReceipt]).catch(() => {});
+            syncStoreToRelational("fee_bills", updatedBills.filter((b: any) => b?.studentId === matchedStudent.id)).catch(() => {});
+            syncStoreToRelational("students", updatedStudents.filter((s: any) => s?.id === matchedStudent.id)).catch(() => {});
+            persistServerStores(inMemoryStores);
+            invalidateSyncPullCache();
+
+            io.emit("realtime_db_sync", {
+              stores: {
+                fee_receipts: updatedReceipts,
+                fee_bills: updatedBills,
+                students: updatedStudents
+              },
+              timestamp: new Date().toISOString()
+            });
+          }
+        } catch (creditErr: any) {
+          console.warn("[M-Pesa Auto-Credit Warning]:", creditErr.message);
+        }
+      }
+
       // Broadcast live payment event across Socket.io
       io.emit("realtime_fee_received", {
-        receiptNo: transId,
+        receiptNo: creditedReceipt?.receiptNumber || transId,
+        receipt: creditedReceipt || undefined,
         studentAdmNo: billRefNumber,
         amountPaid: transAmount,
         payerPhone: `+${msisdn}`,
@@ -3384,7 +3608,10 @@ async function startServer() {
         return res.status(400).json({ success: false, error: "Missing required fields userId or password" });
       }
 
-      const users = (inMemoryStores.get("user_accounts") as any[]) || [];
+      const users =
+        (await getFromVpsPostgres<any[]>("user_accounts")) ||
+        (inMemoryStores.get("user_accounts") as any[]) ||
+        [];
       const updatedUsers = users.map((u: any) => {
         const matchesId = u.id === userId;
         const matchesAdm = Boolean(admissionNo && u.admissionNo && u.admissionNo.toLowerCase() === String(admissionNo).toLowerCase());
@@ -3412,19 +3639,58 @@ async function startServer() {
       inMemoryStores.set("user_accounts", updatedUsers);
       await saveToVpsPostgres("user_accounts", updatedUsers);
       syncStoreToRelational("user_accounts", updatedUsers).catch(() => {});
-      persistServerStores(inMemoryStores);
-      invalidateSyncPullCache();
+
+      const broadcastStores: Record<string, any> = { user_accounts: updatedUsers };
+
+      // Synchronize student record if user is a student (keeps student directory in sync with first-time login profile)
+      if (admissionNo || (nationalId || phone || email)) {
+        const studentsList =
+          (await getFromVpsPostgres<any[]>("students")) ||
+          (inMemoryStores.get("students") as any[]) ||
+          [];
+        if (Array.isArray(studentsList) && studentsList.length > 0) {
+          let studentTouched = false;
+          const updatedStudents = studentsList.map((st: any) => {
+            if (!st) return st;
+            const matchesStudentId = st.id === userId || `usr-${st.id}` === userId;
+            const matchesStudentAdm = Boolean(
+              admissionNo && st.admissionNo && st.admissionNo.toLowerCase() === String(admissionNo).toLowerCase()
+            );
+            if (matchesStudentId || matchesStudentAdm) {
+              studentTouched = true;
+              return {
+                ...st,
+                nationalId: nationalId || st.nationalId,
+                phone: phone || st.phone,
+                email: email || st.email
+              };
+            }
+            return st;
+          });
+          if (studentTouched) {
+            inMemoryStores.set("students", updatedStudents);
+            await saveToVpsPostgres("students", updatedStudents);
+            syncStoreToRelational("students", updatedStudents).catch(() => {});
+            broadcastStores.students = updatedStudents;
+          }
+        }
+      }
 
       // Also synchronize staff record if user is staff member
       if (nationalId || phone || email || employeeNo) {
-        const staffList = (inMemoryStores.get("staff") as any[]) || [];
+        const staffList =
+          (await getFromVpsPostgres<any[]>("staff")) ||
+          (inMemoryStores.get("staff") as any[]) ||
+          [];
+        let staffTouched = false;
         const updatedStaff = staffList.map((st: any) => {
-          const matchesStaffId = st.id === userId;
+          const matchesStaffId = st.id === userId || `USR-${st.id}` === userId;
           const matchesStaffEmp = Boolean(employeeNo && st.employeeNo && st.employeeNo.toLowerCase() === String(employeeNo).toLowerCase()) ||
                                  Boolean(userId && st.employeeNo && String(userId).includes(st.employeeNo));
           const matchesStaffEmail = Boolean(email && st.email && st.email.toLowerCase() === String(email).toLowerCase());
 
           if (matchesStaffId || matchesStaffEmp || matchesStaffEmail) {
+            staffTouched = true;
             return {
               ...st,
               nationalId: nationalId || st.nationalId,
@@ -3435,13 +3701,19 @@ async function startServer() {
           }
           return st;
         });
-        inMemoryStores.set("staff", updatedStaff);
-        await saveToVpsPostgres("staff", updatedStaff);
-        syncStoreToRelational("staff", updatedStaff).catch(() => {});
+        if (staffTouched) {
+          inMemoryStores.set("staff", updatedStaff);
+          await saveToVpsPostgres("staff", updatedStaff);
+          syncStoreToRelational("staff", updatedStaff).catch(() => {});
+          broadcastStores.staff = updatedStaff;
+        }
       }
 
+      persistServerStores(inMemoryStores);
+      invalidateSyncPullCache();
+
       // Broadcast real-time update to all active browser sessions
-      io.emit("realtime_db_sync", { stores: { user_accounts: updatedUsers } });
+      io.emit("realtime_db_sync", { stores: broadcastStores });
 
       return res.json({ success: true, message: "Credentials successfully updated and persisted." });
     } catch (err: any) {

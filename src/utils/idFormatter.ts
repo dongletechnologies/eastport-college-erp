@@ -27,6 +27,11 @@ export function getCourseCodeAbbreviation(courseOrClass?: string): string {
   const trimmed = courseOrClass.trim();
   const uppercase = trimmed.toUpperCase();
 
+  // 0. Institutional standardized course code overrides (live production conventions)
+  if (uppercase === "PC" || uppercase === "COMP-PKG" || uppercase.includes("COMPUTER PACKAGES") || uppercase.startsWith("CLS-PC")) {
+    return "PC";
+  }
+
   // 1. Exact match against accredited catalog code or ID
   const directMatch = EASTPORT_COURSES_CATALOG.find(
     c => c.code.toUpperCase() === uppercase || c.id.toUpperCase() === uppercase
@@ -76,8 +81,8 @@ export function getCourseCodeAbbreviation(courseOrClass?: string): string {
   if (uppercase.includes("CATERING") || uppercase.includes("ACCOMMODATION")) {
     return isDip ? "DCAT" : isCert ? "CCAT" : "CAT";
   }
-  if (uppercase.includes("SPECIAL") || uppercase.includes("COMPUTER PACKAGES") || uppercase.includes("PACKAGES")) {
-    return "PKG";
+  if (uppercase.includes("COMPUTER PACKAGES") || uppercase.includes("PACKAGES") || uppercase === "PC" || uppercase.startsWith("CLS-PC")) {
+    return "PC";
   }
 
   // Health Sciences
@@ -628,35 +633,44 @@ export function validateStaffEmployeeNo(empNo: string): boolean {
 // ============================================================================
 
 /**
- * Formats standard official receipt number: EITC/{YEAR_2_DIGITS}/{SEQUENCE_4_DIGITS}
- * e.g. EITC/26/0001
+ * Formats standard official shortened receipt number: EITC-{YY}{MM}-{SEQ3+}
+ * e.g. EITC-2612-001, EITC-2612-672
  */
-export function generateReceiptNumber(sequenceNumber: number, year: number | string = 2026): string {
-  const yr = String(year).slice(-2);
-  const seq = String(sequenceNumber).padStart(4, "0");
-  return `EITC/${yr}/${seq}`;
+export function generateReceiptNumber(
+  sequenceNumber: number,
+  year: number | string = new Date().getFullYear(),
+  month: number | string = new Date().getMonth() + 1
+): string {
+  const yr = String(year).slice(-2).padStart(2, "0");
+  const mm = String(month).padStart(2, "0").slice(-2);
+  const seq = String(sequenceNumber).padStart(sequenceNumber >= 1000 ? 4 : 3, "0");
+  return `EITC-${yr}${mm}-${seq}`;
 }
 
 /**
- * Calculates next continuous, non-colliding receipt number from existing records
+ * Calculates next continuous, non-colliding shortened receipt number (EITC-YYMM-SEQ) from existing records
  */
 export function getNextReceiptNumber(
   existingRecords: Array<{ id?: string; receiptNumber?: string; receipt_number?: string; referenceNo?: string }>,
-  year: number | string = 2026
+  year: number | string = new Date().getFullYear(),
+  month: number | string = new Date().getMonth() + 1
 ): string {
   let maxSeq = 0;
-  const yr = String(year).slice(-2);
+  const yr = String(year).slice(-2).padStart(2, "0");
+  const mm = String(month).padStart(2, "0").slice(-2);
   const existingSet = new Set<string>();
 
   existingRecords.forEach(r => {
     const values = [r.id, r.receiptNumber, r.receipt_number, r.referenceNo].filter(Boolean) as string[];
     values.forEach(v => {
       existingSet.add(v.toUpperCase());
-      const match = v.match(/EITC\/\d{2,4}\/(\d{3,6})/i) ||
-                    v.match(/REC-\d{4}-(\d{3,6})/i) ||
-                    v.match(/RCPT?-(\d{3,6})/i) ||
-                    v.match(/RCP-\w+-(\d{3,6})/i) ||
-                    v.match(/NFI-RCPT-(\d{3,6})/i);
+      const match =
+        v.match(/EITC-\d{4}-(\d{2,6})/i) ||
+        v.match(/EITC\/\d{2,4}\/(\d{2,6})/i) ||
+        v.match(/REC-\d{4}-(\d{3,6})/i) ||
+        v.match(/RCPT?-(\d{3,6})/i) ||
+        v.match(/RCP-\w+-(\d{3,6})/i) ||
+        v.match(/NFI-RCPT-(\d{3,6})/i);
       if (match && match[1]) {
         const num = parseInt(match[1], 10);
         if (!isNaN(num) && num > maxSeq && num < 999999) {
@@ -667,11 +681,11 @@ export function getNextReceiptNumber(
   });
 
   let nextSeq = Math.max(maxSeq + 1, existingRecords.length + 1, 1);
-  let candidate = generateReceiptNumber(nextSeq, yr);
+  let candidate = generateReceiptNumber(nextSeq, yr, mm);
 
   while (existingSet.has(candidate.toUpperCase())) {
     nextSeq++;
-    candidate = generateReceiptNumber(nextSeq, yr);
+    candidate = generateReceiptNumber(nextSeq, yr, mm);
   }
 
   return candidate;

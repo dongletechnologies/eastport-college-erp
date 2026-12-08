@@ -122,13 +122,10 @@ export default function AlumniClearanceView({
   const [clearanceList, setClearanceList] = useState<StudentClearanceRecord[]>(() => {
     const existing = AlumniService.getClearanceRecords();
     if (existing.length === 0 && students.length > 0) {
-      // Auto-initiate clearance for any graduated students or final year students
+      // Only initialize clearance for genuinely graduated students (never fabricate dummy records for active students)
       const gradStudents = students.filter(s => s.status === StudentStatus.GRADUATED);
       if (gradStudents.length > 0) {
-        return gradStudents.map(s => AlumniService.initiateClearance(s, "Class of 2024"));
-      } else {
-        // Sample top 5 students for immediate interactive experience
-        return students.slice(0, 5).map(s => AlumniService.initiateClearance(s, "Class of 2025"));
+        return gradStudents.map(s => AlumniService.initiateClearance(s, `Class of ${new Date().getFullYear()}`));
       }
     }
     return existing;
