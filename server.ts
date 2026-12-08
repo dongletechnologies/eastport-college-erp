@@ -807,6 +807,348 @@ async function startServer() {
     return clean;
   }
 
+  // Track outbound STK Push CheckoutRequestID -> student metadata so callbacks auto-credit the exact student
+  const pendingStkRequests = new Map<string, {
+    studentId?: string;
+    studentAdmNo?: string;
+    studentName?: string;
+    accountReference?: string;
+    phone?: string;
+    amount?: number;
+    createdAt: number;
+  }>();
+
+  /**
+   * Smart Admission Number Extractor & Student Matcher:
+   * Handles full format (EITC/CG/194/026), compact keypad entry (EITCCG194026),
+   * hyphenated/spaced entry (EITC-CG-194-026), bank narrative prefixes (1002938475#EITC/CG/194/026),
+   * or shorthand course/seq/year (CG/194/026).
+   */
+  function matchStudentByAccountRef(
+    studentsList: any[],
+    accountRefOrNarrative: string,
+    payerPhone?: string,
+    explicitStudentId?: string
+  ): any | null {
+    if (!Array.isArray(studentsList) || studentsList.length === 0) return null;
+
+    if (explicitStudentId) {
+      const byId = studentsList.find((s: any) => s && s.id === explicitStudentId);
+      if (byId) return byId;
+    }
+
+    const raw = String(accountRefOrNarrative || "").trim();
+    const upper = raw.toUpperCase();
+    const compact = upper.replace(/[^A-Z0-9]/g, "");
+
+    // Extract explicit EITC/... or COURSE/SEQ/YEAR token from bank narrative if present
+    const fullAdmMatch = upper.match(/(?:EITC|EPIC)[\/\-\s]?[A-Z0-9]{2,8}[\/\-\s]?\d{2,5}[\/\-\s]?\d{2,4}/i);
+    const shortAdmMatch = upper.match(/\b[A-Z]{2,6}\/\d{2,5}\/\d{2,4}\b/i);
+    const extractedCompact = fullAdmMatch
+      ? fullAdmMatch[0].replace(/[^A-Z0-9]/g, "")
+      : (shortAdmMatch ? shortAdmMatch[0].replace(/[^A-Z0-9]/g, "") : "");
+
+    if (compact.length >= 4) {
+      const exactMatch = studentsList.find((s: any) => {
+        if (!s || !s.admissionNo) return false;
+        const admUpper = String(s.admissionNo).trim().toUpperCase();
+        const admCompact = admUpper.replace(/[^A-Z0-9]/g, "");
+        const admWithoutPrefix = admCompact.replace(/^(EITC|EPIC)/, "");
+        return (
+          admUpper === upper ||
+          admCompact === compact ||
+          (extractedCompact && (admCompact === extractedCompact || admWithoutPrefix === extractedCompact)) ||
+          (admWithoutPrefix.length >= 5 && (compact === admWithoutPrefix || compact.endsWith(admWithoutPrefix))) ||
+          (admCompact.length >= 7 && compact.includes(admCompact))
+        );
+      });
+      if (exactMatch) return exactMatch;
+    }
+
+    // Fallback: match by student/guardian phone only when account ref does not look like another admission number
+    const cleanPhone = String(payerPhone || "").replace(/\D/g, "");
+    const phoneTail = cleanPhone.slice(-9);
+    if (phoneTail.length === 9 && !upper.includes("EITC") && !shortAdmMatch) {
+      const byPhone = studentsList.find((s: any) => {
+        if (!s) return false;
+        const sp = String(s.phone || "").replace(/\D/g, "");
+        const gp = String(s.guardianPhone || "").replace(/\D/g, "");
+        return (sp.length >= 9 && sp.endsWith(phoneTail)) || (gp.length >= 9 && gp.endsWith(phoneTail));
+      });
+      if (byPhone) return byPhone;
+    }
+
+    return null;
+  }
+
+  /**
+   * Unified Idempotent Student Payment Auto-Credit & Onfon Media SMS Receipt Engine
+   * Powers: Safaricom Daraja M-Pesa C2B, M-Pesa STK Push, NCBA Bank IPN, and Generic Bank IPN.
+   */
+  async function processIncomingStudentPayment(params: {
+    referenceNo: string;
+    amount: number;
+    accountReference: string;
+    paymentMethod: string;
+    receivedBy: string;
+    payerName?: string;
+    payerPhone?: string;
+    explicitStudentId?: string;
+    valueDate?: string;
+    notes?: string;
+  }): Promise<{
+    matched: boolean;
+    alreadyCredited: boolean;
+    student?: any;
+    receipt?: any;
+    newBalance?: number;
+    smsDispatched?: boolean;
+    smsRecipients?: string[];
+  }> {
+    const {
+      referenceNo,
+      amount,
+      accountReference,
+      paymentMethod,
+      receivedBy,
+      payerName,
+      payerPhone,
+      explicitStudentId,
+      valueDate,
+      notes
+    } = params;
+
+    if (!amount || Number(amount) <= 0) {
+      return { matched: false, alreadyCredited: false };
+    }
+
+    const studentsList =
+      (await getFromVpsPostgres<any[]>("students")) ||
+      (inMemoryStores.get("students") as any[]) ||
+      [];
+    const receiptsList =
+      (await getFromVpsPostgres<any[]>("fee_receipts")) ||
+      (inMemoryStores.get("fee_receipts") as any[]) ||
+      [];
+    const billsList =
+      (await getFromVpsPostgres<any[]>("fee_bills")) ||
+      (inMemoryStores.get("fee_bills") as any[]) ||
+      [];
+
+    // Strict Idempotency: prevent double-crediting if Safaricom/Bank retries webhook
+    const refUpper = String(referenceNo || "").trim().toUpperCase();
+    const existingReceipt = Array.isArray(receiptsList)
+      ? receiptsList.find(
+          (r: any) =>
+            r &&
+            (String(r.referenceNo || "").trim().toUpperCase() === refUpper ||
+              String(r.referenceNumber || "").trim().toUpperCase() === refUpper)
+        )
+      : null;
+
+    if (existingReceipt) {
+      return { matched: true, alreadyCredited: true, receipt: existingReceipt };
+    }
+
+    const matchedStudent = matchStudentByAccountRef(studentsList, accountReference, payerPhone, explicitStudentId);
+    if (!matchedStudent) {
+      return { matched: false, alreadyCredited: false };
+    }
+
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    let maxSeq = Array.isArray(receiptsList) ? receiptsList.length : 0;
+    if (Array.isArray(receiptsList)) {
+      for (const r of receiptsList) {
+        const m = String(r?.receiptNumber || "").match(/EITC-\d{4}-(\d{2,6})/i);
+        if (m && m[1]) {
+          const n = parseInt(m[1], 10);
+          if (!isNaN(n) && n > maxSeq) maxSeq = n;
+        }
+      }
+    }
+    const nextSeq = maxSeq + 1;
+    const shortReceiptNo = `EITC-${yy}${mm}-${String(nextSeq).padStart(nextSeq >= 1000 ? 4 : 3, "0")}`;
+    const paymentDateStr = valueDate || now.toISOString().split("T")[0];
+
+    let remainingToAllocate = Number(amount);
+    let primaryBillId = `BILL-AUTO-${matchedStudent.id}`;
+    const updatedBills = (Array.isArray(billsList) ? billsList : []).map((b: any) => {
+      if (!b || b.studentId !== matchedStudent.id || remainingToAllocate <= 0) return b;
+      const currentBal = Number(b.balance) || Math.max(0, (Number(b.totalBilled) || 0) - (Number(b.paidAmount) || 0));
+      if (currentBal <= 0) return b;
+      primaryBillId = b.id;
+      const applied = Math.min(currentBal, remainingToAllocate);
+      const nextPaid = (Number(b.paidAmount) || 0) + applied;
+      const nextBal = Math.max(0, (Number(b.totalBilled) || 0) - nextPaid);
+      remainingToAllocate -= applied;
+      return {
+        ...b,
+        paidAmount: nextPaid,
+        balance: nextBal,
+        status: nextBal <= 0 ? "PAID" : "PARTIAL"
+      };
+    });
+
+    const prevBal = Number(matchedStudent.balance) || 0;
+    const nextStudentBal = Math.max(0, prevBal - Number(amount));
+    const nextPrepaid = (Number(matchedStudent.prepaid) || 0) + Math.max(0, Number(amount) - prevBal);
+
+    const updatedStudent = {
+      ...matchedStudent,
+      balance: nextStudentBal,
+      prepaid: nextPrepaid
+    };
+    const updatedStudents = studentsList.map((s: any) =>
+      s && s.id === matchedStudent.id ? updatedStudent : s
+    );
+
+    const receiptRecord = {
+      id: `REC-AUTO-${refUpper.replace(/[^A-Z0-9]/g, "") || Date.now()}`,
+      receiptNumber: shortReceiptNo,
+      studentId: matchedStudent.id,
+      studentName: matchedStudent.fullName,
+      admissionNo: matchedStudent.admissionNo,
+      billId: primaryBillId,
+      amountPaid: Number(amount),
+      amount: Number(amount),
+      paymentMethod,
+      referenceNo: referenceNo,
+      date: paymentDateStr,
+      receivedBy,
+      payerName: payerName || matchedStudent.fullName,
+      paymentReason: `Tuition & College Fees (${paymentMethod})`,
+      notes: notes || `Auto-credited ${paymentMethod} payment (${referenceNo})`
+    };
+
+    const updatedReceipts = [receiptRecord, ...(Array.isArray(receiptsList) ? receiptsList : [])];
+
+    inMemoryStores.set("fee_receipts", updatedReceipts);
+    inMemoryStores.set("fee_bills", updatedBills);
+    inMemoryStores.set("students", updatedStudents);
+    await saveToVpsPostgres("fee_receipts", updatedReceipts);
+    await saveToVpsPostgres("fee_bills", updatedBills);
+    await saveToVpsPostgres("students", updatedStudents);
+    syncStoreToRelational("fee_receipts", [receiptRecord]).catch(() => {});
+    syncStoreToRelational("fee_bills", updatedBills.filter((b: any) => b?.studentId === matchedStudent.id)).catch(() => {});
+    syncStoreToRelational("students", [updatedStudent]).catch(() => {});
+    persistServerStores(inMemoryStores);
+    invalidateSyncPullCache();
+
+    logVpsAudit({
+      id: `AUD-PAY-${Date.now()}`,
+      action: "Automated Fee Payment Credited",
+      user: receivedBy,
+      role: "Finance Gateway",
+      module: "Finance",
+      details: {
+        studentId: matchedStudent.id,
+        admissionNo: matchedStudent.admissionNo,
+        studentName: matchedStudent.fullName,
+        amount: Number(amount),
+        referenceNo,
+        receiptNumber: shortReceiptNo,
+        previousBalance: prevBal,
+        newBalance: nextStudentBal,
+        paymentMethod
+      }
+    }).catch(() => {});
+
+    io.emit("realtime_db_sync", {
+      stores: {
+        fee_receipts: updatedReceipts,
+        fee_bills: updatedBills,
+        students: updatedStudents
+      },
+      timestamp: now.toISOString()
+    });
+
+    // Automatic Official SMS Receipt Confirmation via Onfon Media (Student + Guardian + Payer)
+    let smsDispatched = false;
+    const smsRecipients: string[] = [];
+    try {
+      const candidatePhones = [matchedStudent.phone, matchedStudent.guardianPhone, payerPhone]
+        .filter((p): p is string => Boolean(p && String(p).replace(/\D/g, "").length >= 9));
+
+      const uniqueNormalized = new Map<string, string>();
+      for (const rawPhone of candidatePhones) {
+        const norm = OnfonSmsService.normalizeKenyanPhone(rawPhone);
+        if (norm.isValid && !uniqueNormalized.has(norm.clean254)) {
+          uniqueNormalized.set(norm.clean254, norm.formatted);
+        }
+      }
+
+      if (uniqueNormalized.size > 0) {
+        const balText = nextStudentBal <= 0
+          ? "KES 0 (FULLY CLEARED)"
+          : `KES ${nextStudentBal.toLocaleString()}`;
+        const smsText =
+          `EASTPORT COLLEGE: Confirmed. Received KES ${Number(amount).toLocaleString()} via ${paymentMethod} ` +
+          `(Ref: ${referenceNo}) for ${String(matchedStudent.fullName || "Student").toUpperCase()} (${matchedStudent.admissionNo}). ` +
+          `Receipt: ${shortReceiptNo}. New Fee Balance: ${balText}. Thank you.`;
+
+        const activeSenderMask = (serverOtpSettings?.senderId || process.env.ONFON_SENDER_ID || "EASTPORTINT")
+          .substring(0, 11)
+          .toUpperCase();
+
+        const sendItems = Array.from(uniqueNormalized.keys()).map(clean254 => ({
+          to: clean254,
+          message: smsText,
+          recipientName: matchedStudent.fullName,
+          referenceNo: shortReceiptNo
+        }));
+
+        const smsOutcome = await OnfonSmsService.sendSms(sendItems, {
+          senderIdOverride: activeSenderMask,
+          customConfig: {
+            apiUrl: process.env.ONFON_API_URL || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
+            apiKey: serverOtpSettings?.apiKey || process.env.ONFON_API_KEY,
+            clientId: serverOtpSettings?.clientId || process.env.ONFON_CLIENT_ID || "eastportint",
+            accessKey: process.env.ONFON_ACCESS_KEY || serverOtpSettings?.clientId || "eastportint",
+            senderId: activeSenderMask
+          }
+        });
+
+        smsDispatched = Boolean(smsOutcome.success);
+        smsRecipients.push(...Array.from(uniqueNormalized.values()));
+
+        const nowStr = now.toISOString().replace("T", " ").substring(0, 19);
+        const audit = OnfonSmsService.calculateSmsUnits(smsText, 0.80);
+        for (const [clean254, formatted] of uniqueNormalized.entries()) {
+          smsCarrierOutboxStore.unshift({
+            id: `SMS-PAY-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
+            senderMask: activeSenderMask,
+            recipientName: matchedStudent.fullName,
+            phone: formatted,
+            provider: smsOutcome.providerUsed || "Onfon Media",
+            message: smsText,
+            units: audit.units,
+            costKes: audit.costKes,
+            status: smsOutcome.success ? "Submitted" : "Failed",
+            submissionStatus: smsOutcome.submissionStatus,
+            messageId: smsOutcome.messageIds?.find(m => m.number === clean254)?.messageId || smsOutcome.messageId,
+            timestamp: nowStr,
+            gateway: smsOutcome.providerUsed || "Onfon Media"
+          });
+        }
+        setTimeout(() => { syncLiveCarrierUnits().catch(() => {}); }, 1000);
+      }
+    } catch (smsErr: any) {
+      console.warn("[Payment Auto-SMS Warning]:", smsErr?.message || smsErr);
+    }
+
+    return {
+      matched: true,
+      alreadyCredited: false,
+      student: updatedStudent,
+      receipt: receiptRecord,
+      newBalance: nextStudentBal,
+      smsDispatched,
+      smsRecipients
+    };
+  }
+
   // 1. M-Pesa C2B Validation Webhook (POST /api/mpesa/c2b-validation)
   app.post("/api/mpesa/c2b-validation", (req, res) => {
     console.log("[M-Pesa C2B Validation Webhook Request Received]:", req.body);
@@ -845,119 +1187,20 @@ async function startServer() {
       await recordMpesaTransaction(txRecord);
       inMemoryMpesaTransactions.unshift(txRecord);
 
-      // Idempotent Auto-Credit into Student Financial Ledger (fee_receipts + fee_bills + student balance)
-      let creditedReceipt: any = null;
-      if (transAmount > 0 && billRefNumber) {
+      // Unified Idempotent Auto-Credit into Student Financial Ledger + Automatic Onfon SMS Receipt
+      let creditOutcome: Awaited<ReturnType<typeof processIncomingStudentPayment>> | null = null;
+      if (transAmount > 0) {
         try {
-          const studentsList =
-            (await getFromVpsPostgres<any[]>("students")) ||
-            (inMemoryStores.get("students") as any[]) ||
-            [];
-          const receiptsList =
-            (await getFromVpsPostgres<any[]>("fee_receipts")) ||
-            (inMemoryStores.get("fee_receipts") as any[]) ||
-            [];
-          const billsList =
-            (await getFromVpsPostgres<any[]>("fee_bills")) ||
-            (inMemoryStores.get("fee_bills") as any[]) ||
-            [];
-
-          const refNorm = billRefNumber.replace(/\s+/g, "").toUpperCase();
-          const msisdnTail = msisdn.slice(-9);
-          const matchedStudent = Array.isArray(studentsList)
-            ? studentsList.find((s: any) => {
-                if (!s) return false;
-                const admNorm = String(s.admissionNo || "").replace(/\s+/g, "").toUpperCase();
-                if (admNorm && (admNorm === refNorm || admNorm.replace(/\//g, "") === refNorm.replace(/\//g, ""))) {
-                  return true;
-                }
-                const sPhone = String(s.phone || "").replace(/\D/g, "");
-                return Boolean(msisdnTail.length === 9 && sPhone.endsWith(msisdnTail) && !refNorm.startsWith("EITC"));
-              })
-            : null;
-
-          const alreadyCredited = Array.isArray(receiptsList) && receiptsList.some(
-            (r: any) => r && String(r.referenceNo || r.referenceNumber || "").toUpperCase() === String(transId).toUpperCase()
-          );
-
-          if (matchedStudent && !alreadyCredited) {
-            const now = new Date();
-            const yy = String(now.getFullYear()).slice(-2);
-            const mm = String(now.getMonth() + 1).padStart(2, "0");
-            const seq = String((Array.isArray(receiptsList) ? receiptsList.length : 0) + 1).padStart(3, "0");
-            const shortReceiptNo = `EITC-${yy}${mm}-${seq}`;
-            const todayStr = now.toISOString().split("T")[0];
-
-            let remainingToAllocate = transAmount;
-            let primaryBillId = `BILL-MPESA-${matchedStudent.id}`;
-            const updatedBills = (Array.isArray(billsList) ? billsList : []).map((b: any) => {
-              if (!b || b.studentId !== matchedStudent.id || remainingToAllocate <= 0) return b;
-              const currentBal = Number(b.balance) || Math.max(0, (Number(b.totalBilled) || 0) - (Number(b.paidAmount) || 0));
-              if (currentBal <= 0) return b;
-              primaryBillId = b.id;
-              const applied = Math.min(currentBal, remainingToAllocate);
-              const nextPaid = (Number(b.paidAmount) || 0) + applied;
-              const nextBal = Math.max(0, (Number(b.totalBilled) || 0) - nextPaid);
-              remainingToAllocate -= applied;
-              return {
-                ...b,
-                paidAmount: nextPaid,
-                balance: nextBal,
-                status: nextBal <= 0 ? "PAID" : "PARTIAL"
-              };
-            });
-
-            const prevBal = Number(matchedStudent.balance) || 0;
-            const nextStudentBal = Math.max(0, prevBal - transAmount);
-            const nextPrepaid = (Number(matchedStudent.prepaid) || 0) + Math.max(0, transAmount - prevBal);
-
-            const updatedStudents = studentsList.map((s: any) =>
-              s && s.id === matchedStudent.id
-                ? { ...s, balance: nextStudentBal, prepaid: nextPrepaid }
-                : s
-            );
-
-            creditedReceipt = {
-              id: `REC-MPESA-${transId}`,
-              receiptNumber: shortReceiptNo,
-              studentId: matchedStudent.id,
-              studentName: matchedStudent.fullName,
-              admissionNo: matchedStudent.admissionNo,
-              billId: primaryBillId,
-              amountPaid: transAmount,
-              amount: transAmount,
-              paymentMethod: "M-Pesa Paybill 888880",
-              referenceNo: transId,
-              date: todayStr,
-              receivedBy: "SAFARICOM DARAJA C2B GATEWAY",
-              payerName: payerFullName,
-              paymentReason: "Tuition & College Fees (M-Pesa C2B)",
-              notes: `Auto-credited M-Pesa C2B payment (${transId}) from +${msisdn}`
-            };
-
-            const updatedReceipts = [creditedReceipt, ...(Array.isArray(receiptsList) ? receiptsList : [])];
-
-            inMemoryStores.set("fee_receipts", updatedReceipts);
-            inMemoryStores.set("fee_bills", updatedBills);
-            inMemoryStores.set("students", updatedStudents);
-            await saveToVpsPostgres("fee_receipts", updatedReceipts);
-            await saveToVpsPostgres("fee_bills", updatedBills);
-            await saveToVpsPostgres("students", updatedStudents);
-            syncStoreToRelational("fee_receipts", [creditedReceipt]).catch(() => {});
-            syncStoreToRelational("fee_bills", updatedBills.filter((b: any) => b?.studentId === matchedStudent.id)).catch(() => {});
-            syncStoreToRelational("students", updatedStudents.filter((s: any) => s?.id === matchedStudent.id)).catch(() => {});
-            persistServerStores(inMemoryStores);
-            invalidateSyncPullCache();
-
-            io.emit("realtime_db_sync", {
-              stores: {
-                fee_receipts: updatedReceipts,
-                fee_bills: updatedBills,
-                students: updatedStudents
-              },
-              timestamp: new Date().toISOString()
-            });
-          }
+          creditOutcome = await processIncomingStudentPayment({
+            referenceNo: transId,
+            amount: transAmount,
+            accountReference: billRefNumber,
+            paymentMethod: "M-Pesa Paybill 888880",
+            receivedBy: "SAFARICOM DARAJA C2B GATEWAY",
+            payerName: payerFullName,
+            payerPhone: `+${msisdn}`,
+            notes: `Auto-credited M-Pesa C2B payment (${transId}) from +${msisdn} (Account: ${billRefNumber})`
+          });
         } catch (creditErr: any) {
           console.warn("[M-Pesa Auto-Credit Warning]:", creditErr.message);
         }
@@ -965,10 +1208,12 @@ async function startServer() {
 
       // Broadcast live payment event across Socket.io
       io.emit("realtime_fee_received", {
-        receiptNo: creditedReceipt?.receiptNumber || transId,
-        receipt: creditedReceipt || undefined,
-        studentAdmNo: billRefNumber,
+        receiptNo: creditOutcome?.receipt?.receiptNumber || transId,
+        receipt: creditOutcome?.receipt || undefined,
+        studentAdmNo: creditOutcome?.student?.admissionNo || billRefNumber,
         amountPaid: transAmount,
+        newBalance: creditOutcome?.newBalance,
+        smsDispatched: creditOutcome?.smsDispatched || false,
         payerPhone: `+${msisdn}`,
         payerName: payerFullName,
         paymentMethod: "M-Pesa Paybill 888880",
@@ -1040,9 +1285,36 @@ async function startServer() {
       });
 
       if (resultCode === 0) {
+        const pendingMeta = checkoutRequestId ? pendingStkRequests.get(checkoutRequestId) : undefined;
+        if (checkoutRequestId) pendingStkRequests.delete(checkoutRequestId);
+
+        // Auto-credit student ledger + send official Onfon SMS receipt on confirmed STK Push
+        let stkCreditOutcome: Awaited<ReturnType<typeof processIncomingStudentPayment>> | null = null;
+        if (amount > 0) {
+          try {
+            stkCreditOutcome = await processIncomingStudentPayment({
+              referenceNo: mpesaReceipt,
+              amount,
+              accountReference: pendingMeta?.studentAdmNo || pendingMeta?.accountReference || "",
+              explicitStudentId: pendingMeta?.studentId,
+              paymentMethod: "M-Pesa STK Push",
+              receivedBy: "SAFARICOM DARAJA STK GATEWAY",
+              payerName: pendingMeta?.studentName || (phoneNumber ? `M-Pesa Handset (${phoneNumber})` : "M-Pesa STK Payer"),
+              payerPhone: phoneNumber ? `+${formatKenyanMsisdn(phoneNumber)}` : pendingMeta?.phone,
+              notes: `Auto-credited M-Pesa STK Push (${mpesaReceipt})`
+            });
+          } catch (stkCreditErr: any) {
+            console.warn("[STK Auto-Credit Warning]:", stkCreditErr.message);
+          }
+        }
+
         io.emit("realtime_fee_received", {
-          receiptNo: mpesaReceipt,
+          receiptNo: stkCreditOutcome?.receipt?.receiptNumber || mpesaReceipt,
+          receipt: stkCreditOutcome?.receipt || undefined,
+          studentAdmNo: stkCreditOutcome?.student?.admissionNo || pendingMeta?.studentAdmNo,
           amountPaid: amount,
+          newBalance: stkCreditOutcome?.newBalance,
+          smsDispatched: stkCreditOutcome?.smsDispatched || false,
           payerPhone: phoneNumber,
           paymentMethod: "M-Pesa STK Push",
           receivedBy: "SAFARICOM DARAJA STK GATEWAY",
@@ -1207,6 +1479,17 @@ async function startServer() {
         console.log("[Daraja STK Push Live Response]:", darajaData);
 
         if (darajaResp.ok && (darajaData.ResponseCode === "0" || darajaData.ResponseCode === 0)) {
+          if (darajaData.CheckoutRequestID) {
+            pendingStkRequests.set(darajaData.CheckoutRequestID, {
+              studentId,
+              studentAdmNo: studentAdmNo || accountReference,
+              studentName,
+              accountReference: accRef,
+              phone: `+${msisdn}`,
+              amount: amountNum,
+              createdAt: Date.now()
+            });
+          }
           io.emit("realtime_stk_dispatched", {
             phone: `+${msisdn}`,
             amount: amountNum,
@@ -1237,6 +1520,15 @@ async function startServer() {
       // Simulated STK Push Handshake (Safe Testing / Sandbox Preview)
       const mockMerchantReqId = `MRQ-${Math.floor(100000 + Math.random() * 900000)}`;
       const mockCheckoutReqId = `ws_CO_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
+      pendingStkRequests.set(mockCheckoutReqId, {
+        studentId,
+        studentAdmNo: studentAdmNo || accountReference,
+        studentName,
+        accountReference: accRef,
+        phone: `+${msisdn}`,
+        amount: amountNum,
+        createdAt: Date.now()
+      });
 
       console.log(`[Daraja STK Push Simulated Dispatch] Phone: +${msisdn}, Amount: KES ${amountNum}, Acc: ${accRef}`);
 
@@ -1923,25 +2215,37 @@ async function startServer() {
     });
   });
 
-  // 4. NCBA Open Banking & Core Banking IPN / Webhook (POST /api/ncba/ipn)
-  app.post("/api/ncba/ipn", async (req, res) => {
+  // 4. NCBA / Generic Kenyan Bank Open Banking IPN Webhook (POST /api/ncba/ipn & /api/bank/ipn)
+  const handleBankIpnWebhook = async (req: express.Request, res: express.Response) => {
     try {
-      console.log("[NCBA IPN Webhook Received]:", JSON.stringify(req.body, null, 2));
+      console.log("[Bank / NCBA IPN Webhook Received]:", JSON.stringify(req.body, null, 2));
       const payload = req.body || {};
-      const bankReference = payload.BankReference || payload.bankReference || payload.TransactionID || `NCBA${Date.now()}`;
-      const amount = Number(payload.Amount || payload.amount || 0);
-      const narrative = String(payload.Narrative || payload.narrative || payload.PaymentDetails || "").trim();
-      const payerName = String(payload.PayerName || payload.payerName || payload.DebtorName || "NCBA Depositor").trim();
+      const bankReference = String(payload.BankReference || payload.bankReference || payload.TransactionID || payload.transactionRef || `BNK${Date.now()}`).trim();
+      const amount = Number(payload.Amount || payload.amount || payload.TransAmount || 0);
+      const accountRef = String(payload.BillRefNumber || payload.AccountReference || payload.studentAdmNo || "").trim();
+      const narrative = String(payload.Narrative || payload.narrative || payload.PaymentDetails || accountRef || "").trim();
+      const payerName = String(payload.PayerName || payload.payerName || payload.DebtorName || "Bank Depositor").trim();
       const payerPhone = String(payload.PayerPhone || payload.payerPhone || payload.DebtorPhone || "");
       const channel = String(payload.PaymentChannel || payload.channel || "NCBA_PESALINK");
       const valueDate = payload.ValueDate || new Date().toISOString().split("T")[0];
       const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
 
-      // Extract admission number from narrative
-      const admMatch = narrative.match(/EITC\/[A-Z0-9]+\/[0-9]+\/[0-9]+/i) || narrative.match(/EITC[A-Z0-9]+/i);
-      const extractedAdm = admMatch ? admMatch[0].toUpperCase() : undefined;
-      const isReconciled = !!extractedAdm;
-      const receiptNo = isReconciled ? `RCP-2026-${Math.floor(1000 + Math.random() * 9000)}` : undefined;
+      // Auto-credit student ledger & send Onfon Media SMS receipt using Admission No in accountRef or narrative
+      const creditOutcome = await processIncomingStudentPayment({
+        referenceNo: bankReference,
+        amount,
+        accountReference: accountRef || narrative,
+        paymentMethod: `Bank IPN (${channel})`,
+        receivedBy: "NCBA / BANK OPEN BANKING IPN",
+        payerName,
+        payerPhone,
+        valueDate,
+        notes: `Auto-credited via Bank IPN (${channel}) Ref: ${bankReference} | Narrative: ${narrative}`
+      });
+
+      const resolvedAdm = creditOutcome.student?.admissionNo;
+      const isReconciled = Boolean(creditOutcome.matched && resolvedAdm);
+      const receiptNo = creditOutcome.receipt?.receiptNumber;
 
       const txRecord: ServerNcbaTransaction = {
         id: `NCBA-TXN-${Date.now()}`,
@@ -1955,13 +2259,16 @@ async function startServer() {
         payerName,
         payerPhone,
         narrative,
-        extractedAdmissionNo: extractedAdm,
-        resolvedAdmissionNo: extractedAdm,
+        extractedAdmissionNo: resolvedAdm || accountRef || undefined,
+        resolvedAdmissionNo: resolvedAdm,
+        resolvedStudentName: creditOutcome.student?.fullName,
         receiptNumber: receiptNo,
         status: isReconciled ? "RECONCILED" : "SUSPENSE",
         reconciledAt: isReconciled ? nowStr : undefined,
         reconciledBy: isReconciled ? "NCBA Open Banking IPN Gateway" : undefined,
-        notes: isReconciled ? `Auto-credited via NCBA Open Banking IPN to ${extractedAdm}` : "Narrative missing student admission number. Routed to Admin Suspense Clearing House.",
+        notes: isReconciled
+          ? `Auto-credited to ${resolvedAdm} (Receipt: ${receiptNo}, New Balance: KES ${(creditOutcome.newBalance ?? 0).toLocaleString()}). SMS sent: ${creditOutcome.smsDispatched ? "Yes" : "Queued/Offline"}.`
+          : "Admission number not matched in narrative/account ref. Routed to Bursar Suspense Clearing House.",
         rawPayload: payload
       };
 
@@ -1977,27 +2284,36 @@ async function startServer() {
       if (isReconciled) {
         io.emit("realtime_fee_received", {
           receiptNo,
-          studentAdmNo: extractedAdm,
+          receipt: creditOutcome.receipt,
+          studentAdmNo: resolvedAdm,
           amountPaid: amount,
+          newBalance: creditOutcome.newBalance,
+          smsDispatched: creditOutcome.smsDispatched || false,
           payerPhone,
           payerName,
-          paymentMethod: `NCBA Bank (${channel})`,
-          receivedBy: "NCBA OPEN BANKING IPN GATEWAY",
+          paymentMethod: `Bank IPN (${channel})`,
+          receivedBy: "NCBA / BANK OPEN BANKING IPN",
           timestamp: nowStr
         });
       }
 
       return res.json({
         StatusCode: "00",
-        StatusDescription: "NCBA IPN Processed Successfully",
+        StatusDescription: isReconciled ? "Bank IPN Credited & Reconciled Successfully" : "Bank IPN Logged to Suspense",
         TransactionRef: bankReference,
-        ReceiptNumber: receiptNo
+        AdmissionNo: resolvedAdm || null,
+        ReceiptNumber: receiptNo || null,
+        NewFeeBalance: creditOutcome.newBalance ?? null,
+        SmsDispatched: creditOutcome.smsDispatched || false
       });
     } catch (err: any) {
-      console.error("[NCBA IPN Error]:", err);
+      console.error("[Bank / NCBA IPN Error]:", err);
       return res.status(500).json({ StatusCode: "99", StatusDescription: err.message });
     }
-  });
+  };
+
+  app.post("/api/ncba/ipn", handleBankIpnWebhook);
+  app.post("/api/bank/ipn", handleBankIpnWebhook);
 
   // 5. Automated Pooling Sync Endpoint (POST /api/ncba/pool-transactions)
   app.post("/api/ncba/pool-transactions", async (req, res) => {

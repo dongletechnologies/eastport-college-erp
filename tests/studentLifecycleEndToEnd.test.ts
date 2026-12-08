@@ -29,11 +29,16 @@ describe('Eastport Full Student Lifecycle End-to-End Verification (Application -
     assert.strictEqual(nextRec, 'EITC-2612-042');
   });
 
-  it('Stage 3 & 5: First-time login syncs students & M-Pesa C2B auto-credits fee bills and student balances', () => {
+  it('Stage 3 & 5: First-time login syncs students & M-Pesa C2B / STK / Bank IPN auto-credit fee bills with SMS receipts', () => {
     const serverTs = fs.readFileSync(path.join(rootDir, 'server.ts'), 'utf8');
     assert.match(serverTs, /Synchronize student record if user is a student/);
-    assert.match(serverTs, /Idempotent Auto-Credit into Student Financial Ledger/);
-    assert.match(serverTs, /REC-MPESA-\$\{transId\}/);
+    assert.match(serverTs, /function matchStudentByAccountRef/);
+    assert.match(serverTs, /async function processIncomingStudentPayment/);
+    assert.match(serverTs, /pendingStkRequests\.set\(/);
+    assert.match(serverTs, /app\.post\("\/api\/ncba\/ipn", handleBankIpnWebhook\)/);
+    assert.match(serverTs, /app\.post\("\/api\/bank\/ipn", handleBankIpnWebhook\)/);
+    assert.match(serverTs, /EASTPORT COLLEGE: Confirmed\. Received KES/);
+    assert.match(serverTs, /OnfonSmsService\.sendSms/);
   });
 
   it('Stage 2 -> 6 Full Chain: Enrol Student -> Settle Fees -> Post to Graduation List -> Approve -> Confer -> Alumni & Clearance', () => {
