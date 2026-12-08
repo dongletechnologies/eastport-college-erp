@@ -582,6 +582,7 @@ export class AlumniService {
       format: "a4"
     });
 
+    const pageHeight = doc.internal.pageSize.getHeight();
     const primaryColor = [15, 23, 42]; // Slate-900 / Navy
     const slateDark = [30, 41, 59]; // Slate-800
 
