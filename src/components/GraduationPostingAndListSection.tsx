@@ -197,6 +197,8 @@ export default function GraduationPostingAndListSection({
 
   // Edit Single Graduand Entry Modal
   const [editingEntry, setEditingEntry] = useState<GraduationListEntry | null>(null);
+  const [editAdmissionNo, setEditAdmissionNo] = useState("");
+  const [editCourseName, setEditCourseName] = useState("");
   const [editAward, setEditAward] = useState<AlumniRecord["awardLevel"]>("Diploma");
   const [editClassification, setEditClassification] = useState("Credit");
   const [editStatus, setEditStatus] = useState<GraduationListEntryStatus>("Provisional");
@@ -536,6 +538,8 @@ export default function GraduationPostingAndListSection({
     if (!editingEntry) return;
     const liveBal = getLiveBalance(editingEntry);
     const updated = AlumniService.updateGraduationListEntry(editingEntry.id, {
+      admissionNo: editAdmissionNo.trim(),
+      courseName: editCourseName.trim() || editingEntry.courseName,
       awardLevel: editAward,
       classification: editClassification,
       listStatus: editStatus,
@@ -1016,7 +1020,7 @@ export default function GraduationPostingAndListSection({
                                   <td className="py-2.5 px-3">
                                     <div className="font-bold text-slate-900">{entry.fullName}</div>
                                     <div className="font-mono text-[10px] text-slate-500">
-                                      {entry.admissionNo} {entry.phone ? `• ${entry.phone}` : ""}
+                                      {entry.admissionNo || "Adm No Pending"} {entry.phone ? `• ${entry.phone}` : ""}
                                     </div>
                                   </td>
                                   <td className="py-2.5 px-3">
@@ -1057,6 +1061,8 @@ export default function GraduationPostingAndListSection({
                                           type="button"
                                           onClick={() => {
                                             setEditingEntry(entry);
+                                            setEditAdmissionNo(entry.admissionNo || "");
+                                            setEditCourseName(entry.courseName || "");
                                             setEditAward(entry.awardLevel);
                                             setEditClassification(entry.classification);
                                             setEditStatus(entry.listStatus);
@@ -1114,7 +1120,7 @@ export default function GraduationPostingAndListSection({
                               <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
                               <td className="py-2.5 px-3">
                                 <div className="font-bold text-slate-900">{entry.fullName}</div>
-                                <div className="font-mono text-[10px] text-slate-500">{entry.admissionNo}</div>
+                                <div className="font-mono text-[10px] text-slate-500">{entry.admissionNo || "Adm No Pending"}</div>
                               </td>
                               <td className="py-2.5 px-3">
                                 <div className="font-semibold text-slate-800">{entry.courseName}</div>
@@ -1153,6 +1159,8 @@ export default function GraduationPostingAndListSection({
                                       type="button"
                                       onClick={() => {
                                         setEditingEntry(entry);
+                                        setEditAdmissionNo(entry.admissionNo || "");
+                                        setEditCourseName(entry.courseName || "");
                                         setEditAward(entry.awardLevel);
                                         setEditClassification(entry.classification);
                                         setEditStatus(entry.listStatus);
@@ -1873,7 +1881,7 @@ export default function GraduationPostingAndListSection({
               <div>
                 <h3 className="font-extrabold text-sm text-slate-900">Edit Graduand Listing</h3>
                 <p className="text-xs text-slate-500">
-                  <strong>{editingEntry.fullName}</strong> ({editingEntry.admissionNo})
+                  <strong>{editingEntry.fullName}</strong> ({editingEntry.admissionNo || "Adm No Pending"})
                 </p>
               </div>
               <button type="button" onClick={() => setEditingEntry(null)} className="p-1 hover:bg-slate-100 rounded-lg cursor-pointer">
@@ -1882,6 +1890,29 @@ export default function GraduationPostingAndListSection({
             </div>
 
             <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">System Admission No</label>
+                  <input
+                    type="text"
+                    value={editAdmissionNo}
+                    onChange={(e) => setEditAdmissionNo(e.target.value)}
+                    placeholder="e.g. EITC/CNA/041/025 (or leave blank)"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Course / Program</label>
+                  <input
+                    type="text"
+                    value={editCourseName}
+                    onChange={(e) => setEditCourseName(e.target.value)}
+                    placeholder="e.g. Caregiving / Certified Nurse Assistant (CNA)"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-900"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Award Level</label>
                 <select

@@ -4236,7 +4236,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                                 <div className="min-w-0">
                                   <div className="font-black text-slate-900 truncate">{g.fullName}</div>
                                   <div className="text-[11px] font-mono font-bold text-[#1b2a6b]">
-                                    {g.admissionNo} &bull; {g.awardLevel}
+                                    {g.admissionNo ? g.admissionNo : "Adm No Pending"} &bull; {g.awardLevel}
                                   </div>
                                 </div>
                               </div>

@@ -494,9 +494,9 @@ export function loadPublicGraduationLists(
         })
         .map<PublicGraduandItem>((e) => ({
           id: e.id,
-          admissionNo: e.admissionNo,
+          admissionNo: e.admissionNo || "",
           fullName: e.fullName,
-          courseName: e.courseName,
+          courseName: e.courseName || "Graduating Class of 2026",
           schoolDepartment: e.schoolDepartment,
           awardLevel: e.awardLevel,
           classification: e.classification,
