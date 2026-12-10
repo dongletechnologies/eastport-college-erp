@@ -74,13 +74,13 @@ export const EVENT_CATEGORIES: SchoolEvent["category"][] = [
 export const DEFAULT_COLLEGE_SCHOOL_EVENTS: SchoolEvent[] = [
   {
     id: "EVT-GRAD-2026",
-    title: "12th Annual Graduation & Valedictory Ceremony",
+    title: "1st Annual Graduation & Valedictory Ceremony",
     description:
-      "Official conferment of Diplomas, Craft Certificates, and Artisan Credentials to the Eastport International Training College Graduating Class of 2026. Graduands are advised to complete final fee and departmental clearance and collect gowns ahead of ceremony day.",
+      "Historic 1st Annual Graduation Ceremony & conferment of Diplomas, Certificates, and Artisan Credentials to the Eastport International Training College Graduating Class of 2026 at Kericho Primary Grounds.",
     date: "2026-12-11",
     startTime: "08:30",
     endTime: "15:00",
-    location: "Eastport College Kericho Convention Grounds",
+    location: "Kericho Primary Grounds",
     category: "Graduation",
     audience: "All",
     organizer: "Office of the Registrar & Academic Dean",
@@ -441,6 +441,13 @@ export async function fetchLivePublicEventsAndCms(): Promise<{
     console.warn("[WebsiteEvents] Live public fetch notice:", err);
     return {};
   }
+}
+
+export function formatPublicAwardLabel(awardLevel?: string): string {
+  const val = String(awardLevel || "").trim();
+  if (!val) return "Certificate";
+  if (val.toLowerCase() === "craft certificate") return "Certificate";
+  return val;
 }
 
 /**

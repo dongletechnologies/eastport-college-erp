@@ -2121,7 +2121,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                         </h4>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        Editing authorized demographics and registry records for {student.fullName}. System-generated admission number is immutable.
+                        Editing authorized demographics and registry records for {student.fullName}. Admission number is permanent.
                       </p>
                     </div>
                   </div>
@@ -2143,15 +2143,12 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                      {/* Admission Number: System Generated & Immutable */}
+                      {/* Admission Number */}
                       <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
                         <div className="flex items-center justify-between mb-1">
                           <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
                             <Lock className="w-3 h-3 text-slate-400" />
-                            Admission Number (ADM No.)
-                          </span>
-                          <span className="text-[9px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded-full uppercase">
-                            System Generated
+                            Admission Number
                           </span>
                         </div>
                         <div className="flex items-center justify-between mt-1.5">
@@ -2159,11 +2156,11 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
                             {student.admissionNo}
                           </span>
                           <span className="text-[9.5px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <Lock className="w-2.5 h-2.5" /> Immutable
+                            <Lock className="w-2.5 h-2.5" /> Locked
                           </span>
                         </div>
                         <p className="text-[10px] text-slate-400 mt-1.5 leading-tight">
-                          System generated upon enrollment. Protected from modification to preserve relational fee bills, receipts, and KNEC exam marks.
+                          Protected to preserve fee bills, receipts, and exam records.
                         </p>
                       </div>
 

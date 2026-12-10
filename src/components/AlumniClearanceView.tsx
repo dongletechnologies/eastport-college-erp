@@ -339,15 +339,39 @@ export default function AlumniClearanceView({
     );
   };
 
-  return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Top Banner Header */}
-      <div className="bg-gradient-to-r from-[#0b3c5d] via-[#114b73] to-[#0b3c5d] rounded-2xl p-6 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 opacity-10 flex items-center pr-8 pointer-events-none">
-          <GraduationCap className="w-64 h-64 text-white" />
-        </div>
+  const isGraduationFocusTab =
+    activeSubTab === "graduation_list" || activeSubTab === "graduation_postings";
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+  return (
+    <div className={isGraduationFocusTab ? "space-y-2.5 animate-in fade-in duration-200" : "space-y-6 animate-in fade-in duration-200"}>
+      {/* Top Banner Header — Compact strip on Graduation List so student names sit right at top */}
+      <div
+        className={`bg-gradient-to-r from-[#0b3c5d] via-[#114b73] to-[#0b3c5d] rounded-2xl text-white shadow-md relative overflow-hidden ${
+          isGraduationFocusTab ? "px-5 py-3" : "p-6 shadow-xl"
+        }`}
+      >
+        {!isGraduationFocusTab && (
+          <div className="absolute right-0 top-0 bottom-0 opacity-10 flex items-center pr-8 pointer-events-none">
+            <GraduationCap className="w-64 h-64 text-white" />
+          </div>
+        )}
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {isGraduationFocusTab ? (
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-amber-400/20 border border-amber-400/40 shrink-0">
+                <GraduationCap className="w-5 h-5 text-amber-300" />
+              </div>
+              <div>
+                <h1 className="text-base md:text-lg font-black tracking-tight text-white leading-tight">
+                  1st Annual Graduation Ceremony &mdash; Official List &amp; Postings
+                </h1>
+                <p className="text-[11px] text-slate-200">
+                  {schoolName} &bull; Friday, 11/12/2026 &bull; Kericho Primary Grounds
+                </p>
+              </div>
+            </div>
+          ) : (
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[10px] font-mono font-black uppercase px-2.5 py-0.5 rounded-full flex items-center gap-1">
@@ -365,6 +389,7 @@ export default function AlumniClearanceView({
               Publish official graduation congregations, build and approve course-grouped graduation lists for {schoolName}, manage 6-department institutional clearance, and track alumni &amp; certificate dispatch.
             </p>
           </div>
+          )}
 
           {/* Quick Action Buttons */}
           {canManageGraduation && (
@@ -389,40 +414,42 @@ export default function AlumniClearanceView({
           )}
         </div>
 
-        {/* Metric Cards Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
-            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Total Graduated Alumni</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-white font-mono">{metrics.totalAlumni}</span>
-              <span className="text-[10px] text-emerald-300 font-bold">Archived</span>
+        {/* Metric Cards Bar (Shown on Alumni/Clearance tabs only so Graduation List names sit at top) */}
+        {!isGraduationFocusTab && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
+            <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Total Graduated Alumni</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-xl font-black text-white font-mono">{metrics.totalAlumni}</span>
+                <span className="text-[10px] text-emerald-300 font-bold">Archived</span>
+              </div>
             </div>
-          </div>
 
-          <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
-            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Employment &amp; Business Rate</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-amber-300 font-mono">{metrics.employmentRate}%</span>
-              <span className="text-[10px] text-slate-300">Employed / Founders</span>
+            <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Employment &amp; Business Rate</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-xl font-black text-amber-300 font-mono">{metrics.employmentRate}%</span>
+                <span className="text-[10px] text-slate-300">Employed / Founders</span>
+              </div>
             </div>
-          </div>
 
-          <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
-            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Clearance In Progress</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-white font-mono">{metrics.pendingClearanceCount}</span>
-              <span className="text-[10px] text-amber-300 font-bold">Candidates</span>
+            <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Clearance In Progress</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-xl font-black text-white font-mono">{metrics.pendingClearanceCount}</span>
+                <span className="text-[10px] text-amber-300 font-bold">Candidates</span>
+              </div>
             </div>
-          </div>
 
-          <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
-            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Certificates Dispatched</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-emerald-400 font-mono">{metrics.certificatesIssuedCount}</span>
-              <span className="text-[10px] text-slate-300">Signed &amp; Collected</span>
+            <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Certificates Dispatched</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-xl font-black text-emerald-400 font-mono">{metrics.certificatesIssuedCount}</span>
+                <span className="text-[10px] text-slate-300">Signed &amp; Collected</span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Navigation Sub-Tabs */}

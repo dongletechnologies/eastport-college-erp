@@ -20,6 +20,8 @@ describe("Live Website Events & 11/12/2026 Graduation Ceremony Sync", () => {
     const grad = DEFAULT_COLLEGE_SCHOOL_EVENTS.find((ev) => ev.id === "EVT-GRAD-2026");
     assert.ok(grad, "Default events must include EVT-GRAD-2026");
     assert.equal(grad.date, "2026-12-11", "Graduation Ceremony date must be 2026-12-11 (11/12/2026)");
+    assert.match(grad.title, /1st Annual Graduation/i, "Must identify this as the 1st Annual Graduation Ceremony");
+    assert.equal(grad.location, "Kericho Primary Grounds", "Graduation venue must be Kericho Primary Grounds");
     assert.equal(grad.category, "Graduation");
     assert.equal(grad.publishToWebsite, true);
     assert.equal(grad.featuredOnWebsite, true);
@@ -46,12 +48,12 @@ describe("Live Website Events & 11/12/2026 Graduation Ceremony Sync", () => {
     const customEvents: SchoolEvent[] = [
       {
         id: "EVT-GRAD-2026",
-        title: "12th Annual Graduation Ceremony (Updated Venue)",
+        title: "1st Annual Graduation Ceremony (Updated)",
         description: "Updated gown collection and ceremony arrival time: 07:30 AM.",
         date: "2026-12-11",
         startTime: "08:00",
         endTime: "15:30",
-        location: "Kericho Green Stadium Convention Pavilion",
+        location: "Kericho Primary Grounds",
         category: "Graduation",
         audience: "All",
         organizer: "Academic Registrar",
@@ -79,13 +81,13 @@ describe("Live Website Events & 11/12/2026 Graduation Ceremony Sync", () => {
 
     const dbEvents = EastportCollegeDatabase.get<SchoolEvent[]>("events");
     assert.equal(dbEvents.length, 2);
-    assert.equal(dbEvents[0].location, "Kericho Green Stadium Convention Pavilion");
+    assert.equal(dbEvents[0].location, "Kericho Primary Grounds");
 
     // Public website should only receive published events (publishToWebsite !== false)
     const websiteList = loadPublicWebsiteEvents(undefined, refDate);
     assert.equal(websiteList.length, 1, "Internal-only events must be excluded from public website");
-    assert.equal(websiteList[0].title, "12th Annual Graduation Ceremony (Updated Venue)");
-    assert.equal(websiteList[0].location, "Kericho Green Stadium Convention Pavilion");
+    assert.equal(websiteList[0].title, "1st Annual Graduation Ceremony (Updated)");
+    assert.equal(websiteList[0].location, "Kericho Primary Grounds");
     assert.equal(websiteList[0].kenyanDate, "11/12/2026");
 
     // Clean up test memory state
@@ -117,10 +119,10 @@ describe("Live Website Events & 11/12/2026 Graduation Ceremony Sync", () => {
     const postings: GraduationPosting[] = [
       {
         id: "GRAD-2026-DEC11",
-        title: "12th Annual Graduation & Valedictory Ceremony - Class of 2026",
+        title: "1st Annual Graduation & Valedictory Ceremony - Class of 2026",
         graduationYear: 2026,
         graduationDate: "2026-12-11",
-        venue: "Eastport College Kericho Convention Grounds",
+        venue: "Kericho Primary Grounds",
         status: "Final List Published",
         publishToWebsite: true,
         publicListScope: "approved_only",

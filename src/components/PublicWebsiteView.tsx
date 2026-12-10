@@ -76,6 +76,7 @@ import { getWebsiteCmsContent, WebsiteCmsContent } from "../services/websiteCmsS
 import {
   WebsiteEventItem,
   PublicGraduationListBundle,
+  formatPublicAwardLabel,
   loadPublicWebsiteEvents,
   loadPublicGraduationLists,
   getFeaturedWebsiteEvent,
@@ -532,6 +533,8 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [selectedPublicGradPostingId, setSelectedPublicGradPostingId] = useState<string>("");
   const [publicGradSearch, setPublicGradSearch] = useState<string>("");
   const [publicGradCourseFilter, setPublicGradCourseFilter] = useState<string>("All");
+  const [publicGradViewMode, setPublicGradViewMode] = useState<"table" | "grouped">("grouped");
+  const [showPublicGradDetails, setShowPublicGradDetails] = useState<boolean>(false);
 
   // Newsletter Subscription State
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -4082,45 +4085,52 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         </div>
       )}
 
-      {/* 7a. OFFICIAL PUBLIC GRADUATION LIST LOOKUP MODAL (Synced Live from ERP) */}
+      {/* 7a. OFFICIAL PUBLIC GRADUATION LIST LOOKUP MODAL (Max-Visibility Names-First Design) */}
       {graduationListModalOpen && (
         <div
           onClick={(e) => {
             if (e.target === e.currentTarget) setGraduationListModalOpen(false);
           }}
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 cursor-pointer"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 cursor-pointer"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl max-w-4xl w-full text-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-slideUp border border-slate-200 cursor-default"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-6xl w-full h-[93vh] text-slate-800 shadow-2xl overflow-hidden flex flex-col animate-slideUp border border-slate-200 cursor-default"
           >
-            {/* Header */}
-            <div className="p-5 sm:p-6 bg-gradient-to-r from-[#1b2a6b] to-slate-900 text-white flex items-start justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] font-mono font-black uppercase bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">
-                    Official Graduation List
-                  </span>
-                  <span className="text-[10px] font-mono font-bold bg-white/10 text-amber-200 border border-white/20 px-2.5 py-0.5 rounded-full">
-                    {activePublicGradBundle?.posting.graduationDate || "2026-12-11 (11/12/2026)"}
-                  </span>
-                  {activePublicGradBundle && (
-                    <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full">
-                      {activePublicGradBundle.posting.status}
-                    </span>
-                  )}
+            {/* Compact Single-Row Header */}
+            <div className="px-4 sm:px-6 py-3 bg-gradient-to-r from-[#1b2a6b] to-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-xl bg-amber-400/20 border border-amber-400/40 shrink-0 hidden sm:flex">
+                  <GraduationCap className="w-5 h-5 text-amber-300" />
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black font-serif text-white">
-                  {activePublicGradBundle?.posting.title || "12th Annual Graduation & Valedictory Ceremony — Class of 2026"}
-                </h3>
-                <p className="text-xs text-slate-300">
-                  Verify your name, admission number, course program, and award classification directly from the Office of the Registrar.
-                </p>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm sm:text-lg font-black font-serif text-white truncate">
+                      {activePublicGradBundle?.posting.title || "1st Annual Graduation & Valedictory Ceremony — Class of 2026"}
+                    </h3>
+                    {activePublicGradBundle && (
+                      <span className="text-[10px] font-mono font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shrink-0">
+                        {activePublicGradBundle.totalCount} Graduands
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-200 mt-0.5">
+                    <span className="font-mono text-amber-200 font-bold">
+                      {activePublicGradBundle?.posting.graduationDate || "2026-12-11"} (11/12/2026)
+                    </span>
+                    <span>&bull;</span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-amber-300" />
+                      <span>{activePublicGradBundle?.posting.venue || "Kericho Primary Grounds"}</span>
+                    </span>
+                  </div>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setGraduationListModalOpen(false)}
-                className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer transition-colors"
+                className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer transition-colors shrink-0"
+                title="Close Graduation List"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4128,71 +4138,24 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
             {activePublicGradBundle && activePublicGradBundle.totalCount > 0 ? (
               <>
-                {/* Ceremony Info Strip + Multi-Posting Selector */}
-                <div className="px-5 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 space-y-3">
-                  {publicGraduationLists.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase">Select Congregation:</span>
-                      <select
-                        value={activePublicGradBundle.posting.id}
-                        onChange={(e) => {
-                          setSelectedPublicGradPostingId(e.target.value);
-                          setPublicGradCourseFilter("All");
-                        }}
-                        className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900"
-                      >
-                        {publicGraduationLists.map((b) => (
-                          <option key={b.posting.id} value={b.posting.id}>
-                            {b.posting.title} ({b.posting.graduationDate}) — {b.totalCount} Graduands
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="bg-white rounded-xl p-2.5 border border-slate-200">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Ceremony Date</span>
-                      <span className="font-mono font-black text-[#1b2a6b]">{activePublicGradBundle.posting.graduationDate}</span>
-                    </div>
-                    <div className="bg-white rounded-xl p-2.5 border border-slate-200">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Venue</span>
-                      <span className="font-bold text-slate-800 line-clamp-1">{activePublicGradBundle.posting.venue}</span>
-                    </div>
-                    <div className="bg-white rounded-xl p-2.5 border border-slate-200">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Gown Collection</span>
-                      <span className="font-bold text-slate-700 line-clamp-1">{activePublicGradBundle.posting.gownCollectionDates || "Registrar Desk"}</span>
-                    </div>
-                    <div className="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
-                      <span className="text-[10px] font-bold uppercase text-emerald-700 block">Published Graduands</span>
-                      <span className="font-mono font-black text-emerald-900 text-sm">
-                        {activePublicGradBundle.totalCount} Listed
-                      </span>
-                    </div>
-                  </div>
-
-                  {activePublicGradBundle.posting.noticeInstructions && (
-                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
-                      <strong>Registrar Notice:</strong> {activePublicGradBundle.posting.noticeInstructions}
-                    </div>
-                  )}
-
-                  {/* Search & Course Filter */}
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <div className="relative flex-1">
+                {/* Ultra-Compact Single-Line Sticky Search, Course Filter, Layout Toggle & Collapsible Info */}
+                <div className="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200 shrink-0 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative flex-1 min-w-[200px]">
                       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={publicGradSearch}
                         onChange={(e) => setPublicGradSearch(e.target.value)}
-                        placeholder="Search by Student Name or Admission No (e.g. EITC/CNA/001/26)..."
-                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1b2a6b]"
+                        placeholder="Search by Graduand Name or Admission Number..."
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1b2a6b]"
                       />
                     </div>
+
                     <select
                       value={publicGradCourseFilter}
                       onChange={(e) => setPublicGradCourseFilter(e.target.value)}
-                      className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 sm:max-w-xs"
+                      className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 max-w-[230px]"
                     >
                       <option value="All">All Courses ({activePublicGradBundle.courses.length})</option>
                       {activePublicGradBundle.courses.map((c) => (
@@ -4201,59 +4164,184 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                         </option>
                       ))}
                     </select>
+
+                    {/* Layout Switcher: By Course vs Full Roster Table */}
+                    <div className="flex items-center gap-0.5 bg-slate-200/80 p-0.5 rounded-xl">
+                      <button
+                        type="button"
+                        onClick={() => setPublicGradViewMode("grouped")}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                          publicGradViewMode === "grouped"
+                            ? "bg-[#1b2a6b] text-white shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        By Course
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPublicGradViewMode("table")}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                          publicGradViewMode === "table"
+                            ? "bg-[#1b2a6b] text-white shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        Full Roster ({filteredPublicGraduands.length})
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPublicGradDetails(!showPublicGradDetails)}
+                      className="px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-[11px] font-bold cursor-pointer transition-colors"
+                    >
+                      {showPublicGradDetails ? "Hide Ceremony Info" : "Ceremony Details"}
+                    </button>
                   </div>
+
+                  {/* Collapsible Ceremony Info & Registrar Notice (Collapsed by default so names fill the screen!) */}
+                  {showPublicGradDetails && (
+                    <div className="pt-2 border-t border-slate-200 space-y-2 animate-fadeIn">
+                      {publicGraduationLists.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-bold text-slate-500 uppercase">Congregation:</span>
+                          <select
+                            value={activePublicGradBundle.posting.id}
+                            onChange={(e) => {
+                              setSelectedPublicGradPostingId(e.target.value);
+                              setPublicGradCourseFilter("All");
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                          >
+                            {publicGraduationLists.map((b) => (
+                              <option key={b.posting.id} value={b.posting.id}>
+                                {b.posting.title} ({b.posting.graduationDate}) — {b.totalCount} Graduands
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div className="bg-white rounded-xl p-2 border border-slate-200">
+                          <span className="text-[10px] font-bold uppercase text-slate-400 block">Date</span>
+                          <span className="font-mono font-black text-[#1b2a6b]">{activePublicGradBundle.posting.graduationDate}</span>
+                        </div>
+                        <div className="bg-white rounded-xl p-2 border border-slate-200">
+                          <span className="text-[10px] font-bold uppercase text-slate-400 block">Venue</span>
+                          <span className="font-bold text-slate-800">{activePublicGradBundle.posting.venue}</span>
+                        </div>
+                        <div className="bg-white rounded-xl p-2 border border-slate-200">
+                          <span className="text-[10px] font-bold uppercase text-slate-400 block">Rehearsal</span>
+                          <span className="font-mono font-bold text-slate-700">{activePublicGradBundle.posting.rehearsalDate || "2026-12-10"}</span>
+                        </div>
+                        <div className="bg-white rounded-xl p-2 border border-slate-200">
+                          <span className="text-[10px] font-bold uppercase text-slate-400 block">Gown Collection</span>
+                          <span className="font-bold text-slate-700">{activePublicGradBundle.posting.gownCollectionDates || "Main Office"}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Course-Grouped Official Graduation List */}
-                <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
-                  {groupedPublicGraduands.length === 0 ? (
-                    <div className="py-10 text-center space-y-2">
+                {/* Maximized Scrollable Graduands Roster (~85% of viewport!) */}
+                <div className="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50/40 space-y-4">
+                  {filteredPublicGraduands.length === 0 ? (
+                    <div className="py-12 text-center space-y-2">
                       <GraduationCap className="w-10 h-10 text-slate-300 mx-auto" />
                       <p className="text-sm font-bold text-slate-700">No graduand matched "{publicGradSearch}"</p>
                       <p className="text-xs text-slate-500">
                         Check the spelling of your name or admission number, or contact the Academic Registrar desk.
                       </p>
                     </div>
+                  ) : publicGradViewMode === "table" ? (
+                    <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="bg-slate-900 text-white text-[11px] uppercase tracking-wider sticky top-0 z-10">
+                            <tr>
+                              <th className="py-2.5 px-3.5 w-12 font-mono">#</th>
+                              <th className="py-2.5 px-3.5">Graduand Full Name</th>
+                              <th className="py-2.5 px-3.5">Admission Number</th>
+                              <th className="py-2.5 px-3.5">Course / Program</th>
+                              <th className="py-2.5 px-3.5">Award</th>
+                              <th className="py-2.5 px-3.5 text-right">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {filteredPublicGraduands.map((g, idx) => (
+                              <tr key={g.id} className="odd:bg-white even:bg-slate-50/70 hover:bg-indigo-50/50 transition-colors">
+                                <td className="py-2.5 px-3.5 font-mono text-xs font-bold text-slate-400">
+                                  {String(idx + 1).padStart(2, "0")}
+                                </td>
+                                <td className="py-2.5 px-3.5">
+                                  <span className="text-[13px] sm:text-sm font-black text-slate-950 tracking-tight uppercase">
+                                    {g.fullName}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3.5 font-mono text-xs font-bold text-[#1b2a6b] whitespace-nowrap">
+                                  {g.admissionNo || "—"}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-xs font-semibold text-slate-800">
+                                  {g.courseName}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-xs text-slate-600 whitespace-nowrap">
+                                  {formatPublicAwardLabel(g.awardLevel)}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                                  <span
+                                    className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                      g.listStatus === "Cleared & Approved" || g.listStatus === "Conferred"
+                                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                        : "bg-amber-50 text-amber-800 border-amber-200"
+                                    }`}
+                                  >
+                                    {g.listStatus === "Cleared & Approved" ? "Approved" : g.listStatus}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   ) : (
                     groupedPublicGraduands.map(([courseName, list]) => (
-                      <div key={courseName} className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-2xs">
+                      <div key={courseName} className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
                         <div className="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
-                          <h4 className="text-xs sm:text-sm font-black tracking-tight">{courseName}</h4>
-                          <span className="text-[10px] font-mono font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
+                          <h4 className="text-xs sm:text-sm font-black tracking-wide uppercase">{courseName}</h4>
+                          <span className="text-[11px] font-mono font-black bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full shrink-0">
                             {list.length} {list.length === 1 ? "Graduand" : "Graduands"}
                           </span>
                         </div>
-                        <div className="divide-y divide-slate-100">
+                        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-slate-100">
                           {list.map((g, idx) => (
                             <div
                               key={g.id}
-                              className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50 text-xs"
+                              className="px-4 py-3 bg-white hover:bg-indigo-50/40 flex items-center justify-between gap-3 transition-colors"
                             >
                               <div className="flex items-center gap-3 min-w-0">
-                                <span className="text-[10px] font-mono font-bold text-slate-400 w-6 shrink-0">
-                                  {String(idx + 1).padStart(2, "0")}.
+                                <span className="w-7 h-7 rounded-lg bg-[#1b2a6b]/8 border border-[#1b2a6b]/15 text-[#1b2a6b] font-mono text-xs font-black flex items-center justify-center shrink-0">
+                                  {String(idx + 1).padStart(2, "0")}
                                 </span>
                                 <div className="min-w-0">
-                                  <div className="font-black text-slate-900 truncate">{g.fullName}</div>
-                                  <div className="text-[11px] font-mono font-bold text-[#1b2a6b]">
-                                    {g.admissionNo ? g.admissionNo : "Adm No Pending"} &bull; {g.awardLevel}
+                                  <div className="text-[13px] sm:text-sm font-black text-slate-950 tracking-tight uppercase truncate">
+                                    {g.fullName}
+                                  </div>
+                                  <div className="text-[11px] font-mono font-bold text-[#1b2a6b] mt-0.5 truncate">
+                                    {g.admissionNo ? `${g.admissionNo} \u2022 ` : ""}{formatPublicAwardLabel(g.awardLevel)}
                                   </div>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2 shrink-0 pl-9 sm:pl-0">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                                  {g.classification}
-                                </span>
-                                <span
-                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
-                                    g.listStatus === "Cleared & Approved" || g.listStatus === "Conferred"
-                                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                                      : "bg-amber-50 text-amber-800 border-amber-200"
-                                  }`}
-                                >
-                                  {g.listStatus}
-                                </span>
-                              </div>
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${
+                                  g.listStatus === "Cleared & Approved" || g.listStatus === "Conferred"
+                                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                    : "bg-amber-50 text-amber-800 border-amber-200"
+                                }`}
+                              >
+                                {g.listStatus === "Cleared & Approved" ? "Approved" : g.listStatus}
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -4263,16 +4351,16 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                 </div>
               </>
             ) : (
-              <div className="p-8 sm:p-10 text-center space-y-4">
+              <div className="p-8 sm:p-10 text-center space-y-4 flex-1 flex flex-col items-center justify-center">
                 <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
                   <GraduationCap className="w-8 h-8 text-amber-600" />
                 </div>
                 <div className="space-y-1.5 max-w-xl mx-auto">
                   <h4 className="text-lg font-black text-slate-900 font-serif">
-                    Official Graduation List — Friday, 11 December 2026 (11/12/2026)
+                    1st Annual Graduation Ceremony — Friday, 11 December 2026 (Kericho Primary Grounds)
                   </h4>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    The Office of the Academic Registrar is finalizing clearance verification for the Class of 2026. Once published from the ERP Graduation Office, all approved graduands will appear live and searchable here by Name, Admission Number, and Course.
+                    The Office of the Academic Registrar is finalizing clearance verification for the inaugural Class of 2026. Once published from the ERP Graduation Office, all approved graduands will appear live and searchable here by Name, Admission Number, and Course.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -4300,15 +4388,15 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </div>
             )}
 
-            {/* Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] text-slate-500 font-mono">
-                Office of the Academic Registrar &bull; Eastport International Training College
+            {/* Slim Footer */}
+            <div className="px-4 sm:px-6 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+              <span className="text-[11px] text-slate-500 font-mono truncate">
+                1st Annual Graduation &bull; Kericho Primary Grounds &bull; Showing {filteredPublicGraduands.length} of {activePublicGradBundle?.totalCount || 0}
               </span>
               <button
                 type="button"
                 onClick={() => setGraduationListModalOpen(false)}
-                className="px-5 py-2 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs cursor-pointer"
+                className="px-4 py-1.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs cursor-pointer shrink-0"
               >
                 Close
               </button>

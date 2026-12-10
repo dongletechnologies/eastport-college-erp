@@ -1702,7 +1702,7 @@ export type GraduationPostingStatus =
 
 export interface GraduationPosting {
   id: string;
-  title: string; // e.g. "6th Annual TVETA Graduation Congregation - Class of 2026"
+  title: string; // e.g. "1st Annual Graduation & Valedictory Ceremony - Class of 2026"
   graduationYear: number;
   graduationDate: string;
   venue: string;

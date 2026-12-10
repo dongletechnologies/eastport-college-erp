@@ -125,7 +125,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
     date: "2026-12-11",
     startTime: "08:30",
     endTime: "15:00",
-    location: "Eastport College Kericho Convention Grounds",
+    location: "Kericho Primary Grounds",
     category: "Graduation",
     audience: "All",
     organizer: userName || "Office of the Registrar",
@@ -1103,7 +1103,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                         date: "2026-12-11",
                         startTime: "08:30",
                         endTime: "15:00",
-                        location: "Eastport College Kericho Convention Grounds",
+                        location: "Kericho Primary Grounds",
                         category: "Graduation",
                         audience: "All",
                         organizer: userName || "Office of the Registrar",
@@ -1228,7 +1228,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                         required
                         value={cmsEventForm.title}
                         onChange={(e) => setCmsEventForm({ ...cmsEventForm, title: e.target.value })}
-                        placeholder="e.g. 12th Annual Graduation & Valedictory Ceremony"
+                        placeholder="e.g. 1st Annual Graduation & Valedictory Ceremony"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900"
                       />
                     </div>
@@ -1271,7 +1271,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                         required
                         value={cmsEventForm.location}
                         onChange={(e) => setCmsEventForm({ ...cmsEventForm, location: e.target.value })}
-                        placeholder="e.g. Eastport College Kericho Convention Grounds"
+                        placeholder="e.g. Kericho Primary Grounds"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"
                       />
                     </div>

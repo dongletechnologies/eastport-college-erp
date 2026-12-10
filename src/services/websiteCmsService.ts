@@ -213,7 +213,7 @@ export const COLLEGE_PHOTO_PRESETS: PhotoPreset[] = [
   },
   {
     id: "preset-stud-2",
-    title: "Annual Graduation & Valedictory Ceremony",
+    title: "1st Annual Graduation & Valedictory Ceremony",
     category: "Students & Graduation",
     url: "/photos/home-hero-graduation.jpg",
     description: "Celebrating Eastport graduates receiving accredited diplomas and certificates."

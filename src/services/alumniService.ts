@@ -1185,7 +1185,7 @@ export class AlumniService {
       doc.setFontSize(6.6);
       doc.setTextColor(255, 255, 255);
       doc.text("#", 14.5, y + 4.2);
-      doc.text("ADMISSION NO.", 22, y + 4.2);
+      doc.text("ADMISSION NUMBER", 22, y + 4.2);
       doc.text("GRADUAND FULL NAME", 56, y + 4.2);
       doc.text("AWARD", 118, y + 4.2);
       doc.text("CLASSIFICATION", 145, y + 4.2);
@@ -1246,7 +1246,7 @@ export class AlumniService {
 
         doc.setFont("helvetica", "normal");
         doc.setTextColor(51, 65, 85);
-        doc.text(item.awardLevel || "Diploma", 118, curY + 4.2, { maxWidth: 25 });
+        doc.text(item.awardLevel === "Craft Certificate" ? "Certificate" : (item.awardLevel || "Diploma"), 118, curY + 4.2, { maxWidth: 25 });
         doc.text(item.classification || "Credit", 145, curY + 4.2, { maxWidth: 27 });
 
         doc.setFont("helvetica", "bold");
@@ -1312,13 +1312,13 @@ export class AlumniService {
       const liveBal = liveSt && typeof liveSt.balance === "number" ? liveSt.balance : e.feeBalanceSnapshot;
       return {
         "#": idx + 1,
-        "Admission No": e.admissionNo,
+        "Admission Number": e.admissionNo,
         "Full Name": e.fullName.toUpperCase(),
         "Gender": e.gender,
         "Phone": e.phone || liveSt?.phone || "",
         "Course / Program": e.courseName,
         "School / Department": e.schoolDepartment || "",
-        "Award Level": e.awardLevel,
+        "Award Level": e.awardLevel === "Craft Certificate" ? "Certificate" : e.awardLevel,
         "Classification": e.classification,
         "Live Fee Balance (KES)": liveBal,
         "Fee Clearance": liveBal <= 0 ? "Cleared" : "Has Balance",

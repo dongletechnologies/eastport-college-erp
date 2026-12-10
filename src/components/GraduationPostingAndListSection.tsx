@@ -162,6 +162,7 @@ export default function GraduationPostingAndListSection({
   const [statusFilter, setStatusFilter] = useState("All");
   const [feeFilter, setFeeFilter] = useState<"All" | "Cleared" | "Balance">("All");
   const [viewMode, setViewMode] = useState<"table" | "grouped">("grouped");
+  const [showCeremonyDetailsStrip, setShowCeremonyDetailsStrip] = useState<boolean>(false);
 
   // Posting Modal (Create / Edit)
   const [postingModalOpen, setPostingModalOpen] = useState(false);
@@ -169,7 +170,7 @@ export default function GraduationPostingAndListSection({
   const [formTitle, setFormTitle] = useState("");
   const [formYear, setFormYear] = useState<number>(2026);
   const [formDate, setFormDate] = useState("2026-12-11");
-  const [formVenue, setFormVenue] = useState("Eastport College Kericho Convention Grounds");
+  const [formVenue, setFormVenue] = useState("Kericho Primary Grounds");
   const [formTheme, setFormTheme] = useState("Empowering Technical Excellence & Innovation");
   const [formChiefGuest, setFormChiefGuest] = useState("Director General, TVETA Kenya");
   const [formClearanceDeadline, setFormClearanceDeadline] = useState("2026-12-09");
@@ -180,7 +181,7 @@ export default function GraduationPostingAndListSection({
   const [formPublishToWebsite, setFormPublishToWebsite] = useState<boolean>(true);
   const [formPublicListScope, setFormPublicListScope] = useState<"approved_only" | "provisional_and_approved">("provisional_and_approved");
   const [formInstructions, setFormInstructions] = useState(
-    "All prospective graduands must verify their names, admission numbers, and course titles on the provisional list and clear all pending fee balances before the clearance deadline."
+    "Congratulations to the inaugural Eastport International Training College Graduating Class of 2026! Join us for our 1st Annual Graduation & Valedictory Ceremony at Kericho Primary Grounds on Friday, 11 December 2026 at 08:30 AM."
   );
 
   // Post Students to List Modal
@@ -329,10 +330,10 @@ export default function GraduationPostingAndListSection({
   const openCreatePostingModal = () => {
     const year = new Date().getFullYear();
     setEditingPostingId(null);
-    setFormTitle(`12th Annual Graduation & Valedictory Ceremony - Class of ${year}`);
+    setFormTitle(`1st Annual Graduation & Valedictory Ceremony - Class of ${year}`);
     setFormYear(year);
     setFormDate(`${year}-12-11`);
-    setFormVenue("Eastport College Kericho Convention Grounds");
+    setFormVenue("Kericho Primary Grounds");
     setFormTheme("Empowering Technical Excellence & Career Readiness");
     setFormChiefGuest("Director General, TVETA Kenya");
     setFormClearanceDeadline(`${year}-12-09`);
@@ -343,7 +344,7 @@ export default function GraduationPostingAndListSection({
     setFormPublishToWebsite(true);
     setFormPublicListScope("provisional_and_approved");
     setFormInstructions(
-      "All prospective graduands must verify their names, admission numbers, and course titles on the graduation list and clear all pending fee balances before the clearance deadline."
+      "Congratulations to the inaugural Eastport International Training College Graduating Class of 2026! Join us for our 1st Annual Graduation & Valedictory Ceremony at Kericho Primary Grounds on Friday, 11 December 2026 at 08:30 AM."
     );
     setPostingModalOpen(true);
   };
@@ -632,46 +633,51 @@ export default function GraduationPostingAndListSection({
       )}
 
       {/* ===================================================================== */}
-      {/* TAB A: OFFICIAL GRADUATION LIST LISTING                               */}
+      {/* TAB A: OFFICIAL GRADUATION LIST LISTING (Compact Header -> Names First) */}
       {/* ===================================================================== */}
       {mode === "graduation_list" && (
-        <div className="space-y-4">
-          {/* Top Ceremony Selector & Actions Bar */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex-1 min-w-0">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  Active Graduation Posting / Congregation
-                </label>
+        <div className="space-y-2.5">
+          {/* Compact Single-Card Control Bar */}
+          <div className="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-2xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
                 {visiblePostings.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <>
                     <select
                       value={selectedPostingId}
                       onChange={(e) => {
                         setSelectedPostingId(e.target.value);
                         setCourseFilter("All");
                       }}
-                      className="flex-1 min-w-[240px] max-w-xl py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0b3c5d]"
+                      className="flex-1 min-w-[220px] max-w-lg py-1.5 px-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-extrabold text-slate-900 focus:outline-none focus:border-[#0b3c5d]"
                     >
                       {visiblePostings.map(p => {
                         const cnt = allEntries.filter(e => e.postingId === p.id).length;
                         return (
                           <option key={p.id} value={p.id}>
-                            {p.title} ({p.graduationDate}) — {cnt} Listed [{p.status}]
+                            {p.title} ({p.graduationDate}) — {cnt} Listed
                           </option>
                         );
                       })}
                     </select>
                     {activePosting && (
-                      <span
-                        className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${getPostingStatusBadge(
-                          activePosting.status
-                        )}`}
-                      >
-                        {activePosting.status}
-                      </span>
+                      <>
+                        <span className="text-[11px] font-mono font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-1 rounded-lg">
+                          {activePosting.graduationDate} &bull; {activePosting.venue}
+                        </span>
+                        <span className="text-[11px] font-mono font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                          {listMetrics.total} Listed ({listMetrics.approved + listMetrics.conferred} Approved)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowCeremonyDetailsStrip(!showCeremonyDetailsStrip)}
+                          className="text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 border border-indigo-200 px-2 py-1 rounded-lg cursor-pointer"
+                        >
+                          {showCeremonyDetailsStrip ? "Hide Details" : "Ceremony Info"}
+                        </button>
+                      </>
                     )}
-                  </div>
+                  </>
                 ) : (
                   <p className="text-xs text-slate-500">
                     No graduation posting has been created yet.
@@ -680,23 +686,23 @@ export default function GraduationPostingAndListSection({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 {canManageGraduation && (
                   <>
                     <button
                       type="button"
                       onClick={openCreatePostingModal}
-                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>New Posting</span>
+                      <span>New</span>
                     </button>
 
                     {activePosting && (
                       <button
                         type="button"
                         onClick={() => handleTogglePostingWebsite(activePosting)}
-                        className={`px-3 py-2 font-bold text-xs rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 py-1.5 font-bold text-xs rounded-lg border transition-all flex items-center gap-1 cursor-pointer ${
                           activePosting.status !== "Draft" &&
                           (activePosting.publishToWebsite === true ||
                             (activePosting.publishToWebsite !== false &&
@@ -704,7 +710,7 @@ export default function GraduationPostingAndListSection({
                             ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300"
                             : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
                         }`}
-                        title="Publish or hide this Graduation List on the public college website (eastportinternationalcollege.ac.ke)"
+                        title="Publish or hide this Graduation List on eastportinternationalcollege.ac.ke"
                       >
                         <Globe className="w-3.5 h-3.5" />
                         <span>
@@ -712,8 +718,8 @@ export default function GraduationPostingAndListSection({
                           (activePosting.publishToWebsite === true ||
                             (activePosting.publishToWebsite !== false &&
                               (activePosting.status === "Final List Published" || activePosting.status === "Conferred")))
-                            ? "Live on Website"
-                            : "Publish to Website"}
+                            ? "Live on Site"
+                            : "Publish to Site"}
                         </span>
                       </button>
                     )}
@@ -722,10 +728,10 @@ export default function GraduationPostingAndListSection({
                       <button
                         type="button"
                         onClick={() => openStudentPickerForPosting(activePosting.id)}
-                        className="px-3.5 py-2 bg-[#0b3c5d] hover:bg-[#114b73] text-white font-bold text-xs rounded-lg shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#0b3c5d] hover:bg-[#114b73] text-white font-bold text-xs rounded-lg shadow-xs transition-all flex items-center gap-1 cursor-pointer"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
-                        <span>Post Students to List</span>
+                        <span>Post Students</span>
                       </button>
                     )}
 
@@ -733,10 +739,10 @@ export default function GraduationPostingAndListSection({
                       <button
                         type="button"
                         onClick={handleBulkApproveCleared}
-                        className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-xs transition-all flex items-center gap-1 cursor-pointer"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
-                        <span>Approve Fee-Cleared</span>
+                        <span>Approve Cleared</span>
                       </button>
                     )}
 
@@ -744,10 +750,10 @@ export default function GraduationPostingAndListSection({
                       <button
                         type="button"
                         onClick={() => setConferModalOpen(true)}
-                        className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-lg shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-lg shadow-xs transition-all flex items-center gap-1 cursor-pointer"
                       >
                         <GraduationCap className="w-3.5 h-3.5" />
-                        <span>Confer Approved ({listMetrics.approved})</span>
+                        <span>Confer ({listMetrics.approved})</span>
                       </button>
                     )}
                   </>
@@ -758,17 +764,17 @@ export default function GraduationPostingAndListSection({
                     <button
                       type="button"
                       onClick={() => AlumniService.generateGraduationListPdf(activePosting, filteredEntries, students)}
-                      className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                       title="Download Official Graduation List PDF"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>PDF List</span>
+                      <span>PDF</span>
                     </button>
                     {canManageGraduation && (
                       <button
                         type="button"
                         onClick={() => AlumniService.exportGraduationListExcel(activePosting, filteredEntries, students)}
-                        className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                         title="Export Graduation List to Excel (.xlsx)"
                       >
                         <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -780,32 +786,95 @@ export default function GraduationPostingAndListSection({
               </div>
             </div>
 
-            {/* Active Ceremony Details Strip */}
-            {activePosting && (
-              <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-                <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+            {/* Collapsible Ceremony Details Strip (Hidden by default so names appear immediately!) */}
+            {activePosting && showCeremonyDetailsStrip && (
+              <div className="pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+                <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">Ceremony Date</span>
                   <span className="font-bold text-slate-800 font-mono">{activePosting.graduationDate}</span>
                 </div>
-                <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-100 col-span-1 sm:col-span-2">
+                <div className="bg-slate-50 rounded-lg p-2 border border-slate-100 col-span-1 sm:col-span-2">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">Venue</span>
                   <span className="font-bold text-slate-800 line-clamp-1">{activePosting.venue}</span>
                 </div>
-                <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">Clearance Deadline</span>
                   <span className="font-bold text-amber-700 font-mono">{activePosting.clearanceDeadline || "TBA"}</span>
                 </div>
-                <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Listed</span>
-                  <span className="font-black text-[#0b3c5d] font-mono text-sm">{listMetrics.total}</span>
+                <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Rehearsal</span>
+                  <span className="font-bold text-slate-800 font-mono">{activePosting.rehearsalDate || "TBA"}</span>
                 </div>
-                <div className="bg-emerald-50 rounded-lg p-2.5 border border-emerald-100">
-                  <span className="text-[10px] font-bold uppercase text-emerald-700 block">Approved / Conferred</span>
-                  <span className="font-black text-emerald-800 font-mono text-sm">
-                    {listMetrics.approved + listMetrics.conferred}
-                    <span className="text-[10px] font-normal text-emerald-700 ml-1">({listMetrics.provisional} prov.)</span>
-                  </span>
+                <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Gown Window</span>
+                  <span className="font-bold text-slate-800">{activePosting.gownCollectionDates || "Registrar Desk"}</span>
                 </div>
+              </div>
+            )}
+
+            {/* Single-Row Search, Filters & View Toggle (Merged right into the top bar!) */}
+            {activePosting && (
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search graduand name, admission no, course..."
+                    value={listSearch}
+                    onChange={(e) => setListSearch(e.target.value)}
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#0b3c5d] focus:bg-white"
+                  />
+                </div>
+
+                <select
+                  value={courseFilter}
+                  onChange={(e) => setCourseFilter(e.target.value)}
+                  className="py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 max-w-[210px]"
+                >
+                  <option value="All">All Courses ({listedCourses.length})</option>
+                  {listedCourses.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700"
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="Cleared & Approved">Approved ({listMetrics.approved})</option>
+                  <option value="Provisional">Provisional ({listMetrics.provisional})</option>
+                  <option value="Deferred">Deferred ({listMetrics.deferred})</option>
+                  <option value="Conferred">Conferred ({listMetrics.conferred})</option>
+                </select>
+
+                <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grouped")}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
+                      viewMode === "grouped" ? "bg-[#0b3c5d] text-white" : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Layers className="w-3 h-3" />
+                    <span>By Course</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("table")}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
+                      viewMode === "table" ? "bg-[#0b3c5d] text-white" : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <List className="w-3 h-3" />
+                    <span>All Names</span>
+                  </button>
+                </div>
+
+                <span className="text-slate-500 font-mono text-[11px] ml-auto">
+                  <strong>{filteredEntries.length}</strong> / {postingEntries.length}
+                </span>
               </div>
             )}
           </div>
@@ -873,97 +942,7 @@ export default function GraduationPostingAndListSection({
             </div>
           ) : (
             <>
-              {/* Filters & View Mode Toolbar */}
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-6 gap-2.5">
-                  <div className="md:col-span-2 relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search graduand name, admission no, course..."
-                      value={listSearch}
-                      onChange={(e) => setListSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:border-[#0b3c5d] focus:bg-white"
-                    />
-                  </div>
-
-                  <select
-                    value={courseFilter}
-                    onChange={(e) => setCourseFilter(e.target.value)}
-                    className="py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
-                  >
-                    <option value="All">All Courses ({listedCourses.length})</option>
-                    {listedCourses.map(c => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={awardFilter}
-                    onChange={(e) => setAwardFilter(e.target.value)}
-                    className="py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
-                  >
-                    <option value="All">All Award Levels</option>
-                    {AWARD_LEVELS.map(a => (
-                      <option key={a} value={a}>{a}</option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
-                  >
-                    <option value="All">All List Statuses</option>
-                    <option value="Cleared & Approved">Cleared &amp; Approved ({listMetrics.approved})</option>
-                    <option value="Provisional">Provisional ({listMetrics.provisional})</option>
-                    <option value="Deferred">Deferred ({listMetrics.deferred})</option>
-                    <option value="Conferred">Conferred ({listMetrics.conferred})</option>
-                  </select>
-
-                  <select
-                    value={feeFilter}
-                    onChange={(e) => setFeeFilter(e.target.value as any)}
-                    className="py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
-                  >
-                    <option value="All">All Fee Balances</option>
-                    <option value="Cleared">Fee Cleared (KES 0)</option>
-                    <option value="Balance">Has Pending Balance</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold uppercase text-slate-400 mr-1">Listing Layout:</span>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("grouped")}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
-                        viewMode === "grouped" ? "bg-[#0b3c5d] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      <Layers className="w-3 h-3" />
-                      <span>Grouped by Course (Booklet)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("table")}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
-                        viewMode === "table" ? "bg-[#0b3c5d] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      <List className="w-3 h-3" />
-                      <span>Flat Table</span>
-                    </button>
-                  </div>
-
-                  <span className="text-slate-500 font-mono text-[11px]">
-                    Showing <strong>{filteredEntries.length}</strong> of {postingEntries.length} graduand(s)
-                  </span>
-                </div>
-              </div>
-
-              {/* Graduation List Output */}
+              {/* Graduation List Output — Crisp High-Contrast Names Immediately Visible */}
               {filteredEntries.length === 0 ? (
                 <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-2.5">
                   <Users className="w-10 h-10 text-slate-300 mx-auto" />
@@ -1003,7 +982,7 @@ export default function GraduationPostingAndListSection({
                           <thead>
                             <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                               <th className="py-2 px-3 w-10">#</th>
-                              <th className="py-2 px-3">Admission No &amp; Graduand Name</th>
+                              <th className="py-2 px-3">Admission Number &amp; Graduand Name</th>
                               <th className="py-2 px-3">Award &amp; Classification</th>
                               <th className="py-2 px-3 text-center">Live Fee Balance</th>
                               <th className="py-2 px-3 text-center">List Status</th>
@@ -1015,16 +994,16 @@ export default function GraduationPostingAndListSection({
                             {groupItems.map((entry, idx) => {
                               const liveBal = getLiveBalance(entry);
                               return (
-                                <tr key={entry.id} className="hover:bg-slate-50/80 transition-colors">
-                                  <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
+                                <tr key={entry.id} className="odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/40 transition-colors">
+                                  <td className="py-2.5 px-3 font-mono font-bold text-slate-400 text-xs">{String(idx + 1).padStart(2, "0")}</td>
                                   <td className="py-2.5 px-3">
-                                    <div className="font-bold text-slate-900">{entry.fullName}</div>
-                                    <div className="font-mono text-[10px] text-slate-500">
-                                      {entry.admissionNo || "Adm No Pending"} {entry.phone ? `• ${entry.phone}` : ""}
+                                    <div className="font-black text-[13px] text-slate-950 tracking-tight uppercase">{entry.fullName}</div>
+                                    <div className="font-mono text-[11px] font-bold text-[#0b3c5d] mt-0.5">
+                                      {entry.admissionNo || "—"} {entry.phone ? `• ${entry.phone}` : ""}
                                     </div>
                                   </td>
                                   <td className="py-2.5 px-3">
-                                    <div className="font-semibold text-slate-800">{entry.awardLevel}</div>
+                                    <div className="font-semibold text-slate-800">{entry.awardLevel === "Craft Certificate" ? "Certificate" : entry.awardLevel}</div>
                                     <div className="text-[10px] text-indigo-700 font-bold">{entry.classification}</div>
                                   </td>
                                   <td className="py-2.5 px-3 text-center font-mono">
@@ -1103,7 +1082,7 @@ export default function GraduationPostingAndListSection({
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
                           <th className="py-2.5 px-3 w-10">#</th>
-                          <th className="py-2.5 px-3">Admission No &amp; Name</th>
+                          <th className="py-2.5 px-3">Admission Number &amp; Name</th>
                           <th className="py-2.5 px-3">Course / Program</th>
                           <th className="py-2.5 px-3">Award &amp; Honors</th>
                           <th className="py-2.5 px-3 text-center">Live Balance</th>
@@ -1116,18 +1095,18 @@ export default function GraduationPostingAndListSection({
                         {filteredEntries.map((entry, idx) => {
                           const liveBal = getLiveBalance(entry);
                           return (
-                            <tr key={entry.id} className="hover:bg-slate-50/80 transition-colors">
-                              <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
+                            <tr key={entry.id} className="odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/40 transition-colors">
+                              <td className="py-2.5 px-3 font-mono font-bold text-slate-400 text-xs">{String(idx + 1).padStart(2, "0")}</td>
                               <td className="py-2.5 px-3">
-                                <div className="font-bold text-slate-900">{entry.fullName}</div>
-                                <div className="font-mono text-[10px] text-slate-500">{entry.admissionNo || "Adm No Pending"}</div>
+                                <div className="font-black text-[13px] text-slate-950 tracking-tight uppercase">{entry.fullName}</div>
+                                <div className="font-mono text-[11px] font-bold text-[#0b3c5d] mt-0.5">{entry.admissionNo || "—"}</div>
                               </td>
                               <td className="py-2.5 px-3">
                                 <div className="font-semibold text-slate-800">{entry.courseName}</div>
                                 <div className="text-[10px] text-slate-400">{entry.schoolDepartment}</div>
                               </td>
                               <td className="py-2.5 px-3">
-                                <div className="font-semibold text-slate-800">{entry.awardLevel}</div>
+                                <div className="font-semibold text-slate-800">{entry.awardLevel === "Craft Certificate" ? "Certificate" : entry.awardLevel}</div>
                                 <div className="text-[10px] text-indigo-700 font-bold">{entry.classification}</div>
                               </td>
                               <td className="py-2.5 px-3 text-center font-mono">
@@ -1467,7 +1446,7 @@ export default function GraduationPostingAndListSection({
                   required
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="e.g. 6th Annual TVETA Graduation Congregation - Class of 2026"
+                  placeholder="e.g. 1st Annual Graduation & Valedictory Ceremony - Class of 2026"
                   className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-semibold focus:bg-white focus:border-[#0b3c5d] focus:outline-none"
                 />
               </div>
@@ -1881,7 +1860,7 @@ export default function GraduationPostingAndListSection({
               <div>
                 <h3 className="font-extrabold text-sm text-slate-900">Edit Graduand Listing</h3>
                 <p className="text-xs text-slate-500">
-                  <strong>{editingEntry.fullName}</strong> ({editingEntry.admissionNo || "Adm No Pending"})
+                  <strong>{editingEntry.fullName}</strong>{editingEntry.admissionNo ? ` (${editingEntry.admissionNo})` : ""}
                 </p>
               </div>
               <button type="button" onClick={() => setEditingEntry(null)} className="p-1 hover:bg-slate-100 rounded-lg cursor-pointer">
@@ -1892,7 +1871,7 @@ export default function GraduationPostingAndListSection({
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">System Admission No</label>
+                  <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Admission Number</label>
                   <input
                     type="text"
                     value={editAdmissionNo}
