@@ -1402,7 +1402,7 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
             
             <button
               onClick={() => {
-                window.open(`#/marks-audit?studentId=${studentId}&examId=${examId}`, "_blank");
+                window.open(`/marks-audit?studentId=${encodeURIComponent(studentId)}&examId=${encodeURIComponent(examId)}`, "_blank");
               }}
               className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black px-4 py-2.5 rounded-xl border border-indigo-700 shadow-sm transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
             >

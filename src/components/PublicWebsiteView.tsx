@@ -84,6 +84,7 @@ import {
 } from "../services/websiteEventsService";
 import { WebsiteCmsModal } from "./WebsiteCmsModal";
 import { EASTPORT_BLOG_POSTS, EastportBlogPost } from "../data/eastportBlogData";
+import { getCurrentRoutePath, navigateToCleanRoute, ROUTE_CHANGE_EVENT } from "../utils/cleanUrlRouter";
 
 export type WebsitePageTab =
   | "home"
@@ -337,27 +338,27 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
     }
   };
 
-  // Active Multi-Page Navigation State
+  // Active Multi-Page Navigation State (Clean Path Routing — Zero "#")
   const [activePage, setActivePage] = useState<WebsitePageTab>(() => {
     if (typeof window !== "undefined") {
-      const h = window.location.hash.toLowerCase();
-      if (h.includes("about") || h.includes("course") || h.includes("facult")) return "about";
-      if (h.includes("admission") || h.includes("apply-guide")) return "admissions";
-      if (h.includes("fee") || h.includes("aid")) return "fees";
-      if (h.includes("campus") || h.includes("life")) return "campus";
-      if (h.includes("blog") || h.includes("news") || h.includes("gazette")) return "blog";
-      if (h.includes("contact")) return "contact";
-      if (h.includes("apply") && !h.includes("guide")) return "apply";
+      const p = getCurrentRoutePath().toLowerCase();
+      if (p.includes("about") || p.includes("course") || p.includes("facult")) return "about";
+      if (p.includes("admission") || p.includes("apply-guide")) return "admissions";
+      if (p.includes("fee") || p.includes("aid")) return "fees";
+      if (p.includes("campus") || p.includes("life")) return "campus";
+      if (p.includes("blog") || p.includes("news") || p.includes("gazette")) return "blog";
+      if (p.includes("contact")) return "contact";
+      if (p.includes("apply") && !p.includes("guide")) return "apply";
     }
     return "home";
   });
 
-  // Keep Hash In Sync without causing page reloads or falling out of website
+  // Sync Clean Browser Path without "#" fragments or page reloads
   const navigateToPage = (page: WebsitePageTab | "courses" | "campus", sectionId?: string) => {
     if (page === "courses" || page === "campus") {
       setActivePage("about");
       if (typeof window !== "undefined") {
-        window.location.hash = "#/about";
+        navigateToCleanRoute(page === "courses" ? "/courses" : "/campus");
       }
       const targetId = page === "courses" ? "courses-catalog" : "campus-life";
       const scrollToTarget = (attemptsLeft = 8) => {
@@ -374,7 +375,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
     } else {
       setActivePage(page as WebsitePageTab);
       if (typeof window !== "undefined") {
-        window.location.hash = `#/${page}`;
+        navigateToCleanRoute(page === "home" ? "/" : `/${page}`);
       }
       if (sectionId) {
         const scrollToTarget = (attemptsLeft = 8) => {
@@ -395,31 +396,42 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
     setMobileMenuOpen(false);
   };
 
-  // Listen to hash changes while on the website
+  // Listen to browser back/forward and clean route changes while on the website
   useEffect(() => {
-    const handleHashSync = () => {
-      const h = window.location.hash.toLowerCase();
-      if (h.includes("about") || h.includes("course") || h.includes("facult") || h.includes("campus") || h.includes("profile") || h.includes("vision") || h.includes("mission")) {
+    const handleRouteSync = () => {
+      const p = getCurrentRoutePath().toLowerCase();
+      if (p.includes("graduation-list") || p === "/graduation") {
+        setActivePage("home");
+        setGraduationListModalOpen(true);
+        return;
+      }
+      if (p.includes("about") || p.includes("course") || p.includes("facult") || p.includes("campus") || p.includes("profile") || p.includes("vision") || p.includes("mission")) {
         setActivePage("about");
-        if (h.includes("course") || h.includes("facult")) {
+        if (p.includes("course") || p.includes("facult")) {
           setTimeout(() => {
             document.getElementById("courses-catalog")?.scrollIntoView({ behavior: "smooth" });
           }, 100);
-        } else if (h.includes("campus") || h.includes("life") || h.includes("hostel")) {
+        } else if (p.includes("campus") || p.includes("life") || p.includes("hostel")) {
           setTimeout(() => {
             document.getElementById("campus-life")?.scrollIntoView({ behavior: "smooth" });
           }, 100);
         }
       }
-      else if (h.includes("admission")) setActivePage("admissions");
-      else if (h.includes("fee") || h.includes("aid")) setActivePage("fees");
-      else if (h.includes("blog") || h.includes("news") || h.includes("gazette")) setActivePage("blog");
-      else if (h.includes("contact")) setActivePage("contact");
-      else if (h.includes("apply")) setActivePage("apply");
-      else if (h.includes("home") || h.includes("website") || h === "" || h === "#/") setActivePage("home");
+      else if (p.includes("admission")) setActivePage("admissions");
+      else if (p.includes("fee") || p.includes("aid")) setActivePage("fees");
+      else if (p.includes("blog") || p.includes("news") || p.includes("gazette")) setActivePage("blog");
+      else if (p.includes("contact")) setActivePage("contact");
+      else if (p.includes("apply")) setActivePage("apply");
+      else if (p.includes("home") || p.includes("website") || p === "/" || p === "") setActivePage("home");
     };
-    window.addEventListener("hashchange", handleHashSync);
-    return () => window.removeEventListener("hashchange", handleHashSync);
+    window.addEventListener("popstate", handleRouteSync);
+    window.addEventListener("hashchange", handleRouteSync);
+    window.addEventListener(ROUTE_CHANGE_EVENT, handleRouteSync);
+    return () => {
+      window.removeEventListener("popstate", handleRouteSync);
+      window.removeEventListener("hashchange", handleRouteSync);
+      window.removeEventListener(ROUTE_CHANGE_EVENT, handleRouteSync);
+    };
   }, []);
 
   // Mobile Menu Drawer State
@@ -525,8 +537,31 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [calendarModalOpen, setCalendarModalOpen] = useState(false);
   const [calendarCategoryFilter, setCalendarCategoryFilter] = useState<string>("all");
 
-  // Official Public Graduation List Modal State (Live-synced from ERP Graduation Module)
-  const [graduationListModalOpen, setGraduationListModalOpen] = useState(false);
+  // Official Public Graduation List Modal State (Live-synced from ERP Graduation Module & /graduation-list route)
+  const [graduationListModalOpen, setGraduationListModalOpen] = useState(() => {
+    if (typeof window !== "undefined") {
+      const p = getCurrentRoutePath().toLowerCase();
+      return p === "/graduation-list" || p === "/graduation";
+    }
+    return false;
+  });
+  const openGraduationListModal = () => {
+    setPublicGradSearch("");
+    setPublicGradCourseFilter("All");
+    setGraduationListModalOpen(true);
+    if (typeof window !== "undefined") {
+      navigateToCleanRoute("/graduation-list");
+    }
+  };
+  const closeGraduationListModal = () => {
+    setGraduationListModalOpen(false);
+    if (typeof window !== "undefined") {
+      const p = getCurrentRoutePath().toLowerCase();
+      if (p === "/graduation-list" || p === "/graduation") {
+        navigateToCleanRoute("/");
+      }
+    }
+  };
   const [publicGraduationLists, setPublicGraduationLists] = useState<PublicGraduationListBundle[]>(() =>
     loadPublicGraduationLists()
   );
@@ -1281,11 +1316,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           <div className="flex flex-col sm:flex-row lg:flex-col gap-2 w-full sm:w-auto">
                             <button
                               type="button"
-                              onClick={() => {
-                                setPublicGradSearch("");
-                                setPublicGradCourseFilter("All");
-                                setGraduationListModalOpen(true);
-                              }}
+                              onClick={openGraduationListModal}
                               className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
                             >
                               <GraduationCap className="w-4 h-4" />
@@ -3502,7 +3533,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                           </button>
 
                           <a
-                            href={`https://wa.me/?text=${encodeURIComponent(`${post.title} — Read on Eastport College Gazette: https://eastportinternationalcollege.ac.ke/#/blog`)}`}
+                            href={`https://wa.me/?text=${encodeURIComponent(`${post.title} — Read on Eastport College Gazette: https://eastportinternationalcollege.ac.ke/blog`)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
@@ -3622,7 +3653,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
 
                     <div className="flex items-center gap-2">
                       <a
-                        href={`https://wa.me/?text=${encodeURIComponent(`${selectedBlogPost.title} — Read on Eastport College: https://eastportinternationalcollege.ac.ke/#/blog`)}`}
+                        href={`https://wa.me/?text=${encodeURIComponent(`${selectedBlogPost.title} — Read on Eastport College: https://eastportinternationalcollege.ac.ke/blog`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-3xs"
@@ -4089,7 +4120,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
       {graduationListModalOpen && (
         <div
           onClick={(e) => {
-            if (e.target === e.currentTarget) setGraduationListModalOpen(false);
+            if (e.target === e.currentTarget) closeGraduationListModal();
           }}
           className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 cursor-pointer"
         >
@@ -4128,7 +4159,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setGraduationListModalOpen(false)}
+                onClick={closeGraduationListModal}
                 className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer transition-colors shrink-0"
                 title="Close Graduation List"
               >
@@ -4395,7 +4426,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
               </span>
               <button
                 type="button"
-                onClick={() => setGraduationListModalOpen(false)}
+                onClick={closeGraduationListModal}
                 className="px-4 py-1.5 bg-[#1b2a6b] hover:bg-[#152052] text-white font-black text-xs rounded-xl shadow-xs cursor-pointer shrink-0"
               >
                 Close

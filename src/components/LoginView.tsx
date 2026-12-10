@@ -17,6 +17,7 @@ import { validateCustomPassword } from "../lib/passwordPolicy";
 import { isTopSystemAdmin } from "../lib/accessControl";
 import { PasswordRequirementsBadge } from "./PasswordRequirementsBadge";
 import { getNextAdmissionNumber } from "../utils/idFormatter";
+import { navigateToCleanRoute } from "../utils/cleanUrlRouter";
 import { 
   Lock as LockIcon, 
   Key,
@@ -2217,7 +2218,7 @@ export default function LoginView({
                   type="button"
                   onClick={() => {
                     sessionStorage.removeItem("eastport_view_mode");
-                    window.location.hash = "#/website";
+                    navigateToCleanRoute("/");
                   }}
                   className="w-full py-1.5 sm:py-2 px-3 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/35 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
                 >

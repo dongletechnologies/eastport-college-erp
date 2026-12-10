@@ -19,6 +19,7 @@ import {
   generateStaffEmail,
   extractFirstName
 } from "../utils/idFormatter";
+import { navigateToCleanRoute } from "../utils/cleanUrlRouter";
 import { AcademicReportsSuite, calculateGradeByCurriculum, calculateCambridgeGrade, calculateKenyanGrade } from "./AcademicReportsSuite";
 import StudentSearchSelector from "./StudentSearchSelector";
 import BookSearchSelector from "./BookSearchSelector";
@@ -39698,7 +39699,7 @@ export default function ModuleViewsController(props: ControllerProps) {
               type="button"
               onClick={() => {
                 setAcademicsTab("courses");
-                window.location.hash = "#/academics";
+                navigateToCleanRoute("/academics");
               }}
               className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors shrink-0 cursor-pointer"
             >
@@ -41435,7 +41436,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           userName={props.userName}
           onOpenLiveWebsite={() => {
             sessionStorage.removeItem("eastport_view_mode");
-            window.location.hash = "#/website";
+            navigateToCleanRoute("/");
           }}
         />
       )}

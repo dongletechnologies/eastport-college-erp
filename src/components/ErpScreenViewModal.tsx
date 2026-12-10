@@ -72,8 +72,8 @@ export const ErpScreenViewModal: React.FC<ErpScreenViewModalProps> = ({
 
   const currentDims = getDeviceDimensions();
 
-  // Target URL for preview (keeps current tab context)
-  const targetUrl = `/?erp_preview=true#/${currentTab !== "dashboard" ? currentTab : ""}`;
+  // Target URL for preview (keeps current tab context without "#")
+  const targetUrl = `/portal?erp_preview=true${currentTab !== "dashboard" ? `&tab=${encodeURIComponent(currentTab)}` : ""}`;
 
   return (
     <div

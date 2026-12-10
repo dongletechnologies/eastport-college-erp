@@ -34,6 +34,14 @@ import { EastportCollegeDatabase, INITIAL_ROLE_PERMISSIONS, INITIAL_DAYS, INITIA
 import { DataConsistencyService } from "./services/dataConsistencyService";
 import { getSchoolBrandOptions } from "./lib/logoPresets";
 import {
+  getCurrentRoutePath,
+  getCurrentRouteQuery,
+  navigateToCleanRoute,
+  normalizeLegacyHashUrl,
+  resolveAppRouteKind,
+  ROUTE_CHANGE_EVENT
+} from "./utils/cleanUrlRouter";
+import {
   UserRole,
   UserAccount,
   StudentStatus,
@@ -202,7 +210,13 @@ export default function App() {
   const [eventParticipants, setEventParticipants] = useState<EventParticipant[]>(() => EastportCollegeDatabase.get<EventParticipant[]>("event_participants"));
 
   // 3. Application Portal States
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, setActiveTab] = useState(() => {
+    const q = getCurrentRouteQuery();
+    if (q.tab) return q.tab;
+    const p = getCurrentRoutePath().toLowerCase();
+    if (p === "/academics" || p.startsWith("/academics/")) return "academics";
+    return "dashboard";
+  });
   const [simulatedRole, setSimulatedRole] = useState<UserRole>(() => {
     const saved = localStorage.getItem("eastport_college_simulated_role");
     if (saved && Object.values(UserRole).includes(saved as UserRole)) {
@@ -1327,7 +1341,7 @@ export default function App() {
     setMobileSidebarOpen(false);
     const isMobileApp = typeof window !== "undefined" && (/EastportMobileApp/i.test(navigator.userAgent || "") || Boolean((window as any).EastportAndroidBridge));
     if (isMobileApp) {
-      window.location.hash = "#/portal";
+      navigateToCleanRoute("/portal", { replace: true });
     }
     handleLogActionAndAudit("Session Logged Out", "User signed out of institutional portal session");
   };
@@ -1763,25 +1777,24 @@ export default function App() {
     }
   };
 
-  // Helper to parse key-value pairs from URL hash
-  const parseHashParams = (hash: string) => {
-    const queryIndex = hash.indexOf("?");
-    if (queryIndex === -1) return {};
-    const queryStr = hash.slice(queryIndex + 1);
-    const params: Record<string, string> = {};
-    queryStr.split("&").forEach((pair) => {
-      const [key, val] = pair.split("=");
-      if (key) params[decodeURIComponent(key)] = decodeURIComponent(val || "");
-    });
-    return params;
-  };
-
-  // State to track hash route
-  const [currentHash, setCurrentHash] = useState(window.location.hash);
+  // Clean URL Route state (backed by History API; legacy #/... URLs auto-normalize with zero breakage)
+  const [routePath, setRoutePath] = useState<string>(() => {
+    normalizeLegacyHashUrl();
+    return getCurrentRoutePath();
+  });
 
   useEffect(() => {
-    const handleHashChange = () => {
-      setCurrentHash(window.location.hash);
+    normalizeLegacyHashUrl();
+    const handleRouteSync = () => {
+      normalizeLegacyHashUrl();
+      const nextPath = getCurrentRoutePath();
+      const nextQuery = getCurrentRouteQuery();
+      if (nextQuery.tab) {
+        setActiveTab(nextQuery.tab);
+      } else if (nextPath.toLowerCase() === "/academics" || nextPath.toLowerCase().startsWith("/academics/")) {
+        setActiveTab("academics");
+      }
+      setRoutePath(nextPath);
     };
     const handleStorageChange = (e?: any) => {
       // Reload states from database if updated elsewhere (like in a child tab or online portal)
@@ -1813,20 +1826,32 @@ export default function App() {
       }
     };
 
-    window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("popstate", handleRouteSync);
+    window.addEventListener("hashchange", handleRouteSync);
+    window.addEventListener(ROUTE_CHANGE_EVENT, handleRouteSync);
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("admissions_application_submitted", handleStorageChange);
     window.addEventListener("eastport_profile_updated", handleProfileCustomEvent);
     return () => {
-      window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("popstate", handleRouteSync);
+      window.removeEventListener("hashchange", handleRouteSync);
+      window.removeEventListener(ROUTE_CHANGE_EVENT, handleRouteSync);
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("admissions_application_submitted", handleStorageChange);
       window.removeEventListener("eastport_profile_updated", handleProfileCustomEvent);
     };
   }, []);
 
-  if (currentHash.startsWith("#/report-card") || currentHash.startsWith("#/transcript")) {
-    const params = parseHashParams(currentHash);
+  // Detect official Eastport Android APK WebView — the mobile app strictly opens the ERP Login Portal directly
+  const isMobileApkApp =
+    typeof window !== "undefined" &&
+    (/EastportMobileApp/i.test(navigator.userAgent || "") ||
+      Boolean((window as any).EastportAndroidBridge));
+
+  const resolvedRoute = resolveAppRouteKind(routePath, isLoggedIn, isMobileApkApp);
+
+  if (resolvedRoute === "transcript") {
+    const params = getCurrentRouteQuery();
     const rcProfile = EastportCollegeDatabase.get<any>("profile") || {};
     const rcBrand = getSchoolBrandOptions(rcProfile);
     return (
@@ -1851,8 +1876,8 @@ export default function App() {
     );
   }
 
-  if (currentHash.startsWith("#/marks-audit")) {
-    const params = parseHashParams(currentHash);
+  if (resolvedRoute === "marks_audit") {
+    const params = getCurrentRouteQuery();
     const auditProfile = EastportCollegeDatabase.get<any>("profile") || {};
     const auditBrand = getSchoolBrandOptions(auditProfile);
     return (
@@ -1877,65 +1902,27 @@ export default function App() {
     );
   }
 
-  // Detect official Eastport Android APK WebView — the mobile app strictly opens the ERP Login Portal directly
-  const isMobileApkApp =
-    typeof window !== "undefined" &&
-    (/EastportMobileApp/i.test(navigator.userAgent || "") ||
-      Boolean((window as any).EastportAndroidBridge));
-
-  // Check if hash route explicitly targets the ERP Login Portal
-  const isExplicitPortalRoute =
-    isMobileApkApp ||
-    currentHash.startsWith("#/portal") ||
-    currentHash.startsWith("#/login") ||
-    currentHash.startsWith("#/signin") ||
-    currentHash.startsWith("#/erp");
-
-  if (
-    currentHash.startsWith("#/apply") ||
-    currentHash.startsWith("#/online-application") ||
-    currentHash.startsWith("#/admissions-portal") ||
-    currentHash.startsWith("#/admissions/apply")
-  ) {
-    const params = parseHashParams(currentHash);
+  if (resolvedRoute === "apply") {
+    const params = getCurrentRouteQuery();
     return (
       <PublicOnlineApplicationPortal
         initialCourseId={params.courseId}
         onClose={() => {
-          window.location.hash = "#/website";
+          navigateToCleanRoute("/");
         }}
       />
     );
   }
 
-  // Public Institutional College Website route
-  // The public college website is the primary public view for visitors.
-  // It NEVER redirects to the portal unless the user explicitly navigates to #/portal or #/login.
-  const isWebsiteRoute =
-    !isExplicitPortalRoute &&
-    (!isLoggedIn ||
-      currentHash.startsWith("#/website") ||
-      currentHash.startsWith("#/courses") ||
-      currentHash.startsWith("#/about") ||
-      currentHash.startsWith("#/admissions") ||
-      currentHash.startsWith("#/fees") ||
-      currentHash.startsWith("#/campus") ||
-      currentHash.startsWith("#/blog") ||
-      currentHash.startsWith("#/news") ||
-      currentHash.startsWith("#/gazette") ||
-      currentHash.startsWith("#/contact") ||
-      currentHash.startsWith("#/home") ||
-      currentHash === "");
-
-  if (isWebsiteRoute) {
+  if (resolvedRoute === "website") {
     return (
-      <ErrorBoundary title="Public Institutional Website" onReset={() => { window.location.hash = "#/website"; window.location.reload(); }}>
+      <ErrorBoundary title="Public Institutional Website" onReset={() => { navigateToCleanRoute("/"); window.location.reload(); }}>
         <PublicWebsiteView
           onOpenPortalLogin={() => {
-            window.location.hash = "#/portal";
+            navigateToCleanRoute("/portal");
           }}
           onOpenApplication={(courseId) => {
-            window.location.hash = courseId ? `#/apply?courseId=${encodeURIComponent(courseId)}` : `#/apply`;
+            navigateToCleanRoute(courseId ? `/apply?courseId=${encodeURIComponent(courseId)}` : "/apply");
           }}
           currentUser={currentUser}
           role={simulatedRole}
@@ -1972,6 +1959,9 @@ export default function App() {
           }
           localStorage.setItem("eastport_college_is_logged_in", "true");
           setIsLoggedIn(true);
+          if (resolveAppRouteKind(getCurrentRoutePath(), true, isMobileApkApp) === "website") {
+            navigateToCleanRoute("/portal", { replace: true });
+          }
           
           if (role !== UserRole.SUPER_ADMIN && role !== UserRole.ADMIN) {
             setActiveTab("dashboard");
@@ -2232,7 +2222,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   sessionStorage.removeItem("eastport_view_mode");
-                  window.location.hash = "#/website";
+                  navigateToCleanRoute("/");
                 }}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 cursor-pointer shadow-3xs shrink-0"
                 title="Visit Public College Website & 253 Accredited Courses"

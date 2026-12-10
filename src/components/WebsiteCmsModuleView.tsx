@@ -340,7 +340,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                   onOpenLiveWebsite();
                 } else {
                   sessionStorage.removeItem("eastport_view_mode");
-                  window.open("#/website", "_blank");
+                  window.open("/", "_blank");
                 }
               }}
               className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600/90 hover:bg-indigo-600 text-white font-bold rounded-xl shadow-xs transition-all border border-indigo-400/40 cursor-pointer"
@@ -1608,7 +1608,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                 type="button"
                 onClick={() => {
                   sessionStorage.removeItem("eastport_view_mode");
-                  window.open("#/website", "_blank");
+                  window.open("/", "_blank");
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
               >
@@ -1638,7 +1638,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
                 </div>
                 <div className="bg-white px-3 py-0.5 rounded-md text-[11px] text-slate-700 border border-slate-300 flex items-center gap-1.5 max-w-xs truncate">
                   <Globe className="w-3 h-3 text-indigo-600 shrink-0" />
-                  <span>eastportinternationalcollege.ac.ke/#/website</span>
+                  <span>eastportinternationalcollege.ac.ke/</span>
                 </div>
                 <span className="text-[10px] text-slate-400 font-bold uppercase">
                   {previewViewport}
@@ -1648,7 +1648,7 @@ export const WebsiteCmsModuleView: React.FC<WebsiteCmsModuleViewProps> = ({
               {/* Embedded Site Frame */}
               <iframe
                 key={previewKey}
-                src="#/website"
+                src="/website"
                 title="Eastport Live Website Preview"
                 className="w-full flex-1 border-0"
               />

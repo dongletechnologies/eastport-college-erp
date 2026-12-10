@@ -128,10 +128,10 @@ public class MainActivity extends AppCompatActivity {
         if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
             String url = intent.getData().toString();
             if (url.startsWith("https://eastportinternationalcollege.ac.ke")) {
-                if (!url.contains("#/")) {
-                    return PORTAL_URL;
+                if (url.contains("#/portal") || url.contains("/portal") || url.contains("/apply")) {
+                    return url;
                 }
-                return url;
+                return PORTAL_URL;
             }
         }
         return PORTAL_URL;
@@ -317,9 +317,11 @@ public class MainActivity extends AppCompatActivity {
                 + "if(window.__eastportNativeBridgeReady)return;"
                 + "window.__eastportNativeBridgeReady=true;"
                 + "function enforcePortalMode(){"
+                + "  var p=(window.location.pathname||'/').toLowerCase();"
                 + "  var h=(window.location.hash||'').toLowerCase();"
-                + "  if(!h||h==='#'||h==='#/'||h.indexOf('#/website')===0||h.indexOf('#/home')===0){"
-                + "    window.location.hash='#/portal';"
+                + "  if(h.indexOf('#/website')===0||h.indexOf('#/home')===0||h==='#/'||h==='#'||p==='/'||p.indexOf('/website')===0||p.indexOf('/home')===0){"
+                + "    if(window.history&&window.history.replaceState){window.history.replaceState({},'','/portal');}"
+                + "    window.dispatchEvent(new PopStateEvent('popstate'));"
                 + "  }"
                 + "  var btns=document.querySelectorAll('button,a');"
                 + "  for(var i=0;i<btns.length;i++){"
@@ -334,6 +336,7 @@ public class MainActivity extends AppCompatActivity {
                 + "  }"
                 + "}"
                 + "enforcePortalMode();"
+                + "window.addEventListener('popstate',enforcePortalMode);"
                 + "window.addEventListener('hashchange',enforcePortalMode);"
                 + "if(window.MutationObserver&&document.body){"
                 + "  new MutationObserver(enforcePortalMode).observe(document.body,{childList:true,subtree:true});"

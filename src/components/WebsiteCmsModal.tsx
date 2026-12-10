@@ -1424,7 +1424,7 @@ export const WebsiteCmsModal: React.FC<WebsiteCmsModalProps> = ({
                           {isCreatingNewBlog ? "Compose New Academic Gazette Article" : `Edit Article: ${editingBlog.title}`}
                         </h4>
                         <p className="text-[11px] text-slate-500">
-                          Articles publish directly to the public website under News &amp; Gazette (#/blog).
+                          Articles publish directly to the public website under News &amp; Gazette (/blog).
                         </p>
                       </div>
                     </div>
