@@ -1243,8 +1243,17 @@ export default function ModuleViewsController(props: ControllerProps) {
     "applicants" | "crm_leads"
   >("crm_leads");
   const [inquiries, setInquiries] = useState<InquiryRecord[]>(() => {
+    try {
+      const dbInq = EastportCollegeDatabase.get<InquiryRecord[]>("inquiries" as any);
+      if (Array.isArray(dbInq) && dbInq.length > 0) return dbInq;
+    } catch {}
     const saved = localStorage.getItem("reception_admission_inquiries");
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {}
+    }
     const today = new Date().toISOString().split("T")[0];
     return [
       {
@@ -1286,6 +1295,47 @@ export default function ModuleViewsController(props: ControllerProps) {
     ];
   });
 
+  const persistInquiries = (nextInquiries: InquiryRecord[]) => {
+    setInquiries(nextInquiries);
+    try {
+      localStorage.setItem("reception_admission_inquiries", JSON.stringify(nextInquiries));
+    } catch {}
+    try {
+      EastportCollegeDatabase.save("inquiries" as any, nextInquiries);
+    } catch {}
+  };
+
+  const resolveCourseClassIdForAdmission = (rawCourseOrGrade?: string, explicitCourseId?: string): string => {
+    if (explicitCourseId) {
+      const byExplicit = props.classes.find(
+        (c) => c.id.toLowerCase() === explicitCourseId.trim().toLowerCase()
+      );
+      if (byExplicit) return byExplicit.id;
+    }
+    const raw = String(rawCourseOrGrade || "").trim();
+    if (raw) {
+      const norm = raw.toLowerCase().replace(/\s/g, "");
+      const [prefixRaw, ...restParts] = raw.split(" - ");
+      const codePrefix = (prefixRaw || "").trim().toLowerCase();
+      const namePartNorm = restParts.join(" - ").trim().toLowerCase().replace(/\s/g, "");
+      const matched = props.classes.find((c) => {
+        const cid = (c.id || "").toLowerCase();
+        const ccode = String((c as any).code || "").toLowerCase();
+        const cname = (c.name || "").toLowerCase().replace(/\s/g, "");
+        return (
+          cid.replace(/\s/g, "") === norm ||
+          cname === norm ||
+          (namePartNorm && cname === namePartNorm) ||
+          (codePrefix && (ccode === codePrefix || cid === codePrefix)) ||
+          (namePartNorm && cname.includes(namePartNorm)) ||
+          cname.includes(norm)
+        );
+      });
+      if (matched) return matched.id;
+    }
+    return props.classes[0]?.id || "BUS-D-BM";
+  };
+
   const [inquirySearch, setInquirySearch] = useState("");
   const [showAddInquiryForm, setShowAddInquiryForm] = useState(false);
 
@@ -1303,14 +1353,35 @@ export default function ModuleViewsController(props: ControllerProps) {
     localStorage.setItem("reception_admission_inquiries", JSON.stringify(inquiries));
   }, [inquiries]);
 
-  // Real-time listener for direct student online applications
+  // Real-time listener for direct student online applications & cross-device sync
   useEffect(() => {
     const handleInboundApplication = (e?: any) => {
       try {
+        const detail = e?.detail || e;
+        if (detail?.inquiries && Array.isArray(detail.inquiries)) {
+          setInquiries(detail.inquiries);
+          localStorage.setItem("reception_admission_inquiries", JSON.stringify(detail.inquiries));
+          return;
+        }
+        if (detail?.inquiry && detail.inquiry.id) {
+          setInquiries((prev) => {
+            const next = [detail.inquiry, ...prev.filter((i) => i.id !== detail.inquiry.id)];
+            try {
+              localStorage.setItem("reception_admission_inquiries", JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+          return;
+        }
+        const dbInq = EastportCollegeDatabase.get<InquiryRecord[]>("inquiries" as any);
+        if (Array.isArray(dbInq) && dbInq.length > 0) {
+          setInquiries(dbInq);
+          return;
+        }
         const saved = localStorage.getItem("reception_admission_inquiries");
         if (saved) {
           const parsed = JSON.parse(saved);
-          setInquiries(parsed);
+          if (Array.isArray(parsed)) setInquiries(parsed);
         }
       } catch (err) {
         console.error("Failed refreshing admissions inquiries:", err);
@@ -4394,7 +4465,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     };
 
     props.onUpdateApplicants([newApplicant, ...props.applicants]);
-    setInquiries([newInquiry, ...inquiries]);
+    persistInquiries([newInquiry, ...inquiries]);
 
     // Send SMS receipt to student
     const sms: DirectMessage = {
@@ -4591,7 +4662,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       }
       return i;
     });
-    setInquiries(updatedInquiries);
+    persistInquiries(updatedInquiries);
 
     const lead = inquiries.find(i => i.id === leadId);
     if (lead) {
@@ -4638,7 +4709,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       dateCreated: today
     };
 
-    setInquiries([newInq, ...inquiries]);
+    persistInquiries([newInq, ...inquiries]);
     logAction("Inquiry Registered", `Logged pre-admission prospective lead from parent ${newInqParent} for candidate ${newInqStudent}`);
 
     const parentDM: DirectMessage = {
@@ -4672,21 +4743,15 @@ export default function ModuleViewsController(props: ControllerProps) {
     let createdApplicant: Applicant | null = null;
     let autoOnboardAlertMessage = "";
 
-    // Helper to match Class applied
-    const matchClassForGrade = (grade: string) => {
-      const matched = props.classes.find(c => 
-        c.name.toLowerCase().replace(/\s/g, "") === grade.toLowerCase().replace(/\s/g, "") ||
-        c.id.toLowerCase().replace(/\s/g, "") === grade.toLowerCase().replace(/\s/g, "")
-      );
-      return matched ? matched.id : (props.classes[0]?.id || "C-8");
-    };
+    const matchedClassId = resolveCourseClassIdForAdmission(lead.intendedGrade, (lead as any).courseId);
+    const matchedStreamId = (lead as any).studyMode
+      ? `${matchedClassId}-${String((lead as any).studyMode).toLowerCase().includes("evening") ? "E" : String((lead as any).studyMode).toLowerCase().includes("saturday") ? "W" : "M"}`
+      : `${matchedClassId}-M`;
 
-    const matchedClassId = matchClassForGrade(lead.intendedGrade);
-    const matchedStreamId = matchedClassId + "-N"; // Default stream prefix
-
-    // Check if there's already an applicant matching this lead by name or phone
+    // Check if there's already an applicant matching this lead by ID, name, or phone
     const existingApp = props.applicants.find(
       (a) =>
+        a.id === lead.id ||
         a.fullName.toLowerCase().trim() === lead.studentName.toLowerCase().trim() ||
         a.guardianPhone === lead.phone
     );
@@ -4808,10 +4873,10 @@ export default function ModuleViewsController(props: ControllerProps) {
     else if (nextStatus === "Enrolled") {
       // 1-Click Ultimate Auto-Enrollment
       const targetApp: Applicant = existingApp || {
-        id: "A-" + Math.floor(Math.random() * 100000),
+        id: lead.id || "A-" + Math.floor(Math.random() * 100000),
         fullName: lead.studentName,
-        gender: Gender.MALE,
-        dateOfBirth: "2015-01-01",
+        gender: ((lead as any).gender as Gender) || Gender.MALE,
+        dateOfBirth: (lead as any).dateOfBirth || "2004-01-01",
         classApplied: matchedClassId,
         streamApplied: matchedStreamId,
         guardianName: lead.parentName,
@@ -4824,7 +4889,10 @@ export default function ModuleViewsController(props: ControllerProps) {
         chronicConditions: "",
         emergencyContactName: lead.parentName,
         emergencyContactPhone: lead.phone,
-        previousSchool: "Pre-admissions Lead",
+        previousSchool: (lead as any).previousSchool || "Secondary School",
+        kcseGrade: (lead as any).kcseGrade,
+        kcseIndexNo: (lead as any).kcseIndexNo,
+        nationalIdNo: (lead as any).nationalIdNo,
         documentsChecklist: {
           birthCertificate: true,
           reportCard: true,
@@ -4838,34 +4906,50 @@ export default function ModuleViewsController(props: ControllerProps) {
         applicantData: targetApp,
         fullName: targetApp.fullName,
         gender: targetApp.gender || Gender.MALE,
-        dateOfBirth: targetApp.dateOfBirth || "2005-01-01",
+        dateOfBirth: targetApp.dateOfBirth || "2004-01-01",
         classId: matchedClassId,
         streamId: matchedStreamId,
         guardianName: targetApp.guardianName,
         guardianPhone: targetApp.guardianPhone,
         guardianEmail: targetApp.guardianEmail,
-        previousSchool: targetApp.previousSchool || "Pre-admissions Lead Desk",
+        studentPhone: (targetApp as any).phone || (targetApp as any).studentPhone || lead.phone,
+        studentEmail: (targetApp as any).email || (targetApp as any).studentEmail || (lead.email !== "not_provided@portal.com" ? lead.email : ""),
+        studyMode: (lead as any).studyMode || (targetApp as any).studyMode,
+        previousSchool: targetApp.previousSchool || "Secondary School",
+        kcseGrade: targetApp.kcseGrade || (lead as any).kcseGrade,
+        kcseIndexNo: targetApp.kcseIndexNo || (lead as any).kcseIndexNo,
+        nationalIdNo: targetApp.nationalIdNo || (lead as any).nationalIdNo,
         bloodGroup: targetApp.bloodGroup,
         allergies: targetApp.allergies,
         currentStudents: props.students,
         currentParents: props.parents,
         currentFeeBills: props.feeBills,
+        currentReceipts: props.feeReceipts,
         currentExamMarks: props.examMarks,
-        activeYearId: props.profile?.currentYearId || "2026",
+        activeYearId: props.profile?.currentYearId || String(new Date().getFullYear()),
         activeTermId: props.profile?.currentTermId || "Y2026-T1"
       });
 
-      let updatedApplicants = props.applicants;
-      if (existingApp) {
-        updatedApplicants = props.applicants.filter(a => a.id !== existingApp.id);
-      } else {
-        updatedApplicants = props.applicants.filter(a => a.fullName.toLowerCase() !== targetApp.fullName.toLowerCase());
-      }
+      const updatedApplicants = props.applicants.map((a) =>
+        a.id === targetApp.id
+          ? {
+              ...a,
+              status: "Enrolled" as any,
+              enrolledStudentId: poolingResult.newStudent.id,
+              enrolledAdmissionNo: poolingResult.newStudent.admissionNo
+            }
+          : a
+      );
 
       props.onUpdateStudents(poolingResult.updatedStudents);
       props.onUpdateParents(poolingResult.updatedParents);
       props.onUpdateFeeBills(poolingResult.updatedFeeBills);
       props.onUpdateApplicants(updatedApplicants);
+    if (inquiries.some((i) => i.id === applicant.id)) {
+      persistInquiries(
+        inquiries.map((i) => (i.id === applicant.id ? { ...i, status: "Enrolled" as const } : i))
+      );
+    }
       if (props.onUpdateExamMarks) {
         props.onUpdateExamMarks(poolingResult.updatedExamMarks);
       }
@@ -4905,21 +4989,18 @@ export default function ModuleViewsController(props: ControllerProps) {
       props.onUpdateDms([sms, ...props.dms]);
     }
 
-    // 3. Save the updated inquiries (Remove enrolled record from active admissions queue)
-    const updated = nextStatus === "Enrolled" 
-      ? inquiries.filter(inq => inq.id !== inqId)
-      : inquiries.map(inq => {
-          if (inq.id === inqId) {
-            logAction("Inquiry Status Shifted", `Inquiry ${inq.id} shifted from ${inq.status} to ${nextStatus}`);
-            return {
-              ...inq,
-              status: nextStatus
-            };
-          }
-          return inq;
-        });
-    setInquiries(updated);
-    localStorage.setItem("reception_admission_inquiries", JSON.stringify(updated));
+    // 3. Preserve updated inquiry status across devices & PostgreSQL (also tracks Enrolled KPIs)
+    const updated = inquiries.map((inq) => {
+      if (inq.id === inqId) {
+        logAction("Inquiry Status Shifted", `Inquiry ${inq.id} shifted from ${inq.status} to ${nextStatus}`);
+        return {
+          ...inq,
+          status: nextStatus
+        };
+      }
+      return inq;
+    });
+    persistInquiries(updated);
 
     if (autoOnboardAlertMessage) {
       alert(autoOnboardAlertMessage);
@@ -4965,8 +5046,12 @@ export default function ModuleViewsController(props: ControllerProps) {
 
   const startEvaluatingApplicant = (app: Applicant) => {
     setReviewingApplicant(app);
-    setReviewClassId(app.classApplied);
-    setReviewStreamId(app.streamApplied || "");
+    const resolvedClassId = resolveCourseClassIdForAdmission(
+      app.intendedGrade || app.classApplied,
+      (app as any).courseId || app.classApplied
+    );
+    setReviewClassId(resolvedClassId);
+    setReviewStreamId(app.streamApplied || `${resolvedClassId}-M`);
     setReviewScore(app.interviewScore !== undefined ? app.interviewScore : 85);
     setReviewRemarks(app.interviewRemarks || "Candidate credentials and KCSE qualifications audited.");
 
@@ -5055,6 +5140,11 @@ export default function ModuleViewsController(props: ControllerProps) {
       return any;
     });
     props.onUpdateApplicants(updatedApplicants);
+    if (inquiries.some((i) => i.id === applicant.id)) {
+      persistInquiries(
+        inquiries.map((i) => (i.id === applicant.id ? { ...i, status: "Enrolled" as const } : i))
+      );
+    }
     const applicant = props.applicants.find((a) => a.id === applicantId);
     logAction(
       "Qualifications Audit Scheduled",
@@ -5079,6 +5169,11 @@ export default function ModuleViewsController(props: ControllerProps) {
       return app;
     });
     props.onUpdateApplicants(updatedApplicants);
+    if (inquiries.some((i) => i.id === applicant.id)) {
+      persistInquiries(
+        inquiries.map((i) => (i.id === applicant.id ? { ...i, status: "Enrolled" as const } : i))
+      );
+    }
 
     // 2. Dispatch DirectMessage to candidate liaison
     const parentMsg: DirectMessage = {
@@ -5492,6 +5587,11 @@ export default function ModuleViewsController(props: ControllerProps) {
     );
 
     props.onUpdateApplicants(updatedApplicants);
+    if (inquiries.some((i) => i.id === applicant.id)) {
+      persistInquiries(
+        inquiries.map((i) => (i.id === applicant.id ? { ...i, status: "Enrolled" as const } : i))
+      );
+    }
     alert(
       `Recorded academic score: ${score}% (${finalStatus === 'Passed' ? 'Qualified' : 'Below Cutoff'}) for candidate ${applicant.fullName}. (Admissions Pass Rate: ${passedThreshold}%)`,
     );
@@ -5506,6 +5606,11 @@ export default function ModuleViewsController(props: ControllerProps) {
       return any;
     });
     props.onUpdateApplicants(updatedApplicants);
+    if (inquiries.some((i) => i.id === applicant.id)) {
+      persistInquiries(
+        inquiries.map((i) => (i.id === applicant.id ? { ...i, status: "Enrolled" as const } : i))
+      );
+    }
     const applicant = props.applicants.find((a) => a.id === applicantId);
     logAction(
       "Applicant Rejected",
@@ -5597,6 +5702,11 @@ export default function ModuleViewsController(props: ControllerProps) {
         const updatedStudents = [...props.students, newStudent];
         seedStudentPortalAccount(newStudent);
         props.onUpdateApplicants(updatedApplicants);
+    if (inquiries.some((i) => i.id === applicant.id)) {
+      persistInquiries(
+        inquiries.map((i) => (i.id === applicant.id ? { ...i, status: "Enrolled" as const } : i))
+      );
+    }
         props.onUpdateStudents(updatedStudents);
 
         logAction(
@@ -5628,8 +5738,11 @@ export default function ModuleViewsController(props: ControllerProps) {
     chosenParentMode?: "new" | "existing",
     selectedParentId?: string,
   ) => {
-    const finalClassId = chosenClassId || applicant.classApplied;
-    const finalStreamId = chosenStreamId || applicant.streamApplied || "C8-N";
+    const finalClassId = resolveCourseClassIdForAdmission(
+      chosenClassId || applicant.intendedGrade || applicant.classApplied,
+      chosenClassId || (applicant as any).courseId || applicant.classApplied
+    );
+    const finalStreamId = chosenStreamId || applicant.streamApplied || `${finalClassId}-M`;
 
     const poolingResult = DataPoolingService.poolNewStudentEnrollment({
       applicantData: applicant,
@@ -5672,6 +5785,11 @@ export default function ModuleViewsController(props: ControllerProps) {
         : item
     );
     props.onUpdateApplicants(updatedApplicants);
+    if (inquiries.some((i) => i.id === applicant.id)) {
+      persistInquiries(
+        inquiries.map((i) => (i.id === applicant.id ? { ...i, status: "Enrolled" as const } : i))
+      );
+    }
     props.onUpdateStudents(poolingResult.updatedStudents);
     props.onUpdateParents(poolingResult.updatedParents);
     props.onUpdateFeeBills(poolingResult.updatedFeeBills);
@@ -8669,7 +8787,7 @@ export default function ModuleViewsController(props: ControllerProps) {
             (a) => a.status === "Passed" || a.status === "Approved",
           ).length;
           const enrolledApplicants = props.applicants.filter(
-            (a) => a.status === "Converted",
+            (a) => a.status === "Converted" || a.status === "Enrolled",
           ).length;
 
           const filteredApplicants = props.applicants.filter((app) => {
@@ -11628,7 +11746,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                           </div>
                         ) : (
                           filteredApplicants.map((app) => {
-                            const isConverted = app.status === "Converted";
+                            const isConverted = app.status === "Converted" || app.status === "Enrolled";
                             const isExpanded = trackingApplicant?.id === app.id;
 
                             // Badge color scheme

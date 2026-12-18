@@ -201,8 +201,12 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
         alert("Please enter the applicant's Full Legal Name.");
         return;
       }
-      if (!applicantPhone.trim()) {
-        alert("Please enter the applicant's Mobile Phone Number for admissions SMS/WhatsApp alerts.");
+      if (applicantPhone.replace(/\D/g, "").length < 9) {
+        alert("Please enter a valid 9-to-12 digit mobile phone number for admissions SMS/WhatsApp alerts.");
+        return;
+      }
+      if (!county.trim()) {
+        alert("Please enter your County of Residence & Town.");
         return;
       }
       if (!previousSchool.trim()) {
@@ -213,8 +217,8 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
         alert("Please enter the Parent, Guardian, or Sponsor Name.");
         return;
       }
-      if (!parentPhone.trim()) {
-        alert("Please enter the Parent or Sponsor Phone Number.");
+      if (parentPhone.replace(/\D/g, "").length < 9) {
+        alert("Please enter a valid Parent or Sponsor Phone Number (at least 9 digits).");
         return;
       }
       setCurrentStep(3);
@@ -231,33 +235,42 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
   // Submit Application (atomically persisted directly to live VPS PostgreSQL via POST /api/public/apply)
   const handleSubmitApplication = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
 
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const coursePrefix = (selectedCourse?.code || "APP").replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase();
     const appRef = `APP-${new Date().getFullYear()}-${coursePrefix}-${randomSuffix}`;
     const today = new Date().toISOString().split("T")[0];
+    const submittedFeeInfo = selectedCourse ? resolveCourseApprovedFeeInfo(selectedCourse) : null;
+    const feeSummaryText = submittedFeeInfo
+      ? `${submittedFeeInfo.formattedPrice} ${submittedFeeInfo.unitLabel}`
+      : `KES ${(selectedCourse?.tuitionFee || 25000).toLocaleString()} / Term`;
+    const resolvedCourseId = selectedCourse?.id || "BUS-D-BM";
+    const resolvedCourseLabel = selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Programme";
+    const defaultStreamId = `${resolvedCourseId}-${studyMode.toLowerCase().includes("evening") ? "E" : studyMode.toLowerCase().includes("saturday") ? "W" : "M"}`;
 
     const newApplicant: Applicant = {
       id: appRef,
       fullName: fullName.trim(),
       gender,
-      dateOfBirth: dateOfBirth || "2005-01-01",
-      classApplied: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Programme",
-      intendedGrade: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Programme",
-      guardianName: parentName || "Self / Sponsor",
-      guardianPhone: parentPhone || applicantPhone,
-      guardianEmail: parentEmail || applicantEmail,
+      dateOfBirth: dateOfBirth || "2004-01-01",
+      classApplied: resolvedCourseId,
+      streamApplied: defaultStreamId,
+      intendedGrade: resolvedCourseLabel,
+      guardianName: parentName.trim() || "Self / Sponsor",
+      guardianPhone: parentPhone.trim() || applicantPhone.trim(),
+      guardianEmail: parentEmail.trim() || applicantEmail.trim(),
       status: "Pending", // Submitted online — awaiting Admissions Registrar review & enrolment
       applicationDate: today,
       appliedDate: today,
-      previousSchool: previousSchool || "Secondary School",
+      previousSchool: previousSchool.trim() || "Secondary School",
       kcseGrade: kcseMeanGrade,
-      kcseIndexNo: kcseIndexNo || "N/A",
-      nationalIdNo: nationalIdNo || "N/A",
+      kcseIndexNo: kcseIndexNo.trim() || "N/A",
+      nationalIdNo: nationalIdNo.trim() || "N/A",
       selfApplied: true,
       applicationSource: "Online Website Portal",
-      interviewRemarks: `Online Web Application | Study Mode: ${studyMode} | Intake: ${intakeSession} | KCSE Grade: ${kcseMeanGrade} | KCSE Index: ${kcseIndexNo || "N/A"} | ID/BirthCert: ${nationalIdNo || "N/A"} | County: ${county}, ${town} | Fee: KES ${(selectedCourse?.tuitionFee || 25000).toLocaleString()}/Term`,
+      interviewRemarks: `Online Web Application | Study Mode: ${studyMode} | Intake: ${intakeSession} | KCSE Grade: ${kcseMeanGrade} | KCSE Index: ${kcseIndexNo || "N/A"} | ID/BirthCert: ${nationalIdNo || "N/A"} | County: ${county}, ${town} | Tuition: ${feeSummaryText}`,
       transferLetterAudited: true,
       documentsChecklist: {
         birthCertificate: idUploaded,
@@ -269,38 +282,52 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
         passportPhoto: photoUploaded
       }
     };
-    (newApplicant as any).phone = applicantPhone || parentPhone;
-    (newApplicant as any).email = applicantEmail || parentEmail;
+    (newApplicant as any).phone = applicantPhone.trim() || parentPhone.trim();
+    (newApplicant as any).email = applicantEmail.trim() || parentEmail.trim();
     (newApplicant as any).studyMode = studyMode;
     (newApplicant as any).intakeSession = intakeSession;
+    (newApplicant as any).courseId = resolvedCourseId;
     (newApplicant as any).courseCode = selectedCourse?.code || "";
     (newApplicant as any).courseName = selectedCourse?.name || "";
 
     const inquiryEntry = {
       id: appRef,
       studentName: fullName.trim(),
-      parentName: parentName || "Self / Sponsor",
-      phone: applicantPhone || parentPhone,
-      email: applicantEmail || parentEmail,
-      intendedGrade: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Course",
+      parentName: parentName.trim() || "Self / Sponsor",
+      phone: applicantPhone.trim() || parentPhone.trim(),
+      email: applicantEmail.trim() || parentEmail.trim() || "not_provided@portal.com",
+      intendedGrade: resolvedCourseLabel,
+      courseId: resolvedCourseId,
+      courseCode: selectedCourse?.code || "",
+      courseName: selectedCourse?.name || "",
+      gender,
+      dateOfBirth: dateOfBirth || "2004-01-01",
+      previousSchool: previousSchool.trim() || "Secondary School",
+      kcseGrade: kcseMeanGrade,
+      kcseIndexNo: kcseIndexNo.trim() || "N/A",
+      nationalIdNo: nationalIdNo.trim() || "N/A",
+      studyMode,
+      intakeSession,
       status: "Pending Approval",
       source: "Self-Service Portal",
-      notes: `Direct Online Application | Intake: ${intakeSession} | Study Mode: ${studyMode} | KCSE Grade: ${kcseMeanGrade} | KCSE Index: ${kcseIndexNo || "N/A"} | ID/BirthCert: ${nationalIdNo || "N/A"} | Location: ${county}, ${town} | Fee: KES ${(selectedCourse?.tuitionFee || 25000).toLocaleString()}/Term`,
-      dateCreated: today
+      notes: `Direct Online Application | Intake: ${intakeSession} | Study Mode: ${studyMode} | KCSE Grade: ${kcseMeanGrade} | KCSE Index: ${kcseIndexNo || "N/A"} | ID/BirthCert: ${nationalIdNo || "N/A"} | Location: ${county}, ${town} | Tuition: ${feeSummaryText}`,
+      dateCreated: today,
+      submittedAt: new Date().toISOString()
     };
 
     const leadEntry = {
       id: appRef,
       studentName: fullName.trim(),
-      parentName: parentName || "Self / Sponsor",
-      phone: applicantPhone || parentPhone,
-      email: applicantEmail || parentEmail,
-      gradeApplying: selectedCourse ? `${selectedCourse.code} - ${selectedCourse.name}` : "Diploma Course",
+      parentName: parentName.trim() || "Self / Sponsor",
+      phone: applicantPhone.trim() || parentPhone.trim(),
+      email: applicantEmail.trim() || parentEmail.trim(),
+      gradeApplying: resolvedCourseLabel,
+      courseId: resolvedCourseId,
       courseCode: selectedCourse?.code || "GEN",
       courseName: selectedCourse?.name || "Academic Programme",
       school: selectedCourse?.school || "Academic Department",
       level: selectedCourse?.level || "Diploma",
-      tuitionFee: selectedCourse?.tuitionFee || 25000,
+      tuitionFee: submittedFeeInfo?.headlineFee ?? selectedCourse?.tuitionFee ?? 25000,
       intakeSession,
       studyMode,
       kcseGrade: kcseMeanGrade,

@@ -11,6 +11,10 @@ import {
   resolveCourseApprovedFeeInfo,
   syncCoursesWithOfficialFeeSchedule
 } from "../src/data/officialFeeStructureSchedule";
+import {
+  CATALOG_FEE_RELEASE_VERSION,
+  applyCatalogAndFeeChangesToStores
+} from "../src/db/catalogUpgradeSync";
 
 console.log("Running Official Fee Structure Schedule & Catalog Sync Test Suite...");
 
@@ -137,5 +141,33 @@ assert.ok(websiteSrc.includes("OFFICIAL_FEE_STRUCTURE_SECTIONS"));
 assert.ok(websiteSrc.includes("resolveCourseApprovedFeeInfo"));
 assert.ok(applySrc.includes("resolveCourseApprovedFeeInfo"));
 assert.ok(applySrc.includes("syncCoursesWithOfficialFeeSchedule"));
+
+// 5. Boot-time non-destructive DB catalog & fee population sync check
+{
+  const mockLiveStudents = [{ id: "STU-LIVE-835", admissionNo: "EITC/CNA/001/026", fullName: "Grace Chebet" }];
+  const mockLiveBills = [{ id: "BILL-1", studentId: "STU-LIVE-835", totalBilled: 35000 }];
+  const stores = new Map<string, any>([
+    ["students", mockLiveStudents],
+    ["fee_bills", mockLiveBills],
+    ["courses", staleCache],
+    ["classes", [{ id: "HLTH-C-CNA", name: "Caregiving / CNA", tuitionFee: 35000 }]],
+    ["fee_structures", [getCourseFeeStructure("BUS-D-BM", INITIAL_FEE_STRUCTURES)]],
+    ["subjects", [{ id: "SPEC-COMP", courseFeeAmount: 6000 }]]
+  ]);
+
+  const firstRun = applyCatalogAndFeeChangesToStores(stores);
+  assert.equal(firstRun.applied, true);
+  assert.equal(firstRun.version, CATALOG_FEE_RELEASE_VERSION);
+  assert.equal(stores.get("catalog_sync_version"), CATALOG_FEE_RELEASE_VERSION);
+  assert.equal(stores.get("courses").find((c: any) => c.id === "SPEC-COMP")?.tuitionFee, 3000);
+  assert.equal(stores.get("classes").find((c: any) => c.id === "HLTH-C-CNA")?.tuitionFee, 33000);
+  assert.equal(stores.get("subjects").find((s: any) => s.id === "SPEC-COMP")?.courseFeeAmount, 3000);
+  assert.deepEqual(stores.get("students"), mockLiveStudents, "Must NEVER alter live students");
+  assert.deepEqual(stores.get("fee_bills"), mockLiveBills, "Must NEVER alter live fee bills");
+
+  // Second boot with same release version is an idempotent no-op
+  const secondRun = applyCatalogAndFeeChangesToStores(stores);
+  assert.equal(secondRun.applied, false);
+}
 
 console.log("✅ All Official Fee Structure Schedule & Catalog Sync tests PASSED!");

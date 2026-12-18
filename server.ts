@@ -22,6 +22,7 @@ import {
   queryVpsDatabase
 } from "./src/db/vpsPostgres";
 import { OnfonSmsService } from "./src/server/onfonService";
+import { applyCatalogAndFeeChangesToStores } from "./src/db/catalogUpgradeSync";
 
 // Load environment configuration: prioritize actual credentials and ignore placeholder strings
 dotenv.config();
@@ -236,6 +237,66 @@ async function startServer() {
     } catch (e: any) {
       console.warn("[PostgreSQL Boot Hydration Warning]:", e.message);
     }
+  }
+
+  // Non-destructive Versioned Reference Catalog & Fee Schedule Sync on Release Updates
+  // Updates static courses, classes, subjects & canonical fee structures to match the latest release
+  // without ever altering live student records, fee bills, fee receipts, staff, or graduations.
+  try {
+    const syncOutcome = applyCatalogAndFeeChangesToStores(inMemoryStores);
+    if (syncOutcome.applied && syncOutcome.changedKeys.length > 0) {
+      if (pgConnectedAtBoot) {
+        for (const k of syncOutcome.changedKeys) {
+          await saveToVpsPostgres(k, inMemoryStores.get(k));
+        }
+        // Also upsert updated/new courses & classes into relational tables cleanly
+        const coursesToSync = inMemoryStores.get("courses") || inMemoryStores.get("eastport_courses") || [];
+        if (Array.isArray(coursesToSync) && coursesToSync.length > 0) {
+          for (const c of coursesToSync) {
+            if (!c?.id || !c?.code || !c?.name) continue;
+            await queryVpsDatabase(
+              `INSERT INTO eastport_courses (id, code, name, school, level, duration, exam_body, kcse_prerequisite, tuition_fee, has_special_discount)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+               ON CONFLICT (id) DO UPDATE SET
+                 name = EXCLUDED.name,
+                 duration = EXCLUDED.duration,
+                 exam_body = EXCLUDED.exam_body,
+                 kcse_prerequisite = EXCLUDED.kcse_prerequisite,
+                 tuition_fee = EXCLUDED.tuition_fee,
+                 has_special_discount = EXCLUDED.has_special_discount`,
+              [
+                c.id,
+                c.code,
+                c.name,
+                c.school || "Eastport Faculty",
+                c.level || "Diploma",
+                c.duration || "8 Terms",
+                c.examBody || "KNEC / CDACC",
+                c.kcsePrerequisite || "KCSE C- & Above",
+                Number(c.tuitionFee) || 20000,
+                Boolean(c.hasSpecialDiscount)
+              ]
+            ).catch(() => {});
+          }
+        }
+        const classesToSync = inMemoryStores.get("classes") || [];
+        if (Array.isArray(classesToSync) && classesToSync.length > 0) {
+          for (const cls of classesToSync) {
+            if (!cls?.id || !cls?.name) continue;
+            await queryVpsDatabase(
+              `INSERT INTO school_classes (id, name, academic_year_id, course_id)
+               VALUES ($1, $2, $3, $4)
+               ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
+              [cls.id, cls.name, cls.academicYearId || "2026", cls.id]
+            ).catch(() => {});
+          }
+        }
+      }
+      persistServerStores(inMemoryStores);
+      console.log(`[Catalog Upgrade Sync] Applied release ${syncOutcome.version} updates (${syncOutcome.changedKeys.join(", ")}).`);
+    }
+  } catch (catalogErr: any) {
+    console.warn("[Catalog Upgrade Sync Notice]:", catalogErr?.message || catalogErr);
   }
 
   // In-memory M-Pesa transaction store fallback
@@ -541,6 +602,8 @@ async function startServer() {
     "exam_marks",
     "expenses",
     "applicants",
+    "inquiries",
+    "leads",
     "books",
     "book_issues",
     "assets",
@@ -693,45 +756,68 @@ async function startServer() {
     }
   });
 
-  // 4. Dedicated Public Online Application Endpoint (POST /api/public/apply)
-  // Atomically persists prospective student applications directly into live PostgreSQL without requiring client hydration
+  // 4. Dedicated Public Online Application & Contact Inquiry Endpoint (POST /api/public/apply)
+  // Atomically persists prospective student applications & website inquiries directly into live PostgreSQL without requiring client hydration
   app.post("/api/public/apply", async (req, res) => {
     try {
-      const { applicant, inquiry, lead } = req.body || {};
-      if (!applicant || !applicant.id || !applicant.fullName || String(applicant.fullName).trim().length < 2) {
+      const { applicant, inquiry, lead, type } = req.body || {};
+      const isInquiryOnly = type === "contact_inquiry" && !applicant && (inquiry || lead);
+
+      if (!isInquiryOnly && (!applicant || !applicant.id || !applicant.fullName || String(applicant.fullName).trim().length < 2)) {
         return res.status(400).json({ success: false, error: "Applicant full name and reference ID are required." });
       }
+      if (isInquiryOnly && (!inquiry?.studentName && !lead?.studentName)) {
+        return res.status(400).json({ success: false, error: "Full name and phone contact are required for inquiry." });
+      }
 
-      const cleanApplicant = {
-        ...applicant,
-        fullName: String(applicant.fullName).trim(),
-        selfApplied: true,
-        applicationSource: applicant.applicationSource || "Online Website Portal",
-        submittedAt: new Date().toISOString()
-      };
+      const syncUpdates: Record<string, any> = {};
+      let primaryId = applicant?.id || inquiry?.id || lead?.id || `APP-${Date.now()}`;
+      let cleanApplicant: any = null;
+      let totalApplicantsCount = 0;
 
-      const existingApplicants =
-        (await getFromVpsPostgres<any[]>("applicants")) ||
-        (inMemoryStores.get("applicants") as any[]) ||
-        [];
-      const safeApplicants = Array.isArray(existingApplicants) ? existingApplicants : [];
-      const updatedApplicants = [
-        cleanApplicant,
-        ...safeApplicants.filter((a: any) => a && a.id !== cleanApplicant.id)
-      ];
+      if (applicant && applicant.id) {
+        cleanApplicant = {
+          ...applicant,
+          id: String(applicant.id).trim(),
+          fullName: String(applicant.fullName).trim(),
+          status: applicant.status || "Pending",
+          selfApplied: true,
+          applicationSource: applicant.applicationSource || "Online Website Portal",
+          submittedAt: applicant.submittedAt || new Date().toISOString()
+        };
 
-      inMemoryStores.set("applicants", updatedApplicants);
-      await saveToVpsPostgres("applicants", updatedApplicants);
+        const existingApplicants =
+          (await getFromVpsPostgres<any[]>("applicants")) ||
+          (inMemoryStores.get("applicants") as any[]) ||
+          [];
+        const safeApplicants = Array.isArray(existingApplicants) ? existingApplicants : [];
+        const updatedApplicants = [
+          cleanApplicant,
+          ...safeApplicants.filter((a: any) => a && a.id !== cleanApplicant.id)
+        ];
 
-      const syncUpdates: Record<string, any> = { applicants: updatedApplicants };
+        inMemoryStores.set("applicants", updatedApplicants);
+        await saveToVpsPostgres("applicants", updatedApplicants);
+        syncUpdates.applicants = updatedApplicants;
+        totalApplicantsCount = updatedApplicants.length;
+        primaryId = cleanApplicant.id;
+      }
 
-      if (inquiry && inquiry.id) {
+      const cleanInquiry = inquiry && inquiry.id
+        ? {
+            ...inquiry,
+            submittedAt: inquiry.submittedAt || new Date().toISOString(),
+            dateCreated: inquiry.dateCreated || new Date().toISOString().split("T")[0]
+          }
+        : null;
+
+      if (cleanInquiry) {
         const existingInquiries =
           (await getFromVpsPostgres<any[]>("inquiries")) ||
           (inMemoryStores.get("inquiries") as any[]) ||
           [];
         const safeInq = Array.isArray(existingInquiries) ? existingInquiries : [];
-        const updatedInquiries = [inquiry, ...safeInq.filter((i: any) => i && i.id !== inquiry.id)];
+        const updatedInquiries = [cleanInquiry, ...safeInq.filter((i: any) => i && i.id !== cleanInquiry.id)];
         inMemoryStores.set("inquiries", updatedInquiries);
         await saveToVpsPostgres("inquiries", updatedInquiries);
         syncUpdates.inquiries = updatedInquiries;
@@ -754,14 +840,14 @@ async function startServer() {
 
       logVpsAudit({
         id: `AUD-APP-${Date.now()}`,
-        action: "Online Application Received",
+        action: isInquiryOnly ? "Website Contact Inquiry Received" : "Online Application Received",
         user: "Public Online Portal",
-        role: "Applicant",
+        role: isInquiryOnly ? "Prospective Student" : "Applicant",
         module: "Admissions",
         details: {
-          applicationId: cleanApplicant.id,
-          fullName: cleanApplicant.fullName,
-          course: cleanApplicant.classApplied || cleanApplicant.intendedGrade
+          applicationId: primaryId,
+          fullName: cleanApplicant?.fullName || cleanInquiry?.studentName || lead?.studentName,
+          course: cleanApplicant?.intendedGrade || cleanApplicant?.classApplied || cleanInquiry?.intendedGrade || lead?.gradeApplying
         },
         ipAddress: req.ip || "127.0.0.1"
       }).catch(() => {});
@@ -771,19 +857,87 @@ async function startServer() {
         timestamp: new Date().toISOString()
       });
       io.emit("online_application_submitted", {
-        applicant: {
-          ...cleanApplicant,
-          courseName: cleanApplicant.classApplied || cleanApplicant.intendedGrade || "TVET Program"
-        },
-        inquiry,
+        applicant: cleanApplicant
+          ? {
+              ...cleanApplicant,
+              courseName: cleanApplicant.courseName || cleanApplicant.intendedGrade || cleanApplicant.classApplied || "TVET Program"
+            }
+          : null,
+        inquiry: cleanInquiry,
         lead,
+        type: isInquiryOnly ? "contact_inquiry" : "online_application",
         timestamp: new Date().toISOString()
       });
 
+      // Dispatch instant non-blocking SMS acknowledgment when Onfon SMS gateway is configured
+      try {
+        const rawPhones = [
+          cleanApplicant?.phone,
+          cleanApplicant?.guardianPhone,
+          cleanInquiry?.phone,
+          lead?.phone
+        ].filter(Boolean) as string[];
+        const smsTargets = new Map<string, string>();
+        for (const p of rawPhones) {
+          const norm = OnfonSmsService.normalizeKenyanPhone(p);
+          if (norm.isValid && !smsTargets.has(norm.clean254)) {
+            smsTargets.set(norm.clean254, norm.formatted);
+          }
+        }
+        const activeApiKey = serverOtpSettings?.apiKey || process.env.ONFON_API_KEY;
+        const activeClientId = serverOtpSettings?.clientId || process.env.ONFON_CLIENT_ID || "eastportint";
+        const activeSenderMask = serverOtpSettings?.senderId || process.env.ONFON_SENDER_ID || "EASTPORTINT";
+        if (smsTargets.size > 0 && activeApiKey && !String(activeApiKey).includes("mock") && String(activeApiKey).length > 5) {
+          const applicantFirstName = String(cleanApplicant?.fullName || cleanInquiry?.studentName || "Applicant").split(/\s+/)[0];
+          const courseLabel = cleanApplicant?.courseName || cleanApplicant?.intendedGrade || cleanInquiry?.intendedGrade || "your selected course";
+          const smsMsg = isInquiryOnly
+            ? `EASTPORT COLLEGE: Hello ${applicantFirstName}, thank you for contacting Eastport Admissions regarding ${courseLabel} (Ref: ${primaryId}). We will reach out shortly. Tel: 0757478077.`
+            : `EASTPORT COLLEGE: Dear ${applicantFirstName}, your online application (Ref: ${primaryId}) for ${courseLabel} has been received. Admissions will contact you shortly. Tel: 0757478077.`;
+          const items = Array.from(smsTargets.keys()).map((to254) => ({
+            to: to254,
+            message: smsMsg,
+            recipientName: cleanApplicant?.fullName || cleanInquiry?.studentName || "Applicant",
+            referenceNo: primaryId
+          }));
+          OnfonSmsService.sendSms(items, {
+            senderIdOverride: activeSenderMask,
+            customConfig: {
+              apiUrl: process.env.ONFON_API_URL || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
+              apiKey: activeApiKey,
+              clientId: activeClientId,
+              accessKey: (serverOtpSettings as any)?.accessKey || process.env.ONFON_ACCESS_KEY || activeClientId
+            }
+          }).then((outcome) => {
+            if (outcome?.success) {
+              const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+              for (const [clean254, formatted] of smsTargets.entries()) {
+                smsCarrierOutboxStore.unshift({
+                  id: `SMS-APP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
+                  senderMask: activeSenderMask,
+                  recipientName: cleanApplicant?.fullName || cleanInquiry?.studentName || "Applicant",
+                  phone: formatted,
+                  provider: outcome.providerUsed || "Onfon Media",
+                  message: smsMsg,
+                  units: 1,
+                  costKes: 0.8,
+                  status: "Delivered",
+                  submissionStatus: outcome.submissionStatus,
+                  messageId: outcome.messageIds?.find((m: any) => m.number === clean254)?.messageId || outcome.messageId,
+                  timestamp: nowStr,
+                  gateway: outcome.providerUsed || "Onfon Media"
+                });
+              }
+            }
+          }).catch(() => {});
+        }
+      } catch {
+        // SMS acknowledgment must never block application persistence
+      }
+
       return res.json({
         success: true,
-        applicationId: cleanApplicant.id,
-        totalApplicants: updatedApplicants.length,
+        applicationId: primaryId,
+        totalApplicants: totalApplicantsCount,
         timestamp: new Date().toISOString()
       });
     } catch (err: any) {

@@ -625,6 +625,21 @@ export default function App() {
         if (data.stores.staff) setStaff(data.stores.staff);
         if (data.stores.parents) setParents(data.stores.parents);
         if (data.stores.applicants) setApplicants(data.stores.applicants);
+        if (Array.isArray(data.stores.inquiries)) {
+          try {
+            localStorage.setItem("reception_admission_inquiries", JSON.stringify(data.stores.inquiries));
+            EastportCollegeDatabase.save("inquiries", data.stores.inquiries, { skipServerPush: true });
+            window.dispatchEvent(new CustomEvent("admissions_application_submitted", {
+              detail: { inquiries: data.stores.inquiries }
+            }));
+          } catch {}
+        }
+        if (Array.isArray(data.stores.leads)) {
+          try {
+            localStorage.setItem("eastport_admission_leads", JSON.stringify(data.stores.leads));
+            EastportCollegeDatabase.save("leads", data.stores.leads, { skipServerPush: true });
+          } catch {}
+        }
         if (data.stores.announcements) setAnnouncements(data.stores.announcements);
         if (data.stores.classes) setClasses(data.stores.classes);
         if (data.stores.exams) setExams(data.stores.exams);
@@ -715,10 +730,35 @@ export default function App() {
           EastportCollegeDatabase.save("applicants", next, { skipServerPush: true });
           return next;
         });
+      }
+      if (data?.inquiry && data.inquiry.id) {
+        try {
+          const curRaw = localStorage.getItem("reception_admission_inquiries");
+          const cur = curRaw ? JSON.parse(curRaw) : [];
+          const nextInq = [data.inquiry, ...(Array.isArray(cur) ? cur.filter((i: any) => i && i.id !== data.inquiry.id) : [])];
+          localStorage.setItem("reception_admission_inquiries", JSON.stringify(nextInq));
+          EastportCollegeDatabase.save("inquiries", nextInq, { skipServerPush: true });
+          window.dispatchEvent(new CustomEvent("admissions_application_submitted", {
+            detail: { applicant: data.applicant, inquiry: data.inquiry, lead: data.lead, inquiries: nextInq }
+          }));
+        } catch {}
+      }
+      if (data?.lead && data.lead.id) {
+        try {
+          const curRaw = localStorage.getItem("eastport_admission_leads");
+          const cur = curRaw ? JSON.parse(curRaw) : [];
+          const nextLeads = [data.lead, ...(Array.isArray(cur) ? cur.filter((l: any) => l && l.id !== data.lead.id) : [])];
+          localStorage.setItem("eastport_admission_leads", JSON.stringify(nextLeads));
+          EastportCollegeDatabase.save("leads", nextLeads, { skipServerPush: true });
+        } catch {}
+      }
+      const subjectName = data?.applicant?.fullName || data?.inquiry?.studentName || data?.lead?.studentName;
+      const subjectCourse = data?.applicant?.courseName || data?.applicant?.intendedGrade || data?.inquiry?.intendedGrade || "TVET Program";
+      if (subjectName) {
         addLiveToast({
           type: "info",
-          title: "New Online Application Received",
-          message: `${data.applicant.fullName || "Applicant"} submitted an application for ${data.applicant.courseName || data.applicant.classApplied || data.applicant.intendedGrade || "TVET Program"}.`,
+          title: data?.type === "contact_inquiry" ? "New Website Course Inquiry" : "New Online Application Received",
+          message: `${subjectName} submitted ${data?.type === "contact_inquiry" ? "an inquiry" : "an application"} for ${subjectCourse}.`,
           targetTab: "admissions",
           actionText: "Review Application"
         });
@@ -869,6 +909,19 @@ export default function App() {
             }
             if (serverStores.applicants && Array.isArray(serverStores.applicants)) {
               setApplicants(serverStores.applicants);
+            }
+            if (Array.isArray(serverStores.inquiries) && serverStores.inquiries.length > 0) {
+              try {
+                localStorage.setItem("reception_admission_inquiries", JSON.stringify(serverStores.inquiries));
+                window.dispatchEvent(new CustomEvent("admissions_application_submitted", {
+                  detail: { inquiries: serverStores.inquiries }
+                }));
+              } catch {}
+            }
+            if (Array.isArray(serverStores.leads) && serverStores.leads.length > 0) {
+              try {
+                localStorage.setItem("eastport_admission_leads", JSON.stringify(serverStores.leads));
+              } catch {}
             }
             if (serverStores.exam_marks && Array.isArray(serverStores.exam_marks)) {
               setExamMarks(serverStores.exam_marks);

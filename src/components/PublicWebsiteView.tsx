@@ -754,37 +754,83 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
     }
   };
 
-  // Handle Contact Page Form Submission
-  const handleContactFormSubmit = (e: React.FormEvent) => {
+  // Handle Contact Page Form Submission (Persists directly to live VPS PostgreSQL via POST /api/public/apply)
+  const handleContactFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactPhone.trim()) {
-      alert("Please provide your full legal name and mobile phone number.");
+    const cleanName = contactName.trim();
+    const cleanPhone = contactPhone.trim();
+    if (!cleanName || cleanPhone.replace(/\D/g, "").length < 9) {
+      alert("Please provide your full legal name and a valid Kenyan mobile phone number (e.g. 0712 345 678).");
+      return;
+    }
+
+    const inqId = `WEB-INQ-${Date.now().toString().slice(-6)}`;
+    const todayIso = new Date().toISOString().split("T")[0];
+    const submittedAt = new Date().toISOString();
+
+    const inquiryRecord = {
+      id: inqId,
+      studentName: cleanName,
+      parentName: cleanName,
+      phone: cleanPhone,
+      email: contactEmail.trim() || "not_provided@portal.com",
+      intendedGrade: contactCourseInterest || "General Admissions Inquiry",
+      status: "New",
+      source: "Website",
+      notes: `${contactMessage.trim() || "Online inquiry from Contact Us page."} | County: ${contactCounty}`,
+      dateCreated: todayIso,
+      submittedAt
+    };
+
+    const newLead = {
+      id: inqId,
+      studentName: cleanName,
+      parentName: cleanName,
+      phone: cleanPhone,
+      email: contactEmail.trim(),
+      county: contactCounty,
+      gradeApplying: contactCourseInterest || "General Inquiry",
+      message: contactMessage.trim(),
+      source: "Website Contact Us Page",
+      stage: "website_inquiry",
+      leadScore: 90,
+      createdDate: new Date().toLocaleDateString("en-GB"),
+      submittedAt
+    };
+
+    try {
+      const resp = await fetch("/api/public/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "contact_inquiry",
+          inquiry: inquiryRecord,
+          lead: newLead
+        })
+      });
+      if (!resp.ok) {
+        const errJson = await resp.json().catch(() => ({}));
+        throw new Error(errJson.error || `Server returned HTTP ${resp.status}`);
+      }
+    } catch (err: any) {
+      alert(
+        `Unable to send your message to Eastport Admissions right now (${err?.message || "Network error"}). Please check your internet connection or call 0757 478 077.`
+      );
       return;
     }
 
     try {
-      const existingInquiries = EastportCollegeDatabase.get<any[]>("leads" as any) || [];
-      const newInquiry = {
-        id: `WEB-INQ-${Date.now().toString().slice(-6)}`,
-        studentName: contactName.trim(),
-        phone: contactPhone.trim(),
-        email: contactEmail.trim(),
-        county: contactCounty,
-        gradeApplying: contactCourseInterest || "General Inquiry",
-        message: contactMessage.trim(),
-        source: "Website Contact Us Page",
-        stage: "website_inquiry",
-        leadScore: 90,
-        createdDate: new Date().toLocaleDateString("en-GB"),
-        submittedAt: new Date().toISOString()
-      };
-      EastportCollegeDatabase.save("leads" as any, [newInquiry, ...existingInquiries]);
-      EastportCollegeDatabase.logAction(
-        "Website Contact Form Submitted",
-        "Public Website",
-        `New contact message from ${contactName.trim()} (${contactPhone.trim()}) regarding ${contactCourseInterest || "Admissions / Information"}.`,
-        "Admissions Desk"
-      );
+      const existingInq = EastportCollegeDatabase.get<any[]>("inquiries" as any) || [];
+      EastportCollegeDatabase.save("inquiries" as any, [inquiryRecord, ...existingInq.filter((i: any) => i?.id !== inqId)], {
+        skipServerPush: true
+      });
+      const existingLeads = EastportCollegeDatabase.get<any[]>("leads" as any) || [];
+      EastportCollegeDatabase.save("leads" as any, [newLead, ...existingLeads.filter((l: any) => l?.id !== inqId)], {
+        skipServerPush: true
+      });
+      window.dispatchEvent(new CustomEvent("admissions_application_submitted", {
+        detail: { inquiry: inquiryRecord, lead: newLead }
+      }));
     } catch {}
 
     setContactSubmitted(true);
