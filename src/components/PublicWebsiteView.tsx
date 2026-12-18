@@ -84,6 +84,11 @@ import {
 } from "../services/websiteEventsService";
 import { WebsiteCmsModal } from "./WebsiteCmsModal";
 import { EASTPORT_BLOG_POSTS, EastportBlogPost } from "../data/eastportBlogData";
+import {
+  OFFICIAL_FEE_STRUCTURE_SECTIONS,
+  resolveCourseApprovedFeeInfo,
+  syncCoursesWithOfficialFeeSchedule
+} from "../data/officialFeeStructureSchedule";
 import { getCurrentRoutePath, navigateToCleanRoute, ROUTE_CHANGE_EVENT } from "../utils/cleanUrlRouter";
 
 export type WebsitePageTab =
@@ -197,11 +202,13 @@ export const isUserAuthorizedForCms = (user?: UserAccount | null, userRole?: Use
 const loadWebsiteCourses = (): EastportCourse[] => {
   try {
     const dbCourses = EastportCollegeDatabase.get<EastportCourse[]>("courses");
-    if (dbCourses && Array.isArray(dbCourses) && dbCourses.length > 0) return dbCourses;
+    if (dbCourses && Array.isArray(dbCourses) && dbCourses.length > 0) {
+      return syncCoursesWithOfficialFeeSchedule(dbCourses);
+    }
     const stored = localStorage.getItem("eastport_courses_catalog");
-    if (stored) return JSON.parse(stored);
+    if (stored) return syncCoursesWithOfficialFeeSchedule(JSON.parse(stored));
   } catch {}
-  return EASTPORT_COURSES_CATALOG;
+  return syncCoursesWithOfficialFeeSchedule(EASTPORT_COURSES_CATALOG);
 };
 
 export interface CourseAccreditationInfo {
@@ -518,6 +525,10 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [selectedBlogPost, setSelectedBlogPost] = useState<EastportBlogPost | null>(null);
   const [blogCategoryFilter, setBlogCategoryFilter] = useState<string>("All");
   const [blogSearchQuery, setBlogSearchQuery] = useState<string>("");
+
+  // Official Fee Structure Filter States (/fees)
+  const [feeScheduleCategory, setFeeScheduleCategory] = useState<string>("all");
+  const [feeScheduleSearch, setFeeScheduleSearch] = useState<string>("");
 
   // Synchronize CMS updates across components
   useEffect(() => {
@@ -2431,14 +2442,24 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                                 <span className="text-slate-400 text-[10px] font-bold block uppercase">Duration</span>
                                 <strong className="text-slate-700 font-semibold">{c.duration || "2 Years"}</strong>
                               </div>
-                              {c.tuitionFee && (
-                                <div className="col-span-2 pt-1">
-                                  <span className="text-slate-400 text-[10px] font-bold block uppercase">Tuition Fee</span>
-                                  <span className="text-xs font-black text-emerald-700 font-mono">
-                                    KES {c.tuitionFee.toLocaleString()} / Term
-                                  </span>
-                                </div>
-                              )}
+                              {(() => {
+                                const feeInfo = resolveCourseApprovedFeeInfo(c);
+                                return (
+                                  <div className="col-span-2 pt-1">
+                                    <span className="text-slate-400 text-[10px] font-bold block uppercase">
+                                      Tuition Fee ({feeInfo.compactBadge})
+                                    </span>
+                                    <span className="text-xs font-black text-emerald-700 font-mono">
+                                      {feeInfo.formattedPrice} {feeInfo.unitLabel}
+                                    </span>
+                                    {feeInfo.subNote && (
+                                      <span className="block text-[10px] text-slate-500 font-medium mt-0.5">
+                                        {feeInfo.subNote}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
 
@@ -2898,6 +2919,170 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
             </div>
 
             <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-16 space-y-12">
+              {/* Official Approved College Fee Structure Table */}
+              <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1b2a6b]/8 text-[#1b2a6b] text-[10px] font-black uppercase tracking-wider">
+                      Official College Fee Schedule
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                      Eastport Approved Programmes Fee Structure
+                    </h2>
+                    <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
+                      Clear tuition rates across all accredited TVET, Health Sciences, Professional (KASNEB / HRMPEB), International (ABMA / ICM / ABE), Short Course, and Foreign Language tracks. External exam registration &amp; personal practical kits are billed separately where applicable.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Print Fee Schedule</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLaunchApplication()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1b2a6b] hover:bg-[#152052] text-white text-xs font-black rounded-xl transition-colors cursor-pointer shadow-xs"
+                    >
+                      <span>Apply Online</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Faculty Filter Pills & Quick Search */}
+                <div className="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setFeeScheduleCategory("all")}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                        feeScheduleCategory === "all"
+                          ? "bg-[#1b2a6b] text-white shadow-xs"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      All Faculties
+                    </button>
+                    {OFFICIAL_FEE_STRUCTURE_SECTIONS.map((sec) => (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() => setFeeScheduleCategory(sec.id)}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                          feeScheduleCategory === sec.id
+                            ? "bg-[#1b2a6b] text-white shadow-xs"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        {sec.title}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative w-full md:w-64 shrink-0">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={feeScheduleSearch}
+                      onChange={(e) => setFeeScheduleSearch(e.target.value)}
+                      placeholder="Search course, level or exam body..."
+                      className="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b2a6b]/20 focus:border-[#1b2a6b]"
+                    />
+                  </div>
+                </div>
+
+                {/* Categorized Tables */}
+                <div className="space-y-6">
+                  {OFFICIAL_FEE_STRUCTURE_SECTIONS.filter(
+                    (sec) => feeScheduleCategory === "all" || sec.id === feeScheduleCategory
+                  )
+                    .map((sec) => {
+                      const q = feeScheduleSearch.trim().toLowerCase();
+                      const filteredRows = q
+                        ? sec.rows.filter(
+                            (r) =>
+                              sec.title.toLowerCase().includes(q) ||
+                              r.programme.toLowerCase().includes(q) ||
+                              r.level.toLowerCase().includes(q) ||
+                              r.examBody.toLowerCase().includes(q) ||
+                              r.qualification.toLowerCase().includes(q)
+                          )
+                        : sec.rows;
+                      return { ...sec, rows: filteredRows };
+                    })
+                    .filter((sec) => sec.rows.length > 0)
+                    .map((sec) => (
+                      <div key={sec.id} className="border border-slate-200 rounded-2xl overflow-hidden">
+                        <div className="bg-slate-900 text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                          <div>
+                            <h3 className="text-sm font-black uppercase tracking-wide">{sec.title}</h3>
+                            <p className="text-[11px] text-slate-300">{sec.subtitle}</p>
+                          </div>
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider self-start sm:self-center">
+                            {sec.badge}
+                          </span>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-black">
+                              <tr>
+                                <th className="px-4 py-3">Course / Programme</th>
+                                <th className="px-3 py-3">Level</th>
+                                <th className="px-3 py-3">Duration</th>
+                                <th className="px-3 py-3">Qualification</th>
+                                <th className="px-3 py-3">Fees (KES)</th>
+                                <th className="px-3 py-3">Exam Body</th>
+                                <th className="px-4 py-3 text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {sec.rows.map((row) => (
+                                <tr key={row.id} className="hover:bg-slate-50/70 transition-colors">
+                                  <td className="px-4 py-3 font-bold text-slate-900">{row.programme}</td>
+                                  <td className="px-3 py-3 font-semibold text-slate-700">{row.level}</td>
+                                  <td className="px-3 py-3 text-slate-600">{row.duration}</td>
+                                  <td className="px-3 py-3 text-slate-600">{row.qualification}</td>
+                                  <td className="px-3 py-3">
+                                    <span className="font-mono font-black text-emerald-800 block">
+                                      {row.feesDisplay}
+                                    </span>
+                                    {row.billingNote && (
+                                      <span className="text-[10px] font-semibold text-slate-500 block">
+                                        {row.billingNote}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-3">
+                                    <span className="inline-block px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700">
+                                      {row.examBody}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleLaunchApplication(row.applyCourseId)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1b2a6b]/10 hover:bg-[#1b2a6b] text-[#1b2a6b] hover:text-white text-[11px] font-black transition-colors cursor-pointer"
+                                    >
+                                      <span>Apply</span>
+                                      <ChevronRight className="w-3 h-3" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                 {/* Paybill Card */}
                 <div className="bg-white border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
@@ -4051,14 +4236,24 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                   <span className="text-slate-400 uppercase text-[10px] font-bold block">Duration</span>
                   <strong className="text-slate-800">{selectedCourseForModal.duration || "2 Years"}</strong>
                 </div>
-                {selectedCourseForModal.tuitionFee && (
-                  <div>
-                    <span className="text-slate-400 uppercase text-[10px] font-bold block">Termly Tuition Fee</span>
-                    <strong className="text-emerald-700 font-mono text-sm">
-                      KES {selectedCourseForModal.tuitionFee.toLocaleString()}
-                    </strong>
-                  </div>
-                )}
+                {(() => {
+                  const modalFeeInfo = resolveCourseApprovedFeeInfo(selectedCourseForModal);
+                  return (
+                    <div>
+                      <span className="text-slate-400 uppercase text-[10px] font-bold block">
+                        Tuition Fee ({modalFeeInfo.compactBadge})
+                      </span>
+                      <strong className="text-emerald-700 font-mono text-sm">
+                        {modalFeeInfo.formattedPrice} {modalFeeInfo.unitLabel}
+                      </strong>
+                      {modalFeeInfo.subNote && (
+                        <span className="block text-[10px] text-slate-500 font-medium mt-0.5">
+                          {modalFeeInfo.subNote}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="space-y-2">

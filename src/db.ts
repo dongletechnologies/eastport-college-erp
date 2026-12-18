@@ -94,6 +94,11 @@ import {
   SystemDeveloperConfig,
   DEFAULT_DEVELOPER_CONFIG
 } from "./types";
+import {
+  ADDITIONAL_OFFICIAL_FEE_COURSES,
+  applyOfficialFeeScheduleToCourse,
+  resolveCourseApprovedFeeInfo
+} from "./data/officialFeeStructureSchedule";
 
 // ==========================================
 // SEED DATA DECLARATIONS
@@ -169,7 +174,7 @@ export const EASTPORT_SCHOOLS = [
 
 export const EASTPORT_SCHOOLS_DEPARTMENTS = EASTPORT_SCHOOLS;
 
-export const EASTPORT_COURSES_CATALOG: EastportCourse[] = [
+const RAW_EASTPORT_COURSES_CATALOG: EastportCourse[] = [
   { id: "HLTH-S-PHLEB", code: "PHLEB", name: "Phlebotomy & Specimen Collection", school: "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES", level: "Short Course / Professional", duration: "3 Months", examBody: "TVET-CDACC / Internal", kcsePrerequisite: "KCSE D & Above", tuitionFee: 25000 },
   { id: "HLTH-A-HSS", code: "AHSS", name: "Artisan in Health Services Support", school: "1. SCHOOL OF HEALTH AND SOCIAL SCIENCES", level: "Artisan", duration: "1 Year", examBody: "KNEC / TVET-CDACC", kcsePrerequisite: "KCPE / KCSE D-", tuitionFee: 22000 },
   { id: "ICT-A-ICT", code: "AICT", name: "Artisan in Information Communication Technology", school: "2. SCHOOL OF INFORMATION COMMUNICATION TECHNOLOGY (ICT)", level: "Artisan", duration: "1 Year", examBody: "KNEC", kcsePrerequisite: "KCPE / KCSE D-", tuitionFee: 22000 },
@@ -3149,6 +3154,11 @@ export const EASTPORT_COURSES_CATALOG: EastportCourse[] = [
   }
 ];
 
+export const EASTPORT_COURSES_CATALOG: EastportCourse[] = [
+  ...RAW_EASTPORT_COURSES_CATALOG,
+  ...ADDITIONAL_OFFICIAL_FEE_COURSES
+].map(applyOfficialFeeScheduleToCourse);
+
 // Official Eastport Standardized Institutional Fees Matrix (One-Time, Annual, Termly, Monthly)
 export const INITIAL_STANDARD_FEES: StandardFeeItem[] = [
   // 1. Official Eastport Receipt Voteheads in Strict Priority Order (1 -> 10)
@@ -3360,8 +3370,8 @@ export const INITIAL_SUBJECTS: Subject[] = [
   { id: "HLTH-NUT", name: "Nutrition & Dietetics Management", code: "ND-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 28000 },
   { id: "HLTH-COUNS", name: "Counselling Psychology & Guidance", code: "CP-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 26000 },
   { id: "HLTH-PUB", name: "Public Health & Sanitation", code: "PH-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 28000 },
-  { id: "HLTH-CNA", name: "Certified Nurse Assistant / Caregiver", code: "CNA-CARE", curriculumType: "TVET CDACC", units: 4, hours: 180, courseFeeAmount: 35000, hasSpecialOffer: true, offerTitle: "Healthcare Global Placement Grant", discountAmount: 5000, discountPercentage: 14.2 },
-  { id: "HLTH-PHLEB", name: "Phlebotomy & Clinical Specimen Handling", code: "PHLEB-101", curriculumType: "TVET CDACC", units: 3, hours: 90, courseFeeAmount: 18000 },
+  { id: "HLTH-CNA", name: "Certified Nurse Assistant / Caregiver", code: "CNA-CARE", curriculumType: "TVET CDACC", units: 4, hours: 180, courseFeeAmount: 66000 },
+  { id: "HLTH-PHLEB", name: "Phlebotomy & Clinical Specimen Handling", code: "PHLEB-101", curriculumType: "TVET CDACC", units: 3, hours: 90, courseFeeAmount: 20000 },
   { id: "HLTH-REC", name: "Health Records Management & Informatics", code: "HRM-REC", curriculumType: "TVET CDACC", units: 3, hours: 90, courseFeeAmount: 24000 },
 
   // =========================================================================
@@ -3373,8 +3383,8 @@ export const INITIAL_SUBJECTS: Subject[] = [
   { id: "ICT-BBIT", name: "Business Information Technology (BBIT)", code: "BBIT-101", curriculumType: "KNEC", units: 4, hours: 150, courseFeeAmount: 28000 },
   { id: "ICT-IS", name: "Information Science & Knowledge Management", code: "IS-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 24000 },
   { id: "ICT-HARD", name: "Computer Maintenance, Repair & Networking", code: "COMP-HW", curriculumType: "TVET CDACC", units: 3, hours: 120, courseFeeAmount: 22000 },
-  { id: "SPEC-COMP", name: "Computer Packages (MS Office, Windows, Internet & AI)", code: "COMP-PKG", curriculumType: "TVET CDACC", units: 2, hours: 60, courseFeeAmount: 6000, hasSpecialOffer: true, offerTitle: "Eastport Special Offer Package 3000/=", discountAmount: 3000, discountPercentage: 50.0 },
-  { id: "ICT-DIGI", name: "Digital Marketing & Social Media Management", code: "DIGI-MKT", curriculumType: "TVET CDACC", units: 3, hours: 90, courseFeeAmount: 15000 },
+  { id: "SPEC-COMP", name: "Computer Application Packages (MS Office, Windows, Internet & AI)", code: "COMP-PKG", curriculumType: "EITC", units: 2, hours: 60, courseFeeAmount: 3000 },
+  { id: "ICT-DIGI", name: "Digital Marketing & Social Media Management", code: "DIGI-MKT", curriculumType: "EITC", units: 3, hours: 90, courseFeeAmount: 10000 },
   { id: "ICT-CCTV", name: "CCTV Installation, Access Control & Biometrics", code: "CCTV-INST", curriculumType: "TVET CDACC", units: 3, hours: 90, courseFeeAmount: 18000, hasSpecialOffer: true, offerTitle: "Practical Lab Security Tool Discount", discountAmount: 2000 },
   { id: "ICT-CAD", name: "Computer Aided Design (AutoCAD & ArchiCAD)", code: "CAD-101", curriculumType: "TVET CDACC", units: 3, hours: 90, courseFeeAmount: 18000 },
 
@@ -3388,7 +3398,7 @@ export const INITIAL_SUBJECTS: Subject[] = [
   { id: "BUS-PM", name: "Project Planning & Management", code: "PM-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 22000 },
   { id: "BUS-BANK", name: "Banking & Financial Services", code: "BANK-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 24000 },
   { id: "BUS-ACC", name: "Accountancy & Financial Accounting", code: "ACCT-101", curriculumType: "KNEC", units: 4, hours: 150, courseFeeAmount: 24000 },
-  { id: "ICT-PKG", name: "Accounting Packages (QuickBooks, Sage, Pastel, Tally)", code: "ACCT-PKG", curriculumType: "TVET CDACC", units: 3, hours: 90, courseFeeAmount: 12000 },
+  { id: "ICT-PKG", name: "Accounting Packages (QuickBooks, Sage, Pastel, Tally)", code: "ACCT-PKG", curriculumType: "EITC", units: 3, hours: 90, courseFeeAmount: 10000 },
 
   // =========================================================================
   // 4. SCHOOL OF PROFESSIONAL STUDIES (KASNEB, HRMPEB, KISEB)
@@ -3398,9 +3408,9 @@ export const INITIAL_SUBJECTS: Subject[] = [
   { id: "PROF-CIFA", name: "Certified Investment & Financial Analysts (CIFA)", code: "CIFA-K", curriculumType: "KASNEB", units: 4, hours: 180, courseFeeAmount: 18000 },
   { id: "PROF-CCP", name: "Certified Credit Professionals (CCP)", code: "CCP-K", curriculumType: "KASNEB", units: 4, hours: 180, courseFeeAmount: 18000 },
   { id: "PROF-CISSE", name: "Certified Info Systems Security Expert (CISSE)", code: "CISSE-K", curriculumType: "KASNEB", units: 4, hours: 180, courseFeeAmount: 20000 },
-  { id: "PROF-ATD", name: "Accounting Technicians Diploma (ATD)", code: "ATD-K", curriculumType: "KASNEB", units: 3, hours: 150, courseFeeAmount: 14000 },
-  { id: "PROF-CAMS", name: "Certificate in Accounting & Management Skills", code: "CAMS-K", curriculumType: "KASNEB", units: 3, hours: 120, courseFeeAmount: 12000 },
-  { id: "PROF-CHRP", name: "Certified Human Resource Professional (CHRP-K)", code: "CHRP-K", curriculumType: "HRMPEB", units: 4, hours: 180, courseFeeAmount: 24000 },
+  { id: "PROF-ATD", name: "Accounting Technicians Diploma (ATD)", code: "ATD-K", curriculumType: "KASNEB", units: 3, hours: 150, courseFeeAmount: 20000 },
+  { id: "PROF-CAMS", name: "Certificate in Accounting & Management Skills", code: "CAMS-K", curriculumType: "KASNEB", units: 3, hours: 120, courseFeeAmount: 16000 },
+  { id: "PROF-CHRP", name: "Certified Human Resource Professional (CHRP-K)", code: "CHRP-K", curriculumType: "HRMPEB", units: 4, hours: 180, courseFeeAmount: 30000 },
   { id: "PROF-CPSP", name: "Certified Procurement & Supply Professional (CPSP-K)", code: "CPSP-K", curriculumType: "KISEB", units: 4, hours: 180, courseFeeAmount: 24000 },
   { id: "PROF-FORENSIC", name: "Forensic Investigation & Fraud Auditing", code: "FORENSIC-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 25000 },
   { id: "PROF-AML", name: "Anti-Money Laundering & Financial Compliance", code: "AML-101", curriculumType: "KNEC", units: 3, hours: 120, courseFeeAmount: 25000 },
@@ -3419,9 +3429,9 @@ export const INITIAL_SUBJECTS: Subject[] = [
   // =========================================================================
   // 6. SCHOOL OF LANGUAGES
   // =========================================================================
-  { id: "LANG-GER", name: "German Language (A1, A2, B1, B2)", code: "GER-LANG", curriculumType: "Goethe-Institut", units: 3, hours: 150, courseFeeAmount: 15000 },
-  { id: "LANG-FRE", name: "French Language (A1, A2, B1, B2)", code: "FRE-LANG", curriculumType: "Alliance Française", units: 3, hours: 150, courseFeeAmount: 15000 },
-  { id: "LANG-IELTS", name: "IELTS Academic & General Exam Preparation", code: "IELTS-PREP", curriculumType: "British Council", units: 3, hours: 90, courseFeeAmount: 18000 },
+  { id: "LANG-GER", name: "German Language (A1, A2, B1, B2)", code: "GER-LANG", curriculumType: "Goethe-Institut", units: 3, hours: 150, courseFeeAmount: 25000 },
+  { id: "LANG-FRE", name: "French Language (A1, A2, B1, B2)", code: "FRE-LANG", curriculumType: "Alliance Française", units: 3, hours: 150, courseFeeAmount: 20000 },
+  { id: "LANG-IELTS", name: "IELTS Academic & General Exam Preparation", code: "IELTS-PREP", curriculumType: "British Council", units: 3, hours: 90, courseFeeAmount: 10000 },
   { id: "LANG-ENG", name: "Business English & Workplace Communication", code: "ENG-BUS", curriculumType: "TVET CDACC", units: 2, hours: 60, courseFeeAmount: 10000 },
 
   // =========================================================================
@@ -76967,7 +76977,7 @@ export function generateFeeStructureForCourse(course: EastportCourse, academicYe
   const examLower = (course.examBody || "").toLowerCase();
 
   // 1. Duration & Terms Categorization
-  const is1Month = durLower.includes("1 month") || durLower.includes("3 week");
+  const is1Month = durLower.includes("1 month") || durLower.includes("3 week") || durLower.includes("4 week");
   const is2Month = durLower.includes("2 month");
   const is3Month = durLower.includes("3 month");
   const is6Months = durLower.includes("6 month") || nameLower.includes("caregiver") || codeLower.includes("cna");
@@ -77047,117 +77057,10 @@ export function generateFeeStructureForCourse(course: EastportCourse, academicYe
     entryRequirement = "KCSE C- & Above or Relevant Level 5 Certificate";
   }
 
-  // 3. Tuition Fee per Term
-  let tuitionPerTerm = 18000;
-  let perSubjectRate: number | undefined = undefined;
-
-  if (nameLower.includes("perioperative theatre") || codeLower.includes("ptt")) {
-    tuitionPerTerm = 30000;
-  } else if (nameLower.includes("nutrition") && nameLower.includes("dietetics")) {
-    tuitionPerTerm = 30000;
-  } else if (nameLower.includes("caregiver") || codeLower.includes("cna")) {
-    tuitionPerTerm = 30000; // 30,000 / term (60,000 total for 6 months / 2 terms)
-  } else if (nameLower.includes("health support services") || nameLower.includes("health services support") || codeLower.includes("hss")) {
-    tuitionPerTerm = 20000;
-  } else if (nameLower.includes("community health")) {
-    tuitionPerTerm = 20000;
-  } else if (nameLower.includes("guidance") && nameLower.includes("counselling")) {
-    tuitionPerTerm = 20000;
-  } else if (nameLower.includes("social work")) {
-    tuitionPerTerm = 15000;
-  } else if (nameLower.includes("phlebotomy")) {
-    tuitionPerTerm = 20000;
-  } else if (nameLower.includes("basic life support")) {
-    tuitionPerTerm = 15000;
-  } else if (nameLower.includes("first aid") || nameLower.includes("emergency") || nameLower.includes("trauma") || nameLower.includes("occupation health")) {
-    tuitionPerTerm = 10000;
-  } else if (nameLower.includes("baking skills") && isShortCourse) {
-    tuitionPerTerm = 25000;
-  } else if (nameLower.includes("computer application packages") || nameLower.includes("computer packages")) {
-    tuitionPerTerm = 3000;
-  } else if (nameLower.includes("digital marketing") || nameLower.includes("accounting packages")) {
-    tuitionPerTerm = 10000;
-  } else if (nameLower.includes("front office") || nameLower.includes("public relation")) {
-    tuitionPerTerm = 20000;
-  } else if (nameLower.includes("software development") && isShortCourse) {
-    tuitionPerTerm = 25000;
-  } else if (nameLower.includes("monitoring and evaluation") || nameLower.includes("monitoring & evaluation") || nameLower.includes("book keeping")) {
-    tuitionPerTerm = 30000;
-  } else if (schoolLower.includes("hospitality")) {
-    if (nameLower.includes("food & beverage") || nameLower.includes("food and beverage") || nameLower.includes("catering")) {
-      tuitionPerTerm = levelLower.includes("diploma") ? 18000 : 16000;
-    } else if (nameLower.includes("baking") || nameLower.includes("housekeeping")) {
-      tuitionPerTerm = levelLower.includes("diploma") ? 20000 : 15000;
-    } else if (nameLower.includes("hospitality management")) {
-      tuitionPerTerm = levelLower.includes("diploma") ? 18000 : 15000;
-    } else {
-      tuitionPerTerm = levelLower.includes("diploma") ? 18000 : (levelLower.includes("certificate") ? 16000 : 15000);
-    }
-  } else if (schoolLower.includes("health")) {
-    if (levelLower.includes("diploma")) {
-      tuitionPerTerm = 22000;
-    } else if (levelLower.includes("certificate")) {
-      tuitionPerTerm = 20000;
-    } else if (levelLower.includes("artisan")) {
-      tuitionPerTerm = 18000;
-    } else {
-      tuitionPerTerm = 30000;
-    }
-  } else if (examLower.includes("kasneb") || schoolLower.includes("professional")) {
-    if (nameLower.includes("cams")) {
-      tuitionPerTerm = 15000;
-      perSubjectRate = 5000;
-    } else if (nameLower.includes("atd")) {
-      tuitionPerTerm = 16500;
-      perSubjectRate = 5500;
-    } else if (nameLower.includes("cpa") || nameLower.includes("cs ") || nameLower.includes("cpspk")) {
-      if (nameLower.includes("foundation")) {
-        tuitionPerTerm = 18000;
-        perSubjectRate = 6000;
-      } else if (nameLower.includes("intermediate")) {
-        tuitionPerTerm = 21000;
-        perSubjectRate = 7000;
-      } else if (nameLower.includes("final")) {
-        tuitionPerTerm = 24000;
-        perSubjectRate = 8000;
-      } else if (nameLower.includes("post advance")) {
-        tuitionPerTerm = 15000;
-        perSubjectRate = 15000;
-      } else {
-        tuitionPerTerm = 18000;
-        perSubjectRate = 6000;
-      }
-    } else if (nameLower.includes("chrp")) {
-      if (nameLower.includes("part three") || nameLower.includes("part 3")) {
-        tuitionPerTerm = 27000;
-        perSubjectRate = 9000;
-      } else if (nameLower.includes("part two") || nameLower.includes("part 2")) {
-        tuitionPerTerm = 24000;
-        perSubjectRate = 8000;
-      } else {
-        tuitionPerTerm = 21000;
-        perSubjectRate = 7000;
-      }
-    }
-  } else if (examLower.includes("abma") || examLower.includes("icm") || examLower.includes("abe") || schoolLower.includes("international")) {
-    tuitionPerTerm = 24000;
-    perSubjectRate = 12000;
-  } else {
-    // School of Business, ICT & Technical Courses
-    if (levelLower.includes("artisan") || levelLower.includes("level 4")) {
-      tuitionPerTerm = 15000;
-    } else if (levelLower.includes("certificate") || levelLower.includes("level 5")) {
-      tuitionPerTerm = 16000;
-    } else if (levelLower.includes("diploma") || levelLower.includes("level 6")) {
-      tuitionPerTerm = 18000;
-    } else if (levelLower.includes("higher diploma")) {
-      tuitionPerTerm = 25000;
-    } else if (isShortCourse) {
-      tuitionPerTerm = 20000;
-    } else {
-      tuitionPerTerm = 18000;
-    }
-  }
+  // 3. Tuition Fee per Term (Single Source of Truth from Official Eastport Fee Schedule)
+  const officialFeeInfo = resolveCourseApprovedFeeInfo(course);
+  const tuitionPerTerm = officialFeeInfo.perTermTuition;
+  const perSubjectRate = officialFeeInfo.perSubjectRate;
 
   // 4. Termly Tuition Distribution
   let tuiTerm1 = 0;

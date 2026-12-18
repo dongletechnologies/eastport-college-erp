@@ -51,6 +51,10 @@ import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "../lib/eastportLogoBase64";
 import { getOfficialInstitutionLetterheadHtml, getOfficialDocumentStyles } from "../utils/officialLetterhead";
 import { getRealtimeSocket } from "../lib/socketClient";
 import { formatDate } from "../lib/dateUtils";
+import {
+  resolveCourseApprovedFeeInfo,
+  syncCoursesWithOfficialFeeSchedule
+} from "../data/officialFeeStructureSchedule";
 
 export interface PublicOnlineApplicationPortalProps {
   initialCourseId?: string;
@@ -82,11 +86,13 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
   const loadPortalCourses = (): EastportCourse[] => {
     try {
       const dbCourses = EastportCollegeDatabase.get<EastportCourse[]>("courses");
-      if (dbCourses && Array.isArray(dbCourses) && dbCourses.length > 0) return dbCourses;
+      if (dbCourses && Array.isArray(dbCourses) && dbCourses.length > 0) {
+        return syncCoursesWithOfficialFeeSchedule(dbCourses);
+      }
       const stored = localStorage.getItem("eastport_courses_catalog");
-      if (stored) return JSON.parse(stored);
+      if (stored) return syncCoursesWithOfficialFeeSchedule(JSON.parse(stored));
     } catch {}
-    return EASTPORT_COURSES_CATALOG;
+    return syncCoursesWithOfficialFeeSchedule(EASTPORT_COURSES_CATALOG);
   };
 
   const [allCourses, setAllCourses] = useState<EastportCourse[]>(() => loadPortalCourses());
@@ -94,7 +100,7 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
   React.useEffect(() => {
     const handleCoursesSync = (e: any) => {
       if (e?.detail && Array.isArray(e.detail) && e.detail.length > 0) {
-        setAllCourses(e.detail);
+        setAllCourses(syncCoursesWithOfficialFeeSchedule(e.detail));
       } else {
         setAllCourses(loadPortalCourses());
       }
@@ -367,12 +373,17 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
 
     setIsSubmitting(false);
     setGeneratedAppNumber(appRef);
+    const selectedFeeInfo = selectedCourse ? resolveCourseApprovedFeeInfo(selectedCourse) : null;
     setSubmittedApplicantData({
       ...newApplicant,
       courseName: selectedCourse?.name,
       courseCode: selectedCourse?.code,
       courseLevel: selectedCourse?.level,
-      tuitionFee: selectedCourse?.tuitionFee,
+      tuitionFee: selectedFeeInfo?.headlineFee ?? selectedCourse?.tuitionFee,
+      feeDisplayText: selectedFeeInfo
+        ? `${selectedFeeInfo.formattedPrice} ${selectedFeeInfo.unitLabel}`
+        : `KES ${(selectedCourse?.tuitionFee || 25000).toLocaleString()} / Term`,
+      feeSubNote: selectedFeeInfo?.subNote,
       examBody: selectedCourse?.examBody,
       duration: selectedCourse?.duration,
       kcsePrerequisite: selectedCourse?.kcsePrerequisite,
@@ -469,8 +480,8 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                 <td>${submittedApplicantData.examBody || "KNEC / TVET CDACC"}</td>
               </tr>
               <tr>
-                <td style="font-weight: 700; background: #f8fafc;">Estimated Tuition Fee</td>
-                <td style="font-weight: 900; color: #047857;">KES ${(submittedApplicantData.tuitionFee || 25000).toLocaleString()} / Term</td>
+                <td style="font-weight: 700; background: #f8fafc;">Approved Tuition Fee</td>
+                <td style="font-weight: 900; color: #047857;">${submittedApplicantData.feeDisplayText || `KES ${(submittedApplicantData.tuitionFee || 25000).toLocaleString()} / Term`}</td>
                 <td style="font-weight: 700; background: #f8fafc;">Programme Duration</td>
                 <td>${submittedApplicantData.duration || "1-2 Years"}</td>
               </tr>
@@ -585,8 +596,13 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                   <strong className="text-slate-800">{submittedApplicantData.intakeSession} ({submittedApplicantData.studyMode})</strong>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Estimated Term Tuition</span>
-                  <strong className="text-emerald-700 font-mono font-black text-sm">KES {(submittedApplicantData.tuitionFee || 25000).toLocaleString()} / Term</strong>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Approved Tuition Rate</span>
+                  <strong className="text-emerald-700 font-mono font-black text-sm">
+                    {submittedApplicantData.feeDisplayText || `KES ${(submittedApplicantData.tuitionFee || 25000).toLocaleString()} / Term`}
+                  </strong>
+                  {submittedApplicantData.feeSubNote && (
+                    <span className="block text-[10px] text-slate-500 font-medium">{submittedApplicantData.feeSubNote}</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -945,12 +961,20 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                         </div>
 
                         <div className="mt-3 pt-2.5 border-t border-slate-200/80 flex items-center justify-between">
-                          <div>
-                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Tuition Fee</span>
-                            <span className="text-xs font-mono font-black text-emerald-800">
-                              KES {(c.tuitionFee || 25000).toLocaleString()} <span className="text-[10px] font-normal text-slate-500">/ Term</span>
-                            </span>
-                          </div>
+                          {(() => {
+                            const feeInfo = resolveCourseApprovedFeeInfo(c);
+                            return (
+                              <div>
+                                <span className="text-[10px] text-slate-400 block font-bold uppercase">
+                                  Tuition ({feeInfo.compactBadge})
+                                </span>
+                                <span className="text-xs font-mono font-black text-emerald-800">
+                                  {feeInfo.formattedPrice}{" "}
+                                  <span className="text-[10px] font-normal text-slate-500">{feeInfo.unitLabel}</span>
+                                </span>
+                              </div>
+                            );
+                          })()}
 
                           <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
                             isSelected ? "bg-indigo-600 text-white shadow-xs" : "border border-slate-300 bg-slate-50 group-hover:border-indigo-400"
@@ -975,7 +999,10 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                       <span className="font-bold text-emerald-950 uppercase text-[10px] block">Selected Programme:</span>
                       <strong className="text-emerald-900 text-xs sm:text-sm">{selectedCourse.code} — {selectedCourse.name}</strong>
                       <span className="text-emerald-700 block text-[11px] font-medium">
-                        {intakeSession} • {studyMode} • KES {(selectedCourse.tuitionFee || 25000).toLocaleString()}/Term
+                        {intakeSession} • {studyMode} • {(() => {
+                          const fi = resolveCourseApprovedFeeInfo(selectedCourse);
+                          return `${fi.formattedPrice} ${fi.unitLabel}`;
+                        })()}
                       </span>
                     </div>
                   </div>
@@ -1320,9 +1347,16 @@ export const PublicOnlineApplicationPortal: React.FC<PublicOnlineApplicationPort
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-xs font-mono font-black text-emerald-700 block">
-                        KES {(selectedCourse?.tuitionFee || 25000).toLocaleString()} / Term
-                      </span>
+                      {(() => {
+                        const reviewFee = selectedCourse ? resolveCourseApprovedFeeInfo(selectedCourse) : null;
+                        return (
+                          <span className="text-xs font-mono font-black text-emerald-700 block">
+                            {reviewFee
+                              ? `${reviewFee.formattedPrice} ${reviewFee.unitLabel}`
+                              : `KES ${(selectedCourse?.tuitionFee || 25000).toLocaleString()} / Term`}
+                          </span>
+                        );
+                      })()}
                       <span className="text-[10px] text-slate-400 font-semibold">{selectedCourse?.examBody}</span>
                     </div>
                   </div>
