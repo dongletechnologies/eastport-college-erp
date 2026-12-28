@@ -1813,7 +1813,7 @@ Notice: Physical PVC ID cards are printed and issued exclusively by the Academic
       }}
     >
       <div 
-        className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full h-[92vh] max-h-[92vh] flex flex-col overflow-hidden text-slate-800 animate-fadeIn"
+        className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden text-slate-800 animate-fadeIn"
         onClick={(e) => e.stopPropagation()}
       >
         

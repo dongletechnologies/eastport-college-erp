@@ -38,6 +38,7 @@ jobs:
           npx tsx tests/cleanUrlRouter.test.ts
           npx tsx tests/officialFeeStructure.test.ts
           npx tsx tests/websiteApplicationsPipeline.test.ts
+          npx tsx tests/realDataPaginationAndModals.test.ts
 
       - name: Production Bundle Build (Vite Frontend & Node Backend)
         run: npm run build

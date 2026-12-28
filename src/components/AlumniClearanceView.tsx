@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { paginateItems, PaginationBar } from "./PaginationBar";
 import {
   GraduationCap,
   Award,
@@ -182,6 +183,14 @@ export default function AlumniClearanceView({
   const [selectedDepartmentFilter, setSelectedDepartmentFilter] = useState("All");
   const [selectedAwardFilter, setSelectedAwardFilter] = useState("All");
   const [selectedEmploymentFilter, setSelectedEmploymentFilter] = useState("All");
+  const [alumniDirPage, setAlumniDirPage] = useState(1);
+  const [alumniDirPageSize, setAlumniDirPageSize] = useState(25);
+  const [certTrackerPage, setCertTrackerPage] = useState(1);
+  const [certTrackerPageSize, setCertTrackerPageSize] = useState(25);
+
+  useEffect(() => {
+    setAlumniDirPage(1);
+  }, [directorySearch, selectedCohortFilter, selectedDepartmentFilter, selectedAwardFilter, selectedEmploymentFilter]);
 
   // Search & Filter state for Clearance Hub
   const [clearanceSearch, setClearanceSearch] = useState("");
@@ -673,7 +682,7 @@ export default function AlumniClearanceView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {filteredAlumni.map((alum) => (
+                  {paginateItems(filteredAlumni, alumniDirPage, alumniDirPageSize).pageItems.map((alum) => (
                     <tr key={alum.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-slate-900">{alum.fullName}</div>
@@ -780,6 +789,17 @@ export default function AlumniClearanceView({
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              currentPage={paginateItems(filteredAlumni, alumniDirPage, alumniDirPageSize).currentPage}
+              totalItems={filteredAlumni.length}
+              pageSize={alumniDirPageSize}
+              onPageChange={setAlumniDirPage}
+              onPageSizeChange={(nextSize) => {
+                setAlumniDirPageSize(nextSize);
+                setAlumniDirPage(1);
+              }}
+              itemLabel="alumni"
+            />
           </div>
         </div>
       )}
@@ -1164,7 +1184,7 @@ export default function AlumniClearanceView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {alumniList.map((alum) => (
+                {paginateItems(alumniList, certTrackerPage, certTrackerPageSize).pageItems.map((alum) => (
                   <tr key={alum.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-2.5 px-3">
                       <div className="font-bold text-slate-900">{alum.fullName}</div>
@@ -1229,6 +1249,17 @@ export default function AlumniClearanceView({
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            currentPage={paginateItems(alumniList, certTrackerPage, certTrackerPageSize).currentPage}
+            totalItems={alumniList.length}
+            pageSize={certTrackerPageSize}
+            onPageChange={setCertTrackerPage}
+            onPageSizeChange={(nextSize) => {
+              setCertTrackerPageSize(nextSize);
+              setCertTrackerPage(1);
+            }}
+            itemLabel="certificates"
+          />
         </div>
       )}
 

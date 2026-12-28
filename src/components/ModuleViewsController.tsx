@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { paginateItems, PaginationBar } from "./PaginationBar";
 import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
 import { SchoolLogo, LOGO_PRESETS, getCardDesignColors, getSchoolLogoSvgRaw, getSchoolBrandOptions, drawSchoolLogoInPdf, addDongleFooterToPdf } from "../lib/logoPresets";
@@ -936,6 +937,11 @@ export default function ModuleViewsController(props: ControllerProps) {
   // Fast Lookup Maps & Pagination for Instant 60fps Student Directory Rendering
   const [studentsPage, setStudentsPage] = useState(1);
   const STUDENTS_PER_PAGE = 50;
+  const [inquiriesPage, setInquiriesPage] = useState(1);
+  const [applicantsPage, setApplicantsPage] = useState(1);
+  const [parentsPage, setParentsPage] = useState(1);
+  const [booksPage, setBooksPage] = useState(1);
+  const [auditLogsPage, setAuditLogsPage] = useState(1);
 
   useEffect(() => {
     setStudentsPage(1);
@@ -1243,56 +1249,33 @@ export default function ModuleViewsController(props: ControllerProps) {
     "applicants" | "crm_leads"
   >("crm_leads");
   const [inquiries, setInquiries] = useState<InquiryRecord[]>(() => {
+    const LEGACY_MOCK_INQUIRY_IDS = new Set(["INQ-201", "INQ-202", "INQ-203"]);
+    const stripMockInquiries = (list: InquiryRecord[]) =>
+      list.filter((inq) => inq && !LEGACY_MOCK_INQUIRY_IDS.has(String(inq.id || "")));
     try {
       const dbInq = EastportCollegeDatabase.get<InquiryRecord[]>("inquiries" as any);
-      if (Array.isArray(dbInq) && dbInq.length > 0) return dbInq;
+      if (Array.isArray(dbInq) && dbInq.length > 0) {
+        const cleaned = stripMockInquiries(dbInq);
+        if (cleaned.length !== dbInq.length) {
+          EastportCollegeDatabase.save("inquiries" as any, cleaned);
+        }
+        if (cleaned.length > 0) return cleaned;
+      }
     } catch {}
     const saved = localStorage.getItem("reception_admission_inquiries");
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) {
+          const cleaned = stripMockInquiries(parsed);
+          if (cleaned.length !== parsed.length) {
+            localStorage.setItem("reception_admission_inquiries", JSON.stringify(cleaned));
+          }
+          return cleaned;
+        }
       } catch {}
     }
-    const today = new Date().toISOString().split("T")[0];
-    return [
-      {
-        id: "INQ-201",
-        parentName: "Phyllis Kerubo",
-        studentName: "Dancan Nyaribo",
-        phone: "+254 712 345 678",
-        email: "kerubo.phyllis@gmail.com",
-        intendedGrade: "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)",
-        status: "New",
-        source: "Website",
-        notes: "Interested in CNA caregiver course and medical facility attachments.",
-        dateCreated: today
-      },
-      {
-        id: "INQ-202",
-        parentName: "David Kipkorir",
-        studentName: "Naomi Kipkorir",
-        phone: "+254 722 888 999",
-        email: "david.kip@yahoo.com",
-        intendedGrade: "Business Management",
-        status: "Follow-up Scheduled",
-        source: "Walk-in",
-        notes: "Discussed fee structure and semester schedules. Candidate submitted KCSE result slip.",
-        dateCreated: today
-      },
-      {
-        id: "INQ-203",
-        parentName: "Mary Wambua",
-        studentName: "Alex Wambua",
-        phone: "+254 701 444 555",
-        email: "mary.w@outlook.com",
-        intendedGrade: "Information Communication Technology (ICT)",
-        status: "Pending Approval",
-        source: "Referral",
-        notes: "Direct application submitted. Verified KCSE mean grade D requirement.",
-        dateCreated: today
-      }
-    ];
+    return [];
   });
 
   const persistInquiries = (nextInquiries: InquiryRecord[]) => {
@@ -11322,7 +11305,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                       </td>
                                     </tr>
                                   ) : (
-                                    filteredInquiries.map(lead => (
+                                    paginateItems(filteredInquiries, inquiriesPage, 25).pageItems.map(lead => (
                                       <tr key={lead.id} className="hover:bg-slate-50/80 transition-colors">
                                         <td className="py-2.5 px-3 pl-4">
                                           <span className="font-mono font-bold text-slate-900 block">{lead.id}</span>
@@ -11374,6 +11357,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                                 </tbody>
                               </table>
                             </div>
+                            <PaginationBar
+                              currentPage={paginateItems(filteredInquiries, inquiriesPage, 25).currentPage}
+                              totalItems={filteredInquiries.length}
+                              pageSize={25}
+                              onPageChange={setInquiriesPage}
+                              itemLabel="leads"
+                            />
                           </div>
 
                           {/* Administrator Action Popup Modal */}
@@ -11745,7 +11735,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                             </span>
                           </div>
                         ) : (
-                          filteredApplicants.map((app) => {
+                          paginateItems(filteredApplicants, applicantsPage, 25).pageItems.map((app) => {
                             const isConverted = app.status === "Converted" || app.status === "Enrolled";
                             const isExpanded = trackingApplicant?.id === app.id;
 
@@ -12429,6 +12419,14 @@ export default function ModuleViewsController(props: ControllerProps) {
                               );
                             })
                            )}
+                           <PaginationBar
+                             currentPage={paginateItems(filteredApplicants, applicantsPage, 25).currentPage}
+                             totalItems={filteredApplicants.length}
+                             pageSize={25}
+                             onPageChange={setApplicantsPage}
+                             itemLabel="applicants"
+                             className="rounded-xl border border-slate-200"
+                           />
                         </div>
                       );
                     })()}
@@ -14001,8 +13999,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {props.parents
-                    .filter((p) => {
+                  {(() => {
+                    const filteredParentsList = props.parents.filter((p) => {
                       if (isStudentOrParentRole) {
                         const isOwnParent = (props.currentUser?.id && p.id === props.currentUser.id) || (props.currentUser?.email && p.email === props.currentUser.email) || (p.linkedStudentIds && p.linkedStudentIds.length > 0);
                         if (!isOwnParent) return false;
@@ -14023,8 +14021,10 @@ export default function ModuleViewsController(props: ControllerProps) {
                         (parentsSmsFilter === "Sent" && p.credentialsSent) ||
                         (parentsSmsFilter === "Pending" && !p.credentialsSent);
                       return matchesSearch && matchesOccupation && matchesSms;
-                    })
-                    .map((p) => (
+                    });
+                    return (
+                      <>
+                        {paginateItems(filteredParentsList, parentsPage, 25).pageItems.map((p) => (
                       <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
                         <td className="py-2.5 px-3 pl-4">
                           <div>
@@ -14032,7 +14032,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                               {p.fullName}
                             </div>
                             <span className="text-gray-400 text-[10px] block">
-                              {p.address || "Nairobi Rural Region"}
+                              {p.address || "—"}
                             </span>
                           </div>
                         </td>
@@ -14105,6 +14105,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                         </td>
                       </tr>
                     ))}
+                      </>
+                    );
+                  })()}
                   {props.parents.length === 0 && (
                     <tr>
                       <td colSpan={6} className="py-10 px-4 text-center text-slate-400 font-bold bg-slate-50/50">
@@ -14115,6 +14118,53 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              currentPage={paginateItems(
+                props.parents.filter((p) => {
+                  if (isStudentOrParentRole) {
+                    const isOwnParent = (props.currentUser?.id && p.id === props.currentUser.id) || (props.currentUser?.email && p.email === props.currentUser.email) || (p.linkedStudentIds && p.linkedStudentIds.length > 0);
+                    if (!isOwnParent) return false;
+                  }
+                  const pq = (parentsSearch || "").toLowerCase();
+                  const matchesSearch =
+                    (p.fullName || "").toLowerCase().includes(pq) ||
+                    (p.phone || "").includes(parentsSearch) ||
+                    (p.email || "").toLowerCase().includes(pq);
+                  const matchesOccupation =
+                    parentsOccupationFilter === "All" ||
+                    (p.occupation && p.occupation.toLowerCase().includes(parentsOccupationFilter.toLowerCase()));
+                  const matchesSms =
+                    parentsSmsFilter === "All" ||
+                    (parentsSmsFilter === "Sent" && p.credentialsSent) ||
+                    (parentsSmsFilter === "Pending" && !p.credentialsSent);
+                  return matchesSearch && matchesOccupation && matchesSms;
+                }),
+                parentsPage,
+                25
+              ).currentPage}
+              totalItems={props.parents.filter((p) => {
+                if (isStudentOrParentRole) {
+                  const isOwnParent = (props.currentUser?.id && p.id === props.currentUser.id) || (props.currentUser?.email && p.email === props.currentUser.email) || (p.linkedStudentIds && p.linkedStudentIds.length > 0);
+                  if (!isOwnParent) return false;
+                }
+                const pq = (parentsSearch || "").toLowerCase();
+                const matchesSearch =
+                  (p.fullName || "").toLowerCase().includes(pq) ||
+                  (p.phone || "").includes(parentsSearch) ||
+                  (p.email || "").toLowerCase().includes(pq);
+                const matchesOccupation =
+                  parentsOccupationFilter === "All" ||
+                  (p.occupation && p.occupation.toLowerCase().includes(parentsOccupationFilter.toLowerCase()));
+                const matchesSms =
+                  parentsSmsFilter === "All" ||
+                  (parentsSmsFilter === "Sent" && p.credentialsSent) ||
+                  (parentsSmsFilter === "Pending" && !p.credentialsSent);
+                return matchesSearch && matchesOccupation && matchesSms;
+              }).length}
+              pageSize={25}
+              onPageChange={setParentsPage}
+              itemLabel="parents"
+            />
           </div>
 
           {/* Modal for Parent View and Edit Profile */}
@@ -14167,7 +14217,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                         {isEditingParentProfileForm ? editParentFullName : editingParent.fullName}
                       </h4>
                       <p className="text-[10.5px] text-slate-500 mt-0.5">
-                        Resident: {isEditingParentProfileForm ? editParentAddress : (editingParent.address || "Nairobi Rural Region")}
+                        Resident: {isEditingParentProfileForm ? editParentAddress : (editingParent.address || "Not Recorded")}
                       </p>
                     </div>
                   </div>
@@ -31730,12 +31780,14 @@ export default function ModuleViewsController(props: ControllerProps) {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 whitespace-nowrap">
-                        {props.books
-                          .filter((bk) =>
+                        {paginateItems(
+                          props.books.filter((bk) =>
                             bk.title.toLowerCase().includes(search.toLowerCase()) ||
                             bk.author.toLowerCase().includes(search.toLowerCase())
-                          )
-                          .map((bk) => (
+                          ),
+                          booksPage,
+                          25
+                        ).pageItems.map((bk) => (
                             <tr key={bk.id} className="hover:bg-slate-50/80 transition-colors">
                               <td className="min-w-[180px] py-2.5 px-3 pl-4">
                                 <div className="font-bold text-slate-900">
@@ -31764,6 +31816,23 @@ export default function ModuleViewsController(props: ControllerProps) {
                       </tbody>
                     </table>
                   </div>
+                  <PaginationBar
+                    currentPage={paginateItems(
+                      props.books.filter((bk) =>
+                        bk.title.toLowerCase().includes(search.toLowerCase()) ||
+                        bk.author.toLowerCase().includes(search.toLowerCase())
+                      ),
+                      booksPage,
+                      25
+                    ).currentPage}
+                    totalItems={props.books.filter((bk) =>
+                      bk.title.toLowerCase().includes(search.toLowerCase()) ||
+                      bk.author.toLowerCase().includes(search.toLowerCase())
+                    ).length}
+                    pageSize={25}
+                    onPageChange={setBooksPage}
+                    itemLabel="books"
+                  />
                 </div>
               )}
 
@@ -37180,7 +37249,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
-                      {props.auditLogs.map((logItem) => (
+                      {paginateItems(props.auditLogs, auditLogsPage, 25).pageItems.map((logItem) => (
                         <tr
                           key={logItem.id}
                           className="hover:bg-slate-50/80 transition-colors"
@@ -37212,6 +37281,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar
+                  currentPage={paginateItems(props.auditLogs, auditLogsPage, 25).currentPage}
+                  totalItems={props.auditLogs.length}
+                  pageSize={25}
+                  onPageChange={setAuditLogsPage}
+                  itemLabel="audit logs"
+                />
               </div>
             </div>
           )}
@@ -40633,7 +40709,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
       {activeReportCardModal && (
         <div className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 md:p-6 print:p-0 font-sans">
-          <div className="bg-white w-full max-w-5xl h-[90vh] print:h-auto rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 relative animate-scaleIn">
+          <div className="bg-white w-full max-w-5xl max-h-[90vh] print:max-h-none print:h-auto rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 relative animate-scaleIn">
             <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800 shrink-0 print:hidden">
               <div className="flex items-center gap-2">
                 <span className="bg-emerald-600 text-white text-[10px] uppercase font-black px-2.5 py-0.5 rounded tracking-wide font-mono">
@@ -40665,7 +40741,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
       {activeMarksAuditModal && (
         <div className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 md:p-6 font-sans">
-          <div className="bg-white w-full max-w-6xl h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 animate-scaleIn animate-fadeIn">
+          <div className="bg-white w-full max-w-6xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 animate-scaleIn">
             <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800 shrink-0">
               <div className="flex items-center gap-2">
                 <span className="bg-indigo-600 text-white text-[10px] uppercase font-black px-2.5 py-0.5 rounded tracking-wide font-mono">

@@ -213,7 +213,7 @@ export default function MassStudentIdDownloadModal({
       }}
     >
       <div 
-        className="relative bg-white rounded-3xl max-w-5xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col h-[90vh] max-h-[90vh] animate-fadeIn"
+        className="relative bg-white rounded-3xl max-w-5xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fadeIn"
         onClick={(e) => e.stopPropagation()}
       >
         

@@ -329,121 +329,40 @@ export default function ReceptionVisitorView({
 
   // State arrays persisted in localStorage
   const [visitors, setVisitors] = useState<VisitorRecord[]>(() => {
+    const LEGACY_MOCK_VISITOR_IDS = new Set(["V-100", "V-101", "V-102", "V-103"]);
     const saved = localStorage.getItem("reception_visitors_log");
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.map((v: VisitorRecord) => ({
-            ...v,
-            purpose: v.purpose === "Fee Payment Discussion" ? "Fee Payment" : v.purpose
-          }));
+          return parsed
+            .filter((v: VisitorRecord) => v && !LEGACY_MOCK_VISITOR_IDS.has(String(v.id || "")))
+            .map((v: VisitorRecord) => ({
+              ...v,
+              purpose: v.purpose === "Fee Payment Discussion" ? "Fee Payment" : v.purpose
+            }));
         }
       } catch (e) {
         console.error(e);
       }
     }
-
-    const today = new Date().toISOString().split("T")[0];
-    return [
-      {
-        id: "V-101",
-        fullName: "Erick Otieno",
-        phone: "+254 711 222 333",
-        idNo: "29883441",
-        purpose: "Admission Inquiry",
-        visitedStaffId: "ST-T-01",
-        visitedStaffName: "Madam Florence Kiprop",
-        dateLog: today,
-        checkInTime: "08:30 AM",
-        checkOutTime: null,
-        status: "In School"
-      },
-      {
-        id: "V-102",
-        fullName: "Grace Muthoni",
-        phone: "+254 722 555 888",
-        idNo: "22334455",
-        purpose: "Fee Payment",
-        visitedStaffId: "ST-NT-02",
-        visitedStaffName: "Mr. David Langat (Bursar)",
-        dateLog: today,
-        checkInTime: "09:15 AM",
-        checkOutTime: "10:10 AM",
-        status: "Checked Out"
-      },
-      {
-        id: "V-103",
-        fullName: "Samuel Wakoli",
-        phone: "+254 705 999 000",
-        idNo: "31224556",
-        purpose: "Supplier Delivery",
-        visitedStaffId: "ST-NT-04",
-        visitedStaffName: "Stores Officer",
-        dateLog: today,
-        checkInTime: "10:45 AM",
-        checkOutTime: null,
-        status: "In School"
-      },
-      {
-        id: "V-100",
-        fullName: "John Mwangi",
-        phone: "+254 733 111 222",
-        idNo: "18920192",
-        purpose: "General Inquiry",
-        visitedStaffId: "ST-T-01",
-        visitedStaffName: "Madam Florence Kiprop",
-        dateLog: "2026-08-07",
-        checkInTime: "02:15 PM",
-        checkOutTime: "03:00 PM",
-        status: "Checked Out"
-      }
-    ];
+    return [];
   });
 
   const [localInquiries, setLocalInquiries] = useState<InquiryRecord[]>(() => {
+    const LEGACY_MOCK_INQUIRY_IDS = new Set(["INQ-201", "INQ-202", "INQ-203"]);
     const saved = localStorage.getItem("reception_admission_inquiries");
-    if (saved) return JSON.parse(saved);
-
-    const today = new Date().toISOString().split("T")[0];
-    return [
-      {
-        id: "INQ-201",
-        parentName: "Phyllis Kerubo",
-        studentName: "Dancan Nyaribo",
-        phone: "+254 712 345 678",
-        email: "kerubo.phyllis@gmail.com",
-        intendedGrade: "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)",
-        status: "New",
-        source: "Website",
-        notes: "Interested in college ICT diploma program and campus accommodation.",
-        dateCreated: today
-      },
-      {
-        id: "INQ-202",
-        parentName: "David Kipkorir",
-        studentName: "Naomi Kipkorir",
-        phone: "+254 722 888 999",
-        email: "david.kip@yahoo.com",
-        intendedGrade: "NA: Certified Nurse Assistant Course / Caregivers (C12-CNA)",
-        status: "Follow-up Scheduled",
-        source: "Walk-in",
-        notes: "Discussed fee structure and semester schedules. Candidate submitted KCSE result slip.",
-        dateCreated: today
-      },
-      {
-        id: "INQ-203",
-        parentName: "Mary Wambua",
-        studentName: "Alex Wambua",
-        phone: "+254 701 444 555",
-        email: "mary.w@outlook.com",
-        intendedGrade: "Certificate in Electrical & Electronics Engineering",
-        status: "Pending Approval",
-        source: "Referral",
-        notes: "Direct application submitted. Verified KCSE mean grade C- requirement.",
-        dateCreated: today
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((i: InquiryRecord) => i && !LEGACY_MOCK_INQUIRY_IDS.has(String(i.id || "")));
+        }
+      } catch (e) {
+        console.error(e);
       }
-    ];
+    }
+    return [];
   });
 
   const inquiries = inquiriesProp !== undefined ? inquiriesProp : localInquiries;
@@ -456,57 +375,51 @@ export default function ReceptionVisitorView({
   };
 
   const [phoneCalls, setPhoneCalls] = useState<PhoneCallLog[]>(() => {
+    const LEGACY_MOCK_CALL_IDS = new Set(["CALL-301", "CALL-302"]);
     const saved = localStorage.getItem("reception_phone_calls");
-    if (saved) return JSON.parse(saved);
-
-    const today = new Date().toISOString().split("T")[0];
-    return [
-      {
-        id: "CALL-301",
-        callerName: "Peter Kamau",
-        phone: "+254 715 666 777",
-        subject: "Inquiry about TVETA / KNEC diploma registration requirements",
-        receivedBy: "Receptionist",
-        assignedStaffId: "ST-T-02",
-        assignedStaffName: "Mr. Erick Otieno",
-        status: "Pending Callback",
-        date: today
-      },
-      {
-        id: "CALL-302",
-        callerName: "Mama Chelsea",
-        phone: "+254 733 999 111",
-        subject: "Forgot to report whether transport route extends to Thika Road",
-        receivedBy: "Receptionist",
-        assignedStaffId: "ST-NT-05",
-        assignedStaffName: "Transport Manager",
-        status: "Resolved",
-        date: today
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((c: PhoneCallLog) => c && !LEGACY_MOCK_CALL_IDS.has(String(c.id || "")));
+        }
+      } catch (e) {
+        console.error(e);
       }
-    ];
+    }
+    return [];
   });
 
   const [tasks, setTasks] = useState<ReceptionTask[]>(() => {
+    const LEGACY_MOCK_TASK_IDS = new Set(["T-01", "T-02", "T-03", "T-04"]);
     const saved = localStorage.getItem("reception_daily_tasks");
-    if (saved) return JSON.parse(saved);
-
-    return [
-      { id: "T-01", task: "Verify visitor Gate Badge stock levels", completed: true, assignedTo: "Receptionist", dueTime: "08:30 AM" },
-      { id: "T-02", task: "Match and file incoming admission forms", completed: false, assignedTo: "Receptionist", dueTime: "11:00 AM" },
-      { id: "T-03", task: "Distribute registered post mail to principal's office", completed: false, assignedTo: "Receptionist", dueTime: "02:00 PM" },
-      { id: "T-04", task: "Generate end-of-day visitor count ledger for security lead", completed: false, assignedTo: "Receptionist", dueTime: "04:30 PM" }
-    ];
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((t: ReceptionTask) => t && !LEGACY_MOCK_TASK_IDS.has(String(t.id || "")));
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return [];
   });
 
   const [deliveries, setDeliveries] = useState<DeliveryLog[]>(() => {
+    const LEGACY_MOCK_DELIVERY_IDS = new Set(["DL-101", "DL-102"]);
     const saved = localStorage.getItem("reception_deliveries");
-    if (saved) return JSON.parse(saved);
-
-    const today = new Date().toISOString().split("T")[0];
-    return [
-      { id: "DL-101", courierName: "John Wells", company: "G4S Courier", recipientName: "Principal", itemDescription: "Envelopes - Exam Materials Box", dateReceived: today, status: "At Desk" },
-      { id: "DL-102", courierName: "Ann Njeri", company: "Kariuki Distributors", recipientName: "Head of Science", itemDescription: "Diploma Engineering Workshop Lab Chemicals", dateReceived: today, status: "Delivered To Staff" }
-    ];
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((d: DeliveryLog) => d && !LEGACY_MOCK_DELIVERY_IDS.has(String(d.id || "")));
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return [];
   });
 
   // Effects for local persistence
@@ -533,50 +446,19 @@ export default function ReceptionVisitorView({
   }, [deliveries]);
 
   const [appointments, setAppointments] = useState<AppointmentRecord[]>(() => {
+    const LEGACY_MOCK_APPOINTMENT_IDS = new Set(["APT-401", "APT-402", "APT-403"]);
     const saved = localStorage.getItem("reception_appointments");
-    if (saved) return JSON.parse(saved);
-
-    const today = new Date().toISOString().split("T")[0];
-    return [
-      {
-        id: "APT-401",
-        visitorName: "Phyllis Kerubo",
-        phone: "+254 712 345 678",
-        email: "kerubo.phyllis@gmail.com",
-        dateTime: `${today}T10:00`,
-        hostStaffId: "ST-T-01",
-        hostStaffName: "Madam Florence Kiprop",
-        purpose: "Admission Consultation",
-        status: "Scheduled",
-        notes: "Wants to check classroom facilities and boarding house.",
-        dateCreated: today
-      },
-      {
-        id: "APT-402",
-        visitorName: "David Kipkorir",
-        phone: "+254 722 888 999",
-        email: "david.kip@yahoo.com",
-        dateTime: `${today}T11:30`,
-        hostStaffId: "ST-NT-02",
-        hostStaffName: "Mr. David Langat (Bursar)",
-        purpose: "Fee Structure Review",
-        status: "In Progress",
-        notes: "College semester fee clearance guidelines discussion.",
-        dateCreated: today
-      },
-      {
-        id: "APT-403",
-        visitorName: "Arch. Silas Mwenda",
-        phone: "+254 788 333 444",
-        dateTime: `${today}T14:30`,
-        hostStaffId: "ST-T-03",
-        hostStaffName: "Dr. Arthur Mwangi (Principal)",
-        purpose: "Project Progress Review",
-        status: "Completed",
-        notes: "Presented the Junior School building construction masterplan drawings.",
-        dateCreated: today
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((a: AppointmentRecord) => a && !LEGACY_MOCK_APPOINTMENT_IDS.has(String(a.id || "")));
+        }
+      } catch (e) {
+        console.error(e);
       }
-    ];
+    }
+    return [];
   });
 
   useEffect(() => {

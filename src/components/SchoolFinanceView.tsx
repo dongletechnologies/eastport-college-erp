@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from "react";
+import { paginateItems, PaginationBar } from "./PaginationBar";
 import { jsPDF } from "jspdf";
 import {
   CreditCard,
@@ -467,6 +468,18 @@ export default function SchoolFinanceView({
   // -----------------------------------------------------------------------------
   const [paySearch, setPaySearch] = useState("");
   const [receiptSearchTerm, setReceiptSearchTerm] = useState("");
+  const [statementPage, setStatementPage] = useState(1);
+  const [statementLedgerPage, setStatementLedgerPage] = useState(1);
+  const [receiptsPage, setReceiptsPage] = useState(1);
+  const [debtorsPage, setDebtorsPage] = useState(1);
+  const [coursesFeePage, setCoursesFeePage] = useState(1);
+  const [otherIncomesPage, setOtherIncomesPage] = useState(1);
+  const [expensesPage, setExpensesPage] = useState(1);
+  const [journalsPage, setJournalsPage] = useState(1);
+
+  useEffect(() => {
+    setReceiptsPage(1);
+  }, [receiptSearchTerm]);
   const [selectedStudentForPay, setSelectedStudentForPay] = useState<Student | null>(null);
   const [payAmount, setPayAmount] = useState<string>("");
   const [paymentMode, setPaymentMode] = useState<string>("M-Pesa Paybill");
@@ -4722,7 +4735,7 @@ export default function SchoolFinanceView({
                         );
                       }
 
-                      return list.map(s => {
+                      return paginateItems(list, statementPage, 25).pageItems.map(s => {
                         const bill = feeBills.find(b => b.studentId === s.id) || { totalBilled: 0, paidAmount: 0, balance: 0 };
                         const studentClass = classes.find(c => c.id === s.classId);
                         const calculatedBal = bill.totalBilled - bill.paidAmount;
@@ -4792,6 +4805,29 @@ export default function SchoolFinanceView({
                   </tbody>
                 </table>
               </div>
+              {(() => {
+                const filteredStmts = students.filter(s => {
+                  const matchesSearch = statementSearch.trim() === "" ||
+                    s.fullName.toLowerCase().includes(statementSearch.toLowerCase()) ||
+                    s.admissionNo.toLowerCase().includes(statementSearch.toLowerCase());
+                  const matchesClass = statementClassFilter === "All" || s.classId === statementClassFilter;
+                  const sBill = feeBills.find(b => b.studentId === s.id);
+                  const balance = sBill ? (sBill.totalBilled - sBill.paidAmount) : 0;
+                  const matchesStatus = statementStatusFilter === "All" ||
+                    (statementStatusFilter === "Arrears" && balance > 0) ||
+                    (statementStatusFilter === "Cleared" && balance <= 0);
+                  return matchesSearch && matchesClass && matchesStatus;
+                });
+                return (
+                  <PaginationBar
+                    currentPage={paginateItems(filteredStmts, statementPage, 25).currentPage}
+                    totalItems={filteredStmts.length}
+                    pageSize={25}
+                    onPageChange={setStatementPage}
+                    itemLabel="statements"
+                  />
+                );
+              })()}
             </div>
             </>
             )}
@@ -5305,7 +5341,7 @@ export default function SchoolFinanceView({
                                   </td>
                                 </tr>
                               ) : (
-                                filteredEntries.map((e, idx) => (
+                                paginateItems(filteredEntries, statementLedgerPage, 25).pageItems.map((e, idx) => (
                                   <tr key={e.id || idx} className="hover:bg-slate-50/80 transition-colors">
                                     <td className="px-3.5 py-2.5 text-left align-middle font-mono text-slate-600 font-medium text-xs whitespace-nowrap tabular-nums">{formatDate(e.date)}</td>
                                     <td className="px-3.5 py-2.5 text-left align-middle text-slate-800 font-medium text-xs">
@@ -5339,6 +5375,13 @@ export default function SchoolFinanceView({
                               )}
                             </tbody>
                           </table>
+                          <PaginationBar
+                            currentPage={paginateItems(filteredEntries, statementLedgerPage, 25).currentPage}
+                            totalItems={filteredEntries.length}
+                            pageSize={25}
+                            onPageChange={setStatementLedgerPage}
+                            itemLabel="ledger entries"
+                          />
                         </div>
 
                         <div className="bg-emerald-50/80 border border-emerald-200 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-emerald-950">
@@ -5901,7 +5944,7 @@ export default function SchoolFinanceView({
                           );
                         }
 
-                        return filteredReceipts.map(rec => {
+                        return paginateItems(filteredReceipts, receiptsPage, 25).pageItems.map(rec => {
                           const matchedBill = feeBills.find(b => b.id === rec.billId);
                           const matchedStudent = students.find(s => s.id === matchedBill?.studentId);
                           return (
@@ -5966,6 +6009,43 @@ export default function SchoolFinanceView({
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar
+                  currentPage={paginateItems(
+                    feeReceipts.filter(rec => {
+                      if (!receiptSearchTerm.trim()) return true;
+                      const matchedBill = feeBills.find(b => b.id === rec.billId);
+                      const matchedStudent = students.find(s => s.id === matchedBill?.studentId);
+                      const searchLower = receiptSearchTerm.toLowerCase();
+                      return (
+                        (matchedStudent?.fullName || "").toLowerCase().includes(searchLower) ||
+                        (matchedStudent?.admissionNo || "").toLowerCase().includes(searchLower) ||
+                        (rec.referenceNo || "").toLowerCase().includes(searchLower) ||
+                        (rec.payerName || "").toLowerCase().includes(searchLower) ||
+                        (rec.paymentMethod || "").toLowerCase().includes(searchLower)
+                      );
+                    }),
+                    receiptsPage,
+                    25
+                  ).currentPage}
+                  totalItems={
+                    feeReceipts.filter(rec => {
+                      if (!receiptSearchTerm.trim()) return true;
+                      const matchedBill = feeBills.find(b => b.id === rec.billId);
+                      const matchedStudent = students.find(s => s.id === matchedBill?.studentId);
+                      const searchLower = receiptSearchTerm.toLowerCase();
+                      return (
+                        (matchedStudent?.fullName || "").toLowerCase().includes(searchLower) ||
+                        (matchedStudent?.admissionNo || "").toLowerCase().includes(searchLower) ||
+                        (rec.referenceNo || "").toLowerCase().includes(searchLower) ||
+                        (rec.payerName || "").toLowerCase().includes(searchLower) ||
+                        (rec.paymentMethod || "").toLowerCase().includes(searchLower)
+                      );
+                    }).length
+                  }
+                  pageSize={25}
+                  onPageChange={setReceiptsPage}
+                  itemLabel="receipts"
+                />
               </div>
 
               <div className="pt-4 border-t border-slate-100 text-[10px] text-slate-400 font-bold flex items-center justify-between">
@@ -6659,7 +6739,7 @@ export default function SchoolFinanceView({
                           </td>
                         </tr>
                       ) : (
-                        debtorList.map(d => (
+                        paginateItems(debtorList, debtorsPage, 25).pageItems.map(d => (
                           <tr 
                             key={d.student.id} 
                             className={`transition-all ${
@@ -6766,6 +6846,13 @@ export default function SchoolFinanceView({
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar
+                  currentPage={paginateItems(debtorList, debtorsPage, 25).currentPage}
+                  totalItems={debtorList.length}
+                  pageSize={25}
+                  onPageChange={setDebtorsPage}
+                  itemLabel="student fee balances"
+                />
               </div>
 
               {/* Table Footer Ledger Status Bar */}
@@ -7148,8 +7235,8 @@ export default function SchoolFinanceView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(courses || [])
-                      .filter(crs => {
+                    {(() => {
+                      const filteredCourseFees = (courses || []).filter(crs => {
                         if (courseFilterSchool !== "All" && crs.school !== courseFilterSchool) return false;
                         if (courseFilterDiscount === "Discounted" && !crs.hasSpecialDiscount) return false;
                         if (courseFilterDiscount === "Standard" && crs.hasSpecialDiscount) return false;
@@ -7163,8 +7250,8 @@ export default function SchoolFinanceView({
                           (crs.examBody && (crs.examBody || "").toLowerCase().includes(q)) ||
                           (crs.kcsePrerequisite && (crs.kcsePrerequisite || "").toLowerCase().includes(q))
                         );
-                      })
-                      .map(crs => {
+                      });
+                      return paginateItems(filteredCourseFees, coursesFeePage, 25).pageItems.map(crs => {
                         const baseFee = crs.tuitionFee || 22000;
                         let discountAmt = 0;
                         if (crs.hasSpecialDiscount) {
@@ -7273,10 +7360,37 @@ export default function SchoolFinanceView({
                             </td>
                           </tr>
                         );
-                      })}
+                      });
+                    })()}
                   </tbody>
                 </table>
               </div>
+              {(() => {
+                const filteredCourseFees = (courses || []).filter(crs => {
+                  if (courseFilterSchool !== "All" && crs.school !== courseFilterSchool) return false;
+                  if (courseFilterDiscount === "Discounted" && !crs.hasSpecialDiscount) return false;
+                  if (courseFilterDiscount === "Standard" && crs.hasSpecialDiscount) return false;
+                  if (courseFilterDiscount === "Popular" && !crs.isPopularOffer) return false;
+                  if (!courseSearchTerm.trim()) return true;
+                  const q = (courseSearchTerm || "").toLowerCase();
+                  return (
+                    (crs.code || "").toLowerCase().includes(q) ||
+                    (crs.name || "").toLowerCase().includes(q) ||
+                    (crs.school || "").toLowerCase().includes(q) ||
+                    (crs.examBody && (crs.examBody || "").toLowerCase().includes(q)) ||
+                    (crs.kcsePrerequisite && (crs.kcsePrerequisite || "").toLowerCase().includes(q))
+                  );
+                });
+                return (
+                  <PaginationBar
+                    currentPage={paginateItems(filteredCourseFees, coursesFeePage, 25).currentPage}
+                    totalItems={filteredCourseFees.length}
+                    pageSize={25}
+                    onPageChange={setCoursesFeePage}
+                    itemLabel="courses"
+                  />
+                );
+              })()}
             </div>
           </div>
         )}
@@ -8672,7 +8786,7 @@ export default function SchoolFinanceView({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {filteredIncomes.map((item) => (
+                        {paginateItems(filteredIncomes, otherIncomesPage, 25).pageItems.map((item) => (
                           <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                             <td className="px-3 py-2.5 whitespace-nowrap">
                               <span className="font-mono font-bold text-slate-800 block">{item.receiptNumber || item.id}</span>
@@ -8715,6 +8829,13 @@ export default function SchoolFinanceView({
                         ))}
                       </tbody>
                     </table>
+                    <PaginationBar
+                      currentPage={paginateItems(filteredIncomes, otherIncomesPage, 25).currentPage}
+                      totalItems={filteredIncomes.length}
+                      pageSize={25}
+                      onPageChange={setOtherIncomesPage}
+                      itemLabel="income vouchers"
+                    />
                   </div>
                 )}
               </div>
@@ -8819,7 +8940,7 @@ export default function SchoolFinanceView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                      {filteredExp.map((exp) => (
+                      {paginateItems(filteredExp, expensesPage, 25).pageItems.map((exp) => (
                         <tr key={exp.id} className="hover:bg-slate-50/80 transition-colors">
                           <td className="px-3 py-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">{exp.id}</td>
                           <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(exp.date)}</td>
@@ -8849,6 +8970,13 @@ export default function SchoolFinanceView({
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar
+                  currentPage={paginateItems(filteredExp, expensesPage, 25).currentPage}
+                  totalItems={filteredExp.length}
+                  pageSize={25}
+                  onPageChange={setExpensesPage}
+                  itemLabel="expenses"
+                />
               </div>
             </div>
           );
@@ -8941,7 +9069,7 @@ export default function SchoolFinanceView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                      {filteredJournals.map((j) => (
+                      {paginateItems(filteredJournals, journalsPage, 25).pageItems.map((j) => (
                         <tr key={j.id} className="hover:bg-slate-50/80 transition-colors">
                           <td className="px-3 py-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">{j.refNo}</td>
                           <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(j.date)}</td>
@@ -8965,6 +9093,13 @@ export default function SchoolFinanceView({
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar
+                  currentPage={paginateItems(filteredJournals, journalsPage, 25).currentPage}
+                  totalItems={filteredJournals.length}
+                  pageSize={25}
+                  onPageChange={setJournalsPage}
+                  itemLabel="journal entries"
+                />
               </div>
             </div>
           );

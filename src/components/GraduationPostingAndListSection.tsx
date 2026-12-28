@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { paginateItems, PaginationBar } from "./PaginationBar";
 import {
   GraduationCap,
   Plus,
@@ -162,7 +163,13 @@ export default function GraduationPostingAndListSection({
   const [statusFilter, setStatusFilter] = useState("All");
   const [feeFilter, setFeeFilter] = useState<"All" | "Cleared" | "Balance">("All");
   const [viewMode, setViewMode] = useState<"table" | "grouped">("grouped");
+  const [gradListPage, setGradListPage] = useState<number>(1);
+  const [gradListPageSize, setGradListPageSize] = useState<number>(25);
   const [showCeremonyDetailsStrip, setShowCeremonyDetailsStrip] = useState<boolean>(false);
+
+  useEffect(() => {
+    setGradListPage(1);
+  }, [listSearch, courseFilter, awardFilter, statusFilter, feeFilter, selectedPostingId, viewMode]);
 
   // Posting Modal (Create / Edit)
   const [postingModalOpen, setPostingModalOpen] = useState(false);
@@ -1092,82 +1099,96 @@ export default function GraduationPostingAndListSection({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-xs">
-                        {filteredEntries.map((entry, idx) => {
-                          const liveBal = getLiveBalance(entry);
-                          return (
-                            <tr key={entry.id} className="odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/40 transition-colors">
-                              <td className="py-2.5 px-3 font-mono font-bold text-slate-400 text-xs">{String(idx + 1).padStart(2, "0")}</td>
-                              <td className="py-2.5 px-3">
-                                <div className="font-black text-[13px] text-slate-950 tracking-tight uppercase">{entry.fullName}</div>
-                                <div className="font-mono text-[11px] font-bold text-[#0b3c5d] mt-0.5">{entry.admissionNo || "—"}</div>
-                              </td>
-                              <td className="py-2.5 px-3">
-                                <div className="font-semibold text-slate-800">{entry.courseName}</div>
-                                <div className="text-[10px] text-slate-400">{entry.schoolDepartment}</div>
-                              </td>
-                              <td className="py-2.5 px-3">
-                                <div className="font-semibold text-slate-800">{entry.awardLevel === "Craft Certificate" ? "Certificate" : entry.awardLevel}</div>
-                                <div className="text-[10px] text-indigo-700 font-bold">{entry.classification}</div>
-                              </td>
-                              <td className="py-2.5 px-3 text-center font-mono">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${liveBal <= 0 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
-                                  {liveBal <= 0 ? "KES 0" : `KES ${liveBal.toLocaleString()}`}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3 text-center">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${getEntryStatusBadge(entry.listStatus)}`}>
-                                  {entry.listStatus}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-700">
-                                {entry.gownSize || "M"}
-                              </td>
-                              {canManageGraduation && (
-                                <td className="py-2.5 px-3 text-right">
-                                  <div className="flex items-center justify-end gap-1">
-                                    {entry.listStatus !== "Cleared & Approved" && entry.listStatus !== "Conferred" && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleQuickApproveEntry(entry)}
-                                        className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded text-[10px] font-bold cursor-pointer"
-                                      >
-                                        Approve
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditingEntry(entry);
-                                        setEditAdmissionNo(entry.admissionNo || "");
-                                        setEditCourseName(entry.courseName || "");
-                                        setEditAward(entry.awardLevel);
-                                        setEditClassification(entry.classification);
-                                        setEditStatus(entry.listStatus);
-                                        setEditGownSize(entry.gownSize || "M");
-                                        setEditRemarks(entry.remarks || "");
-                                      }}
-                                      className="p-1.5 hover:bg-slate-100 text-slate-600 rounded cursor-pointer"
-                                    >
-                                      <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
-                                    </button>
-                                    {entry.listStatus !== "Conferred" && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleRemoveEntry(entry)}
-                                        className="p-1.5 hover:bg-rose-50 text-rose-600 rounded cursor-pointer"
-                                      >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
-                                    )}
-                                  </div>
+                        {(() => {
+                          const pagedGrad = paginateItems(filteredEntries, gradListPage, gradListPageSize);
+                          return pagedGrad.pageItems.map((entry, idx) => {
+                            const liveBal = getLiveBalance(entry);
+                            return (
+                              <tr key={entry.id} className="odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/40 transition-colors">
+                                <td className="py-2.5 px-3 font-mono font-bold text-slate-400 text-xs">{String(pagedGrad.startIndex + idx).padStart(2, "0")}</td>
+                                <td className="py-2.5 px-3">
+                                  <div className="font-black text-[13px] text-slate-950 tracking-tight uppercase">{entry.fullName}</div>
+                                  <div className="font-mono text-[11px] font-bold text-[#0b3c5d] mt-0.5">{entry.admissionNo || "—"}</div>
                                 </td>
-                              )}
-                            </tr>
-                          );
-                        })}
+                                <td className="py-2.5 px-3">
+                                  <div className="font-semibold text-slate-800">{entry.courseName}</div>
+                                  <div className="text-[10px] text-slate-400">{entry.schoolDepartment}</div>
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <div className="font-semibold text-slate-800">{entry.awardLevel === "Craft Certificate" ? "Certificate" : entry.awardLevel}</div>
+                                  <div className="text-[10px] text-indigo-700 font-bold">{entry.classification}</div>
+                                </td>
+                                <td className="py-2.5 px-3 text-center font-mono">
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${liveBal <= 0 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
+                                    {liveBal <= 0 ? "KES 0" : `KES ${liveBal.toLocaleString()}`}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3 text-center">
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${getEntryStatusBadge(entry.listStatus)}`}>
+                                    {entry.listStatus}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-700">
+                                  {entry.gownSize || "M"}
+                                </td>
+                                {canManageGraduation && (
+                                  <td className="py-2.5 px-3 text-right">
+                                    <div className="flex items-center justify-end gap-1">
+                                      {entry.listStatus !== "Cleared & Approved" && entry.listStatus !== "Conferred" && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleQuickApproveEntry(entry)}
+                                          className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded text-[10px] font-bold cursor-pointer"
+                                        >
+                                          Approve
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingEntry(entry);
+                                          setEditAdmissionNo(entry.admissionNo || "");
+                                          setEditCourseName(entry.courseName || "");
+                                          setEditAward(entry.awardLevel);
+                                          setEditClassification(entry.classification);
+                                          setEditStatus(entry.listStatus);
+                                          setEditGownSize(entry.gownSize || "M");
+                                          setEditRemarks(entry.remarks || "");
+                                        }}
+                                        className="p-1.5 hover:bg-slate-100 text-slate-600 rounded cursor-pointer"
+                                      >
+                                        <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                                      </button>
+                                      {entry.listStatus !== "Conferred" && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRemoveEntry(entry)}
+                                          className="p-1.5 hover:bg-rose-50 text-rose-600 rounded cursor-pointer"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                )}
+                              </tr>
+                            );
+                          });
+                        })()}
                       </tbody>
                     </table>
                   </div>
+                  <PaginationBar
+                    currentPage={paginateItems(filteredEntries, gradListPage, gradListPageSize).currentPage}
+                    totalItems={filteredEntries.length}
+                    pageSize={gradListPageSize}
+                    onPageChange={setGradListPage}
+                    onPageSizeChange={(nextSize) => {
+                      setGradListPageSize(nextSize);
+                      setGradListPage(1);
+                    }}
+                    itemLabel="graduands"
+                  />
                 </div>
               )}
             </>

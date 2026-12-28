@@ -16,6 +16,7 @@
  */
 
 import React, { useState, useMemo, useEffect } from "react";
+import { paginateItems, PaginationBar } from "./PaginationBar";
 import {
   GraduationCap,
   BookOpen,
@@ -580,7 +581,13 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
   const [publicGradSearch, setPublicGradSearch] = useState<string>("");
   const [publicGradCourseFilter, setPublicGradCourseFilter] = useState<string>("All");
   const [publicGradViewMode, setPublicGradViewMode] = useState<"table" | "grouped">("grouped");
+  const [publicGradPage, setPublicGradPage] = useState<number>(1);
+  const [publicGradPageSize, setPublicGradPageSize] = useState<number>(25);
   const [showPublicGradDetails, setShowPublicGradDetails] = useState<boolean>(false);
+
+  useEffect(() => {
+    setPublicGradPage(1);
+  }, [publicGradSearch, publicGradCourseFilter, selectedPublicGradPostingId, publicGradViewMode]);
 
   // Newsletter Subscription State
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -4367,7 +4374,7 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl sm:rounded-3xl max-w-6xl w-full h-[93vh] text-slate-800 shadow-2xl overflow-hidden flex flex-col animate-slideUp border border-slate-200 cursor-default"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-6xl w-full max-h-[92vh] text-slate-800 shadow-2xl overflow-hidden flex flex-col animate-slideUp border border-slate-200 cursor-default"
           >
             {/* Compact Single-Row Header */}
             <div className="px-4 sm:px-6 py-3 bg-gradient-to-r from-[#1b2a6b] to-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
@@ -4527,56 +4534,76 @@ export const PublicWebsiteView: React.FC<PublicWebsiteViewProps> = ({
                       </p>
                     </div>
                   ) : publicGradViewMode === "table" ? (
-                    <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                          <thead className="bg-slate-900 text-white text-[11px] uppercase tracking-wider sticky top-0 z-10">
-                            <tr>
-                              <th className="py-2.5 px-3.5 w-12 font-mono">#</th>
-                              <th className="py-2.5 px-3.5">Graduand Full Name</th>
-                              <th className="py-2.5 px-3.5">Admission Number</th>
-                              <th className="py-2.5 px-3.5">Course / Program</th>
-                              <th className="py-2.5 px-3.5">Award</th>
-                              <th className="py-2.5 px-3.5 text-right">Status</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {filteredPublicGraduands.map((g, idx) => (
-                              <tr key={g.id} className="odd:bg-white even:bg-slate-50/70 hover:bg-indigo-50/50 transition-colors">
-                                <td className="py-2.5 px-3.5 font-mono text-xs font-bold text-slate-400">
-                                  {String(idx + 1).padStart(2, "0")}
-                                </td>
-                                <td className="py-2.5 px-3.5">
-                                  <span className="text-[13px] sm:text-sm font-black text-slate-950 tracking-tight uppercase">
-                                    {g.fullName}
-                                  </span>
-                                </td>
-                                <td className="py-2.5 px-3.5 font-mono text-xs font-bold text-[#1b2a6b] whitespace-nowrap">
-                                  {g.admissionNo || "—"}
-                                </td>
-                                <td className="py-2.5 px-3.5 text-xs font-semibold text-slate-800">
-                                  {g.courseName}
-                                </td>
-                                <td className="py-2.5 px-3.5 text-xs text-slate-600 whitespace-nowrap">
-                                  {formatPublicAwardLabel(g.awardLevel)}
-                                </td>
-                                <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                                  <span
-                                    className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
-                                      g.listStatus === "Cleared & Approved" || g.listStatus === "Conferred"
-                                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                                        : "bg-amber-50 text-amber-800 border-amber-200"
-                                    }`}
-                                  >
-                                    {g.listStatus === "Cleared & Approved" ? "Approved" : g.listStatus}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
+                    (() => {
+                      const pagedGraduands = paginateItems(
+                        filteredPublicGraduands,
+                        publicGradPage,
+                        publicGradPageSize
+                      );
+                      return (
+                        <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead className="bg-slate-900 text-white text-[11px] uppercase tracking-wider sticky top-0 z-10">
+                                <tr>
+                                  <th className="py-2.5 px-3.5 w-12 font-mono">#</th>
+                                  <th className="py-2.5 px-3.5">Graduand Full Name</th>
+                                  <th className="py-2.5 px-3.5">Admission Number</th>
+                                  <th className="py-2.5 px-3.5">Course / Program</th>
+                                  <th className="py-2.5 px-3.5">Award</th>
+                                  <th className="py-2.5 px-3.5 text-right">Status</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {pagedGraduands.pageItems.map((g, idx) => (
+                                  <tr key={g.id} className="odd:bg-white even:bg-slate-50/70 hover:bg-indigo-50/50 transition-colors">
+                                    <td className="py-2.5 px-3.5 font-mono text-xs font-bold text-slate-400">
+                                      {String(pagedGraduands.startIndex + idx).padStart(2, "0")}
+                                    </td>
+                                    <td className="py-2.5 px-3.5">
+                                      <span className="text-[13px] sm:text-sm font-black text-slate-950 tracking-tight uppercase">
+                                        {g.fullName}
+                                      </span>
+                                    </td>
+                                    <td className="py-2.5 px-3.5 font-mono text-xs font-bold text-[#1b2a6b] whitespace-nowrap">
+                                      {g.admissionNo || "—"}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-xs font-semibold text-slate-800">
+                                      {g.courseName}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-xs text-slate-600 whitespace-nowrap">
+                                      {formatPublicAwardLabel(g.awardLevel)}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                                      <span
+                                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                          g.listStatus === "Cleared & Approved" || g.listStatus === "Conferred"
+                                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                            : "bg-amber-50 text-amber-800 border-amber-200"
+                                        }`}
+                                      >
+                                        {g.listStatus === "Cleared & Approved" ? "Approved" : g.listStatus}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          <PaginationBar
+                            currentPage={pagedGraduands.currentPage}
+                            totalItems={pagedGraduands.totalItems}
+                            pageSize={pagedGraduands.pageSize}
+                            onPageChange={setPublicGradPage}
+                            onPageSizeChange={(nextSize) => {
+                              setPublicGradPageSize(nextSize);
+                              setPublicGradPage(1);
+                            }}
+                            itemLabel="graduands"
+                          />
+                        </div>
+                      );
+                    })()
                   ) : (
                     groupedPublicGraduands.map(([courseName, list]) => (
                       <div key={courseName} className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
