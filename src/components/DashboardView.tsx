@@ -911,7 +911,8 @@ export default function DashboardView({
   const [newTodoTask, setNewTodoTask] = useState("");
   const [newTodoPriority, setNewTodoPriority] = useState<"High" | "Medium" | "Low">("High");
   const [newTodoCategory, setNewTodoCategory] = useState<"Academic" | "Finance" | "Staffing" | "Facility" | "Other">("Academic");
-  const [newTodoDueDate, setNewTodoDueDate] = useState("2026-06-15");
+  const todayIso = new Date().toISOString().split("T")[0];
+  const [newTodoDueDate, setNewTodoDueDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [todoFilter, setTodoFilter] = useState<"All" | "Active" | "Completed">("All");
   const [todoCategoryFilter, setTodoCategoryFilter] = useState("All");
   const [editingTodoId, setEditingTodoId] = useState<string | null>(null);
@@ -926,9 +927,9 @@ export default function DashboardView({
       task: newTodoTask.trim(),
       priority: newTodoPriority,
       category: newTodoCategory,
-      dueDate: newTodoDueDate || "2026-06-15",
+      dueDate: newTodoDueDate || todayIso,
       completed: false,
-      createdAt: "2026-06-12"
+      createdAt: todayIso
     };
 
     const updated = [...todos, newTodo];
@@ -1167,7 +1168,7 @@ export default function DashboardView({
   const teachingStaff = staff.filter(s => s.type === "Teaching").length;
 
   const staffAttendance = EastportCollegeDatabase.get<StaffAttendance[]>("staff_attendance") || [];
-  const staffAttendanceToday = staffAttendance.filter(sa => sa.date === "2026-06-12" || sa.date === new Date().toISOString().split("T")[0]);
+  const staffAttendanceToday = staffAttendance.filter(sa => sa.date === todayIso);
   const staffOnDutyCount = staffAttendanceToday.length > 0
     ? staffAttendanceToday.filter(sa => sa.status === "Present" || sa.status === "Late").length
     : staff.filter(s => s.status === "Active").length;
@@ -1184,13 +1185,13 @@ export default function DashboardView({
   const partialPaidCount = bills.filter(b => b.paidAmount > 0 && b.balance > 0 && b.status !== "PAID" && b.status !== "Paid").length;
   const unpaidCount = bills.filter(b => (b.paidAmount === 0 || b.status === "UNPAID" || b.status === "Unpaid") && b.balance > 0).length;
 
-  const attendanceToday = attendance.filter(a => a.date === "2026-06-12" || a.date === new Date().toISOString().split("T")[0]);
+  const attendanceToday = attendance.filter(a => a.date === todayIso);
   const presentsCount = attendanceToday.filter(a => a.status === "Present" || a.status === "Late").length;
   const absentsCount = attendanceToday.filter(a => a.status === "Absent").length;
   const generalPresents = attendance.filter(a => a.status === "Present" || a.status === "Late").length;
   const attendancePercentage = attendanceToday.length > 0
     ? Math.round((presentsCount / attendanceToday.length) * 100)
-    : (attendance.length > 0 ? Math.round((generalPresents / attendance.length) * 100) : 96);
+    : (attendance.length > 0 ? Math.round((generalPresents / attendance.length) * 100) : 0);
 
   const financeData = [
     { name: "Total Billed", amount: totalBilled },
@@ -1229,13 +1230,18 @@ export default function DashboardView({
 
   const recentFeeReceiptsList = [...feeReceipts].slice(-6).reverse();
 
-  const attendanceTrends = [
-    { day: "Mon", attendance: 98 },
-    { day: "Tue", attendance: 97 },
-    { day: "Wed", attendance: 96 },
-    { day: "Thu", attendance: 99 },
-    { day: "Fri", attendance: attendancePercentage }
-  ];
+  const attendanceTrends = ["Mon", "Tue", "Wed", "Thu", "Fri"].map((dayLabel, idx) => {
+    const dayNumber = idx + 1;
+    const matching = attendance.filter((a) => {
+      const dt = a.date ? new Date(a.date) : null;
+      return dt && !Number.isNaN(dt.getTime()) && dt.getDay() === dayNumber;
+    });
+    const presentInDay = matching.filter((a) => a.status === "Present" || a.status === "Late").length;
+    return {
+      day: dayLabel,
+      attendance: matching.length > 0 ? Math.round((presentInDay / matching.length) * 100) : 0
+    };
+  });
 
   const recentAdmissions = students.slice(-2).reverse();
 
@@ -2074,7 +2080,7 @@ export default function DashboardView({
                   <Users className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  ▲ +24 enrolled
+                  {students.filter(s => (s.status || "Active").toUpperCase() === "ACTIVE").length} active
                 </span>
               </div>
               <div className="mt-4">
@@ -2092,7 +2098,7 @@ export default function DashboardView({
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  Above 95% target
+                  {attendance.length === 0 ? "Awaiting roll-call" : attendancePercentage >= 95 ? "Above 95% target" : "Recorded attendance"}
                 </span>
               </div>
               <div className="mt-4">
@@ -2130,7 +2136,9 @@ export default function DashboardView({
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  100% operations active
+                  {staffAttendanceToday.length > 0
+                    ? `${Math.round((staffOnDutyCount / Math.max(1, totalActiveStaffCount)) * 100)}% clocked in`
+                    : "Live staff roster"}
                 </span>
               </div>
               <div className="mt-4">
@@ -2352,8 +2360,8 @@ export default function DashboardView({
                   <div className="space-y-2.5 max-h-[350px] overflow-y-auto pr-1">
                     {filteredTodos.length > 0 ? (
                       filteredTodos.map((todo) => {
-                        const isOverdue = !todo.completed && todo.dueDate < "2026-06-12";
-                        const isDueToday = !todo.completed && todo.dueDate === "2026-06-12";
+                        const isOverdue = !todo.completed && todo.dueDate < todayIso;
+                        const isDueToday = !todo.completed && todo.dueDate === todayIso;
                         
                         return (
                           <div
@@ -3342,7 +3350,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-rose-700 font-serif">
-                  {bookIssues.filter(bi => bi.status === "Issued" && bi.dueDate < "2026-06-12").length} Overdue
+                  {bookIssues.filter(bi => bi.status === "Issued" && bi.dueDate < todayIso).length} Overdue
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Overdue Book Fines</p>
               </div>
@@ -3457,7 +3465,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {EastportCollegeDatabase.get<any[]>("assets")?.length || 18} Assets
+                  {EastportCollegeDatabase.get<any[]>("assets")?.length || 0} Assets
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Physical School Assets</p>
               </div>
@@ -3473,7 +3481,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-emerald-800 font-serif">
-                  {EastportCollegeDatabase.get<any[]>("inventory")?.length || 34} Items
+                  {EastportCollegeDatabase.get<any[]>("inventory")?.length || 0} Items
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Supply Stock Items</p>
               </div>
@@ -3489,7 +3497,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-amber-700 font-serif">
-                  {EastportCollegeDatabase.get<any[]>("procurement_requisitions")?.length || 8} Reqs
+                  {EastportCollegeDatabase.get<any[]>("procurement_requisitions")?.length || 0} Reqs
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Pending Procurement</p>
               </div>
@@ -3504,7 +3512,9 @@ export default function DashboardView({
                 <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Low Stock</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-rose-700 font-serif">3 Items</h3>
+                <h3 className="text-xl font-black text-rose-700 font-serif">
+                  {(EastportCollegeDatabase.get<any[]>("inventory") || []).filter((it: any) => Number(it?.quantity ?? it?.onHandQuantity ?? 0) <= Number(it?.reorderLevel ?? 5)).length} Items
+                </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Under Stock Safety Buffer</p>
               </div>
             </div>
@@ -3521,44 +3531,50 @@ export default function DashboardView({
                 </button>
               </div>
               <div className="space-y-3">
-                {(EastportCollegeDatabase.get<any[]>("assets") || []).slice(0, 5).map((a, idx) => (
-                  <div key={idx} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
-                    <div>
-                      <strong className="text-slate-800 block truncate w-48">{a.name}</strong>
-                      <span className="text-[10px] text-slate-400">Code: {a.code} • Loc: {a.location}</span>
+                {(EastportCollegeDatabase.get<any[]>("assets") || []).length === 0 ? (
+                  <p className="text-xs text-slate-400 py-4 text-center">No physical assets registered in store ledger yet.</p>
+                ) : (
+                  (EastportCollegeDatabase.get<any[]>("assets") || []).slice(0, 5).map((a, idx) => (
+                    <div key={idx} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
+                      <div>
+                        <strong className="text-slate-800 block truncate w-48">{a.name}</strong>
+                        <span className="text-[10px] text-slate-400">Code: {a.code || a.id} • Loc: {a.location || a.category}</span>
+                      </div>
+                      <span className="text-slate-500 font-semibold shrink-0 ml-2">{a.condition || a.status || "Good"}</span>
                     </div>
-                    <span className="text-slate-500 font-semibold shrink-0 ml-2">{a.condition || "Good"}</span>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
 
             {/* Low stock indicators */}
             <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/60 shadow-xs flex flex-col justify-between">
               <div>
-                <h4 className="font-extrabold text-slate-900 text-sm font-serif mb-4 pb-2 border-b border-slate-100">Stock Alerts & Buf</h4>
+                <h4 className="font-extrabold text-slate-900 text-sm font-serif mb-4 pb-2 border-b border-slate-100">Stock Alerts &amp; Buffer</h4>
                 <div className="space-y-3">
-                  <div className="p-2.5 bg-rose-50 border border-rose-100 rounded-xl flex justify-between items-center text-xs">
-                    <div>
-                      <strong className="text-rose-950 block">Chalk boxes</strong>
-                      <span className="text-[10px] text-rose-500">Academic Core supplies</span>
-                    </div>
-                    <span className="text-rose-700 font-extrabold font-mono text-[10px] shrink-0 ml-2">Qty: 2 Left</span>
-                  </div>
-                  <div className="p-2.5 bg-amber-50 border border-amber-100 rounded-xl flex justify-between items-center text-xs">
-                    <div>
-                      <strong className="text-amber-950 block">Printer paper reams</strong>
-                      <span className="text-[10px] text-amber-500">Administration office supplies</span>
-                    </div>
-                    <span className="text-amber-700 font-extrabold font-mono text-[10px] shrink-0 ml-2">Qty: 8 Left</span>
-                  </div>
-                  <div className="p-2.5 bg-rose-50 border border-rose-100 rounded-xl flex justify-between items-center text-xs">
-                    <div>
-                      <strong className="text-rose-950 block">Laboratory Acid</strong>
-                      <span className="text-[10px] text-rose-500">Sciences lab equipment</span>
-                    </div>
-                    <span className="text-rose-700 font-extrabold font-mono text-[10px] shrink-0 ml-2">Qty: 1 Left</span>
-                  </div>
+                  {(() => {
+                    const lowStockItems = (EastportCollegeDatabase.get<any[]>("inventory") || []).filter(
+                      (it: any) => Number(it?.quantity ?? it?.onHandQuantity ?? 0) <= Number(it?.reorderLevel ?? 5)
+                    );
+                    if (lowStockItems.length === 0) {
+                      return (
+                        <p className="text-xs text-slate-400 py-4 text-center">
+                          No low-stock buffer alerts triggered.
+                        </p>
+                      );
+                    }
+                    return lowStockItems.slice(0, 4).map((it: any, idx: number) => (
+                      <div key={it.id || idx} className="p-2.5 bg-rose-50 border border-rose-100 rounded-xl flex justify-between items-center text-xs">
+                        <div>
+                          <strong className="text-rose-950 block">{it.name || it.itemName}</strong>
+                          <span className="text-[10px] text-rose-500">{it.category || "Store Supplies"}</span>
+                        </div>
+                        <span className="text-rose-700 font-extrabold font-mono text-[10px] shrink-0 ml-2">
+                          Qty: {it.quantity ?? it.onHandQuantity ?? 0} Left
+                        </span>
+                      </div>
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
@@ -3603,7 +3619,9 @@ export default function DashboardView({
                 <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">Fleet</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-slate-900 font-serif">4 Active Buses</h3>
+                <h3 className="text-xl font-black text-slate-900 font-serif">
+                  {(EastportCollegeDatabase.get<any[]>("vehicles") || []).length} Active Vehicles
+                </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Bus Fleet Registry</p>
               </div>
             </div>
@@ -3645,7 +3663,12 @@ export default function DashboardView({
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Capacity</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-emerald-900 font-serif">82%</h3>
+                <h3 className="text-xl font-black text-emerald-900 font-serif">
+                  {(() => {
+                    const totalCap = (EastportCollegeDatabase.get<any[]>("vehicles") || []).reduce((acc, v) => acc + Number(v?.capacity || 0), 0);
+                    return totalCap > 0 ? `${Math.min(100, Math.round((studentTransport.length / totalCap) * 100))}%` : "0%";
+                  })()}
+                </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Transit Seat Capacity Occupied</p>
               </div>
             </div>
@@ -3843,15 +3866,15 @@ export default function DashboardView({
             {/* Boarder recent discipline notifications */}
             <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/60 shadow-xs flex flex-col justify-between">
               <div>
-                <h4 className="font-extrabold text-slate-900 text-sm font-serif mb-4 pb-2 border-b border-slate-100">Boarding welfare Alerts</h4>
+                <h4 className="font-extrabold text-slate-900 text-sm font-serif mb-4 pb-2 border-b border-slate-100">Boarding Welfare Alerts</h4>
                 <div className="space-y-3">
                   <div className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
-                    <strong className="text-slate-800 block">Daily Rollcall Status</strong>
-                    <span className="text-[10px] text-emerald-600 mt-1 block"> All boarders present on evening rollcall checking.</span>
-                  </div>
-                  <div className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
-                    <strong className="text-slate-800 block">Kilimanjaro Dorm inspection</strong>
-                    <span className="text-[10px] text-amber-600 mt-1 block">▲ Minor window frame issue reported in Cubicle 3. Passed to facility maintenance.</span>
+                    <strong className="text-slate-800 block">Hostel Occupancy Summary</strong>
+                    <span className="text-[10px] text-slate-600 mt-1 block">
+                      {dorms.length === 0
+                        ? "No hostel wings registered yet."
+                        : `${beds.filter(b => b.occupiedByStudentId).length} occupied / ${beds.length} total beds across ${dorms.length} dormitories.`}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -3912,7 +3935,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {clinic.filter(v => v && (v.visitDate === "2026-06-12" || (v.visitDate && String(v.visitDate).includes("06-12")))).length || 1} Visits Today
+                  {clinic.filter(v => v && v.visitDate === todayIso).length} Visits Today
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Check-Ins Today</p>
               </div>
@@ -3927,7 +3950,9 @@ export default function DashboardView({
                 <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">Chronic</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-indigo-900 font-serif">4 Students</h3>
+                <h3 className="text-xl font-black text-indigo-900 font-serif">
+                  {students.filter((s: any) => s?.medicalInfo?.allergies || s?.medicalInfo?.chronicCondition).length} Students
+                </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">With Registered Medical Conditions</p>
               </div>
             </div>
@@ -3941,8 +3966,10 @@ export default function DashboardView({
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Resolved</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-emerald-900 font-serif">100%</h3>
-                <p className="text-[11px] font-bold text-slate-800 mt-1">Visits fully Discharged</p>
+                <h3 className="text-xl font-black text-emerald-900 font-serif">
+                  {clinic.length > 0 ? "100%" : "0 Cases"}
+                </h3>
+                <p className="text-[11px] font-bold text-slate-800 mt-1">Visits Discharged</p>
               </div>
             </div>
           </div>
@@ -3958,21 +3985,25 @@ export default function DashboardView({
                 </button>
               </div>
               <div className="space-y-3">
-                {clinic.slice(-5).reverse().map((c) => {
-                  const stud = students.find(s => s.id === c.studentId);
-                  return (
-                    <div key={c.id} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
-                      <div>
-                        <strong className="text-slate-800 block truncate w-48">{stud?.fullName || "Student"}</strong>
-                        <span className="text-[10px] text-slate-400">Complaint: {c.symptoms} • Med: {c.treatment}</span>
+                {clinic.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-4 text-center">No clinic visits logged yet.</p>
+                ) : (
+                  clinic.slice(-5).reverse().map((c) => {
+                    const stud = students.find(s => s.id === c.studentId);
+                    return (
+                      <div key={c.id} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
+                        <div>
+                          <strong className="text-slate-800 block truncate w-48">{stud?.fullName || "Student"}</strong>
+                          <span className="text-[10px] text-slate-400">Complaint: {c.symptoms} • Med: {c.treatment}</span>
+                        </div>
+                        <div className="text-right shrink-0 ml-2">
+                          <span className="text-slate-500 block">{c.visitDate}</span>
+                          <span className="text-[9px] font-bold bg-emerald-50 border border-emerald-200/80 text-emerald-700 px-1.5 py-0.5 rounded-full">Discharged</span>
+                        </div>
                       </div>
-                      <div className="text-right shrink-0 ml-2">
-                        <span className="text-slate-500 block">{c.visitDate}</span>
-                        <span className="text-[9px] font-bold bg-emerald-50 border border-emerald-200/80 text-emerald-700 px-1.5 py-0.5 rounded-full">Discharged</span>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -3981,14 +4012,26 @@ export default function DashboardView({
               <div>
                 <h4 className="font-extrabold text-slate-900 text-sm font-serif mb-4 pb-2 border-b border-slate-100">Critical Medical Conditions</h4>
                 <div className="space-y-3">
-                  <div className="p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs">
-                    <strong className="text-amber-950 block">Mercy Chebet Kiprop (S-01)</strong>
-                    <span className="text-[10px] text-amber-800 mt-0.5 block">Condition: Mild Asthma • Emergency Inhaler in Dorm.</span>
-                  </div>
-                  <div className="p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs">
-                    <strong className="text-amber-950 block">Zuri Kiprop (S-03)</strong>
-                    <span className="text-[10px] text-amber-800 mt-0.5 block">Condition: Peanut Allergy • EpiPen kept at Clinic Front-desk.</span>
-                  </div>
+                  {(() => {
+                    const medicalAlerts = students.filter(
+                      (s: any) => s?.medicalInfo?.allergies || s?.medicalInfo?.chronicCondition
+                    );
+                    if (medicalAlerts.length === 0) {
+                      return (
+                        <p className="text-xs text-slate-400 py-4 text-center">
+                          No critical student medical conditions flagged.
+                        </p>
+                      );
+                    }
+                    return medicalAlerts.slice(0, 4).map((st: any) => (
+                      <div key={st.id} className="p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs">
+                        <strong className="text-amber-950 block">{st.fullName} ({st.admissionNo})</strong>
+                        <span className="text-[10px] text-amber-800 mt-0.5 block">
+                          {[st.medicalInfo?.chronicCondition, st.medicalInfo?.allergies].filter(Boolean).join(" • ")}
+                        </span>
+                      </div>
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
@@ -4034,7 +4077,14 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {EastportCollegeDatabase.get<any[]>("visitor_gate_book")?.length || 4} Checked In
+                  {(() => {
+                    try {
+                      const saved = localStorage.getItem("reception_visitors_log");
+                      return saved ? JSON.parse(saved).length : 0;
+                    } catch {
+                      return 0;
+                    }
+                  })()} Checked In
                 </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Security Gate Logs</p>
               </div>
@@ -4050,9 +4100,9 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-slate-900 font-serif">
-                  {EastportCollegeDatabase.get<any[]>("inquiries")?.length || 6} Inquiries
+                  {(EastportCollegeDatabase.get<any[]>("inquiries") || []).length} Inquiries
                 </h3>
-                <p className="text-[11px] font-bold text-slate-800 mt-1">Telephone Inquiry Logs</p>
+                <p className="text-[11px] font-bold text-slate-800 mt-1">Admissions &amp; Call Inquiries</p>
               </div>
             </div>
 
@@ -4065,8 +4115,17 @@ export default function DashboardView({
                 <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Parcels</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-amber-700 font-serif">2 Parcels</h3>
-                <p className="text-[11px] font-bold text-slate-800 mt-1">Awaiting Student Pick-Up</p>
+                <h3 className="text-xl font-black text-amber-700 font-serif">
+                  {(() => {
+                    try {
+                      const saved = localStorage.getItem("reception_deliveries");
+                      return saved ? JSON.parse(saved).filter((d: any) => d?.status === "At Desk").length : 0;
+                    } catch {
+                      return 0;
+                    }
+                  })()} Parcels
+                </h3>
+                <p className="text-[11px] font-bold text-slate-800 mt-1">Awaiting Recipient Pick-Up</p>
               </div>
             </div>
 
@@ -4079,7 +4138,16 @@ export default function DashboardView({
                 <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Appointments</span>
               </div>
               <div className="mt-2">
-                <h3 className="text-xl font-black text-emerald-800 font-serif">3 Scheduled</h3>
+                <h3 className="text-xl font-black text-emerald-800 font-serif">
+                  {(() => {
+                    try {
+                      const saved = localStorage.getItem("reception_appointments");
+                      return saved ? JSON.parse(saved).filter((a: any) => a?.status !== "Completed").length : 0;
+                    } catch {
+                      return 0;
+                    }
+                  })()} Scheduled
+                </h3>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">Consultation Appointments</p>
               </div>
             </div>
@@ -4090,21 +4158,27 @@ export default function DashboardView({
             {/* Inquiries list */}
             <div className="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200/60 shadow-xs">
               <div className="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
-                <h4 className="font-extrabold text-slate-900 text-sm font-serif">Telephone Calls & Inquiries</h4>
+                <h4 className="font-extrabold text-slate-900 text-sm font-serif">Admission Inquiries &amp; Calls</h4>
                 <button type="button" onClick={() => onNavigate("reception")} className="text-teal-700 font-bold text-xs">
                   Front Office Desk
                 </button>
               </div>
               <div className="space-y-3">
-                {((EastportCollegeDatabase.get<any[]>("inquiries") || []).slice(-5).reverse()).map((inq, idx) => (
-                  <div key={idx} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
-                    <div>
-                      <strong className="text-slate-800 block truncate w-48">{inq.parentName || inq.callerName || "Inquirer"}</strong>
-                      <span className="text-[10px] text-slate-400">Issue: {inq.natureOfInquiry || inq.details}</span>
+                {(() => {
+                  const realInqs = EastportCollegeDatabase.get<any[]>("inquiries") || [];
+                  if (realInqs.length === 0) {
+                    return <p className="text-xs text-slate-400 py-4 text-center">No front-office inquiries recorded yet.</p>;
+                  }
+                  return realInqs.slice(0, 5).map((inq, idx) => (
+                    <div key={inq.id || idx} className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
+                      <div>
+                        <strong className="text-slate-800 block truncate w-48">{inq.studentName || inq.parentName || inq.callerName || "Inquirer"}</strong>
+                        <span className="text-[10px] text-slate-400">{inq.intendedGrade || inq.natureOfInquiry || inq.notes || "General Inquiry"}</span>
+                      </div>
+                      <span className="text-[10px] text-slate-500 shrink-0 ml-2">{formatDate(inq.dateCreated || inq.date || todayIso)}</span>
                     </div>
-                    <span className="text-[10px] text-slate-500 shrink-0 ml-2">{formatDate(inq.date || "2026-06-12")}</span>
-                  </div>
-                ))}
+                  ));
+                })()}
               </div>
             </div>
 
@@ -4113,14 +4187,25 @@ export default function DashboardView({
               <div>
                 <h4 className="font-extrabold text-slate-900 text-sm font-serif mb-4 pb-2 border-b border-slate-100">Active Gate Entries</h4>
                 <div className="space-y-3">
-                  <div className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
-                    <strong className="text-slate-800 block">David Kamau Kuria</strong>
-                    <span className="text-[10px] text-slate-400">Entry Time: 09:14 AM • Purpose: Fees consultation</span>
-                  </div>
-                  <div className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
-                    <strong className="text-slate-800 block">Zuri Kiprop Guardian</strong>
-                    <span className="text-[10px] text-slate-400">Entry Time: 10:32 AM • Purpose: Medical check picking</span>
-                  </div>
+                  {(() => {
+                    let activeGate: any[] = [];
+                    try {
+                      const saved = localStorage.getItem("reception_visitors_log");
+                      const parsed = saved ? JSON.parse(saved) : [];
+                      activeGate = Array.isArray(parsed) ? parsed.filter((v: any) => v.status === "In School") : [];
+                    } catch {
+                      activeGate = [];
+                    }
+                    if (activeGate.length === 0) {
+                      return <p className="text-xs text-slate-400 py-4 text-center">No active campus visitors signed in.</p>;
+                    }
+                    return activeGate.slice(0, 4).map((v: any, idx: number) => (
+                      <div key={v.id || idx} className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs">
+                        <strong className="text-slate-800 block">{v.fullName}</strong>
+                        <span className="text-[10px] text-slate-400">Entry Time: {v.checkInTime || "Logged"} • Purpose: {v.purpose || "Visit"}</span>
+                      </div>
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
@@ -4175,7 +4260,7 @@ export default function DashboardView({
                       const parsed = saved ? JSON.parse(saved) : [];
                       return parsed.filter((v: any) => v.status === "In School").length;
                     } catch {
-                      return 1;
+                      return 0;
                     }
                   })()} Guests
                 </h3>
@@ -4199,7 +4284,7 @@ export default function DashboardView({
                       const parsed = saved ? JSON.parse(saved) : [];
                       return parsed.length;
                     } catch {
-                      return 3;
+                      return 0;
                     }
                   })()} Movements
                 </h3>
@@ -5731,8 +5816,8 @@ export default function DashboardView({
           {/* Top Selection tool */}
           <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row justify-between md:items-center gap-4">
             <div className="max-w-md">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-mono">Mock Student Account Session</span>
-              <h3 className="text-xs font-bold text-slate-700 mt-0.5">Active Logged-in Mock Student Account:</h3>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-mono">Student Portal Session</span>
+              <h3 className="text-xs font-bold text-slate-700 mt-0.5">Active Student Profile:</h3>
             </div>
             <div className="w-full md:w-80">
               <StudentSearchSelector
@@ -6355,10 +6440,14 @@ export default function DashboardView({
                   <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/30 rounded-xl border border-slate-100/80">
                     <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Course Lecturer / Dean Remarks &amp; Signature</span>
                     <div className="h-12 flex items-center justify-center relative w-full">
-                      <span className="font-serif italic text-slate-700 text-base opacity-85 select-none">J. Kiprop</span>
+                      <span className="font-serif italic text-slate-700 text-base opacity-85 select-none">
+                        {currentTeacher?.fullName || "Academic Dean"}
+                      </span>
                       <div className="absolute border-b border-indigo-400/20 w-3/4 bottom-1"></div>
                     </div>
-                    <strong className="text-slate-805 text-[11px] font-semibold">Mr. Julius Kiprop</strong>
+                    <strong className="text-slate-805 text-[11px] font-semibold">
+                      {currentTeacher?.fullName || "Academic Dean"}
+                    </strong>
                   </div>
 
                   <div className="flex flex-col items-center space-y-2 p-3 bg-slate-50/30 rounded-xl border border-slate-100/80 relative overflow-hidden">

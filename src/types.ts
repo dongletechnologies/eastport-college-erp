@@ -64,6 +64,7 @@ export interface UserAccount {
   tscNo?: string;
   admissionNo?: string;
   employeeNo?: string;
+  studentId?: string;
   nationalId?: string;
   phone?: string;
   isPhoneVerified?: boolean;

@@ -14,7 +14,7 @@ export interface PaginationResult<T> {
 /**
  * Pure pagination helper for slicing any filtered array deterministically.
  */
-export function paginateItems<T>(
+export function paginateItems<T = any>(
   items: readonly T[],
   page: number,
   pageSize = 25
@@ -40,7 +40,7 @@ export function paginateItems<T>(
  * Stateful pagination hook that clamps page index automatically when items shrink
  * and resets to page 1 when filter dependencies change.
  */
-export function usePaginatedList<T>(
+export function usePaginatedList<T = any>(
   items: readonly T[],
   defaultPageSize = 25,
   resetDeps: readonly unknown[] = []

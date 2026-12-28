@@ -133,48 +133,17 @@ export default function AlumniClearanceView({
   });
   const [cohorts, setCohorts] = useState<GraduationCohort[]>(() => AlumniService.getCohorts());
 
-  // Real-time synchronization: ensure any graduated student from students registry is routed directly into Alumni Directory
+  // Real-time synchronization: populate graduated students and conferred graduation list entries into Alumni Directory
   useEffect(() => {
-    const liveAlumni = AlumniService.getAlumni();
-    const gradStudents = (students || []).filter(s => s && s.status === StudentStatus.GRADUATED);
-    const merged = [...liveAlumni];
-
-    gradStudents.forEach(st => {
-      const exists = merged.some(
-        a => a.studentId === st.id || (a.admissionNo && st.admissionNo && a.admissionNo.toLowerCase() === st.admissionNo.toLowerCase())
-      );
-      if (!exists) {
-        const enrollYear = parseInt(st.admissionDate ? st.admissionDate.substring(0, 4) : "2023", 10) || 2023;
-        const gradYear = enrollYear + 2;
-        merged.unshift({
-          id: `ALUM-${st.id}`,
-          studentId: st.id,
-          admissionNo: st.admissionNo,
-          fullName: st.fullName,
-          gender: st.gender,
-          nationalId: st.nationalId,
-          phone: st.phone || "+254 700 000 000",
-          email: st.email || `${st.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, "_")}@alumni.eastport.ac.ke`,
-          courseId: st.classId,
-          courseName: st.classId,
-          departmentId: "Academic Faculty",
-          departmentName: "Academic Faculty",
-          enrollmentYear: enrollYear,
-          graduationYear: gradYear,
-          graduationDate: `${gradYear}-11-28`,
-          cohort: `Class of ${gradYear}`,
-          awardLevel: "Diploma",
-          finalGrade: "Distinction",
-          clearanceStatus: (st.balance <= 0) ? "Fully Cleared" : "Pending Clearance",
-          certificateStatus: (st.balance <= 0) ? "Ready for Collection" : "Not Issued",
-          certificateSerialNo: `EITC/CERT/${gradYear}/${st.admissionNo.replace(/\D/g, "").slice(-4) || "1001"}`,
-          employmentStatus: "Employed",
-          notes: "Synchronized from Graduated student records."
-        });
-      }
-    });
-
-    setAlumniList(merged);
+    const syncAlumniState = () => {
+      const result = AlumniService.syncGraduatedStudentsAndAlumni(students);
+      setAlumniList(result.alumniRecords);
+      setClearanceList(result.clearanceRecords);
+      setCohorts(AlumniService.getCohorts());
+    };
+    syncAlumniState();
+    window.addEventListener("eastport_graduation_synced", syncAlumniState);
+    return () => window.removeEventListener("eastport_graduation_synced", syncAlumniState);
   }, [students]);
 
   // Search & Filter state for Alumni Directory

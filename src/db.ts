@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { reconcileUserAccounts } from "./utils/reconcileUsersAndAlumni";
 import {
   UserRole,
   StudentStatus,
@@ -76879,35 +76880,7 @@ const INITIAL_SUBSTITUTES: SubstituteLesson[] = [
   { id: "SUB-01", originalEntryId: "TE-SAT-P2-01", originalTeacherId: "ST-DEAN", substituteTeacherId: "ST-JRN", date: "2026-06-15", reason: "Attending Media Council of Kenya accreditation forum", status: "Approved", notified: true }
 ];
 
-const INITIAL_STAFF_ATTENDANCE: StaffAttendance[] = [
-  { id: "ATT-01", staffId: "ST-PRIN", date: "2026-06-12", status: "Present", timeIn: "07:45", timeOut: "17:15" },
-  { id: "ATT-02", staffId: "ST-FIN", date: "2026-06-12", status: "Present", timeIn: "07:50", timeOut: "17:00" },
-  { id: "ATT-03", staffId: "ST-EXM", date: "2026-06-12", status: "Present", timeIn: "07:55", timeOut: "17:05" },
-  { id: "ATT-04", staffId: "ST-DEAN", date: "2026-06-12", status: "Present", timeIn: "07:40", timeOut: "17:30" },
-  { id: "ATT-05", staffId: "ST-BUS", date: "2026-06-12", status: "Present", timeIn: "08:00", timeOut: "16:45" },
-  { id: "ATT-06", staffId: "ST-DK", date: "2026-06-12", status: "Present", timeIn: "07:50", timeOut: "17:00" },
-  { id: "ATT-07", staffId: "ST-REC", date: "2026-06-12", status: "Present", timeIn: "07:30", timeOut: "17:00" },
-  { id: "ATT-08", staffId: "ST-MKT", date: "2026-06-12", status: "Present", timeIn: "08:10", timeOut: "17:10" },
-  { id: "ATT-09", staffId: "ST-JRN", date: "2026-06-12", status: "Present", timeIn: "08:00", timeOut: "16:30" },
-  { id: "ATT-10", staffId: "ST-REG", date: "2026-06-12", status: "Present", timeIn: "07:45", timeOut: "17:00" },
-  { id: "ATT-11", staffId: "ST-HLTH-1", date: "2026-06-12", status: "Present", timeIn: "07:50", timeOut: "16:45" },
-  { id: "ATT-12", staffId: "ST-HLTH-2", date: "2026-06-12", status: "Present", timeIn: "08:00", timeOut: "17:00" },
-  { id: "ATT-13", staffId: "ST-TECH-1", date: "2026-06-12", status: "Present", timeIn: "07:55", timeOut: "17:15" },
-  { id: "ATT-14", staffId: "ST-HOSP-1", date: "2026-06-12", status: "Present", timeIn: "08:05", timeOut: "16:50" },
-  { id: "ATT-15", staffId: "ST-BEAU-1", date: "2026-06-12", status: "Present", timeIn: "08:00", timeOut: "17:00" },
-  { id: "ATT-16", staffId: "ST-LANG-1", date: "2026-06-12", status: "Present", timeIn: "08:15", timeOut: "16:45" },
-  { id: "ATT-17", staffId: "ST-CPA-1", date: "2026-06-12", status: "Present", timeIn: "07:50", timeOut: "17:00" },
-  { id: "ATT-18", staffId: "ST-LIB", date: "2026-06-12", status: "Present", timeIn: "07:30", timeOut: "17:30" },
-  { id: "ATT-19", staffId: "ST-HST", date: "2026-06-12", status: "Present", timeIn: "08:00", timeOut: "18:00" },
-  { id: "ATT-20", staffId: "ST-NUR", date: "2026-06-12", status: "Present", timeIn: "07:30", timeOut: "17:00" },
-  { id: "ATT-21", staffId: "ST-SEC", date: "2026-06-12", status: "Present", timeIn: "06:00", timeOut: "18:00" },
-  { id: "ATT-22", staffId: "ST-STR", date: "2026-06-12", status: "Present", timeIn: "08:00", timeOut: "17:00" },
-  { id: "ATT-23", staffId: "ST-TRN", date: "2026-06-12", status: "Present", timeIn: "06:30", timeOut: "17:30" },
-  { id: "ATT-24", staffId: "ST-LAB", date: "2026-06-12", status: "Present", timeIn: "07:45", timeOut: "17:15" },
-  { id: "ATT-25", staffId: "ST-CAT", date: "2026-06-12", status: "Present", timeIn: "06:00", timeOut: "16:30" },
-  { id: "ATT-26", staffId: "ST-CARE", date: "2026-06-12", status: "Present", timeIn: "06:30", timeOut: "17:00" },
-  { id: "ATT-27", staffId: "ST-DEP-PRIN", date: "2026-06-12", status: "Present", timeIn: "07:30", timeOut: "17:15" }
-];
+const INITIAL_STAFF_ATTENDANCE: StaffAttendance[] = [];
 
 export const INITIAL_STUDENT_ATTENDANCE: StudentClassAttendance[] = [];
 
@@ -77463,21 +77436,13 @@ export const INITIAL_FEE_BILLS: StudentFeeBill[] = [];
 export const INITIAL_FEE_RECEIPTS: FeeReceipt[] = [];
 
 
-export const INITIAL_EXPENSES: SchoolExpense[] = [
-  { id: "EXP-01", category: "Stationery & Computer Lab Accessories", amount: 14500, date: "2026-01-18", description: "Procured printing paper reams, toners, and ethernet cables for CL1", approvedBy: "KIPKOECH MUTAI" },
-  { id: "EXP-02", category: "College Bus Maintenance", amount: 8700, date: "2026-01-25", description: "Brake pad replacement and routine service for KBX 093J", approvedBy: "KIPKOECH MUTAI" },
-  { id: "EXP-03", category: "Healthcare Lab Consumables", amount: 22000, date: "2026-02-02", description: "Procured surgical gloves, blood pressure monitors, and clinical dressings for PL1", approvedBy: "KIPKOECH MUTAI" },
-  { id: "EXP-04", category: "High-Speed Campus Internet Bandwidth", amount: 18000, date: "2026-02-05", description: "Dedicated Safaricom Fiber 100Mbps monthly subscription for Chai Plaza campus", approvedBy: "KIPKOECH MUTAI" }
-];
+export const INITIAL_EXPENSES: SchoolExpense[] = [];
 
 // ==========================================
 // REMAINING COMPLEMENTARY MODULE DATA
 // ==========================================
 
-const INITIAL_ANNOUNCEMENTS: Announcement[] = [
-  { id: "ANN-01", title: "Semester 1 Mid-Semester Recess & Assessment Timetable", content: "Campus will observe mid-semester recess starting Friday 20th Feb. Online portal registration for Semester 2 modular units opens next week on the student portal.", recipientType: "All", date: "2026-02-12", author: "JACKLINE CHEROTICH (Academic Dean)" },
-  { id: "ANN-02", title: "Faculty Course Syllabus & Practical Lab Review Meeting", content: "All Department Heads and Lecturers to assemble in the Main Boardroom tomorrow at 4:00 PM for TVET CDACC curriculum progression mapping and practical logbook moderation.", recipientType: "Teachers", date: "2026-02-14", author: "JACKLINE CHEROTICH (Academic Dean)" }
-];
+const INITIAL_ANNOUNCEMENTS: Announcement[] = [];
 
 const INITIAL_DMS: DirectMessage[] = [];
 
@@ -77537,15 +77502,7 @@ const INITIAL_FILES: SchoolFile[] = [
   { id: "F-07", name: "EITC_Master_Student_Registry_TVETA_Standards_2026.pdf", type: "Admission Info", relatedToType: "General", uploadDate: "2026-09-28", fileSize: "1.1 MB", uploaderName: "Registrar of Admissions" }
 ];
 
-const INITIAL_AUDIT_LOGS: SystemAuditLog[] = [
-  { id: "LOG-01", timestamp: "2026-02-15 08:30:15", user: "KIPKOECH MUTAI", role: "School Admin", action: "Verified TVETA modular curriculum accreditation & course catalog", module: "Curriculum", ipAddress: "192.168.1.10" },
-  { id: "LOG-02", timestamp: "2026-02-15 09:15:22", user: "SHARON BOWEN", role: "Accountant / Bursar", action: "Configured institutional fee structures and votehead distributions", module: "Finance & Fee Collection", ipAddress: "192.168.1.12" },
-  { id: "LOG-03", timestamp: "2026-02-16 11:20:00", user: "WICKLIFF KIGEN", role: "Examination Master", action: "Generated 119 clash-free timetable sessions across 17 campus venues", module: "Timetabling", ipAddress: "192.168.1.20" },
-  { id: "LOG-04", timestamp: "2026-09-28 17:00:00", user: "KEVIN NYABUTO", role: "Super Admin", action: "Enforced Student Profile 5-Field Registry Lockdown Policy (Full Name, Adm No, National ID, Phone, Email)", module: "Security Governance", ipAddress: "192.168.1.1" },
-  { id: "LOG-05", timestamp: "2026-09-28 17:30:00", user: "KEVIN NYABUTO", role: "Super Admin", action: "Configured 3-Field Dedicated First-Time Onboarding Prompt with TVETA Sequential Admission Number Auto-Allocation (EITC/{COURSE}/{SEQ}/{YEAR})", module: "Admissions & Security", ipAddress: "192.168.1.1" },
-  { id: "LOG-06", timestamp: "2026-09-28 18:00:00", user: "KEVIN NYABUTO", role: "Super Admin", action: "Granted full demographic, academic, financial, and admission number override authority in Student Dossier to Administrators", module: "Student Records", ipAddress: "192.168.1.1" },
-  { id: "LOG-07", timestamp: "2026-09-28 18:30:00", user: "KEVIN NYABUTO", role: "Super Admin", action: "Initialized Additive Schema Scalability Engine with One-Click Full Database Backup / Restore & Live Hot Snapshots Hub", module: "Database Continuity", ipAddress: "192.168.1.1" }
-];
+const INITIAL_AUDIT_LOGS: SystemAuditLog[] = [];
 
 const INITIAL_ASSIGNMENTS: Assignment[] = [];
 
@@ -77555,11 +77512,7 @@ const INITIAL_EVENTS: SchoolEvent[] = [];
 
 const INITIAL_EVENT_PARTICIPANTS: EventParticipant[] = [];
 
-const INITIAL_PRINCIPAL_TODOS: PrincipalTodo[] = [
-  { id: "TODO-01", task: "Review and approve TVETA modular accreditation renewal submission for Health Sciences", priority: "High", dueDate: "2026-02-28", completed: false, category: "Academic", createdAt: "2026-02-10" },
-  { id: "TODO-02", task: "Approve semester 1 faculty teaching allowances and laboratory consumables budget", priority: "High", dueDate: "2026-02-25", completed: true, category: "Finance", createdAt: "2026-02-12" },
-  { id: "TODO-03", task: "Inspect Chai Plaza 3rd floor Computer Lab 2 network switch upgrade", priority: "Medium", dueDate: "2026-03-02", completed: false, category: "Facility", createdAt: "2026-02-14" }
-];
+const INITIAL_PRINCIPAL_TODOS: PrincipalTodo[] = [];
 
 const INITIAL_PROCUREMENT_BUDGETS: ProcurementBudget[] = [
   { id: "BGT-2026", academicYearId: "2026", department: "Main College Operations", allocatedAmount: 4500000, spentAmount: 850000, balanceAmount: 3650000 }
@@ -79185,7 +79138,12 @@ export class EastportCollegeDatabase {
         }
       });
 
-      newAccs = Array.from(uniqueAccountsMap.values());
+      newAccs = reconcileUserAccounts({
+        userAccounts: newAccs,
+        staff: this.get<Staff[]>("staff") || INITIAL_STAFF,
+        students: this.get<Student[]>("students") || [],
+        deletedUserIds,
+      }).userAccounts;
       this.save("user_accounts", newAccs, { skipServerPush: true });
     } catch {
       // Safe fallback

@@ -23,6 +23,7 @@ import {
 } from "./src/db/vpsPostgres";
 import { OnfonSmsService } from "./src/server/onfonService";
 import { applyCatalogAndFeeChangesToStores } from "./src/db/catalogUpgradeSync";
+import { reconcileGraduatedAlumni, reconcileUserAccounts } from "./src/utils/reconcileUsersAndAlumni";
 
 // Load environment configuration: prioritize actual credentials and ignore placeholder strings
 dotenv.config();
@@ -297,6 +298,58 @@ async function startServer() {
     }
   } catch (catalogErr: any) {
     console.warn("[Catalog Upgrade Sync Notice]:", catalogErr?.message || catalogErr);
+  }
+
+  // Non-destructive Boot Reconciliation: Promote passed-ceremony graduands into Alumni
+  // and canonicalize user_accounts cleanly against live Staff & Students.
+  try {
+    const liveStudentsBoot = (inMemoryStores.get("students") as any[]) || [];
+    if (liveStudentsBoot.length > 0) {
+      const alumSync = reconcileGraduatedAlumni({
+        students: liveStudentsBoot,
+        alumniRecords: (inMemoryStores.get("alumni_records") as any[]) || [],
+        graduationPostings: (inMemoryStores.get("graduation_postings") as any[]) || [],
+        graduationListEntries: (inMemoryStores.get("graduation_list_entries") as any[]) || [],
+        clearanceRecords: (inMemoryStores.get("student_clearance_records") as any[]) || [],
+      });
+      if (alumSync.changed) {
+        inMemoryStores.set("students", alumSync.students);
+        inMemoryStores.set("alumni_records", alumSync.alumniRecords);
+        inMemoryStores.set("graduation_postings", alumSync.graduationPostings);
+        inMemoryStores.set("graduation_list_entries", alumSync.graduationListEntries);
+        inMemoryStores.set("student_clearance_records", alumSync.clearanceRecords);
+        if (pgConnectedAtBoot) {
+          for (const k of ["students", "alumni_records", "graduation_postings", "graduation_list_entries", "student_clearance_records"]) {
+            await saveToVpsPostgres(k, inMemoryStores.get(k));
+            syncStoreToRelational(k, inMemoryStores.get(k)).catch(() => {});
+          }
+        }
+        persistServerStores(inMemoryStores);
+        console.log(
+          `[Boot Alumni Sync] Conferred=${alumSync.conferredEntryCount}, Graduated=${alumSync.graduatedStudentCount}, Alumni=${alumSync.alumniRecords.length}`
+        );
+      }
+
+      const usersSync = reconcileUserAccounts({
+        userAccounts: (inMemoryStores.get("user_accounts") as any[]) || [],
+        staff: (inMemoryStores.get("staff") as any[]) || [],
+        students: (inMemoryStores.get("students") as any[]) || [],
+        deletedUserIds: (inMemoryStores.get("deleted_user_ids") as any[]) || [],
+      });
+      if (usersSync.stats.changed) {
+        inMemoryStores.set("user_accounts", usersSync.userAccounts);
+        if (pgConnectedAtBoot) {
+          await saveToVpsPostgres("user_accounts", usersSync.userAccounts);
+          syncStoreToRelational("user_accounts", usersSync.userAccounts).catch(() => {});
+        }
+        persistServerStores(inMemoryStores);
+        console.log(
+          `[Boot Users Sync] Canonical accounts=${usersSync.userAccounts.length} (orphansRemoved=${usersSync.stats.orphanStudentAccountsRemoved}, dupesMerged=${usersSync.stats.duplicateAccountsRemoved}, provisioned=${usersSync.stats.newlyCreatedCount})`
+        );
+      }
+    }
+  } catch (reconcileErr: any) {
+    console.warn("[Boot Users & Alumni Sync Notice]:", reconcileErr?.message || reconcileErr);
   }
 
   // In-memory M-Pesa transaction store fallback

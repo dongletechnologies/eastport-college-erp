@@ -16,6 +16,11 @@ import {
 import { EastportCollegeDatabase } from "../db";
 import { addEastportCollegeFooterToPdf } from "../lib/logoPresets";
 import { getInstitutionProfile, renderOfficialPdfLetterhead } from "../utils/officialLetterhead";
+import {
+  LEGACY_FAKE_ALUMNI_IDS,
+  LEGACY_FAKE_COHORT_IDS,
+  reconcileGraduatedAlumni,
+} from "../utils/reconcileUsersAndAlumni";
 
 // Helper to deduce award level from class/course ID
 export function deduceAwardLevel(courseName: string, classId?: string): AlumniRecord["awardLevel"] {
@@ -59,181 +64,22 @@ export function resolveStudentDepartment(student: Student): string {
   return "Academic Faculty";
 }
 
-// Initial seed alumni for realistic records
-export const INITIAL_ALUMNI_RECORDS: AlumniRecord[] = [
-  {
-    id: "ALUM-2024-001",
-    studentId: "S-LEGACY-001",
-    admissionNo: "EITC/DIP/NUR/2021/045",
-    fullName: "BEATRICE JEPKEMBOI ROTICH",
-    gender: "Female",
-    nationalId: "36829104",
-    phone: "0724890123",
-    email: "beatrice.rotich@gmail.com",
-    courseId: "HLTH-NUR",
-    courseName: "Diploma in Community Health & Nursing",
-    departmentId: "DEPT-HEALTH",
-    departmentName: "School of Health and Social Sciences",
-    enrollmentYear: 2021,
-    graduationYear: 2024,
-    graduationDate: "2024-12-06",
-    cohort: "Class of 2024",
-    awardLevel: "Diploma",
-    finalGrade: "Distinction",
-    gpa: 3.85,
-    clearanceStatus: "Fully Cleared",
-    certificateStatus: "Collected / Dispatched",
-    certificateSerialNo: "EITC-CERT-2024-0891",
-    certificateCollectedAt: "2024-12-10",
-    collectedBy: "Self (ID: 36829104)",
-    employmentStatus: "Employed",
-    currentEmployer: "Tenwek Mission Hospital",
-    jobTitle: "Staff Nurse - Maternal Ward",
-    industry: "Healthcare & Clinical Services",
-    linkedInUrl: "https://linkedin.com/in/beatrice-rotich",
-    isRegisteredAlumniMember: true
-  },
-  {
-    id: "ALUM-2024-002",
-    studentId: "S-LEGACY-002",
-    admissionNo: "EITC/DIP/ICT/2021/018",
-    fullName: "COLLINS KIPCHIRCHIR KORIR",
-    gender: "Male",
-    nationalId: "37190284",
-    phone: "0711902834",
-    email: "collins.korir.dev@gmail.com",
-    courseId: "ICT-SWE",
-    courseName: "Diploma in Software Engineering & Cloud",
-    departmentId: "DEPT-ICT",
-    departmentName: "School of Information Communication Technology",
-    enrollmentYear: 2021,
-    graduationYear: 2024,
-    graduationDate: "2024-12-06",
-    cohort: "Class of 2024",
-    awardLevel: "Diploma",
-    finalGrade: "Distinction",
-    gpa: 3.92,
-    clearanceStatus: "Fully Cleared",
-    certificateStatus: "Collected / Dispatched",
-    certificateSerialNo: "EITC-CERT-2024-0892",
-    certificateCollectedAt: "2024-12-12",
-    collectedBy: "Self (ID: 37190284)",
-    employmentStatus: "Employed",
-    currentEmployer: "Safaricom PLC",
-    jobTitle: "Junior Cloud Infrastructure Engineer",
-    industry: "Telecommunications & Fintech",
-    linkedInUrl: "https://linkedin.com/in/collins-korir",
-    isRegisteredAlumniMember: true
-  },
-  {
-    id: "ALUM-2024-003",
-    studentId: "S-LEGACY-003",
-    admissionNo: "EITC/CERT/CUL/2022/032",
-    fullName: "SHARON CHEPKEMOI NGETICH",
-    gender: "Female",
-    nationalId: "38910293",
-    phone: "0723019284",
-    email: "sharon.ngetich.bakes@gmail.com",
-    courseId: "HOSP-CUL",
-    courseName: "Craft Certificate in Culinary Arts & Food Production",
-    departmentId: "DEPT-HOSP",
-    departmentName: "School of Hospitality & Institutional Management",
-    enrollmentYear: 2022,
-    graduationYear: 2024,
-    graduationDate: "2024-12-06",
-    cohort: "Class of 2024",
-    awardLevel: "Craft Certificate",
-    finalGrade: "Credit",
-    gpa: 3.45,
-    clearanceStatus: "Fully Cleared",
-    certificateStatus: "Collected / Dispatched",
-    certificateSerialNo: "EITC-CERT-2024-0893",
-    certificateCollectedAt: "2024-12-15",
-    collectedBy: "Self (ID: 38910293)",
-    employmentStatus: "Self-Employed / Entrepreneur",
-    currentEmployer: "Chep Pastry & Gourmet Bakes",
-    jobTitle: "Founder & Lead Pastry Chef",
-    industry: "Hospitality & Catering",
-    isRegisteredAlumniMember: true
-  },
-  {
-    id: "ALUM-2023-001",
-    studentId: "S-LEGACY-004",
-    admissionNo: "EITC/DIP/BA/2020/009",
-    fullName: "EMMANUEL KIPROTICH BETT",
-    gender: "Male",
-    nationalId: "35918204",
-    phone: "0701239845",
-    email: "emmanuel.bett@eastportalumni.ke",
-    courseId: "BUS-BA",
-    courseName: "Diploma in Business Management & Logistics",
-    departmentId: "DEPT-BUS",
-    departmentName: "School of Business Studies",
-    enrollmentYear: 2020,
-    graduationYear: 2023,
-    graduationDate: "2023-11-24",
-    cohort: "Class of 2023",
-    awardLevel: "Diploma",
-    finalGrade: "Credit",
-    gpa: 3.50,
-    clearanceStatus: "Fully Cleared",
-    certificateStatus: "Collected / Dispatched",
-    certificateSerialNo: "EITC-CERT-2023-0412",
-    certificateCollectedAt: "2023-11-28",
-    collectedBy: "Self (ID: 35918204)",
-    employmentStatus: "Employed",
-    currentEmployer: "Kenya Tea Development Agency (KTDA)",
-    jobTitle: "Logistics & Procurement Associate",
-    industry: "Supply Chain & Agribusiness",
-    isRegisteredAlumniMember: true
-  }
-];
+// Production starts with zero seeded mock alumni; real alumni are derived from graduated students & conferred graduation lists.
+export const INITIAL_ALUMNI_RECORDS: AlumniRecord[] = [];
 
-export const INITIAL_GRADUATION_COHORTS: GraduationCohort[] = [
-  {
-    id: "COHORT-2025-DEC",
-    cohortName: "Class of 2025 - 5th Annual TVETA Congregation",
-    graduationYear: 2025,
-    graduationDate: "2025-12-05",
-    venue: "Eastport International Training College Main Pavilion",
-    theme: "TVET Skills for Industrialization & Digital Transformation",
-    chiefGuest: "Cabinet Secretary, Ministry of Education, State Department for TVET",
-    totalGraduands: 142,
-    fullyClearedCount: 118,
-    status: "Active Clearance"
-  },
-  {
-    id: "COHORT-2024-DEC",
-    cohortName: "Class of 2024 - 4th Annual TVETA Congregation",
-    graduationYear: 2024,
-    graduationDate: "2024-12-06",
-    venue: "Eastport International Training College Main Pavilion",
-    theme: "Youth Empowerment Through Technical Competencies",
-    chiefGuest: "Director General, TVETA Kenya",
-    totalGraduands: 126,
-    fullyClearedCount: 126,
-    status: "Completed"
-  },
-  {
-    id: "COHORT-2023-NOV",
-    cohortName: "Class of 2023 - 3rd Annual TVETA Congregation",
-    graduationYear: 2023,
-    graduationDate: "2023-11-24",
-    venue: "Kericho Green Stadium Amphitheatre",
-    theme: "Bridging the Vocational Skills Gap in East Africa",
-    chiefGuest: "County Executive Committee Member for Education & TVET",
-    totalGraduands: 98,
-    fullyClearedCount: 98,
-    status: "Completed"
-  }
-];
+export const INITIAL_GRADUATION_COHORTS: GraduationCohort[] = [];
 
 export class AlumniService {
   /**
-   * Fetch all alumni records from database
+   * Fetch all real alumni records from database (excluding legacy fake seeds)
    */
   static getAlumni(): AlumniRecord[] {
-    return EastportCollegeDatabase.get<AlumniRecord[]>("alumni_records") || INITIAL_ALUMNI_RECORDS;
+    const stored = EastportCollegeDatabase.get<AlumniRecord[]>("alumni_records") || [];
+    const cleaned = stored.filter((a) => a && !LEGACY_FAKE_ALUMNI_IDS.has(a.id));
+    if (cleaned.length !== stored.length) {
+      EastportCollegeDatabase.save("alumni_records", cleaned, { skipServerPush: true });
+    }
+    return cleaned;
   }
 
   /**
@@ -241,7 +87,12 @@ export class AlumniService {
    */
   static saveAlumni(record: AlumniRecord): AlumniRecord[] {
     const existing = this.getAlumni();
-    const idx = existing.findIndex(a => a.id === record.id || (a.admissionNo && a.admissionNo.toLowerCase() === record.admissionNo.toLowerCase()));
+    const idx = existing.findIndex(
+      a =>
+        a.id === record.id ||
+        (a.studentId && record.studentId && a.studentId === record.studentId) ||
+        (a.admissionNo && record.admissionNo && a.admissionNo.toLowerCase() === record.admissionNo.toLowerCase())
+    );
     let updated: AlumniRecord[];
     if (idx >= 0) {
       updated = [...existing];
@@ -268,10 +119,64 @@ export class AlumniService {
   }
 
   /**
-   * Fetch graduation cohorts
+   * Fetch graduation cohorts dynamically from real graduation postings & alumni records
    */
   static getCohorts(): GraduationCohort[] {
-    return EastportCollegeDatabase.get<GraduationCohort[]>("graduation_cohorts") || INITIAL_GRADUATION_COHORTS;
+    const stored = (EastportCollegeDatabase.get<GraduationCohort[]>("graduation_cohorts") || []).filter(
+      (c) => c && !LEGACY_FAKE_COHORT_IDS.has(c.id)
+    );
+    const postings = this.getGraduationPostings();
+    const entries = this.getGraduationListEntries();
+    const alumni = this.getAlumni();
+
+    const byId = new Map<string, GraduationCohort>();
+    stored.forEach((c) => byId.set(c.id, c));
+
+    postings.forEach((p) => {
+      const pEntries = entries.filter((e) => e.postingId === p.id);
+      const clearedCount = pEntries.filter((e) => e.feeCleared || e.listStatus === "Cleared & Approved" || e.listStatus === "Conferred").length;
+      const cohortId = p.id;
+      byId.set(cohortId, {
+        id: cohortId,
+        cohortName: p.title,
+        graduationYear: p.graduationYear,
+        graduationDate: p.graduationDate,
+        venue: p.venue,
+        theme: p.theme,
+        chiefGuest: p.chiefGuest,
+        totalGraduands: pEntries.length || alumni.filter((a) => a.graduationYear === p.graduationYear).length,
+        fullyClearedCount: clearedCount,
+        status: p.status === "Conferred" ? "Completed" : "Active Clearance",
+      });
+    });
+
+    return Array.from(byId.values());
+  }
+
+  /**
+   * Idempotently sync graduated students & conferred/past graduation list entries into Alumni Archive
+   */
+  static syncGraduatedStudentsAndAlumni(
+    liveStudents?: Student[],
+    options?: { skipServerPush?: boolean }
+  ) {
+    const students = liveStudents || EastportCollegeDatabase.get<Student[]>("students") || [];
+    const result = reconcileGraduatedAlumni({
+      students,
+      alumniRecords: this.getAlumni(),
+      graduationPostings: this.getGraduationPostings(),
+      graduationListEntries: this.getGraduationListEntries(),
+      clearanceRecords: this.getClearanceRecords(),
+    });
+    if (result.changed) {
+      const saveOpts = options?.skipServerPush ? { skipServerPush: true } : undefined;
+      EastportCollegeDatabase.save("students", result.students, saveOpts);
+      EastportCollegeDatabase.save("alumni_records", result.alumniRecords, saveOpts);
+      EastportCollegeDatabase.save("graduation_postings", result.graduationPostings, saveOpts);
+      EastportCollegeDatabase.save("graduation_list_entries", result.graduationListEntries, saveOpts);
+      EastportCollegeDatabase.save("student_clearance_records", result.clearanceRecords, saveOpts);
+    }
+    return result;
   }
 
   /**
@@ -1074,6 +979,35 @@ export class AlumniService {
           finalGrade: entry.classification
         });
         createdAlumni.push(alumni);
+        conferredIds.add(entry.id);
+      } else {
+        // Manual graduation list candidate (e.g., short-course / cohort graduand without Student row)
+        const manualAlumni: AlumniRecord = {
+          id: `ALUM-${posting.graduationYear}-${entry.id.replace(/[^a-zA-Z0-9]/g, "")}`,
+          studentId: entry.studentId || entry.id,
+          admissionNo: entry.admissionNo || "",
+          fullName: entry.fullName,
+          gender: entry.gender || "Male",
+          nationalId: entry.nationalId || "",
+          phone: entry.phone || "",
+          email: entry.email || `${entry.fullName.toLowerCase().replace(/[^a-z0-9]/g, ".").replace(/\.+/g, ".")}@alumni.eastportcollege.ac.ke`,
+          courseId: entry.courseId || "TVET-PROG",
+          courseName: entry.courseName,
+          departmentId: "DEPT-ACAD",
+          departmentName: entry.schoolDepartment || "Academic Faculty",
+          enrollmentYear: posting.graduationYear - 1,
+          graduationYear: posting.graduationYear,
+          graduationDate: posting.graduationDate,
+          cohort: posting.title,
+          awardLevel: entry.awardLevel,
+          finalGrade: entry.classification,
+          clearanceStatus: entry.feeCleared ? "Fully Cleared" : "Pending Clearance",
+          certificateStatus: entry.feeCleared ? "Ready for Collection" : "Not Issued",
+          employmentStatus: "Seeking Employment",
+          isRegisteredAlumniMember: true,
+        };
+        this.saveAlumni(manualAlumni);
+        createdAlumni.push(manualAlumni);
         conferredIds.add(entry.id);
       }
     }

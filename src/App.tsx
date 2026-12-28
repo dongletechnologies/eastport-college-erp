@@ -31,6 +31,7 @@ import { isSupabaseConfigured } from "./lib/supabase";
 import { evaluateSystemExecutionMode } from "./lib/apiMode";
 import { getRealtimeSocket, joinRoleChannel } from "./lib/socketClient";
 import { EastportCollegeDatabase, INITIAL_ROLE_PERMISSIONS, INITIAL_DAYS, INITIAL_MEALS, INITIAL_USER_ACCOUNTS } from "./db";
+import { reconcileGraduatedAlumni, reconcileUserAccounts } from "./utils/reconcileUsersAndAlumni";
 import { DataConsistencyService } from "./services/dataConsistencyService";
 import { getSchoolBrandOptions } from "./lib/logoPresets";
 import {
@@ -975,6 +976,35 @@ export default function App() {
             }
             if (serverStores.audit_logs && Array.isArray(serverStores.audit_logs)) {
               setAuditLogs(serverStores.audit_logs);
+            }
+
+            // Locally reconcile graduated students -> alumni & deduplicate user_accounts after authoritative server pull
+            if (Array.isArray(serverStores.students) && serverStores.students.length > 0) {
+              const cleanStudents = serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s));
+              const alumReconciled = reconcileGraduatedAlumni({
+                students: cleanStudents,
+                alumniRecords: Array.isArray(serverStores.alumni_records) ? serverStores.alumni_records : [],
+                graduationPostings: Array.isArray(serverStores.graduation_postings) ? serverStores.graduation_postings : [],
+                graduationListEntries: Array.isArray(serverStores.graduation_list_entries) ? serverStores.graduation_list_entries : [],
+                clearanceRecords: Array.isArray(serverStores.student_clearance_records) ? serverStores.student_clearance_records : [],
+              });
+              if (alumReconciled.changed) {
+                serverStores.students = alumReconciled.students;
+                serverStores.alumni_records = alumReconciled.alumniRecords;
+                serverStores.graduation_postings = alumReconciled.graduationPostings;
+                serverStores.graduation_list_entries = alumReconciled.graduationListEntries;
+                serverStores.student_clearance_records = alumReconciled.clearanceRecords;
+                setStudents(alumReconciled.students);
+              }
+              const usersReconciled = reconcileUserAccounts({
+                userAccounts: Array.isArray(serverStores.user_accounts) ? serverStores.user_accounts : (EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || INITIAL_USER_ACCOUNTS),
+                staff: Array.isArray(serverStores.staff) ? serverStores.staff : [],
+                students: alumReconciled.students,
+                deletedUserIds: Array.isArray(serverStores.deleted_user_ids) ? serverStores.deleted_user_ids : [],
+              });
+              if (usersReconciled.stats.changed) {
+                serverStores.user_accounts = usersReconciled.userAccounts;
+              }
             }
 
             // Mark client as hydrated with authoritative live production state; UI mutations may now safely sync
