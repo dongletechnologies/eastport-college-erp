@@ -1553,20 +1553,20 @@ export default function DeveloperControlView(props: DeveloperControlViewProps) {
                     </div>
                   </div>
 
-                  {/* Provision 5: Universal User Portal Gateway (Top 3 Admin Provision) */}
+                  {/* Provision 5: User App Portal (Top 3 System Admins) */}
                   <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/60 flex flex-col justify-between gap-3 transition-colors md:col-span-2">
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 font-bold text-xs text-indigo-950">
                           <ShieldCheck className="w-4 h-4 text-indigo-600" />
-                          <span>Universal Specific User Portal Gateway (Top 3 Admin Master Provision)</span>
+                          <span>User App Portal (Top 3 System Admin Support View)</span>
                         </div>
                         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-indigo-200 text-indigo-900 border border-indigo-300">
-                          SOVEREIGN LIVE VIEWPORT
+                          TOP 3 ADMIN LIVE VIEWPORT
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                        Directly access and live-operate any student's or staff member's live, full portal (not a simulation) by selecting or entering their Admission Number or Staff ID. Inspect and manage their authentic fee balances, transcript grades, attendance sheets, and departmental tools with an instant-return top console banner.
+                        View any user account as it actually exists in production (exact role, permissions, onboarding state, and sidebar menus) and step directly into their live app portal to help them navigate.
                       </p>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-indigo-200/60">
@@ -1579,7 +1579,7 @@ export default function DeveloperControlView(props: DeveloperControlViewProps) {
                         className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs shadow-sm transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                       >
                         <Users className="w-3.5 h-3.5" />
-                        <span>Launch User Portal Gateway →</span>
+                        <span>Open User App Portal →</span>
                       </button>
                     </div>
                   </div>

@@ -55,7 +55,7 @@ import { EastportCollegeDatabase } from "../db";
 import { getProfilePhotoUrl } from "../lib/avatarUtils";
 import { formatDualRoleTitle } from "../lib/roleCapabilities";
 import { UserRole } from "../types";
-import { canAccessFinance, isTopSystemAdmin } from "../lib/accessControl";
+import { canAccessFinance, isSystemDeveloperOnly, isTopSystemAdmin } from "../lib/accessControl";
 
 interface SidebarProps {
   currentTab: string;
@@ -165,7 +165,7 @@ export default function Sidebar({
       name: "System Architecture & Engineering",
       modules: [
         { id: "dashboard", name: "System Developer Cockpit", icon: LayoutDashboard, rolesAllowed: ["System Developer"] },
-        { id: "user_portal_gateway", name: "User Portal Gateway", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] },
+        { id: "user_portal_gateway", name: "User App Portal", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] },
         { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["System Developer", "Super Admin"] },
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
         { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["System Developer"] },
@@ -368,7 +368,7 @@ export default function Sidebar({
     {
       name: "System Reports & Control",
       modules: [
-        { id: "user_portal_gateway", name: "User Portal Gateway", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer"] },
+        { id: "user_portal_gateway", name: "User App Portal", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] },
         { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
         { id: "reports", name: "Reports & Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor", "System Developer"] },
         { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal", "Principal / Director", "System Auditor"] },
@@ -429,10 +429,16 @@ export default function Sidebar({
         if (!isExecutiveOrTopAdmin) return false;
       }
 
-      // 2. Explicit website CMS and User Portal Gateway security: Strictly restricted to Top 3 Admins
+      // 2a. Strict System Developer exclusive lock for Developer Controls
+      if (mod.id === "developer_controls") {
+        const isExclusiveDev = isSystemDeveloper && isSystemDeveloperOnly({ fullName: userName, employeeNo: userCode, role }, role);
+        if (!isExclusiveDev) return false;
+      }
+
+      // 2b. Explicit Website CMS & User App Portal security: Strictly restricted to Top 3 System Admins
+      const isTopAdminForProtected = isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role });
       if (mod.id === "website_cms" || mod.id === "user_portal_gateway") {
-        const isTopAdmin = isTopSystemAdmin({ fullName: userName, employeeNo: userCode, role });
-        if (!isTopAdmin) return false;
+        if (!isTopAdminForProtected) return false;
       }
 
       // 3. Explicit finance module security: Teachers/instructors and non-finance staff do not have access to finance
@@ -535,6 +541,7 @@ export default function Sidebar({
       const matchRole =
         isSystemDeveloper ||
         isSuperAdmin ||
+        ((mod.id === "website_cms" || mod.id === "user_portal_gateway") && isTopAdminForProtected) ||
         allowedRoles.includes(role) ||
         (isMutaiOrPrin && (
           allowedRoles.includes("Principal") ||

@@ -1500,6 +1500,15 @@ export default function DashboardView({
                   <div className="flex flex-wrap lg:flex-col gap-2 shrink-0">
                     <button
                       type="button"
+                      onClick={() => onNavigate("user_portal_gateway")}
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-md cursor-pointer transition-all"
+                    >
+                      <Users className="w-4 h-4" />
+                      <span>User App Portal</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => onNavigate("developer_controls")}
                       className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-md cursor-pointer transition-all"
                     >

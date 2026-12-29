@@ -60,7 +60,7 @@ import {
   DEFAULT_COLLEGE_SCHOOL_EVENTS,
   EVENT_CATEGORIES
 } from "../services/websiteEventsService";
-import { UserPortalGatewayView } from "./UserPortalGatewayView";
+import { AccessUserPortalTarget, UserPortalGatewayView } from "./UserPortalGatewayView";
 import { WebsiteCmsModuleView } from "./WebsiteCmsModuleView";
 import StudentOnboardingDesk from "./StudentOnboardingDesk";
 import { PaymentAndSmsService } from "../services/paymentAndSmsService";
@@ -259,6 +259,7 @@ import { getRealtimeSocket } from "../lib/socketClient";
 import { isTeachingRole, formatDualRoleTitle } from "../lib/roleCapabilities";
 import {
   isTopSystemAdmin,
+  isSystemDeveloperOnly,
   canAccessFinance,
   canEditFinance,
   isUserSystemReadOnly,
@@ -390,14 +391,7 @@ interface ControllerProps {
   onSwitchRole?: (role: UserRole) => void;
   onSwitchTab?: (tab: string) => void;
   onOpenSupabaseModal?: () => void;
-  onAccessUserPortal?: (target: {
-    admissionNo?: string;
-    staffId?: string;
-    employeeNo?: string;
-    userId?: string;
-    role: UserRole;
-    fullName: string;
-  }) => void;
+  onAccessUserPortal?: (target: AccessUserPortalTarget) => void;
 }
 
 export default function ModuleViewsController(props: ControllerProps) {
@@ -7796,9 +7790,13 @@ export default function ModuleViewsController(props: ControllerProps) {
       alert("Access Denied: You do not have permission to modify the Security Access Matrix. Only Executive System Administration has master authority to check or uncheck role permissions.");
       return;
     }
-    // Protected root module boundaries: developer_controls is strictly for System Developer
+    // Protected root module boundaries
     if (modId === "developer_controls" && roleName !== "System Developer") {
-      alert("Security Policy Violation: 'Developer Controls & Feature Flags' is restricted strictly to Executive System Administration.");
+      alert("Security Policy Violation: Developer Controls & Feature Flags are restricted strictly to the System Developer.");
+      return;
+    }
+    if (modId === "user_portal_gateway" && roleName !== "System Developer" && roleName !== "Super Admin") {
+      alert("Security Policy Violation: User App Portal is restricted strictly to the Top 3 System Administrators.");
       return;
     }
     // Principal / Director and School Admin must NOT access raw database consistency hub
@@ -8351,6 +8349,69 @@ export default function ModuleViewsController(props: ControllerProps) {
           type="button"
           onClick={() => props.onSwitchTab?.("dashboard")}
           className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-black py-2.5 px-6 rounded-xl shadow-lg transition-all cursor-pointer"
+        >
+          Return to Dashboard
+        </button>
+      </div>
+    );
+  }
+
+  const isDeveloperOnly = isSystemDeveloperOnly(props.currentUser, props.role);
+  const isTopAdminUser = isTopSystemAdmin(
+    props.currentUser ? { ...props.currentUser, role: props.role } : { role: props.role }
+  );
+
+  // 0. Strict System Developer exclusive guard for Developer Controls
+  if (currentTab === "developer_controls" && !isDeveloperOnly) {
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
+        <div className="w-16 h-16 bg-rose-100 text-rose-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+          <Lock className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase font-sans">
+          Access Restricted: System Developer Exclusive
+        </h2>
+        <p className="text-slate-600 text-xs font-medium mt-2 leading-relaxed">
+          Developer Controls &amp; Feature Flags are restricted exclusively to the System Developer.
+        </p>
+        <div className="mt-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-950 font-semibold text-left flex items-start gap-2.5">
+          <Shield className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+          <span>Your active role (&ldquo;{props.role}&rdquo;) is not authorized for Developer engineering tools.</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => props.onSwitchTab?.("dashboard")}
+          className="mt-6 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
+        >
+          Return to Dashboard
+        </button>
+      </div>
+    );
+  }
+
+  // 0b. Strict Top 3 System Administrators guard for User App Portal & Website CMS
+  if ((currentTab === "user_portal_gateway" || currentTab === "website_cms") && !isTopAdminUser) {
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
+        <div className="w-16 h-16 bg-rose-100 text-rose-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+          <Lock className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase font-sans">
+          Access Restricted: Top 3 System Administrators Only
+        </h2>
+        <p className="text-slate-600 text-xs font-medium mt-2 leading-relaxed">
+          {currentTab === "user_portal_gateway"
+            ? "The User App Portal inspects real user accounts as they exist and launches live user sessions for navigation support. Access is restricted exclusively to the Top 3 System Administrators."
+            : "Website CMS & Live View management is restricted exclusively to the Top 3 System Administrators."}
+        </p>
+        <div className="mt-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-950 font-semibold text-left flex items-start gap-2.5">
+          <Shield className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+          <span>Your active account (&ldquo;{props.currentUser?.fullName || props.role}&rdquo;) is not authorized to access this system administrator module.</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => props.onSwitchTab?.("dashboard")}
+          className="mt-6 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
         >
           Return to Dashboard
         </button>
@@ -36897,12 +36958,13 @@ export default function ModuleViewsController(props: ControllerProps) {
                             { id: "administration", name: "Security Audit Trails", group: "System Control", desc: "Active system audits, role changes, and operations log" },
                             { id: "settings", name: "Global Profile Configuration", group: "System Control", desc: "School logo, contact detail settings, and base parameters" },
                             { id: "data_consistency", name: "Data Consistency Hub", group: "System Control", desc: "Database repair, schema validation, and table integrity reconciliations" },
+                            { id: "user_portal_gateway", name: "User App Portal (Top 3 Admins)", group: "System Control", desc: "Top 3 System Administrators view to open any user account as-is for navigation support" },
                             { id: "developer_controls", name: "Developer & Feature Flags", group: "System Control", desc: "Root tech terminal, feature switches, system logs, and engineering configuration" },
                           ].map((m) => {
                             const rawAllowedRoles = props.rolePermissions?.[m.id];
                             const allowedRoles = Array.isArray(rawAllowedRoles) ? rawAllowedRoles : [];
                             const isDirectorOrAdmin = adminSelectedRole === "Principal / Director" || adminSelectedRole === "School Admin";
-                            const isDeveloperOnlyModule = (m.id === "developer_controls" && adminSelectedRole !== "System Developer") || (m.id === "data_consistency" && isDirectorOrAdmin);
+                            const isDeveloperOnlyModule = (m.id === "developer_controls" && adminSelectedRole !== "System Developer") || (m.id === "user_portal_gateway" && !["System Developer", "Super Admin"].includes(adminSelectedRole)) || (m.id === "data_consistency" && isDirectorOrAdmin);
                             const hasAccess = allowedRoles.includes(adminSelectedRole) && !isDeveloperOnlyModule;
                             const isSuperAdminEditable =
                               m.id !== "administration" &&
@@ -38219,6 +38281,29 @@ export default function ModuleViewsController(props: ControllerProps) {
 
                               <td className="w-56 py-2.5 px-3 pr-4 text-right">
                                 <div className="flex items-center justify-end gap-1.5">
+                                  {isTopAdminUser && props.onAccessUserPortal && (
+                                    <button
+                                      type="button"
+                                      title="Open this User's Exact Live App Portal (Top 3 System Admin Support)"
+                                      onClick={() => {
+                                        props.onAccessUserPortal?.({
+                                          userId: usr.id,
+                                          admissionNo: usr.admissionNo,
+                                          staffId: usr.staffId,
+                                          employeeNo: usr.employeeNo,
+                                          email: usr.email,
+                                          role: usr.role as UserRole,
+                                          fullName: usr.fullName,
+                                          userAccount: usr,
+                                        });
+                                      }}
+                                      className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 rounded-lg text-[10.5px] font-bold transition-all flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Shield className="w-3 h-3" />
+                                      <span>App Portal</span>
+                                    </button>
+                                  )}
+
                                   {props.onSwitchRole && (
                                     <button
                                       type="button"
@@ -41738,13 +41823,16 @@ export default function ModuleViewsController(props: ControllerProps) {
       )}
 
       {/* =====================================================
-          23. UNIVERSAL USER PORTAL GATEWAY MODULE
+          23. USER APP PORTAL (TOP 3 SYSTEM ADMINISTRATORS ONLY)
           ===================================================== */}
       {currentTab === "user_portal_gateway" && (
         <UserPortalGatewayView
           students={props.students}
           staff={props.staff}
           currentUser={props.currentUser}
+          role={props.role}
+          rolePermissions={props.rolePermissions}
+          disabledModules={props.disabledModules}
           onAccessUserPortal={props.onAccessUserPortal}
         />
       )}

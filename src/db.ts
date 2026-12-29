@@ -77649,6 +77649,7 @@ export const INITIAL_ROLE_PERMISSIONS: Record<string, string[]> = {
   data_consistency: ["Super Admin", "System Developer", "System Auditor"],
   data_import: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director", "Academic Dean"],
   developer_controls: ["System Developer"],
+  user_portal_gateway: ["System Developer", "Super Admin"],
   user_accounts: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"],
   sms_otp: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"],
   administration: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director", "System Auditor"],
@@ -79161,8 +79162,9 @@ export class EastportCollegeDatabase {
           permsToSave = { ...INITIAL_ROLE_PERMISSIONS };
         }
       }
-      // Strict security governor lockdown: developer_controls must ONLY be accessible to System Developer
+      // Strict security governor lockdown: developer_controls stays System Developer ONLY; user_portal_gateway stays Top 3 System Admins
       permsToSave["developer_controls"] = ["System Developer"];
+      permsToSave["user_portal_gateway"] = ["System Developer", "Super Admin"];
       // Principal / Director and School Admin must NOT access raw low-level database consistency hub
       if (permsToSave["data_consistency"]) {
         permsToSave["data_consistency"] = permsToSave["data_consistency"].filter(

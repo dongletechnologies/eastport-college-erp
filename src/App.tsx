@@ -21,10 +21,12 @@ import SupabaseConnectModal from "./components/SupabaseConnectModal";
 import VpsDatabaseDiagnosticWidget from "./components/VpsDatabaseDiagnosticWidget";
 import { UserProfileModal } from "./components/UserProfileModal";
 import { DirectUserPortalAccessModal } from "./components/DirectUserPortalAccessModal";
+import { AccessUserPortalTarget } from "./components/UserPortalGatewayView";
 import { WebsiteCmsModal } from "./components/WebsiteCmsModal";
 import { MobileBottomNav } from "./components/MobileBottomNav";
 import { ErpScreenViewModal } from "./components/ErpScreenViewModal";
-import { isTopSystemAdmin } from "./lib/accessControl";
+import { isSystemDeveloperOnly, isTopSystemAdmin } from "./lib/accessControl";
+import { getVisibleModulesForUser } from "./utils/userPortalDirectory";
 import { getProfilePhotoUrl } from "./lib/avatarUtils";
 import { getUserProfile } from "./lib/userProfileSync";
 import { isSupabaseConfigured } from "./lib/supabase";
@@ -1135,8 +1137,9 @@ export default function App() {
     return null;
   });
 
-  // Universal Specific User Portal Gateway for Top 3 Administrators (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru)
+  // User App Portal (System Developer Exclusive)
   const [isDirectPortalModalOpen, setIsDirectPortalModalOpen] = useState<boolean>(false);
+  const [showSupportNavGuide, setShowSupportNavGuide] = useState<boolean>(false);
   const [isCmsModalOpen, setIsCmsModalOpen] = useState<boolean>(false);
   const [impersonatedSession, setImpersonatedSession] = useState<{
     originalUser: UserAccount;
@@ -1156,23 +1159,22 @@ export default function App() {
 
   useEffect(() => {
     const handleOpenGateway = () => {
+      const activeIdentity = currentUser ? { ...currentUser, role: simulatedRole } : { role: simulatedRole };
+      const origIdentity = impersonatedSession?.originalUser
+        ? { ...impersonatedSession.originalUser, role: impersonatedSession.originalRole }
+        : null;
+      const allowed = isTopSystemAdmin(activeIdentity) || isTopSystemAdmin(origIdentity);
+      if (!allowed) return;
       setIsDirectPortalModalOpen(true);
     };
     window.addEventListener("open_direct_user_portal_gateway", handleOpenGateway);
     return () => {
       window.removeEventListener("open_direct_user_portal_gateway", handleOpenGateway);
     };
-  }, []);
+  }, [currentUser, simulatedRole, impersonatedSession]);
 
-  const handleAccessUserPortal = (target: {
-    admissionNo?: string;
-    staffId?: string;
-    employeeNo?: string;
-    userId?: string;
-    role: UserRole;
-    fullName: string;
-  }) => {
-    // 1. Identify root administrative authority
+  const handleAccessUserPortal = (target: AccessUserPortalTarget) => {
+    // 1. Strict Top 3 System Administrators authority check (Kevin Nyabuto, Kevin Obiye, Purity Wanjiru)
     const rootAdmin = impersonatedSession ? impersonatedSession.originalUser : (currentUser || {
       id: "USR-SUPERADMIN",
       fullName: "Kevin Nyabuto",
@@ -1182,16 +1184,40 @@ export default function App() {
       schoolName: profile.name || "Eastport International Training College"
     });
     const rootRole = impersonatedSession ? impersonatedSession.originalRole : simulatedRole;
+    const rootIdentity = { ...rootAdmin, role: rootRole };
 
-    if (!isTopSystemAdmin(rootAdmin)) {
-      alert("Unauthorized Access: Master authority to access individual user live portals is restricted to Executive System Administrators.");
+    if (!isTopSystemAdmin(rootIdentity)) {
+      alert("Unauthorized Access: The User App Portal is restricted exclusively to the Top 3 System Administrators.");
       return;
     }
 
+    const existingUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
+    const targetIdLower = (target.userId || target.userAccount?.id || "").toLowerCase();
+    const targetAdmLower = (target.admissionNo || target.userAccount?.admissionNo || "").toLowerCase();
+    const targetEmpLower = (target.employeeNo || target.staffId || target.userAccount?.employeeNo || target.userAccount?.staffId || "").toLowerCase();
+    const targetEmailLower = (target.email || target.userAccount?.email || "").toLowerCase();
+
+    const matchedLiveAccount = existingUsers.find((u) => {
+      if (targetIdLower && String(u.id || "").toLowerCase() === targetIdLower) return true;
+      if (targetAdmLower && String(u.admissionNo || "").toLowerCase() === targetAdmLower) return true;
+      if (targetEmpLower && (String(u.employeeNo || "").toLowerCase() === targetEmpLower || String(u.staffId || "").toLowerCase() === targetEmpLower)) return true;
+      if (targetEmailLower && String(u.email || "").toLowerCase() === targetEmailLower) return true;
+      return false;
+    });
+
+    const exactStoredAccount = matchedLiveAccount || target.userAccount;
     let targetUser: UserAccount;
     let targetIdentifier = "";
 
-    if (target.admissionNo || target.role === UserRole.STUDENT) {
+    if (exactStoredAccount) {
+      targetUser = { ...exactStoredAccount };
+      targetIdentifier =
+        targetUser.admissionNo
+          ? `Adm: ${targetUser.admissionNo}`
+          : targetUser.employeeNo || targetUser.staffId
+          ? `Staff ID: ${targetUser.employeeNo || targetUser.staffId}`
+          : `Email: ${targetUser.email}`;
+    } else if (target.admissionNo || target.role === UserRole.STUDENT) {
       const st = students.find(
         s => (target.admissionNo && s.admissionNo === target.admissionNo) ||
              s.id === target.userId ||
@@ -1199,13 +1225,7 @@ export default function App() {
       );
       const adm = target.admissionNo || st?.admissionNo || "EITC/STU/001";
       targetIdentifier = `Adm: ${adm}`;
-
-      const existingUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
-      const existingUser = existingUsers.find(
-        u => u.admissionNo === adm || (st && u.id === st.id)
-      );
-
-      targetUser = existingUser || {
+      targetUser = {
         id: st?.id || target.userId || `USR-${adm.replace(/[^a-zA-Z0-9]/g, "")}`,
         schoolId: profile.id || "SCH-001",
         schoolName: profile.name || "Eastport International Training College",
@@ -1213,6 +1233,7 @@ export default function App() {
         email: st?.email || `${adm.toLowerCase().replace(/[^a-z0-9]/g, "")}@eastportcollege.ac.ke`,
         role: UserRole.STUDENT,
         admissionNo: adm,
+        studentId: st?.id,
         phone: st?.phone,
         photoUrl: st?.photoUrl,
         status: "Active"
@@ -1226,49 +1247,47 @@ export default function App() {
       );
       const sId = target.staffId || stMember?.staffId || target.employeeNo || stMember?.employeeNo || "STAFF";
       targetIdentifier = `Staff ID: ${sId}`;
-
-      const existingUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || [];
-      const existingUser = existingUsers.find(
-        u => (sId && (u.staffId === sId || u.employeeNo === sId)) ||
-             (stMember && (u.id === stMember.id || (stMember.email && u.email === stMember.email)))
-      );
-
-      targetUser = existingUser || {
+      targetUser = {
         id: stMember?.id || target.userId || `USR-${sId}`,
         schoolId: profile.id || "SCH-001",
         schoolName: profile.name || "Eastport International Training College",
         fullName: stMember?.fullName || target.fullName,
         email: stMember?.email || `${sId.toLowerCase()}@eastportcollege.ac.ke`,
-        role: target.role,
+        role: (stMember?.role as UserRole) || target.role,
         staffId: stMember?.staffId || target.staffId,
         employeeNo: stMember?.employeeNo || target.employeeNo,
         phone: stMember?.phone,
         title: stMember?.department || String(target.role),
-        status: "Active"
+        financeAccess: stMember?.financeAccess,
+        isReadOnly: stMember?.isReadOnly,
+        status: (stMember?.status as any) || "Active"
       };
     }
+
+    const resolvedRole = (targetUser.role as UserRole) || target.role;
 
     const sessionData = {
       originalUser: rootAdmin,
       originalRole: rootRole,
       targetUser,
-      targetRole: target.role,
+      targetRole: resolvedRole,
       targetIdentifier,
       startedAt: new Date().toISOString()
     };
 
     sessionStorage.setItem("eastport_impersonated_session", JSON.stringify(sessionData));
     setImpersonatedSession(sessionData);
+    setShowSupportNavGuide(false);
 
     setCurrentUser(targetUser);
-    setSimulatedRole(target.role);
+    setSimulatedRole(resolvedRole);
     localStorage.setItem("eastport_college_current_user", JSON.stringify(targetUser));
-    localStorage.setItem("eastport_college_simulated_role", target.role);
+    localStorage.setItem("eastport_college_simulated_role", resolvedRole);
 
     EastportCollegeDatabase.logAction(
-      "Universal Portal Gateway Accessed",
+      "User App Portal Accessed",
       rootRole,
-      `Master Administrator ${rootAdmin.fullName} (${rootRole}) accessed live portal of ${targetUser.fullName} (${targetIdentifier} • Role: ${target.role}) [Full Live Viewport].`,
+      `System Developer ${rootAdmin.fullName} opened live User App Portal for ${targetUser.fullName} (${targetIdentifier} • Role: ${resolvedRole} • Status: ${targetUser.status || "Active"}).`,
       "Access Control"
     );
 
@@ -1276,7 +1295,7 @@ export default function App() {
     setActiveTab("dashboard");
   };
 
-  const handleExitUserPortal = () => {
+  const handleExitUserPortal = (returnTab: string = "user_portal_gateway") => {
     if (!impersonatedSession) return;
     const original = impersonatedSession.originalUser;
     const origRole = impersonatedSession.originalRole;
@@ -1285,6 +1304,7 @@ export default function App() {
 
     sessionStorage.removeItem("eastport_impersonated_session");
     setImpersonatedSession(null);
+    setShowSupportNavGuide(false);
 
     setCurrentUser(original);
     setSimulatedRole(origRole);
@@ -1293,35 +1313,36 @@ export default function App() {
     localStorage.setItem("eastport_college_simulated_role", origRole);
 
     EastportCollegeDatabase.logAction(
-      "Universal Portal Gateway Exited",
+      "User App Portal Exited",
       origRole,
-      `Master Administrator ${original.fullName} (${origRole}) safely returned to admin console from live portal of ${targetName} (${targetId}).`,
+      `System Developer ${original.fullName} exited live User App Portal of ${targetName} (${targetId}).`,
       "Access Control"
     );
 
-    setActiveTab("dashboard");
+    setActiveTab(returnTab);
   };
 
   // Enforce security boundaries on tab switches & role changes
   useEffect(() => {
-    const isSystemDeveloperUser =
-      simulatedRole === UserRole.SYSTEM_DEVELOPER ||
-      (simulatedRole as string) === "System Developer" ||
-      currentUser?.id === "USR-SUPERADMIN" ||
-      currentUser?.employeeNo === "DEV-001" ||
-      (currentUser?.fullName || "").toLowerCase().includes("nyabuto");
+    const isSystemDeveloperUser = isSystemDeveloperOnly(currentUser, simulatedRole);
+    const isTopAdminUser = isTopSystemAdmin(currentUser ? { ...currentUser, role: simulatedRole } : { role: simulatedRole });
 
     if (activeTab === "developer_controls" && !isSystemDeveloperUser) {
       setActiveTab("dashboard");
       return;
     }
 
-    if (activeTab === "data_consistency" && (simulatedRole === UserRole.PRINCIPAL || simulatedRole === "Principal / Director" || simulatedRole === UserRole.ADMIN || simulatedRole === "School Admin")) {
+    if ((activeTab === "user_portal_gateway" || activeTab === "website_cms") && !isTopAdminUser) {
       setActiveTab("dashboard");
       return;
     }
 
-    if (isSystemDeveloperUser) {
+    if (activeTab === "data_consistency" && (simulatedRole === UserRole.PRINCIPAL || simulatedRole === "Principal / Director" || simulatedRole === UserRole.ADMIN || simulatedRole === "School Admin") && !isTopAdminUser) {
+      setActiveTab("dashboard");
+      return;
+    }
+
+    if (isSystemDeveloperUser || (isTopAdminUser && (activeTab === "user_portal_gateway" || activeTab === "website_cms"))) {
       return;
     }
     const allowed = Array.isArray(rolePermissions?.[activeTab]) ? rolePermissions[activeTab] : [];
@@ -2107,47 +2128,96 @@ export default function App() {
       {/* Main Panel space */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         
-        {/* Top 3 Administrator Universal User Portal Gateway - Active Session Banner */}
-        {impersonatedSession && (
-          <aside
-            aria-label="Universal User Portal Gateway Active Session"
-            className="bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 text-white px-4 md:px-6 py-2.5 shadow-md border-b-2 border-amber-900 flex flex-wrap items-center justify-between gap-3 text-xs z-50 shrink-0"
-          >
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="bg-amber-950/70 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full font-mono font-black text-[10px] tracking-wider uppercase flex items-center gap-1.5 shadow-inner">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
-                Live User Viewport (Top 3 Admin Provision)
-              </span>
-              <span className="text-amber-100 font-medium">
-                Operating Live Portal of: <strong className="text-white font-bold underline">{impersonatedSession.targetUser.fullName}</strong>
-                {" "}(<span className="font-mono text-amber-200">{impersonatedSession.targetIdentifier}</span> • Role: <span className="font-bold text-white">{impersonatedSession.targetRole}</span>)
-              </span>
-              <span className="text-amber-200/80 text-[11px] hidden lg:inline">
-                | Authorized Controller: <strong className="text-white">{impersonatedSession.originalUser.fullName}</strong> ({impersonatedSession.originalRole})
-              </span>
-            </div>
+        {/* Top 3 System Administrators User App Portal - Active Navigation Support Banner */}
+        {impersonatedSession && isTopSystemAdmin({ ...impersonatedSession.originalUser, role: impersonatedSession.originalRole }) && (() => {
+          const targetAcc = impersonatedSession.targetUser;
+          const visibleMods = getVisibleModulesForUser(targetAcc, rolePermissions, disabledModules);
+          const isFirstLoginPending = targetAcc.isFirstLogin !== false;
+          return (
+            <aside
+              aria-label="User App Portal Active Session"
+              className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 md:px-6 py-2.5 shadow-md border-b-2 border-indigo-500/70 flex flex-col gap-2 text-xs z-50 shrink-0"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full font-mono font-black text-[10px] tracking-wider uppercase flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    User App Portal (Top 3 Admin Support View)
+                  </span>
+                  <span className="text-slate-200 font-medium">
+                    Viewing as: <strong className="text-white font-bold underline">{targetAcc.fullName}</strong>
+                    {" "}(<span className="font-mono text-amber-300">{impersonatedSession.targetIdentifier}</span> • Role: <span className="font-bold text-white">{impersonatedSession.targetRole}</span>)
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300">
+                    Status: {targetAcc.status || "Active"}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-amber-300">
+                    {isFirstLoginPending ? "First-Login Default" : "Custom Password Set"}
+                  </span>
+                  {targetAcc.isReadOnly && (
+                    <span className="px-2 py-0.5 rounded bg-purple-900/70 border border-purple-500/50 text-[10px] font-mono text-purple-200">
+                      Read-Only Account
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded bg-indigo-900/70 border border-indigo-500/50 text-[10px] font-mono text-indigo-200">
+                    Screen: {activeTab.replace(/_/g, " ")}
+                  </span>
+                </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsDirectPortalModalOpen(true)}
-                className="px-2.5 py-1 bg-amber-900/80 hover:bg-amber-900 text-amber-100 hover:text-white rounded-lg text-xs font-bold transition-all border border-amber-500/50 cursor-pointer flex items-center gap-1 shadow-sm"
-                title="Switch to another learner or staff member"
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Switch User</span>
-              </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setShowSupportNavGuide((prev) => !prev)}
+                    className="px-2.5 py-1 bg-indigo-900/80 hover:bg-indigo-800 text-indigo-100 rounded-lg text-xs font-bold transition-all border border-indigo-500/50 cursor-pointer flex items-center gap-1"
+                    title="Inspect every menu visible to this user and jump directly to guide them"
+                  >
+                    <span>{showSupportNavGuide ? "Hide Nav Guide" : `Nav Guide (${visibleMods.length})`}</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleExitUserPortal}
-                className="px-3 py-1 bg-white hover:bg-amber-50 text-amber-900 font-black rounded-lg text-xs shadow transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
-              >
-                <span>↩ Return to Admin Console</span>
-              </button>
-            </div>
-          </aside>
-        )}
+                  <button
+                    type="button"
+                    onClick={() => setIsDirectPortalModalOpen(true)}
+                    className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-xs font-bold transition-all border border-slate-600 cursor-pointer flex items-center gap-1"
+                    title="Switch to another user's live app portal"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Switch User</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExitUserPortal("user_portal_gateway")}
+                    className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-lg text-xs shadow transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                  >
+                    <span>↩ Exit to User App Portal</span>
+                  </button>
+                </div>
+              </div>
+
+              {showSupportNavGuide && (
+                <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    Visible User Menus:
+                  </span>
+                  {visibleMods.map((mod) => (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => setActiveTab(mod.id)}
+                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold border transition-all cursor-pointer ${
+                        activeTab === mod.id
+                          ? "bg-amber-400 text-slate-950 border-amber-300"
+                          : "bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700"
+                      }`}
+                    >
+                      {mod.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </aside>
+          );
+        })()}
 
         {/* Top Navbar matching Eastport College design */}
         <header id="top-navbar" className="py-2.5 sm:py-3 md:py-4 border-b border-slate-200 bg-white px-3 sm:px-6 md:px-8 flex items-center justify-between shrink-0 shadow-2xs font-sans">
@@ -2312,6 +2382,19 @@ export default function App() {
               >
                 <Globe className="w-3.5 h-3.5 text-indigo-600" />
                 <span className="hidden sm:inline">College Website</span>
+              </button>
+            )}
+
+            {/* Top 3 System Administrators Quick Access: User App Portal */}
+            {isTopSystemAdmin(currentUser ? { ...currentUser, role: simulatedRole } : { role: simulatedRole }) && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("user_portal_gateway")}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all border border-slate-700 cursor-pointer shadow-3xs shrink-0"
+                title="Open User App Portal (Top 3 System Admins Only) to view any user account as-is"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="hidden lg:inline">User App Portal</span>
               </button>
             )}
 
@@ -2541,15 +2624,16 @@ export default function App() {
                 announcements={announcements}
                 substitutes={substitutes}
                 onNavigate={(destinationId) => {
-                  const isSystemDeveloperUser =
-                    simulatedRole === UserRole.SYSTEM_DEVELOPER ||
-                    (simulatedRole as string) === "System Developer" ||
-                    currentUser?.id === "USR-SUPERADMIN" ||
-                    currentUser?.employeeNo === "DEV-001" ||
-                    (currentUser?.fullName || "").toLowerCase().includes("nyabuto");
+                  const isSystemDeveloperUser = isSystemDeveloperOnly(currentUser, simulatedRole);
+                  const isTopAdminUser = isTopSystemAdmin(currentUser ? { ...currentUser, role: simulatedRole } : { role: simulatedRole });
 
                   if (destinationId === "developer_controls" && !isSystemDeveloperUser) {
-                    alert("Access Restricted: 'Developer Controls & Feature Flags' is restricted exclusively to the Lead System Administrator (Dongle Technologies Limited).");
+                    alert("Access Restricted: 'Developer Controls & Feature Flags' is restricted exclusively to the System Developer.");
+                    return;
+                  }
+
+                  if ((destinationId === "user_portal_gateway" || destinationId === "website_cms") && !isTopAdminUser) {
+                    alert("Access Restricted: This module is restricted exclusively to the Top 3 System Administrators.");
                     return;
                   }
 
@@ -2782,16 +2866,21 @@ export default function App() {
               onModeChange={refreshExecMode}
             />
 
-            {/* Top 3 Administrator Universal User Portal Gateway Modal */}
-            <DirectUserPortalAccessModal
-              isOpen={isDirectPortalModalOpen}
-              onClose={() => setIsDirectPortalModalOpen(false)}
-              students={students}
-              staff={staff}
-              onSelectUser={handleAccessUserPortal}
-              currentAdminName={impersonatedSession ? impersonatedSession.originalUser.fullName : (currentUser?.fullName || "Administrator")}
-              currentAdminRole={impersonatedSession ? impersonatedSession.originalRole : String(simulatedRole)}
-            />
+            {/* Top 3 System Administrators User App Portal Switcher Modal */}
+            {(isTopSystemAdmin(currentUser ? { ...currentUser, role: simulatedRole } : { role: simulatedRole }) ||
+              isTopSystemAdmin(impersonatedSession?.originalUser ? { ...impersonatedSession.originalUser, role: impersonatedSession.originalRole } : null)) && (
+              <DirectUserPortalAccessModal
+                isOpen={isDirectPortalModalOpen}
+                onClose={() => setIsDirectPortalModalOpen(false)}
+                students={students}
+                staff={staff}
+                rolePermissions={rolePermissions}
+                disabledModules={disabledModules}
+                onSelectUser={handleAccessUserPortal}
+                currentAdminName={impersonatedSession ? impersonatedSession.originalUser.fullName : (currentUser?.fullName || "System Administrator")}
+                currentAdminRole={impersonatedSession ? impersonatedSession.originalRole : String(simulatedRole)}
+              />
+            )}
 
             {/* Top 3 Administrators Website Photo & Copy CMS Modal */}
             {(isTopSystemAdmin(currentUser) || isTopSystemAdmin(impersonatedSession?.originalUser)) && (

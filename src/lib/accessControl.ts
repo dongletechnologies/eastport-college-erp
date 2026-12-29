@@ -24,6 +24,49 @@ export interface UserIdentity {
 }
 
 /**
+ * Strict System Developer ONLY authority check.
+ * Used for sensitive engineering & live user-assistance capabilities such as
+ * the User App Portal ("view user account as they are to help navigate")
+ * and Developer Controls. Explicitly returns FALSE for Super Admin (Kevin Obiye),
+ * Purity Wanjiru, Principal, School Admin, Finance, and all standard roles.
+ */
+export function isSystemDeveloperOnly(user?: UserIdentity | null, roleString?: string): boolean {
+  const email = (user?.email || "").toLowerCase().trim();
+  const phone = (user?.phone || "").replace(/[^0-9]/g, "");
+  const name = (user?.fullName || "").toLowerCase().trim();
+  const id = (user?.id || "").toUpperCase().trim();
+  const empNo = (user?.employeeNo || "").toUpperCase().trim();
+  const role = (roleString || user?.role || "").toLowerCase().trim();
+
+  if (
+    role === "system developer" ||
+    role === UserRole.SYSTEM_DEVELOPER.toLowerCase()
+  ) {
+    return true;
+  }
+
+  // If a role is explicitly set (either via roleString or user.role) and is NOT System Developer,
+  // respect that active/target role rather than leaking System Developer privileges.
+  if (role !== "") {
+    return false;
+  }
+
+  if (
+    id === "USR-SUPERADMIN" ||
+    id === "DEV-001" ||
+    empNo === "DEV-001" ||
+    email.includes("dongletechnologies@gmail.com") ||
+    email.includes("nyabuto@eastportcollege") ||
+    (phone.length >= 8 && "0704247729".includes(phone.slice(-8))) ||
+    name.includes("nyabuto")
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Top 3 System Administrators with sovereign system authority:
  * 1. Kevin Nyabuto (System Developer / Lead System Administrator)
  * 2. Kevin Obiye (Super Admin)
@@ -37,6 +80,11 @@ export function isTopSystemAdmin(user?: UserIdentity | null): boolean {
   const id = (user.id || "").toUpperCase().trim();
   const empNo = (user.employeeNo || "").toUpperCase().trim();
   const role = (user.role || "").toLowerCase().trim();
+
+  // Never grant Top 3 authority while operating as a Student, Parent, or non-executive target role
+  if (role.includes("student") || role.includes("parent")) {
+    return false;
+  }
 
   // 1. Kevin Nyabuto (System Developer)
   if (
