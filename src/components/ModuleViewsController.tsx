@@ -249,7 +249,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import ProcurementModuleView from "./ProcurementModuleView";
 import ReceptionVisitorView, { InquiryRecord } from "./ReceptionVisitorView";
 import ExcelDataImporter from "./ExcelDataImporter";
-import { EastportCollegeDatabase, INITIAL_USER_ACCOUNTS, EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS, INITIAL_ZKTECO_DEVICES, INITIAL_BIOMETRIC_GATE_LOGS, INITIAL_PERIODS, INITIAL_DAYS, INITIAL_TIMETABLE_ENTRIES } from "../db";
+import { EastportCollegeDatabase, INITIAL_USER_ACCOUNTS, INITIAL_ROLE_PERMISSIONS, EASTPORT_COURSES_CATALOG, EASTPORT_SCHOOLS_DEPARTMENTS, INITIAL_ZKTECO_DEVICES, INITIAL_BIOMETRIC_GATE_LOGS, INITIAL_PERIODS, INITIAL_DAYS, INITIAL_TIMETABLE_ENTRIES } from "../db";
 import { ALL_SUBMODULES, SubmoduleDef } from "../data/submodulesData";
 import { SubmoduleManagementModal } from "./SubmoduleManagementModal";
 import { CourseUnitsModal } from "./CourseUnitsModal";

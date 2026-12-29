@@ -243,6 +243,7 @@ test("Top 3 Admins User App Portal — Exclusive access, live account state, and
     assert.match(appSrc, /isTopSystemAdmin\(rootIdentity\)/);
     assert.match(appSrc, /\(activeTab === "user_portal_gateway" \|\| activeTab === "website_cms"\) && !isTopAdminUser/);
     assert.match(sidebarSrc, /isTopAdminForProtected/);
+    assert.match(ctrlSrc, /import \{[^}]*INITIAL_ROLE_PERMISSIONS[^}]*\} from "\.\.\/db"/);
     assert.match(ctrlSrc, /\(currentTab === "user_portal_gateway" \|\| currentTab === "website_cms"\) && !isTopAdminUser/);
     assert.match(gatewaySrc, /PaginationBar/);
     assert.match(modalSrc, /PaginationBar/);
