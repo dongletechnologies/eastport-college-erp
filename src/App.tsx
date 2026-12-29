@@ -2255,17 +2255,6 @@ export default function App() {
 
           {/* Right part: Mobile Quick Action Cluster (< md) */}
           <div className="flex items-center gap-1.5 sm:gap-2 md:hidden shrink-0">
-            {/* Mobile ERP Screen View Switcher */}
-            <button
-              type="button"
-              onClick={() => setIsScreenViewModalOpen(true)}
-              className="p-2 text-indigo-700 hover:text-indigo-950 hover:bg-indigo-50 rounded-xl transition-all border border-indigo-200 shadow-3xs cursor-pointer touch-press active:scale-95"
-              title="ERP Multi-Device Screen Viewport Simulator"
-              aria-label="Screen Viewport Simulator"
-            >
-              <Monitor className="w-4 h-4 text-indigo-600" />
-            </button>
-
             {/* Mobile Search Button */}
             <button
               type="button"
@@ -2384,30 +2373,6 @@ export default function App() {
                 <span className="hidden sm:inline">College Website</span>
               </button>
             )}
-
-            {/* Top 3 System Administrators Quick Access: User App Portal */}
-            {isTopSystemAdmin(currentUser ? { ...currentUser, role: simulatedRole } : { role: simulatedRole }) && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("user_portal_gateway")}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all border border-slate-700 cursor-pointer shadow-3xs shrink-0"
-                title="Open User App Portal (Top 3 System Admins Only) to view any user account as-is"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden lg:inline">User App Portal</span>
-              </button>
-            )}
-
-            {/* ERP Multi-Device Screen Viewport Simulator Trigger */}
-            <button
-              type="button"
-              onClick={() => setIsScreenViewModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-bold transition-all border border-indigo-200 cursor-pointer shadow-3xs shrink-0"
-              title="Inspect & Test ERP in Mobile (375px), Tablet (768px), Laptop (1280px), and Desktop (1440px) Viewports"
-            >
-              <Monitor className="w-3.5 h-3.5 text-indigo-600" />
-              <span className="hidden lg:inline">Screen View</span>
-            </button>
 
             {/* Quick Action Notification & User Profile buttons matching layout */}
             <div className="flex items-center gap-2">

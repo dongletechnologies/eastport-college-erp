@@ -208,45 +208,45 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
 
   return (
     <div className="space-y-5 font-sans">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl border border-indigo-800/40 relative overflow-hidden">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
+      {/* Executive Header Card */}
+      <div className="bg-gradient-to-br from-[#0b3c5d] via-[#0f2942] to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg border border-slate-700/60">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 border border-emerald-500/30">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                User App Portal
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 border border-emerald-400/30">
+                <ShieldCheck className="w-3 h-3 text-emerald-300" />
+                Top 3 System Admins
               </span>
-              <span className="text-xs text-amber-300 font-mono font-bold bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full">
-                Top 3 System Admins Only
+              <span className="text-[11px] text-amber-200/90 font-semibold">
+                Live Account View &amp; Navigation Support
               </span>
             </div>
-            <h2 className="text-2xl md:text-3xl font-black tracking-tight text-white">
-              User App Portal &amp; Live Account Navigation Support
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+              User App Portal
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Inspect every live account exactly as stored in <code className="text-amber-300 font-mono">user_accounts</code> (role, login identifier, password onboarding state, read-only &amp; finance permissions, and sidebar menus), then open their exact live portal to help them navigate step-by-step.
+            <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed">
+              Inspect every live account exactly as configured (role, status, login state, permissions, and visible menus) and open their portal directly to guide them when needed.
             </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
-            <div className="px-3.5 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl">
-              <div className="text-[10px] text-slate-400 uppercase font-bold">Total Accounts</div>
-              <div className="text-lg font-black text-white font-mono">{counts.all.toLocaleString()}</div>
+            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
+              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">Total Users</div>
+              <div className="text-xl font-black text-white font-mono mt-0.5">{counts.all.toLocaleString()}</div>
             </div>
-            <div className="px-3.5 py-2.5 bg-indigo-900/50 border border-indigo-700/50 rounded-xl">
-              <div className="text-[10px] text-indigo-300 uppercase font-bold">Staff &amp; Admins</div>
-              <div className="text-lg font-black text-amber-300 font-mono">
+            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
+              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">Staff &amp; Admins</div>
+              <div className="text-xl font-black text-amber-300 font-mono mt-0.5">
                 {(counts.leadership + counts.finance + counts.staff).toLocaleString()}
               </div>
             </div>
-            <div className="px-3.5 py-2.5 bg-emerald-950/60 border border-emerald-700/50 rounded-xl">
-              <div className="text-[10px] text-emerald-300 uppercase font-bold">Students</div>
-              <div className="text-lg font-black text-emerald-400 font-mono">{counts.students.toLocaleString()}</div>
+            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
+              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">Students</div>
+              <div className="text-xl font-black text-emerald-300 font-mono mt-0.5">{counts.students.toLocaleString()}</div>
             </div>
-            <div className="px-3.5 py-2.5 bg-slate-800/80 border border-slate-700/60 rounded-xl">
-              <div className="text-[10px] text-amber-300 uppercase font-bold">First-Login Pending</div>
-              <div className="text-lg font-black text-amber-300 font-mono">{counts.firstLoginCount.toLocaleString()}</div>
+            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
+              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">First Login</div>
+              <div className="text-xl font-black text-sky-300 font-mono mt-0.5">{counts.firstLoginCount.toLocaleString()}</div>
             </div>
           </div>
         </div>
@@ -364,14 +364,21 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
             {pagination.pageItems.map((item) => {
               const isNavExpanded = expandedNavKey === item.key;
               const isSuspended = item.status === "Suspended" || item.status === "Pending Deletion Approval";
+              const initials = item.fullName
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((p) => p[0]?.toUpperCase() || "")
+                .join("") || "EU";
               return (
                 <div
                   key={item.key}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between gap-3"
+                  className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs hover:border-[#0b3c5d]/40 hover:shadow-md transition-all flex flex-col justify-between"
                 >
-                  <div className="space-y-3">
+                  {/* Top Accent & Header */}
+                  <div className="p-4 space-y-3.5">
                     <div className="flex items-start gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#0b3c5d] to-slate-800 text-white font-bold text-xs border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs">
                         {item.photoUrl ? (
                           <img
                             src={item.photoUrl}
@@ -381,87 +388,103 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
                               (e.target as HTMLElement).style.display = "none";
                             }}
                           />
-                        ) : item.category === "students" ? (
-                          <GraduationCap className="w-5 h-5 text-indigo-600" />
                         ) : (
-                          <UserCheck className="w-5 h-5 text-slate-600" />
+                          <span>{initials}</span>
                         )}
                       </div>
 
-                      <div className="space-y-1 flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                          <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded truncate max-w-[155px]">
-                            {item.identifier}
-                          </span>
-                          <span className="text-[10px] font-extrabold uppercase text-slate-700 bg-slate-100 px-2 py-0.5 rounded shrink-0">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm font-bold text-slate-900 truncate leading-snug" title={item.fullName}>
+                            {item.fullName}
+                          </h4>
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-[#0b3c5d] bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md shrink-0">
                             {item.role}
                           </span>
                         </div>
 
-                        <h4 className="text-sm font-bold text-slate-900 truncate" title={item.fullName}>
-                          {item.fullName}
-                        </h4>
+                        <div className="mt-1 flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-[11px] font-semibold text-slate-700">
+                            {item.identifier}
+                          </span>
+                        </div>
 
-                        <div className="text-[11px] text-slate-500 truncate" title={item.department}>
+                        <div className="text-[11px] text-slate-500 truncate mt-0.5" title={item.department}>
                           {item.department}
                         </div>
                       </div>
                     </div>
 
-                    {/* Exact Live Account State Badges */}
-                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          !item.accountProvisioned
-                            ? "bg-amber-50 text-amber-800 border-amber-200"
-                            : isSuspended
-                            ? "bg-rose-50 text-rose-800 border-rose-200"
-                            : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                        }`}
-                      >
-                        {isSuspended || !item.accountProvisioned ? (
-                          <AlertTriangle className="w-2.5 h-2.5" />
-                        ) : (
-                          <CheckCircle2 className="w-2.5 h-2.5" />
-                        )}
-                        <span>{item.accountProvisioned ? item.status : "No User Account"}</span>
-                      </span>
+                    {/* Clean 2x2 Account State Snapshot */}
+                    <div className="grid grid-cols-2 gap-2 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 text-[11px]">
+                      <div>
+                        <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Account Status
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 font-bold mt-0.5 ${
+                            !item.accountProvisioned
+                              ? "text-amber-700"
+                              : isSuspended
+                              ? "text-rose-700"
+                              : "text-emerald-700"
+                          }`}
+                        >
+                          {isSuspended || !item.accountProvisioned ? (
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                          ) : (
+                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                          )}
+                          <span className="truncate">{item.accountProvisioned ? item.status : "No User Account"}</span>
+                        </span>
+                      </div>
 
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                          item.isFirstLogin
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : "bg-slate-100 text-slate-700 border-slate-200"
-                        }`}
-                      >
-                        <KeyRound className="w-2.5 h-2.5" />
-                        <span>{item.isFirstLogin ? "First-Login Default" : "Custom Password"}</span>
-                      </span>
+                      <div>
+                        <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Sign-In State
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 font-semibold mt-0.5 ${
+                            item.isFirstLogin ? "text-amber-700" : "text-slate-700"
+                          }`}
+                        >
+                          <KeyRound className="w-3 h-3 shrink-0" />
+                          <span>{item.isFirstLogin ? "First-Login Default" : "Custom Password"}</span>
+                        </span>
+                      </div>
 
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                          item.financeAccess === "full"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      <div>
+                        <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Finance Scope
+                        </span>
+                        <span className="font-semibold text-slate-700 mt-0.5 block">
+                          {item.financeAccess === "full"
+                            ? "Full Access"
                             : item.financeAccess === "read_only"
-                            ? "bg-sky-50 text-sky-700 border-sky-200"
-                            : "bg-slate-50 text-slate-500 border-slate-200"
-                        }`}
-                      >
-                        <span>
-                          Finance: {item.financeAccess === "full" ? "Full" : item.financeAccess === "read_only" ? "Read-Only" : "None"}
+                            ? "Read-Only"
+                            : "No Finance Access"}
                         </span>
-                      </span>
+                      </div>
 
-                      {item.isReadOnly && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                          <Eye className="w-2.5 h-2.5" />
-                          <span>Read-Only Account</span>
+                      <div>
+                        <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Portal Mode
                         </span>
-                      )}
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-700 mt-0.5">
+                          {item.isReadOnly ? (
+                            <>
+                              <Eye className="w-3 h-3 text-purple-600 shrink-0" />
+                              <span className="text-purple-700 font-bold">Read-Only</span>
+                            </>
+                          ) : (
+                            <span>Standard Access</span>
+                          )}
+                        </span>
+                      </div>
                     </div>
 
-                    {/* Contact & Login Details */}
-                    <div className="flex flex-col gap-1 text-[11px] text-slate-600 font-mono">
+                    {/* Contact Details */}
+                    <div className="space-y-1 text-[11px] text-slate-600 font-mono px-0.5">
                       {item.email && (
                         <div className="flex items-center gap-1.5 truncate">
                           <Mail className="w-3 h-3 text-slate-400 shrink-0" />
@@ -473,7 +496,7 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
                           <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                           <span>{item.phone}</span>
                           {item.isPhoneVerified && (
-                            <span className="text-[9px] text-emerald-700 font-sans font-bold bg-emerald-50 px-1.5 rounded">
+                            <span className="text-[9px] text-emerald-700 font-sans font-bold bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-full">
                               Verified
                             </span>
                           )}
@@ -486,7 +509,7 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setExpandedNavKey(isNavExpanded ? null : item.key)}
-                        className="w-full flex items-center justify-between text-[11px] font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer py-0.5"
+                        className="w-full flex items-center justify-between text-[11px] font-bold text-[#0b3c5d] hover:text-indigo-700 cursor-pointer py-0.5"
                       >
                         <span className="flex items-center gap-1.5">
                           <Compass className="w-3.5 h-3.5" />
@@ -510,15 +533,17 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Launch Button */}
-                  <button
-                    type="button"
-                    onClick={() => handleLaunch(item)}
-                    className="w-full py-2.5 px-4 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer group"
-                  >
-                    <span>Open User&apos;s Exact App Portal</span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                  </button>
+                  {/* Card Footer CTA */}
+                  <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => handleLaunch(item)}
+                      className="w-full py-2 px-4 bg-[#0b3c5d] hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-2 cursor-pointer group"
+                    >
+                      <span>Open User&apos;s Live App Portal</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </button>
+                  </div>
                 </div>
               );
             })}

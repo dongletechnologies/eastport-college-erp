@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import StudentSearchSelector from "./StudentSearchSelector";
 import { calculateGradeByCurriculum } from "./AcademicReportsSuite";
 import { getProfilePhotoUrl } from "../lib/avatarUtils";
@@ -11,6 +11,11 @@ import { formatDate } from "../lib/dateUtils";
 import { jsPDF } from "jspdf";
 import { generateUnifiedTranscriptPDF } from "../lib/generateTranscriptPDF";
 import { renderOfficialPdfLetterhead } from "../utils/officialLetterhead";
+import {
+  buildLiveSchoolSummaries,
+  getActiveAcademicTermSummary,
+  LiveSchoolDepartmentSummary,
+} from "../utils/liveDepartmentAnalytics";
 import {
   Users,
   GraduationCap,
@@ -108,9 +113,11 @@ import {
   StudentMealSubscription,
   ExamMark,
   Exam,
+  EastportCourse,
   SchoolClass,
   ClassStream,
   Subject,
+  Term,
   TimetableEntry,
   TimetableDay,
   TimetablePeriod,
@@ -148,502 +155,127 @@ interface DashboardViewProps {
   currentUser?: any;
 }
 
-export interface CollegeDepartmentSyllabus {
-  id: string;
-  code: string;
-  name: string;
-  shortName: string;
-  leadLecturer: string;
-  deanOrHod: string;
-  category: "Health" | "ICT" | "Business" | "Professional" | "Journalism" | "Hospitality" | "Beauty" | "Technical" | "Languages" | "Office" | "International";
-  syllabusCompletion: number;
-  letterGrade: string;
-  theoryHoursCompleted: number;
-  theoryHoursTotal: number;
-  practicalHoursCompleted: number;
-  practicalHoursTotal: number;
-  catsAdministered: string;
-  examBody: string;
-  activeUnitsCount: number;
-  enrolledStudentsCount: number;
-  status: "Ahead of Schedule" | "On Schedule" | "Practical Lab Intensive" | "Modular Exam Revision";
-  color: string;
-  sampleUnits: string[];
-  keyCompetencies: string[];
-  nextAuditDate: string;
-}
-
-export const EASTPORT_DEPT_SYLLABUS_DATA: CollegeDepartmentSyllabus[] = [
-  {
-    id: "DEPT-HLTH",
-    code: "HLTH",
-    name: "1. School of Health and Social Sciences",
-    shortName: "Health Sciences",
-    leadLecturer: "Dr. Benjamin Mutai / Sr. Mercy Cherono",
-    deanOrHod: "Health Sciences Directorate",
-    category: "Health",
-    syllabusCompletion: 86,
-    letterGrade: "A",
-    theoryHoursCompleted: 45,
-    theoryHoursTotal: 50,
-    practicalHoursCompleted: 75,
-    practicalHoursTotal: 85,
-    catsAdministered: "CAT 1 & CAT 2 Complete • Clinical Logbooks 88%",
-    examBody: "TVET CDACC",
-    activeUnitsCount: 8,
-    enrolledStudentsCount: 42,
-    status: "On Schedule",
-    color: "#059669",
-    sampleUnits: [
-      "DPTT 101: Perioperative Patient Care & Sterile Protocol",
-      "DHSS 102: Infection Prevention & Hospital Sanitation",
-      "PHLEB 103: Clinical Phlebotomy & Specimen Handling",
-      "COMM 104: Community Health Epidemiology & Primary Care"
-    ],
-    keyCompetencies: [
-      "Sterile Surgical Theatre Preparation",
-      "Post-Operative Patient Monitoring",
-      "Venipuncture & Cold Chain Integrity"
-    ],
-    nextAuditDate: "24/Apr/2026"
-  },
-  {
-    id: "DEPT-ICT",
-    code: "ICT",
-    name: "2. School of Information Communication Technology (ICT)",
-    shortName: "ICT & Computing",
-    leadLecturer: "Eng. Geoffrey Kemboi / Vincent Bett",
-    deanOrHod: "HOD Technical & Computing",
-    category: "ICT",
-    syllabusCompletion: 83,
-    letterGrade: "A-",
-    theoryHoursCompleted: 40,
-    theoryHoursTotal: 48,
-    practicalHoursCompleted: 60,
-    practicalHoursTotal: 72,
-    catsAdministered: "CAT 1 & 2 Marked • Project Github Repos Verified",
-    examBody: "KNEC / CDACC",
-    activeUnitsCount: 7,
-    enrolledStudentsCount: 38,
-    status: "On Schedule",
-    color: "#2563eb",
-    sampleUnits: [
-      "DICT 201: Full-Stack Web App Development (React & Node)",
-      "DICT 202: Relational Database Systems & SQL Optimization",
-      "DICT 203: Cyber Security & Defensive Network Protocols",
-      "DICT 204: Computer Networking & Structured Cabling"
-    ],
-    keyCompetencies: [
-      "Database Schema Design & Migration",
-      "RESTful API & Frontend Architecture",
-      "VLAN Routing & Network Troubleshooting"
-    ],
-    nextAuditDate: "28/Apr/2026"
-  },
-  {
-    id: "DEPT-BUS",
-    code: "BUS",
-    name: "3. School of Business Studies",
-    shortName: "Business Studies",
-    leadLecturer: "Alfred Byegon / Sharon Bowen",
-    deanOrHod: "HOD Business & Commerce",
-    category: "Business",
-    syllabusCompletion: 88,
-    letterGrade: "A",
-    theoryHoursCompleted: 50,
-    theoryHoursTotal: 56,
-    practicalHoursCompleted: 30,
-    practicalHoursTotal: 34,
-    catsAdministered: "CAT 1 & 2 Complete • Real Case Studies Submitted",
-    examBody: "KNEC / ICM",
-    activeUnitsCount: 6,
-    enrolledStudentsCount: 35,
-    status: "Ahead of Schedule",
-    color: "#7c3aed",
-    sampleUnits: [
-      "DBM 101: Principles of Modern Management & Strategy",
-      "SCM 102: Procurement Logistics & Warehousing Operations",
-      "HRM 103: Industrial Relations & Kenyan Labour Law",
-      "MKT 104: Strategic Marketing & Digital Brand Promotion"
-    ],
-    keyCompetencies: [
-      "Public Procurement & Disposal Compliance",
-      "Financial Ledger Reconciliation",
-      "HR Talent Acquisition & Performance KPI Matrix"
-    ],
-    nextAuditDate: "22/Apr/2026"
-  },
-  {
-    id: "DEPT-PROF",
-    code: "PROF",
-    name: "4. School of Professional Studies (KASNEB / CHRP)",
-    shortName: "Professional Studies",
-    leadLecturer: "Sharon Bowen / Jackline Cherotich",
-    deanOrHod: "Directorate of Professional Examinations",
-    category: "Professional",
-    syllabusCompletion: 81,
-    letterGrade: "B+",
-    theoryHoursCompleted: 60,
-    theoryHoursTotal: 72,
-    practicalHoursCompleted: 20,
-    practicalHoursTotal: 28,
-    catsAdministered: "Past Paper Mocks 1 & 2 Administered",
-    examBody: "KASNEB / HRMPEB",
-    activeUnitsCount: 6,
-    enrolledStudentsCount: 28,
-    status: "Modular Exam Revision",
-    color: "#d97706",
-    sampleUnits: [
-      "CPA-CA21: Financial Accounting & Reporting (IFRS)",
-      "CPA-CA22: Economics & Kenyan Taxation (eTIMS)",
-      "CPA-CA31: Auditing & Professional Assurance",
-      "CHRP 01: Strategic Human Resource Planning"
-    ],
-    keyCompetencies: [
-      "KRA Corporate & PAYE Tax Filings",
-      "Published Financial Statements Preparation",
-      "Auditing Sampling & Internal Control Review"
-    ],
-    nextAuditDate: "30/Apr/2026"
-  },
-  {
-    id: "DEPT-JRN",
-    code: "JRN",
-    name: "5. School of Journalism and Mass Media",
-    shortName: "Journalism & Media",
-    leadLecturer: "Vincent Kipkoech Bett",
-    deanOrHod: "HOD Media & Broadcast Arts",
-    category: "Journalism",
-    syllabusCompletion: 84,
-    letterGrade: "A-",
-    theoryHoursCompleted: 35,
-    theoryHoursTotal: 42,
-    practicalHoursCompleted: 55,
-    practicalHoursTotal: 65,
-    catsAdministered: "Studio Broadcast News Bulletin Produced",
-    examBody: "KNEC / Media Council",
-    activeUnitsCount: 5,
-    enrolledStudentsCount: 24,
-    status: "On Schedule",
-    color: "#0284c7",
-    sampleUnits: [
-      "JRN 101: News Writing & Investigative Field Reporting",
-      "JRN 102: Radio Production & Audio Editing Suites",
-      "JRN 103: Digital Photography & Video Montage",
-      "JRN 104: Media Law & Constitutional Press Ethics"
-    ],
-    keyCompetencies: [
-      "Audio Multi-Track Mastering (Adobe Audition)",
-      "Multi-Camera Studio News Direction",
-      "Investigative Journalism Ethics & Verification"
-    ],
-    nextAuditDate: "25/Apr/2026"
-  },
-  {
-    id: "DEPT-HOSP",
-    code: "HOSP",
-    name: "6. School of Hospitality & Institutional Management",
-    shortName: "Hospitality & Tourism",
-    leadLecturer: "Chef Collins / Hospitality Faculty",
-    deanOrHod: "HOD Hospitality & Culinary Studies",
-    category: "Hospitality",
-    syllabusCompletion: 78,
-    letterGrade: "B+",
-    theoryHoursCompleted: 30,
-    theoryHoursTotal: 40,
-    practicalHoursCompleted: 70,
-    practicalHoursTotal: 90,
-    catsAdministered: "Kitchen 3-Course Practical Exam Completed",
-    examBody: "KNEC / NITA",
-    activeUnitsCount: 6,
-    enrolledStudentsCount: 32,
-    status: "Practical Lab Intensive",
-    color: "#ea580c",
-    sampleUnits: [
-      "HOSP 101: Food & Beverage Production (Classical Culinary)",
-      "HOSP 102: Food & Beverage Service & Mixology",
-      "HOSP 103: Front Office Operations & Housekeeping",
-      "TOUR 104: Tour Guiding, Itineraries & Eco-Tourism"
-    ],
-    keyCompetencies: [
-      "HACCP Food Safety & Commercial Kitchen Management",
-      "Banqueting & Fine Dining Service Protocols",
-      "Hotel PMS Software & Room Reservation Management"
-    ],
-    nextAuditDate: "27/Apr/2026"
-  },
-  {
-    id: "DEPT-BTY",
-    code: "BTY",
-    name: "7. School of Beauty, Hairdressing and Personal Care",
-    shortName: "Beauty & Cosmetology",
-    leadLecturer: "Mercy Chepkemoi",
-    deanOrHod: "HOD Cosmetology & Personal Care",
-    category: "Beauty",
-    syllabusCompletion: 82,
-    letterGrade: "A-",
-    theoryHoursCompleted: 25,
-    theoryHoursTotal: 32,
-    practicalHoursCompleted: 75,
-    practicalHoursTotal: 90,
-    catsAdministered: "Salon Client Dossier & Practical Test 85%",
-    examBody: "NITA / TVET CDACC",
-    activeUnitsCount: 5,
-    enrolledStudentsCount: 29,
-    status: "On Schedule",
-    color: "#db2777",
-    sampleUnits: [
-      "BTY 101: Hairdressing, Cutting & Chemical Reformation",
-      "BTY 102: Facial Therapy & Dermatological Care",
-      "BTY 103: Nail Technology, Acrylics & Pedicure Spa",
-      "BTY 104: Salon Sanitation, Health & Business Startup"
-    ],
-    keyCompetencies: [
-      "Advanced Braiding & Chemical Texture Treatment",
-      "Deep Facial & Skin Analysis",
-      "Nail Artistry & Spa Ergonomics"
-    ],
-    nextAuditDate: "29/Apr/2026"
-  },
-  {
-    id: "DEPT-TECH",
-    code: "TECH",
-    name: "8. School of Technical Studies",
-    shortName: "Technical Studies",
-    leadLecturer: "Eng. Geoffrey Kemboi / Enock Kiprotich",
-    deanOrHod: "Dean of Engineering & Applied Technology",
-    category: "Technical",
-    syllabusCompletion: 75,
-    letterGrade: "B",
-    theoryHoursCompleted: 35,
-    theoryHoursTotal: 45,
-    practicalHoursCompleted: 65,
-    practicalHoursTotal: 85,
-    catsAdministered: "Workshop Circuit Wiring Projects Marked",
-    examBody: "KNEC / CDACC",
-    activeUnitsCount: 6,
-    enrolledStudentsCount: 26,
-    status: "Practical Lab Intensive",
-    color: "#4f46e5",
-    sampleUnits: [
-      "ELEC 101: Domestic & Industrial Electrical Installation",
-      "ELEC 102: Electrical Power & Control Systems",
-      "PLMB 103: Plumbing Technology & Drainage Layout",
-      "TECH 104: Technical Drawing & CAD Engineering"
-    ],
-    keyCompetencies: [
-      "Consumer Unit Distribution & Conduit Wiring",
-      "3-Phase Power Balancing & Safety Earth Testing",
-      "Pipe Threading, Fitting & Pressure Testing"
-    ],
-    nextAuditDate: "02/May/2026"
-  },
-  {
-    id: "DEPT-LANG",
-    code: "LANG",
-    name: "9. School of Languages",
-    shortName: "School of Languages",
-    leadLecturer: "Jackline Cherotich (Academic Dean)",
-    deanOrHod: "Directorate of International Languages",
-    category: "Languages",
-    syllabusCompletion: 89,
-    letterGrade: "A",
-    theoryHoursCompleted: 40,
-    theoryHoursTotal: 44,
-    practicalHoursCompleted: 40,
-    practicalHoursTotal: 46,
-    catsAdministered: "Goethe Oral Listening/Speaking Drills 90%",
-    examBody: "Goethe-Institut / Internal",
-    activeUnitsCount: 4,
-    enrolledStudentsCount: 22,
-    status: "Ahead of Schedule",
-    color: "#10b981",
-    sampleUnits: [
-      "GER A1-B1: German Language for Healthcare Professionals",
-      "FREN 101: French for Hospitality & International Trade",
-      "ENG 102: Advanced Business & Technical Communication",
-      "SWHL 103: Professional Swahili for Public Relations"
-    ],
-    keyCompetencies: [
-      "German Medical Vocabulary & Patient Dialogue",
-      "Cross-Border Commercial Negotiation",
-      "Technical Report Drafting & Executive Presentation"
-    ],
-    nextAuditDate: "21/Apr/2026"
-  },
-  {
-    id: "DEPT-ADM",
-    code: "ADM",
-    name: "10. School of Office Administration",
-    shortName: "Office Administration",
-    leadLecturer: "Abigael Cherono / Sharon Bowen",
-    deanOrHod: "HOD Secretarial & Office Administration",
-    category: "Office",
-    syllabusCompletion: 85,
-    letterGrade: "A-",
-    theoryHoursCompleted: 35,
-    theoryHoursTotal: 40,
-    practicalHoursCompleted: 45,
-    practicalHoursTotal: 52,
-    catsAdministered: "Speed Typing 60 WPM & Document Formatting Complete",
-    examBody: "KNEC",
-    activeUnitsCount: 5,
-    enrolledStudentsCount: 18,
-    status: "On Schedule",
-    color: "#0891b2",
-    sampleUnits: [
-      "SEC 101: Secretarial Duties & Executive Office Protocol",
-      "SEC 102: Shorthand Speed Development (80 WPM)",
-      "SEC 103: Computerized Document Formatting & Archiving",
-      "ADM 104: Front Office Reception & Client Relations"
-    ],
-    keyCompetencies: [
-      "Electronic Document & Confidential Record Archiving",
-      "Speed Shorthand & Boardroom Minute Taking",
-      "Executive Diary Scheduling & Corporate Etiquette"
-    ],
-    nextAuditDate: "23/Apr/2026"
-  },
-  {
-    id: "DEPT-INTL",
-    code: "INTL",
-    name: "11. International Programs (ABMA / ABE / ICM / ICDL)",
-    shortName: "International Programs",
-    leadLecturer: "Kipkoech Mutai (Principal)",
-    deanOrHod: "Directorate of Global Partnerships & Certification",
-    category: "International",
-    syllabusCompletion: 84,
-    letterGrade: "A-",
-    theoryHoursCompleted: 40,
-    theoryHoursTotal: 46,
-    practicalHoursCompleted: 40,
-    practicalHoursTotal: 48,
-    catsAdministered: "ICDL Automated Module Exams 88% Passed",
-    examBody: "ICDL Africa / ABMA UK / ABE UK",
-    activeUnitsCount: 5,
-    enrolledStudentsCount: 19,
-    status: "On Schedule",
-    color: "#6366f1",
-    sampleUnits: [
-      "ICDL 01: Computer & Online Essentials (Digital Literacy)",
-      "ICDL 02: Advanced Spreadsheets, Data & Presentations",
-      "ABMA 101: International Business Strategy & Operations",
-      "ICM 102: Global Logistics, Shipping & Supply Chains"
-    ],
-    keyCompetencies: [
-      "ICDL International Computer Skills Standard",
-      "Multinational Supply Chain Coordination",
-      "Global Trade Financing & Compliance"
-    ],
-    nextAuditDate: "26/Apr/2026"
-  }
-];
+export type CollegeDepartmentSyllabus = LiveSchoolDepartmentSummary;
 
 interface CollegeDeptSyllabusCardProps {
   key?: string | number;
-  dept: CollegeDepartmentSyllabus;
-  onSelect: (dept: CollegeDepartmentSyllabus) => void;
+  dept: LiveSchoolDepartmentSummary;
+  totalCollegeStudents: number;
+  onSelect: (dept: LiveSchoolDepartmentSummary) => void;
 }
 
 const CollegeDeptSyllabusCard: React.FC<CollegeDeptSyllabusCardProps> = ({
   dept,
+  totalCollegeStudents,
   onSelect
 }) => {
-  const radius = 22;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (dept.syllabusCompletion / 100) * circumference;
+  const sharePct =
+    totalCollegeStudents > 0
+      ? Math.min(100, Math.round((dept.enrolledStudentsCount / totalCollegeStudents) * 100))
+      : dept.activeCoursesCount > 0
+      ? 100
+      : 0;
 
   return (
-    <div 
+    <div
       onClick={() => onSelect(dept)}
-      className="group relative flex flex-col justify-between p-3.5 text-left transition-all hover:shadow-md hover:border-slate-300 duration-200 bg-slate-50/70 hover:bg-white border border-slate-200/80 rounded-2xl cursor-pointer"
+      className="group relative flex flex-col justify-between p-4 text-left transition-all hover:shadow-md hover:border-slate-300 duration-200 bg-white border border-slate-200/90 rounded-2xl cursor-pointer overflow-hidden"
     >
-      {/* Top Header */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[9.5px] font-black font-mono px-2 py-0.5 rounded-md bg-white border border-slate-200 shadow-3xs" style={{ color: dept.color }}>
-            {dept.code} • {dept.examBody}
-          </span>
-          <span className={`text-[8.5px] font-bold px-1.5 py-0.5 rounded-full ${
-            dept.status === "Ahead of Schedule" ? "bg-emerald-100 text-emerald-800" :
-            dept.status === "On Schedule" ? "bg-blue-100 text-blue-800" :
-            dept.status === "Modular Exam Revision" ? "bg-amber-100 text-amber-800" :
-            "bg-indigo-100 text-indigo-800"
-          }`}>
+      {/* Top Bar */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="text-[10px] font-black font-mono px-2.5 py-0.5 rounded-md bg-slate-50 border border-slate-200 shrink-0"
+              style={{ color: dept.color }}
+            >
+              {dept.code}
+            </span>
+            <span className="text-[10.5px] font-bold text-slate-500 truncate">
+              {dept.examBody}
+            </span>
+          </div>
+
+          <span
+            className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
+              dept.status === "Active Intake"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : dept.status === "Enrolled Cohort"
+                ? "bg-sky-50 text-sky-800 border-sky-200"
+                : "bg-slate-50 text-slate-600 border-slate-200"
+            }`}
+          >
             {dept.status}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 my-1">
-          {/* Circular SVG Gauge */}
-          <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-            <svg className="w-14 h-14 transform -rotate-90">
-              <circle
-                cx="28"
-                cy="28"
-                r={radius}
-                className="stroke-slate-200 fill-none"
-                strokeWidth="4"
-              />
-              <circle
-                cx="28"
-                cy="28"
-                r={radius}
-                fill="none"
-                stroke={dept.color}
-                strokeWidth="4"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                className="transition-all duration-1000 ease-out"
-              />
-            </svg>
-            <div className="absolute flex flex-col items-center justify-center">
-              <span className="text-[11px] font-black text-slate-900 leading-none">{dept.syllabusCompletion}%</span>
-              <span className="text-[8px] text-slate-500 font-bold uppercase mt-0.5 leading-none">{dept.letterGrade}</span>
-            </div>
-          </div>
+        {/* School Name & Lead Faculty */}
+        <div>
+          <h5 className="text-sm font-black text-slate-900 leading-snug group-hover:text-[#0b3c5d] transition-colors truncate" title={dept.shortName}>
+            {dept.shortName}
+          </h5>
+          <p className="text-[11px] text-slate-500 truncate mt-0.5" title={dept.leadLecturer}>
+            Lead: <strong className="text-slate-700 font-semibold">{dept.leadLecturer}</strong>
+          </p>
+        </div>
 
-          {/* Department Name and Lead */}
-          <div className="min-w-0 flex-1">
-            <h5 className="text-xs font-black text-slate-900 leading-tight truncate group-hover:text-blue-700 transition-colors">
-              {dept.shortName}
-            </h5>
-            <p className="text-[10px] text-slate-500 truncate mt-0.5">
-              Lead: <strong className="text-slate-700">{dept.leadLecturer}</strong>
-            </p>
-            <p className="text-[9.5px] text-slate-400 font-mono mt-0.5">
-              {dept.activeUnitsCount} Active Units • {dept.enrolledStudentsCount} Scholars
-            </p>
+        {/* Clean 3-Metric Live Snapshot */}
+        <div className="grid grid-cols-3 gap-2 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5">
+          <div>
+            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
+              Courses
+            </span>
+            <span className="text-sm font-black text-slate-900 font-mono">
+              {dept.activeCoursesCount}
+            </span>
+          </div>
+          <div>
+            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
+              Units
+            </span>
+            <span className="text-sm font-black text-slate-900 font-mono">
+              {dept.activeUnitsCount}
+            </span>
+          </div>
+          <div>
+            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">
+              Students
+            </span>
+            <span className="text-sm font-black font-mono" style={{ color: dept.color }}>
+              {dept.enrolledStudentsCount.toLocaleString()}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Bottom Practical / Theory Bar */}
-      <div className="pt-2 border-t border-slate-200/60 mt-2">
-        <div className="flex items-center justify-between text-[9px] font-mono text-slate-500 mb-1">
-          <span>Theory: {dept.theoryHoursCompleted}/{dept.theoryHoursTotal}h</span>
-          <span className="font-bold text-slate-700">Lab: {dept.practicalHoursCompleted}/{dept.practicalHoursTotal}h</span>
+      {/* Bottom Operational Bar */}
+      <div className="pt-3 mt-3 border-t border-slate-100 space-y-1.5">
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+          <span>
+            {dept.totalCurriculumHours > 0 ? `${dept.totalCurriculumHours}h Syllabus` : `${dept.activeCoursesCount} Accredited`}
+            {dept.timetableLessonsCount > 0 ? ` • ${dept.timetableLessonsCount} Timetable Slots` : ""}
+          </span>
+          <span className="font-bold text-slate-700">
+            {dept.averageExamScore !== null
+              ? `Avg Mark: ${dept.averageExamScore}%`
+              : totalCollegeStudents > 0
+              ? `${sharePct}% Cohort Share`
+              : "Live Sync"}
+          </span>
         </div>
-        <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden flex">
-          <div 
-            className="h-full bg-slate-600 rounded-l-full" 
-            style={{ width: `${(dept.theoryHoursCompleted / dept.theoryHoursTotal) * 45}%` }} 
-            title="Theory Hours Completed"
-          />
-          <div 
-            className="h-full rounded-r-full" 
-            style={{ 
-              width: `${(dept.practicalHoursCompleted / dept.practicalHoursTotal) * 55}%`,
-              backgroundColor: dept.color 
-            }} 
-            title="Practical Hours Completed"
+        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-700"
+            style={{
+              width: `${Math.max(sharePct, dept.enrolledStudentsCount > 0 ? 6 : 0)}%`,
+              backgroundColor: dept.color
+            }}
           />
         </div>
       </div>
     </div>
   );
-}
+};
 
 export default function DashboardView({
   students,
@@ -898,11 +530,53 @@ export default function DashboardView({
   const [classTeacherSignature, setClassTeacherSignature] = useState<string>("Tr. Mwangi");
   const [hasSavedClassRemarks, setHasSavedClassRemarks] = useState<boolean>(false);
 
-  // Departmental Curriculum & Syllabus Progress states
+  // Departmental Curriculum & Syllabus Progress states (100% live synced)
   const [deptFilter, setDeptFilter] = useState<string>("ALL");
-  const [selectedDeptModal, setSelectedDeptModal] = useState<CollegeDepartmentSyllabus | null>(null);
+  const [selectedDeptModal, setSelectedDeptModal] = useState<LiveSchoolDepartmentSummary | null>(null);
   const [showAllDepts, setShowAllDepts] = useState<boolean>(false);
   const [showAcademicPreview, setShowAcademicPreview] = useState<boolean>(false);
+
+  const liveCourses = EastportCollegeDatabase.get<EastportCourse[]>("courses") || [];
+  const liveSubjects = EastportCollegeDatabase.get<Subject[]>("subjects") || [];
+  const liveTimetableEntries = EastportCollegeDatabase.get<TimetableEntry[]>("timetable_entries") || [];
+  const liveExamMarks = EastportCollegeDatabase.get<ExamMark[]>("exam_marks") || [];
+  const liveCourseUnitsMap = EastportCollegeDatabase.get<Record<string, any[]>>("course_units") || {};
+  const liveTerms = EastportCollegeDatabase.get<Term[]>("terms") || [];
+
+  const termSummary = useMemo(() => getActiveAcademicTermSummary(liveTerms), [liveTerms]);
+
+  const liveDeptSummaries = useMemo(
+    () =>
+      buildLiveSchoolSummaries({
+        students,
+        staff,
+        courses: liveCourses,
+        subjects: liveSubjects,
+        timetableEntries: liveTimetableEntries,
+        examMarks: liveExamMarks,
+        courseUnitsMap: liveCourseUnitsMap,
+      }),
+    [students, staff, liveCourses, liveSubjects, liveTimetableEntries, liveExamMarks, liveCourseUnitsMap]
+  );
+
+  const totalCurriculumUnitsCount = useMemo(
+    () => liveDeptSummaries.reduce((sum, d) => sum + d.activeUnitsCount, 0),
+    [liveDeptSummaries]
+  );
+  const totalCurriculumHoursCount = useMemo(
+    () => liveDeptSummaries.reduce((sum, d) => sum + d.totalCurriculumHours, 0),
+    [liveDeptSummaries]
+  );
+  const activeSchoolsCount = useMemo(
+    () => liveDeptSummaries.filter((d) => d.enrolledStudentsCount > 0).length,
+    [liveDeptSummaries]
+  );
+  const academicDeanName = useMemo(() => {
+    const dean = staff.find(
+      (s) => s && ((s.role || "").toLowerCase().includes("dean") || (s.departmentId || "").toLowerCase().includes("dean"))
+    );
+    return dean?.fullName || "Academic Dean";
+  }, [staff]);
 
   // Principal Interactive To-Do list states & CRUD handlers
   const [todos, setTodos] = useState<PrincipalTodo[]>(() => {
@@ -2619,20 +2293,20 @@ export default function DashboardView({
                     </h3>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                    <span>TVETA / CDACC &amp; KNEC Modular Delivery • <strong>Semester 1, 2026</strong></span>
+                    <span>TVETA / CDACC &amp; KNEC Modular Delivery • <strong>{termSummary.termLabel}</strong></span>
                     <span className="text-slate-300">•</span>
-                    <span className="text-emerald-700 font-bold">Week 11 of 16 (68.8% Elapsed)</span>
+                    <span className="text-emerald-700 font-bold">{termSummary.progressLabel}</span>
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                   <span className="text-[10.5px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Dean Audited</span>
+                    <span>Live DB Synced</span>
                   </span>
                   <button
                     type="button"
-                    onClick={() => onNavigate("courses")}
+                    onClick={() => onNavigate("academics")}
                     className="text-[11px] text-blue-700 hover:text-blue-900 font-bold flex items-center gap-1 underline decoration-blue-500/40 cursor-pointer"
                   >
                     <span>Syllabus Bank</span>
@@ -2641,27 +2315,27 @@ export default function DashboardView({
                 </div>
               </div>
 
-              {/* College High-Level Syllabus KPI Metric Strip */}
+              {/* College Live Curriculum KPI Metric Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100 text-xs font-sans">
                 <div className="p-2 bg-white rounded-lg border border-slate-200/60">
-                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Overall Delivery</span>
-                  <span className="text-sm font-black text-slate-900 font-serif">83.6%</span>
-                  <span className="text-[8.5px] text-emerald-700 font-bold block">+8.6% Ahead of Target</span>
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Enrolled Students</span>
+                  <span className="text-sm font-black text-slate-900 font-serif">{students.length.toLocaleString()}</span>
+                  <span className="text-[8.5px] text-emerald-700 font-bold block">Live Student Registry</span>
                 </div>
                 <div className="p-2 bg-white rounded-lg border border-slate-200/60">
-                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Practical : Theory</span>
-                  <span className="text-sm font-black text-blue-900 font-serif">58% : 42%</span>
-                  <span className="text-[8.5px] text-blue-700 font-bold block">TVETA CDACC Standard</span>
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Accredited Courses</span>
+                  <span className="text-sm font-black text-blue-900 font-serif">{liveCourses.length.toLocaleString()}</span>
+                  <span className="text-[8.5px] text-blue-700 font-bold block">Across {liveDeptSummaries.length} Schools</span>
                 </div>
                 <div className="p-2 bg-white rounded-lg border border-slate-200/60">
-                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">CATs &amp; Coursework</span>
-                  <span className="text-sm font-black text-purple-900 font-serif">92.4%</span>
-                  <span className="text-[8.5px] text-purple-700 font-bold block">CAT 1 &amp; 2 Administered</span>
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Syllabus Units</span>
+                  <span className="text-sm font-black text-purple-900 font-serif">{totalCurriculumUnitsCount.toLocaleString()}</span>
+                  <span className="text-[8.5px] text-purple-700 font-bold block">{totalCurriculumHoursCount.toLocaleString()}h Mapped</span>
                 </div>
                 <div className="p-2 bg-white rounded-lg border border-slate-200/60">
-                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Exam Compliance</span>
-                  <span className="text-sm font-black text-emerald-900 font-serif">100%</span>
-                  <span className="text-[8.5px] text-emerald-700 font-bold block">11 Schools Verified</span>
+                  <span className="text-[9.5px] font-bold text-slate-500 uppercase font-mono block">Active Intakes</span>
+                  <span className="text-sm font-black text-emerald-900 font-serif">{activeSchoolsCount} / {liveDeptSummaries.length}</span>
+                  <span className="text-[8.5px] text-emerald-700 font-bold block">Schools with Cohorts</span>
                 </div>
               </div>
 
@@ -2701,13 +2375,13 @@ export default function DashboardView({
                   onClick={() => setShowAllDepts(!showAllDepts)}
                   className="text-[10px] text-blue-700 hover:text-blue-900 font-bold underline decoration-blue-500/40 cursor-pointer ml-auto"
                 >
-                  {showAllDepts ? "Show Compact View" : "View All 11 Schools"}
+                  {showAllDepts ? "Show Top 6 Schools" : "View All 11 Schools"}
                 </button>
               </div>
 
-              {/* Department Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
-                {EASTPORT_DEPT_SYLLABUS_DATA
+              {/* Department Cards Grid (2 Columns for clean readability) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+                {liveDeptSummaries
                   .filter(dept => {
                     if (deptFilter === "ALL") return true;
                     return dept.category === deptFilter;
@@ -2717,6 +2391,7 @@ export default function DashboardView({
                     <CollegeDeptSyllabusCard
                       key={dept.id}
                       dept={dept}
+                      totalCollegeStudents={students.length}
                       onSelect={(selected) => setSelectedDeptModal(selected)}
                     />
                   ))}
@@ -2727,16 +2402,18 @@ export default function DashboardView({
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-blue-700 shrink-0" />
                   <span>
-                    Academic Dean Verification: <strong>JACKLINE CHEROTICH</strong> • Syllabus audit: <span className="font-bold text-emerald-700">All 11 Departments Approved for Semester 1 Modular Examinations</span>
+                    Academic Dean Oversight: <strong className="uppercase">{academicDeanName}</strong> • <span className="font-bold text-emerald-700">{activeSchoolsCount} active schools synced with {students.length} registered students</span>
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDeptModal(EASTPORT_DEPT_SYLLABUS_DATA[0])}
-                  className="px-2.5 py-1 bg-blue-700 hover:bg-blue-800 text-white font-bold text-[10px] rounded-lg transition-colors cursor-pointer shrink-0 shadow-3xs"
-                >
-                  Inspect Audit Dossier
-                </button>
+                {liveDeptSummaries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDeptModal(liveDeptSummaries[0])}
+                    className="px-2.5 py-1 bg-blue-700 hover:bg-blue-800 text-white font-bold text-[10px] rounded-lg transition-colors cursor-pointer shrink-0 shadow-3xs"
+                  >
+                    Inspect School Dossier
+                  </button>
+                )}
               </div>
 
             </div>
@@ -6497,9 +6174,9 @@ export default function DashboardView({
                     {selectedDeptModal.code} • {selectedDeptModal.examBody}
                   </span>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    selectedDeptModal.status === "Ahead of Schedule" ? "bg-emerald-500/30 text-emerald-300 border border-emerald-400/40" :
-                    selectedDeptModal.status === "On Schedule" ? "bg-blue-500/30 text-blue-300 border border-blue-400/40" :
-                    "bg-amber-500/30 text-amber-300 border border-amber-400/40"
+                    selectedDeptModal.status === "Active Intake" ? "bg-emerald-500/30 text-emerald-300 border border-emerald-400/40" :
+                    selectedDeptModal.status === "Enrolled Cohort" ? "bg-blue-500/30 text-blue-300 border border-blue-400/40" :
+                    "bg-slate-500/30 text-slate-200 border border-slate-400/40"
                   }`}>
                     {selectedDeptModal.status}
                   </span>
@@ -6508,7 +6185,7 @@ export default function DashboardView({
                   {selectedDeptModal.name}
                 </h3>
                 <p className="text-xs text-slate-300">
-                  TVETA / CDACC &amp; KNEC Modular Syllabus Progression • Semester 1, 2026
+                  Live Departmental Records • {termSummary.termLabel} ({termSummary.progressLabel})
                 </p>
               </div>
 
@@ -6524,67 +6201,69 @@ export default function DashboardView({
             {/* Modal Body */}
             <div className="p-5 sm:p-6 space-y-5 text-xs font-sans">
               
-              {/* 4 Core Metrics Grid */}
+              {/* 4 Live Core Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Syllabus Completion</span>
-                  <div className="text-xl font-black text-slate-900 font-serif mt-0.5" style={{ color: selectedDeptModal.color }}>
-                    {selectedDeptModal.syllabusCompletion}%
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Enrolled Students</span>
+                  <div className="text-xl font-black font-serif mt-0.5" style={{ color: selectedDeptModal.color }}>
+                    {selectedDeptModal.enrolledStudentsCount.toLocaleString()}
                   </div>
-                  <span className="text-[9px] text-slate-500 font-bold">Grade {selectedDeptModal.letterGrade} • Ahead of Week 11 Target</span>
+                  <span className="text-[9px] text-slate-500 font-bold">Active Cohort</span>
                 </div>
 
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Practical / Clinical Lab</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Accredited Courses</span>
                   <div className="text-xl font-black text-blue-900 font-serif mt-0.5">
-                    {selectedDeptModal.practicalHoursCompleted} / {selectedDeptModal.practicalHoursTotal}h
+                    {selectedDeptModal.activeCoursesCount}
                   </div>
                   <span className="text-[9px] text-blue-700 font-bold">
-                    {Math.round((selectedDeptModal.practicalHoursCompleted / selectedDeptModal.practicalHoursTotal) * 100)}% Lab Delivery
+                    {selectedDeptModal.activeUnitsCount} Registered Units
                   </span>
                 </div>
 
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Theory Lecture Hours</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Syllabus Hours</span>
                   <div className="text-xl font-black text-slate-800 font-serif mt-0.5">
-                    {selectedDeptModal.theoryHoursCompleted} / {selectedDeptModal.theoryHoursTotal}h
+                    {selectedDeptModal.totalCurriculumHours.toLocaleString()}h
                   </div>
                   <span className="text-[9px] text-slate-600 font-bold">
-                    {Math.round((selectedDeptModal.theoryHoursCompleted / selectedDeptModal.theoryHoursTotal) * 100)}% Lectures Delivered
+                    {selectedDeptModal.timetableLessonsCount} Timetable Slots
                   </span>
                 </div>
 
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Active Enrolled Cohort</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase font-mono block">Exam Assessments</span>
                   <div className="text-xl font-black text-emerald-900 font-serif mt-0.5">
-                    {selectedDeptModal.enrolledStudentsCount}
+                    {selectedDeptModal.averageExamScore !== null ? `${selectedDeptModal.averageExamScore}%` : "Pending"}
                   </div>
-                  <span className="text-[9px] text-emerald-700 font-bold">{selectedDeptModal.activeUnitsCount} Modular Units</span>
+                  <span className="text-[9px] text-emerald-700 font-bold">{selectedDeptModal.assessedMarksCount} Marks Recorded</span>
                 </div>
               </div>
 
               {/* Department Governance Card */}
               <div className="p-3.5 bg-blue-50/50 border border-blue-100 rounded-xl space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
                     <UserCheck className="w-4 h-4 text-blue-700" />
-                    Lead Course Tutor / HOD: <strong>{selectedDeptModal.leadLecturer}</strong>
+                    Lead / Assigned Staff: <strong>{selectedDeptModal.leadLecturer}</strong>
                   </span>
                   <span className="text-[10px] font-mono font-bold text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200">
                     {selectedDeptModal.deanOrHod}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[10.5px] text-slate-600 font-mono">
-                  <span>Continuous Assessments: <strong>{selectedDeptModal.catsAdministered}</strong></span>
-                  <span>Next Audit: <strong className="text-slate-800">{selectedDeptModal.nextAuditDate}</strong></span>
-                </div>
+                {selectedDeptModal.assignedStaffNames.length > 0 && (
+                  <div className="text-[10.5px] text-slate-600 font-mono">
+                    Department Staff ({selectedDeptModal.assignedStaffNames.length}):{" "}
+                    <strong>{selectedDeptModal.assignedStaffNames.join(", ")}</strong>
+                  </div>
+                )}
               </div>
 
-              {/* Sample Modular Course Units & Syllabus Outline */}
+              {/* Live Syllabus Units */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5 text-blue-700" />
-                  <span>Enrolled Course Units &amp; Modular Syllabus Outlines</span>
+                  <span>Registered Course Units ({selectedDeptModal.sampleUnits.length})</span>
                 </h4>
                 <div className="space-y-1.5">
                   {selectedDeptModal.sampleUnits.map((unit, idx) => (
@@ -6594,35 +6273,42 @@ export default function DashboardView({
                         <span className="font-semibold text-slate-800">{unit}</span>
                       </div>
                       <span className="text-[9.5px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-500 font-mono font-bold shrink-0">
-                        Modular Unit #{idx + 1}
+                        Unit #{idx + 1}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Key Practical Competencies */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>TVETA / CDACC Key Practical Competencies Verified</span>
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {selectedDeptModal.keyCompetencies.map((comp, idx) => (
-                    <div key={idx} className="p-2 bg-emerald-50/50 border border-emerald-200/70 rounded-xl text-emerald-950 font-semibold flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                      <span>{comp}</span>
-                    </div>
-                  ))}
+              {/* Top Enrolled Programmes */}
+              {selectedDeptModal.topCourses.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Leading Programmes in {selectedDeptModal.shortName}</span>
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {selectedDeptModal.topCourses.map((c, idx) => (
+                      <div key={idx} className="p-2.5 bg-emerald-50/50 border border-emerald-200/70 rounded-xl text-emerald-950 font-semibold flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate font-bold">{c.name}</div>
+                          <div className="text-[10px] text-emerald-700 font-mono">{c.code} • {c.level}</div>
+                        </div>
+                        <span className="px-2 py-0.5 bg-white border border-emerald-200 rounded text-[10px] font-mono font-bold shrink-0">
+                          {c.studentCount} enrolled
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Dean Compliance Sign-Off Box */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-slate-600 font-sans">
                 <div className="flex items-center gap-2 text-[11px]">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Academic Dean Verification: <strong>JACKLINE CHEROTICH</strong> • Certified for TVETA &amp; KNEC modular exams.
+                    Academic Dean Oversight: <strong className="uppercase">{academicDeanName}</strong> • Synced with live ERP registry.
                   </span>
                 </div>
                 <span className="text-[10px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
@@ -6641,8 +6327,8 @@ export default function DashboardView({
                   
                   const startY = renderOfficialPdfLetterhead(
                     doc,
-                    "SYLLABUS AUDIT DOSSIER",
-                    `Department of ${selectedDeptModal.name}`,
+                    "DEPARTMENTAL SUMMARY DOSSIER",
+                    selectedDeptModal.name,
                     `REF: AUD-${selectedDeptModal.code}-2026`,
                     new Date().toLocaleDateString("en-GB")
                   );
@@ -6657,7 +6343,7 @@ export default function DashboardView({
                   doc.setFont("helvetica", "bold");
                   doc.setFontSize(8.5);
                   doc.setTextColor(30, 58, 138);
-                  doc.text(`DEPARTMENT SYLLABUS AUDIT DOSSIER: ${selectedDeptModal.name.toUpperCase()}`, 16, curY + 6);
+                  doc.text(`LIVE DEPARTMENTAL DOSSIER: ${selectedDeptModal.name.toUpperCase()}`, 16, curY + 6);
                   
                   doc.setDrawColor(226, 232, 240);
                   doc.line(16, curY + 9, 194, curY + 9);
@@ -6665,11 +6351,15 @@ export default function DashboardView({
                   doc.setFont("helvetica", "normal");
                   doc.setFontSize(7.5);
                   doc.setTextColor(51, 65, 85);
-                  doc.text(`Academic Period: Semester 1, 2026 • Week 11 of 16`, 16, curY + 15);
+                  doc.text(`Academic Period: ${termSummary.termLabel} (${termSummary.progressLabel})`, 16, curY + 15);
                   doc.text(`Lead Lecturer / HOD: ${selectedDeptModal.leadLecturer}`, 16, curY + 21);
-                  doc.text(`Syllabus Completion Rate: ${selectedDeptModal.syllabusCompletion}% (Rating: Grade ${selectedDeptModal.letterGrade})`, 16, curY + 27);
-                  doc.text(`Practical Lab Delivery: ${selectedDeptModal.practicalHoursCompleted} / ${selectedDeptModal.practicalHoursTotal} Hours`, 16, curY + 33);
-                  doc.text(`Theory Class Lectures: ${selectedDeptModal.theoryHoursCompleted} / ${selectedDeptModal.theoryHoursTotal} Hours`, 16, curY + 39);
+                  doc.text(`Enrolled Students: ${selectedDeptModal.enrolledStudentsCount} • Accredited Courses: ${selectedDeptModal.activeCoursesCount}`, 16, curY + 27);
+                  doc.text(`Registered Units: ${selectedDeptModal.activeUnitsCount} (${selectedDeptModal.totalCurriculumHours}h Syllabus) • Timetable Slots: ${selectedDeptModal.timetableLessonsCount}`, 16, curY + 33);
+                  doc.text(
+                    `Recorded Exam Marks: ${selectedDeptModal.assessedMarksCount}${selectedDeptModal.averageExamScore !== null ? ` (Average: ${selectedDeptModal.averageExamScore}%)` : ""}`,
+                    16,
+                    curY + 39
+                  );
                   
                   curY += 48;
                   doc.setFont("helvetica", "bold");
