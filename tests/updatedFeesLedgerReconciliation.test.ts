@@ -1,7 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert";
 import { reconcileUpdatedFeesLedger } from "../src/utils/reconcileUpdatedFeesLedger";
-import { GRADUATION_2026_FEE_TXNS, UPDATED_LEDGER_VERSION } from "../src/data/updatedFeesLedgerData";
+import {
+  FIXED_ADMISSION_NUMBERS,
+  GRADUATION_2026_FEE_TXNS,
+  UPDATED_LEDGER_ENROLLMENTS,
+  UPDATED_LEDGER_VERSION,
+  UPDATED_STUDENT_ADDITIONS,
+} from "../src/data/updatedFeesLedgerData";
 import { FeeReceipt, Student, StudentFeeBill } from "../src/types";
 
 describe("Updated Fees Excel Ledger Reconciliation (17th Nov 2026)", () => {
@@ -230,9 +236,29 @@ describe("Updated Fees Excel Ledger Reconciliation (17th Nov 2026)", () => {
     assert.strictEqual(alexBill?.balance, 16000);
     assert.strictEqual(alexBill?.status, "PARTIAL");
 
-    // Newly added CNA Jan 2027 & PTT Sept 2026 students present
+    // Newly added CNA Jan 2027 & PTT Sept 2026 students present with unique canonical admission numbers
     assert.ok(result.students.find((s) => s.id === "STU-HLTH-0174" && s.admissionNo === "EITC/DPTT/310/26"));
-    assert.ok(result.students.find((s) => s.id === "STU-CNA-0140" && s.admissionNo === "EITC/CG/230/26"));
+    assert.ok(result.students.find((s) => s.id === "STU-CNA-0140" && s.admissionNo === "EITC/CG/001/027"));
+    assert.ok(result.students.find((s) => s.id === "STU-CNA-0126" && s.admissionNo === "EITC/CG/299/026"));
+    assert.ok(result.students.find((s) => s.id === "STU-BUS-SEC007" && s.admissionNo === "EITC/CSEC/627/026"));
+    assert.ok(result.students.find((s) => s.id === "STU-PROF-CPA003" && s.admissionNo === "EITC/CPA/628/026"));
+    assert.ok(result.students.find((s) => s.id === "STU-PROF-CPA002" && s.admissionNo === "EITC/CPA/629/026"));
+    assert.ok(result.students.find((s) => s.id === "STU-LANG-GER005" && s.admissionNo === "EITC/GML/631/026"));
+
+    // Zero missing or colliding admission numbers across distinct canonical student enrollments
+    const seenAdms = new Map<string, string>();
+    for (const enr of UPDATED_LEDGER_ENROLLMENTS) {
+      assert.ok(
+        enr.admissionNo && /\d+\/\d+$/.test(enr.admissionNo.trim()),
+        `Expected complete admission number for ${enr.studentId} (${enr.studentName}), got ${enr.admissionNo}`
+      );
+      const norm = enr.admissionNo.toUpperCase().replace(/\s+/g, "").replace(/\/0(\d\d)$/, "/$1");
+      const prevSid = seenAdms.get(norm);
+      assert.ok(!prevSid || prevSid === enr.studentId, `Duplicate admissionNo ${enr.admissionNo} on ${prevSid} and ${enr.studentId}`);
+      seenAdms.set(norm, enr.studentId);
+    }
+    assert.ok(Object.keys(FIXED_ADMISSION_NUMBERS).length >= 10);
+    assert.ok(UPDATED_STUDENT_ADDITIONS.every((a) => /\d+\/\d+$/.test(a.admissionNo)));
 
     // All 59 Graduation 2026 receipts totaling KES 292,000 present
     const gradReceipts = result.feeReceipts.filter((r) => r.id.startsWith("GRAD-RCP-2026-"));

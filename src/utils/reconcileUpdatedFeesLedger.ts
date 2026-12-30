@@ -1,5 +1,6 @@
 import { FeeReceipt, Student, StudentFeeBill } from "../types";
 import {
+  FIXED_ADMISSION_NUMBERS,
   GRADUATION_2026_FEE_TXNS,
   LEGACY_TWIN_TO_CANONICAL,
   UPDATED_LEDGER_ENROLLMENTS,
@@ -327,6 +328,14 @@ export function reconcileUpdatedFeesLedger(input: ReconcileUpdatedFeesInput): Re
     if (!studentsMap.has(add.id)) {
       studentsMap.set(add.id, buildAddedStudent(add));
       addedStudentsCount++;
+    }
+  }
+
+  // Repair colliding, incomplete, or malformed admission numbers cleanly
+  for (const [sid, fixedAdm] of Object.entries(FIXED_ADMISSION_NUMBERS)) {
+    const existing = studentsMap.get(sid);
+    if (existing && fixedAdm) {
+      existing.admissionNo = fixedAdm;
     }
   }
 
