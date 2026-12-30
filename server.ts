@@ -22,6 +22,11 @@ import {
   queryVpsDatabase
 } from "./src/db/vpsPostgres";
 import { OnfonSmsService } from "./src/server/onfonService";
+import {
+  dispatchNewApplicationNotifications,
+  resolveAdmissionsAlertPhones,
+  resolveEmailNotificationConfig
+} from "./src/server/applicationAlertService";
 import { applyCatalogAndFeeChangesToStores } from "./src/db/catalogUpgradeSync";
 import { reconcileGraduatedAlumni, reconcileUserAccounts } from "./src/utils/reconcileUsersAndAlumni";
 
@@ -922,70 +927,33 @@ async function startServer() {
         timestamp: new Date().toISOString()
       });
 
-      // Dispatch instant non-blocking SMS acknowledgment when Onfon SMS gateway is configured
-      try {
-        const rawPhones = [
-          cleanApplicant?.phone,
-          cleanApplicant?.guardianPhone,
-          cleanInquiry?.phone,
-          lead?.phone
-        ].filter(Boolean) as string[];
-        const smsTargets = new Map<string, string>();
-        for (const p of rawPhones) {
-          const norm = OnfonSmsService.normalizeKenyanPhone(p);
-          if (norm.isValid && !smsTargets.has(norm.clean254)) {
-            smsTargets.set(norm.clean254, norm.formatted);
+      // Dispatch non-blocking SMS acknowledgment, Admissions SMS alert (0757 478 077), and Email alert (eastportinternationaltrainingcollege@gmail.com)
+      void dispatchNewApplicationNotifications(
+        {
+          applicationId: primaryId,
+          isInquiryOnly,
+          applicant: cleanApplicant,
+          inquiry: cleanInquiry,
+          lead
+        },
+        {
+          otpSettings: serverOtpSettings,
+          onSmsOutboxEntry: (entry) => smsCarrierOutboxStore.unshift(entry),
+          onAudit: (action, details) => {
+            logVpsAudit({
+              id: `AUD-ALERT-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+              action,
+              user: "Admissions Notification Engine",
+              role: "System",
+              module: "Admissions",
+              details,
+              ipAddress: req.ip || "127.0.0.1"
+            }).catch(() => {});
           }
         }
-        const activeApiKey = serverOtpSettings?.apiKey || process.env.ONFON_API_KEY;
-        const activeClientId = serverOtpSettings?.clientId || process.env.ONFON_CLIENT_ID || "eastportint";
-        const activeSenderMask = serverOtpSettings?.senderId || process.env.ONFON_SENDER_ID || "EASTPORTINT";
-        if (smsTargets.size > 0 && activeApiKey && !String(activeApiKey).includes("mock") && String(activeApiKey).length > 5) {
-          const applicantFirstName = String(cleanApplicant?.fullName || cleanInquiry?.studentName || "Applicant").split(/\s+/)[0];
-          const courseLabel = cleanApplicant?.courseName || cleanApplicant?.intendedGrade || cleanInquiry?.intendedGrade || "your selected course";
-          const smsMsg = isInquiryOnly
-            ? `EASTPORT COLLEGE: Hello ${applicantFirstName}, thank you for contacting Eastport Admissions regarding ${courseLabel} (Ref: ${primaryId}). We will reach out shortly. Tel: 0757478077.`
-            : `EASTPORT COLLEGE: Dear ${applicantFirstName}, your online application (Ref: ${primaryId}) for ${courseLabel} has been received. Admissions will contact you shortly. Tel: 0757478077.`;
-          const items = Array.from(smsTargets.keys()).map((to254) => ({
-            to: to254,
-            message: smsMsg,
-            recipientName: cleanApplicant?.fullName || cleanInquiry?.studentName || "Applicant",
-            referenceNo: primaryId
-          }));
-          OnfonSmsService.sendSms(items, {
-            senderIdOverride: activeSenderMask,
-            customConfig: {
-              apiUrl: process.env.ONFON_API_URL || "https://api.onfonmedia.co.ke/v1/sms/SendBulkSMS",
-              apiKey: activeApiKey,
-              clientId: activeClientId,
-              accessKey: (serverOtpSettings as any)?.accessKey || process.env.ONFON_ACCESS_KEY || activeClientId
-            }
-          }).then((outcome) => {
-            if (outcome?.success) {
-              const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
-              for (const [clean254, formatted] of smsTargets.entries()) {
-                smsCarrierOutboxStore.unshift({
-                  id: `SMS-APP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
-                  senderMask: activeSenderMask,
-                  recipientName: cleanApplicant?.fullName || cleanInquiry?.studentName || "Applicant",
-                  phone: formatted,
-                  provider: outcome.providerUsed || "Onfon Media",
-                  message: smsMsg,
-                  units: 1,
-                  costKes: 0.8,
-                  status: "Delivered",
-                  submissionStatus: outcome.submissionStatus,
-                  messageId: outcome.messageIds?.find((m: any) => m.number === clean254)?.messageId || outcome.messageId,
-                  timestamp: nowStr,
-                  gateway: outcome.providerUsed || "Onfon Media"
-                });
-              }
-            }
-          }).catch(() => {});
-        }
-      } catch {
-        // SMS acknowledgment must never block application persistence
-      }
+      ).catch((alertErr) => {
+        console.warn("[Public Apply Notification Error]:", (alertErr as any)?.message || alertErr);
+      });
 
       return res.json({
         success: true,
@@ -4105,6 +4073,50 @@ async function startServer() {
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // 5b. Application Alert Channels Status & Test Endpoint (SMS to 0757 478 077 & Email to eastportinternationaltrainingcollege@gmail.com)
+  app.get("/api/system/application-alerts/status", (_req, res) => {
+    const phones = resolveAdmissionsAlertPhones();
+    const emailCfg = resolveEmailNotificationConfig();
+    const activeApiKey = serverOtpSettings?.apiKey || process.env.ONFON_API_KEY;
+    const smsConfigured = Boolean(activeApiKey && !String(activeApiKey).includes("mock") && String(activeApiKey).length > 5);
+    return res.json({
+      success: true,
+      smsConfigured,
+      smsRecipients: phones.map((p) => p.formatted),
+      emailConfigured: emailCfg.configured,
+      emailProvider: emailCfg.provider,
+      emailRecipients: emailCfg.recipients,
+      emailStatusNote: emailCfg.reason || "Ready"
+    });
+  });
+
+  app.post("/api/system/application-alerts/test", async (_req, res) => {
+    try {
+      const outcome = await dispatchNewApplicationNotifications(
+        {
+          applicationId: `TEST-APP-${Date.now()}`,
+          isInquiryOnly: false,
+          applicant: {
+            fullName: "Test Admissions Alert",
+            phone: "0757478077",
+            courseName: "Perioperative Theatre Technology (Test Check)",
+            intakeSession: "Next Intake",
+            studyMode: "Full-Time",
+            kcseMeanGrade: "C (Plain)",
+            submittedAt: new Date().toISOString()
+          }
+        },
+        {
+          otpSettings: serverOtpSettings,
+          onSmsOutboxEntry: (entry) => smsCarrierOutboxStore.unshift(entry)
+        }
+      );
+      return res.json({ success: true, outcome });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Test alert error" });
     }
   });
 

@@ -8,6 +8,7 @@ const root = process.cwd();
 const portalSrc = fs.readFileSync(path.join(root, "src/components/PublicOnlineApplicationPortal.tsx"), "utf8");
 const websiteSrc = fs.readFileSync(path.join(root, "src/components/PublicWebsiteView.tsx"), "utf8");
 const serverSrc = fs.readFileSync(path.join(root, "server.ts"), "utf8");
+const alertServiceSrc = fs.readFileSync(path.join(root, "src/server/applicationAlertService.ts"), "utf8");
 const appSrc = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8");
 const controllerSrc = fs.readFileSync(path.join(root, "src/components/ModuleViewsController.tsx"), "utf8");
 
@@ -33,7 +34,10 @@ assert.ok(serverSrc.includes('await saveToVpsPostgres("inquiries", updatedInquir
 assert.ok(serverSrc.includes('await saveToVpsPostgres("leads", updatedLeads)'));
 assert.ok(serverSrc.includes('io.emit("realtime_db_sync"'));
 assert.ok(serverSrc.includes('io.emit("online_application_submitted"'));
-assert.ok(serverSrc.includes("EASTPORT COLLEGE: Dear"));
+assert.ok(serverSrc.includes("dispatchNewApplicationNotifications"));
+assert.ok(alertServiceSrc.includes("EASTPORT COLLEGE: Dear"));
+assert.ok(alertServiceSrc.includes("0757478077"));
+assert.ok(alertServiceSrc.includes("eastportinternationaltrainingcollege@gmail.com"));
 
 // 4. App.tsx syncs server inquiries & leads on initial pull, realtime_db_sync, and online_application_submitted
 assert.ok(appSrc.includes('localStorage.setItem("reception_admission_inquiries", JSON.stringify(serverStores.inquiries))'));
