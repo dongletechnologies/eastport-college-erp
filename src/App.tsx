@@ -34,6 +34,7 @@ import { evaluateSystemExecutionMode } from "./lib/apiMode";
 import { getRealtimeSocket, joinRoleChannel } from "./lib/socketClient";
 import { EastportCollegeDatabase, INITIAL_ROLE_PERMISSIONS, INITIAL_DAYS, INITIAL_MEALS, INITIAL_USER_ACCOUNTS } from "./db";
 import { reconcileGraduatedAlumni, reconcileUserAccounts } from "./utils/reconcileUsersAndAlumni";
+import { reconcileUpdatedFeesLedger } from "./utils/reconcileUpdatedFeesLedger";
 import { DataConsistencyService } from "./services/dataConsistencyService";
 import { getSchoolBrandOptions } from "./lib/logoPresets";
 import {
@@ -980,11 +981,26 @@ export default function App() {
               setAuditLogs(serverStores.audit_logs);
             }
 
-            // Locally reconcile graduated students -> alumni & deduplicate user_accounts after authoritative server pull
+            // Locally reconcile updated fees ledger, graduated students -> alumni & deduplicate user_accounts after authoritative server pull
             if (Array.isArray(serverStores.students) && serverStores.students.length > 0) {
               const cleanStudents = serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s));
-              const alumReconciled = reconcileGraduatedAlumni({
+              const feesReconciled = reconcileUpdatedFeesLedger({
                 students: cleanStudents,
+                feeBills: Array.isArray(serverStores.fee_bills) ? serverStores.fee_bills : [],
+                feeReceipts: Array.isArray(serverStores.fee_receipts) ? serverStores.fee_receipts : [],
+                currentVersion: serverStores.updated_fees_ledger_version || null,
+              });
+              if (feesReconciled.stats.changed) {
+                serverStores.students = feesReconciled.students;
+                serverStores.fee_bills = feesReconciled.feeBills;
+                serverStores.fee_receipts = feesReconciled.feeReceipts;
+                serverStores.updated_fees_ledger_version = feesReconciled.version;
+                setStudents(feesReconciled.students);
+                setFeeBills(feesReconciled.feeBills);
+                setFeeReceipts(feesReconciled.feeReceipts);
+              }
+              const alumReconciled = reconcileGraduatedAlumni({
+                students: feesReconciled.students,
                 alumniRecords: Array.isArray(serverStores.alumni_records) ? serverStores.alumni_records : [],
                 graduationPostings: Array.isArray(serverStores.graduation_postings) ? serverStores.graduation_postings : [],
                 graduationListEntries: Array.isArray(serverStores.graduation_list_entries) ? serverStores.graduation_list_entries : [],

@@ -542,17 +542,16 @@ export class DataConsistencyService {
 
     const studentIdSet = new Set(students.map(s => s.id));
 
-    // 4.1 Reconcile Fee Receipts to active students (Preserve historical student references)
+    // 4.1 Reconcile Fee Receipts to active students (Preserve historical & canonical IDs)
     for (const receipt of feeReceipts) {
       if (!receipt.studentId || !studentIdSet.has(receipt.studentId)) {
         recordIssue("FINANCIAL_LEDGER", "INFO", "fee_receipts", receipt.id, `Fee receipt ${receipt.id} references historical student record (${receipt.studentName || receipt.admissionNo || receipt.studentId}); historical ledger preserved.`, false, "Historical ledger record preserved");
       }
 
-      if (!receipt.id.startsWith("REC-")) {
-        const oldId = receipt.id;
+      if (!receipt.id) {
         receipt.id = getNextReceiptNumber(feeReceipts, 2026);
         feeReceiptsModified = true;
-        recordIssue("FINANCIAL_LEDGER", "INFO", "fee_receipts", oldId, `Normalized receipt ID from ${oldId} to ${receipt.id}`, true, "Standardized receipt ID");
+        recordIssue("FINANCIAL_LEDGER", "INFO", "fee_receipts", receipt.id, `Assigned missing receipt ID ${receipt.id}`, true, "Standardized receipt ID");
       }
     }
 
@@ -567,14 +566,28 @@ export class DataConsistencyService {
       }
     }
 
+    // Index all bills per student so multi-term fee bills (Term 1, 2, 3) are never collapsed onto Term 1
+    const studentBillsMap = new Map<string, StudentFeeBill[]>();
+    for (const bill of feeBills) {
+      if (!bill?.studentId) continue;
+      if (!studentBillsMap.has(bill.studentId)) {
+        studentBillsMap.set(bill.studentId, []);
+      }
+      studentBillsMap.get(bill.studentId)!.push(bill);
+    }
+
     // 4.2 Reconcile Fee Bills & Student Balances
     for (const st of students) {
       const validStudentReceipts = studentReceiptsMap.get(st.id) || [];
       const computedStudentPaid = validStudentReceipts.reduce((sum, r) => sum + (Number(r.amountPaid) || 0), 0);
 
-      let studentBill = feeBills.find(b => b.studentId === st.id);
+      const stBills = studentBillsMap.get(st.id) || [];
 
-      if (!studentBill) {
+      if (stBills.length === 0) {
+        // Do not generate synthetic invoices for Graduated alumni or linked legacy twin profiles
+        if (st.status === "Graduated" || (st as any).canonicalBillingStudentId) {
+          continue;
+        }
         // Create initial invoice if missing using learner's accredited course fee structure
         const course = resolveStudentCourse(st);
         const feeStructure = getCourseFeeStructure(course.id);
@@ -582,7 +595,7 @@ export class DataConsistencyService {
         const tuitionPortion = feeStructure.voteheadItems?.find(v => v.voteheadCode === "TUI")?.term1Amount || Math.round((course.tuitionFee || 25000) * 0.45);
         const computedBalance = Math.max(0, termBilled - computedStudentPaid);
 
-        studentBill = {
+        const newBill: StudentFeeBill = {
           id: `BILL-2026-T1-${st.admissionNo.replace(/[^A-Za-z0-9]/g, "")}`,
           studentId: st.id,
           termId: "Y2026-T1",
@@ -604,37 +617,43 @@ export class DataConsistencyService {
             }
           ]
         };
-        feeBills.push(studentBill);
+        feeBills.push(newBill);
+        stBills.push(newBill);
         feeBillsModified = true;
-        recordIssue("FINANCIAL_LEDGER", "WARNING", "fee_bills", studentBill.id, `Student ${st.fullName} lacked fee invoice; generated course invoice for ${course.name}`, true, `Created invoice for KES ${termBilled} (Tuition: KES ${tuitionPortion})`);
-      } else {
-        const billTotal = Number(studentBill.totalAmount || studentBill.totalBilled || 0);
-        studentBill.totalAmount = billTotal;
-        studentBill.totalBilled = billTotal;
+        recordIssue("FINANCIAL_LEDGER", "WARNING", "fee_bills", newBill.id, `Student ${st.fullName} lacked fee invoice; generated course invoice for ${course.name}`, true, `Created invoice for KES ${termBilled} (Tuition: KES ${tuitionPortion})`);
+      } else if (stBills.length === 1 && !String(stBills[0].id || "").startsWith("FB-UPD-")) {
+        const singleBill = stBills[0];
+        const billTotal = Number(singleBill.totalAmount || singleBill.totalBilled || 0);
+        singleBill.totalAmount = billTotal;
+        singleBill.totalBilled = billTotal;
 
-        if (studentBill.paidAmount !== computedStudentPaid) {
-          recordIssue("FINANCIAL_LEDGER", "INFO", "fee_bills", studentBill.id, `Bill ${studentBill.id} paid amount was KES ${studentBill.paidAmount}, reconciled to receipts total KES ${computedStudentPaid}`, true, `Synchronized bill paid amount`);
-          studentBill.paidAmount = computedStudentPaid;
+        if (singleBill.paidAmount !== computedStudentPaid) {
+          recordIssue("FINANCIAL_LEDGER", "INFO", "fee_bills", singleBill.id, `Bill ${singleBill.id} paid amount was KES ${singleBill.paidAmount}, reconciled to receipts total KES ${computedStudentPaid}`, true, `Synchronized bill paid amount`);
+          singleBill.paidAmount = computedStudentPaid;
           feeBillsModified = true;
         }
 
-        const expectedBalance = Math.max(0, billTotal - (studentBill.discount || 0) - computedStudentPaid);
-        if (studentBill.balance !== expectedBalance) {
-          studentBill.balance = expectedBalance;
+        const expectedBalance = Math.max(0, billTotal - (singleBill.discount || 0) - computedStudentPaid);
+        if (singleBill.balance !== expectedBalance) {
+          singleBill.balance = expectedBalance;
           feeBillsModified = true;
         }
 
         const expectedStatus = expectedBalance <= 0 ? "PAID" : (computedStudentPaid > 0 ? "PARTIAL" : "UNPAID");
-        if (studentBill.status !== expectedStatus) {
-          studentBill.status = expectedStatus;
+        if (singleBill.status !== expectedStatus) {
+          singleBill.status = expectedStatus;
           feeBillsModified = true;
         }
       }
 
-      // 4.3 Reconcile student entity state with computed bill & receipts
-      const finalBalance = studentBill.balance;
-      const finalPaid = studentBill.paidAmount;
-      const finalBilled = studentBill.totalBilled;
+      // 4.3 Reconcile student entity state across ALL term bills for this student
+      const finalBilled = stBills.reduce(
+        (sum, b) => sum + Math.max(0, (Number(b.totalAmount || b.totalBilled || 0) - Number(b.discount || 0))),
+        0
+      );
+      const billsPaidSum = stBills.reduce((sum, b) => sum + (Number(b.paidAmount) || 0), 0);
+      const finalPaid = Math.max(billsPaidSum, computedStudentPaid);
+      const finalBalance = stBills.reduce((sum, b) => sum + Math.max(0, Number(b.balance) || 0), 0);
       const finalStanding: "Paid" | "Partial" | "Unpaid" = finalBalance <= 0 ? "Paid" : (finalPaid > 0 ? "Partial" : "Unpaid");
       const finalDebarred = finalBalance > 0;
 

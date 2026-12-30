@@ -29,6 +29,7 @@ import {
 } from "./src/server/applicationAlertService";
 import { applyCatalogAndFeeChangesToStores } from "./src/db/catalogUpgradeSync";
 import { reconcileGraduatedAlumni, reconcileUserAccounts } from "./src/utils/reconcileUsersAndAlumni";
+import { reconcileUpdatedFeesLedger } from "./src/utils/reconcileUpdatedFeesLedger";
 
 // Load environment configuration: prioritize actual credentials and ignore placeholder strings
 dotenv.config();
@@ -305,11 +306,50 @@ async function startServer() {
     console.warn("[Catalog Upgrade Sync Notice]:", catalogErr?.message || catalogErr);
   }
 
-  // Non-destructive Boot Reconciliation: Promote passed-ceremony graduands into Alumni
-  // and canonicalize user_accounts cleanly against live Staff & Students.
+  // Non-destructive Boot Reconciliation: Reconcile updated Excel fees ledger,
+  // promote passed-ceremony graduands into Alumni, and canonicalize user_accounts.
   try {
-    const liveStudentsBoot = (inMemoryStores.get("students") as any[]) || [];
+    let liveStudentsBoot = (inMemoryStores.get("students") as any[]) || [];
     if (liveStudentsBoot.length > 0) {
+      const feesSync = reconcileUpdatedFeesLedger({
+        students: liveStudentsBoot,
+        feeBills: (inMemoryStores.get("fee_bills") as any[]) || [],
+        feeReceipts: (inMemoryStores.get("fee_receipts") as any[]) || [],
+        currentVersion: (inMemoryStores.get("updated_fees_ledger_version") as string) || null,
+      });
+      if (feesSync.stats.changed) {
+        inMemoryStores.set("students", feesSync.students);
+        inMemoryStores.set("fee_bills", feesSync.feeBills);
+        inMemoryStores.set("fee_receipts", feesSync.feeReceipts);
+        inMemoryStores.set("updated_fees_ledger_version", feesSync.version);
+        liveStudentsBoot = feesSync.students;
+        if (pgConnectedAtBoot) {
+          await saveToVpsPostgres("students", feesSync.students);
+          await saveToVpsPostgres("fee_bills", feesSync.feeBills);
+          await saveToVpsPostgres("fee_receipts", feesSync.feeReceipts);
+          await saveToVpsPostgres("updated_fees_ledger_version", feesSync.version);
+          if (feesSync.retiredBillIds.length > 0) {
+            await queryVpsDatabase(
+              "DELETE FROM student_fee_bills WHERE id = ANY($1::text[])",
+              [feesSync.retiredBillIds]
+            ).catch(() => {});
+          }
+          if (feesSync.retiredReceiptIds.length > 0) {
+            await queryVpsDatabase(
+              "DELETE FROM fee_receipts WHERE id = ANY($1::text[])",
+              [feesSync.retiredReceiptIds]
+            ).catch(() => {});
+          }
+          syncStoreToRelational("students", feesSync.students).catch(() => {});
+          syncStoreToRelational("fee_bills", feesSync.feeBills).catch(() => {});
+          syncStoreToRelational("fee_receipts", feesSync.feeReceipts).catch(() => {});
+        }
+        persistServerStores(inMemoryStores);
+        console.log(
+          `[Boot Fees Sync] Version=${feesSync.version}, addedStudents=${feesSync.stats.addedStudentsCount}, retiredBills=${feesSync.stats.retiredOrphanAndDupBillsCount}, canonicalBills=${feesSync.feeBills.length}, receipts=${feesSync.feeReceipts.length}, totalBilled=${feesSync.stats.totalBilledSum}, totalPaid=${feesSync.stats.totalPaidSum}, totalBalance=${feesSync.stats.totalBalanceSum}`
+        );
+      }
+
       const alumSync = reconcileGraduatedAlumni({
         students: liveStudentsBoot,
         alumniRecords: (inMemoryStores.get("alumni_records") as any[]) || [],
