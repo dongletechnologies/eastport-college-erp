@@ -43,6 +43,7 @@ jobs:
           npx tsx tests/developerUserAppPortal.test.ts
           npx tsx tests/applicationAlerts.test.ts
           npx tsx tests/updatedFeesLedgerReconciliation.test.ts
+          npx tsx tests/accreditationModule.test.ts
 
       - name: Production Bundle Build (Vite Frontend & Node Backend)
         run: npm run build

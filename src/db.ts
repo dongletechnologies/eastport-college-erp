@@ -4,6 +4,7 @@
  */
 
 import { reconcileUserAccounts } from "./utils/reconcileUsersAndAlumni";
+import { DEFAULT_ACCREDITATIONS } from "./utils/accreditationRegistry";
 import {
   UserRole,
   StudentStatus,
@@ -145,7 +146,8 @@ const INITIAL_PROFILE: SchoolProfile = {
   bankBranch: "Kericho CBD Branch - Chai Plaza / Nairobi",
   bankAccountName: "EASTPORT INTERNATIONAL TRAINING COLLEGE - MAIN TUITION COLLECTION",
   mpesaPaybill: "888880",
-  isOnboarded: true
+  isOnboarded: true,
+  accreditations: DEFAULT_ACCREDITATIONS
 };
 
 const INITIAL_ACADEMIC_YEARS: AcademicYear[] = [
@@ -79196,8 +79198,15 @@ export class EastportCollegeDatabase {
           mergedProfile.knecCode = "518112";
           profileUpdated = true;
         }
-        if (!mergedProfile.cdaccCode || mergedProfile.cdaccCode !== "0350007") {
+        if (!mergedProfile.cdaccCode && !Array.isArray(currentProfile.accreditations)) {
           mergedProfile.cdaccCode = "0350007";
+          profileUpdated = true;
+        }
+        if (!Array.isArray(currentProfile.accreditations)) {
+          mergedProfile.accreditations = DEFAULT_ACCREDITATIONS.map((d) => ({
+            ...d,
+            code: d.systemField && (mergedProfile as any)[d.systemField] ? String((mergedProfile as any)[d.systemField]) : d.code,
+          }));
           profileUpdated = true;
         }
         if (profileUpdated) {

@@ -1095,6 +1095,22 @@ export interface SystemAuditLog {
 // ==========================================
 // 20. SYSTEM SETTINGS
 // ==========================================
+export interface AccreditationRecord {
+  id: string;
+  body: string;
+  label: string;
+  code: string;
+  category?: "Regulatory Registration" | "Examination Body" | "Placement & Funding" | "Statutory License" | "Other";
+  status?: "Active / Accredited" | "Pending Renewal" | "Provisional" | "Archived";
+  issuedDate?: string;
+  expiryDate?: string;
+  notes?: string;
+  isPrimary?: boolean;
+  systemField?: "moeRegNumber" | "knecCode" | "nemisCode" | "cdaccCode" | "kraPin";
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
 export interface SchoolProfile {
   id?: string;
   name: string;
@@ -1142,6 +1158,7 @@ export interface SchoolProfile {
   bankBranch?: string;
   bankAccountName?: string;
   isOnboarded?: boolean;
+  accreditations?: AccreditationRecord[];
 }
 
 // ==========================================

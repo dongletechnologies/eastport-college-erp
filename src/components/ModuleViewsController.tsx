@@ -29,6 +29,11 @@ import TranscriptStandalonePage from "./TranscriptStandalonePage";
 import MarksAuditStandalonePage from "./MarksAuditStandalonePage";
 import { generateUnifiedTranscriptPDF } from "../lib/generateTranscriptPDF";
 import { KraEtimsSettingsCard } from "./KraEtimsSettingsCard";
+import { AccreditationManagerPanel } from "./AccreditationManagerPanel";
+import {
+  canManageAccreditations,
+  resolveAccreditationsFromProfile,
+} from "../utils/accreditationRegistry";
 import VpsDatabaseDiagnosticWidget from "./VpsDatabaseDiagnosticWidget";
 import { ApplicantCsvImporter } from "./ApplicantCsvImporter";
 import ExamAccessCardModule from "./ExamAccessCardModule";
@@ -1881,7 +1886,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
   // 5b. Bulk SMS Composer & Communication states
   const [commSubTab, setCommSubTab] = useState<"group_broadcast" | "sms_automation" | "bulk_composer" | "direct_messages" | "outbox_console">("group_broadcast");
-  const [settingsSubTab, setSettingsSubTab] = useState<"profile" | "paybill_api" | "sms_otp" | "kra_etims" | "db_cloud" | "schools_dir" | "website_cms">("profile");
+  const [settingsSubTab, setSettingsSubTab] = useState<"profile" | "accreditation" | "paybill_api" | "sms_otp" | "kra_etims" | "db_cloud" | "schools_dir" | "website_cms">("profile");
   const [portalCmsModalOpen, setPortalCmsModalOpen] = useState(false);
   const [portalCmsContent, setPortalCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
   const [smsGateway, setSmsGateway] = useState<"school_messages" | "eastport_gateway" | "dongle_tech" | "">("");
@@ -7757,10 +7762,11 @@ export default function ModuleViewsController(props: ControllerProps) {
   };
 
     const [profileSavedSuccess, setProfileSavedSuccess] = useState<boolean>(false);
+  const canManageSchoolSettings = isSuperAdmin || canManageAccreditations(props.currentUser, props.role);
 
   const handleExplicitSaveProfile = () => {
-    if (!isSuperAdmin) {
-      alert("Access Denied: Only Super Admin accounts are authorized to modify school profile details and directory settings.");
+    if (!canManageSchoolSettings) {
+      alert("Access Denied: Only School Admins and Principal are authorized to modify school profile and accreditation details.");
       return;
     }
     props.onUpdateProfile({ ...props.profile });
@@ -7773,14 +7779,21 @@ export default function ModuleViewsController(props: ControllerProps) {
 
   // 10. Update Settings
   const handleSaveSettings = (field: keyof SchoolProfile, val: any) => {
-    if (!isSuperAdmin) {
-      alert("Access Denied: Only Super Admin accounts are authorized to modify school profile details and directory settings.");
+    if (!canManageSchoolSettings) {
+      alert("Access Denied: Only School Admins and Principal are authorized to modify school profile details and directory settings.");
       return;
     }
-    props.onUpdateProfile({
+    const nextProfile: SchoolProfile = {
       ...props.profile,
       [field]: val,
-    });
+    };
+    if (field === "moeRegNumber" || field === "knecCode" || field === "nemisCode" || field === "cdaccCode") {
+      const currentAccs = resolveAccreditationsFromProfile(props.profile);
+      nextProfile.accreditations = currentAccs.map((item) =>
+        item.systemField === field ? { ...item, code: String(val || "").trim(), updatedBy: props.currentUser?.fullName || props.role } : item
+      );
+    }
+    props.onUpdateProfile(nextProfile);
     logAction("Settings Override", `Updated settings value for ${field}`);
   };
 
@@ -38510,6 +38523,19 @@ export default function ModuleViewsController(props: ControllerProps) {
 
               <button
                 type="button"
+                onClick={() => setSettingsSubTab("accreditation")}
+                className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
+                  effectiveSubTab === "accreditation"
+                    ? "border-emerald-600 text-emerald-700 bg-emerald-50/80 font-extrabold"
+                    : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+                }`}
+              >
+                <Award className="w-4 h-4 text-emerald-600" />
+                <span>Accreditation &amp; Licensing ({resolveAccreditationsFromProfile(props.profile).length})</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setSettingsSubTab("paybill_api")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
                   effectiveSubTab === "paybill_api"
@@ -39124,6 +39150,14 @@ export default function ModuleViewsController(props: ControllerProps) {
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-black uppercase shadow-3xs font-mono">
                           ● ACTIVE SYNC
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => setSettingsSubTab("accreditation")}
+                          className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-extrabold shadow-3xs transition-colors cursor-pointer"
+                        >
+                          <Award className="w-3 h-3" />
+                          <span>Manage Accreditations</span>
+                        </button>
                       </div>
                     </div>
 
@@ -39335,6 +39369,21 @@ export default function ModuleViewsController(props: ControllerProps) {
                     props.onUpdateFeeReceipts(EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || []);
                   }
                 }}
+              />
+            </div>
+          )}
+
+          {/* Sub Tab 1B: Institutional Accreditation & Licensing */}
+          {effectiveSubTab === "accreditation" && (
+            <div className="space-y-4 animate-fadeIn">
+              <AccreditationManagerPanel
+                profile={props.profile}
+                canManage={canManageSchoolSettings}
+                actorName={(props.currentUser as any)?.fullName || props.role || "School Administration"}
+                onUpdateProfile={(nextProfile) => {
+                  props.onUpdateProfile(nextProfile);
+                }}
+                onAuditLog={logAction}
               />
             </div>
           )}
