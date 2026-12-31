@@ -377,6 +377,12 @@ export class DataConsistencyService {
     let parentsModified = false;
 
     const classIdSet = new Set(classes.map(c => c.id));
+    const userByAdmLower = new Map<string, UserAccount>();
+    const userByIdMap = new Map<string, UserAccount>();
+    for (const u of userAccounts) {
+      if (u.id) userByIdMap.set(u.id, u);
+      if (u.admissionNo) userByAdmLower.set(u.admissionNo.toLowerCase(), u);
+    }
 
     // Ensure student record consistency across all enrolled scholars
 
@@ -428,11 +434,9 @@ export class DataConsistencyService {
       }
 
       // 3.4 Ensure Student User Account Exists & is synchronized
-      const studentAccount = userAccounts.find(u => 
-        (u.admissionNo && st.admissionNo && u.admissionNo.toLowerCase() === st.admissionNo.toLowerCase()) ||
-        u.id === `usr-${st.id}` ||
-        (u.email || "").includes(st.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, ""))
-      );
+      const studentAccount =
+        (st.admissionNo ? userByAdmLower.get(st.admissionNo.toLowerCase()) : undefined) ||
+        userByIdMap.get(`usr-${st.id}`);
       if (!studentAccount) {
         const studentEmail = `${st.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, ".")}@eastportinternationalcollege.ac.ke`;
         const newAccount: UserAccount = {
@@ -451,6 +455,8 @@ export class DataConsistencyService {
           createdAt: nowStr
         };
         userAccounts.push(newAccount);
+        userByIdMap.set(newAccount.id, newAccount);
+        if (newAccount.admissionNo) userByAdmLower.set(newAccount.admissionNo.toLowerCase(), newAccount);
         userAccountsModified = true;
         recordIssue("USER_ACCOUNTS", "INFO", "user_accounts", newAccount.id, `Auto-provisioned student portal login for ${st.fullName} (${st.admissionNo})`, true, "Created student user account");
       } else {
@@ -766,11 +772,24 @@ export class DataConsistencyService {
     const staffIdSet = new Set(staff.map(st => st.id));
 
     // 6.1 Validate Student Course Enrollments & Class Alignment
+    const activeEnrollmentByStudentId = new Map<string, StudentCourseEnrollmentRecord>();
+    for (const enr of studentCourseEnrollments) {
+      if (enr.status === "Active" && enr.studentId && !activeEnrollmentByStudentId.has(enr.studentId)) {
+        activeEnrollmentByStudentId.set(enr.studentId, enr);
+      }
+    }
+    const courseByIdOrCode = new Map<string, typeof EASTPORT_COURSES_CATALOG[number]>();
+    for (const c of EASTPORT_COURSES_CATALOG) {
+      if (c.id) courseByIdOrCode.set(c.id, c);
+      if (c.code) courseByIdOrCode.set(c.code, c);
+    }
+
     for (const student of students) {
-      let enrollment = studentCourseEnrollments.find(e => e.studentId === student.id && e.status === "Active");
-      const matchingCourse = EASTPORT_COURSES_CATALOG.find(c => 
-        c.id === student.classId || c.code === student.classId || c.name.toLowerCase().includes(student.classId.toLowerCase())
-      ) || EASTPORT_COURSES_CATALOG[0];
+      let enrollment = activeEnrollmentByStudentId.get(student.id);
+      const matchingCourse =
+        courseByIdOrCode.get(student.classId) ||
+        EASTPORT_COURSES_CATALOG.find(c => c.name.toLowerCase().includes((student.classId || "").toLowerCase())) ||
+        EASTPORT_COURSES_CATALOG[0];
 
       if (!enrollment) {
         const courseUnits = matchingCourse?.units?.map(u => u.unitCode) || [];
@@ -792,6 +811,7 @@ export class DataConsistencyService {
           notes: "Synchronized active course curriculum enrollment"
         };
         studentCourseEnrollments.push(enrollment);
+        activeEnrollmentByStudentId.set(student.id, enrollment);
         enrollmentsModified = true;
         recordIssue("ACADEMIC_CURRICULUM", "INFO", "student_course_enrollments", student.id, `Created missing course enrollment for student ${student.fullName} (${matchingCourse?.name})`, true, "Auto-enrolled in course curriculum");
       }

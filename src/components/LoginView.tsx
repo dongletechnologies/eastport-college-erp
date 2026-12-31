@@ -116,7 +116,9 @@ export default function LoginView({
     INITIAL_USER_ACCOUNTS.forEach(u => map.set(u.id, u));
     stored.forEach(u => map.set(u.id, u));
     const merged = Array.from(map.values());
-    EastportCollegeDatabase.save("user_accounts", merged);
+    if (merged.length !== stored.length) {
+      EastportCollegeDatabase.save("user_accounts", merged, { skipServerPush: true });
+    }
     return merged;
   });
 

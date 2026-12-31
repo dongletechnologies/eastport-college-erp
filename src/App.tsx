@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Sidebar from "./components/Sidebar";
 import DashboardView from "./components/DashboardView";
 import TimetablingView from "./components/TimetablingView";
@@ -114,19 +114,6 @@ if (typeof window !== "undefined") {
 }
 
 export default function App() {
-  // Run non-blocking local-only data consistency audit in idle background slice after mount
-  // Strictly read-only with respect to the live VPS database (never pushes background mutations)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        DataConsistencyService.enforceGlobalConsistency({ logAuditTrail: false, skipServerPush: true });
-      } catch (err) {
-        console.warn("[Background Consistency Audit]:", err);
-      }
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, []);
-
   // 2. Load React States with local persisted tables on mount
   const [profile, setProfile] = useState<SchoolProfile>(() => EastportCollegeDatabase.get<SchoolProfile>("profile"));
   const [years, setYears] = useState<AcademicYear[]>(() => EastportCollegeDatabase.get<AcademicYear[]>("years"));
@@ -401,6 +388,19 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     return (localStorage.getItem("eastport_college_is_logged_in") === "true" || localStorage.getItem("dongle_scholar_is_logged_in") === "true" || localStorage.getItem("myshule_is_logged_in") === "true");
   });
+
+  // Run background consistency audit strictly when authenticated (never stall public website or login page)
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const timer = setTimeout(() => {
+      try {
+        DataConsistencyService.enforceGlobalConsistency({ logAuditTrail: false, skipServerPush: true });
+      } catch (err) {
+        console.warn("[Background Consistency Audit]:", err);
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [isLoggedIn]);
 
   // Offline Sync State
   const [isOffline, setIsOffline] = useState<boolean>(() => {
@@ -851,12 +851,33 @@ export default function App() {
     };
   }, []);
 
-  // Pull initial data stores from server on mount to ensure persistent multi-user data stickiness
+  // Pull initial data stores from server on mount & upgrade to full ERP stores upon login
+  const hasPulledFullStoresRef = useRef<boolean>(false);
   useEffect(() => {
     let isMounted = true;
+    const isInitialPublicOnly =
+      !isLoggedIn &&
+      typeof window !== "undefined" &&
+      (() => {
+        const rk = resolveAppRouteKind(
+          getCurrentRoutePath(),
+          false,
+          /EastportMobileApp/i.test(navigator.userAgent || "") || Boolean((window as any).EastportAndroidBridge)
+        );
+        return rk === "website" || rk === "apply";
+      })();
+
+    if (hasPulledFullStoresRef.current) return;
+    if (!isInitialPublicOnly) {
+      hasPulledFullStoresRef.current = true;
+    }
+
     const pullInitialServerStores = async () => {
       try {
-        const res = await fetch("/api/sync/pull");
+        const pullUrl = isInitialPublicOnly
+          ? "/api/sync/pull?keys=profile,events,website_cms,courses,graduation_postings,graduation_list_entries,fee_structures"
+          : "/api/sync/pull";
+        const res = await fetch(pullUrl);
         if (res.ok && isMounted) {
           const json = await res.json();
           if (json?.stores && typeof json.stores === "object") {
@@ -1036,8 +1057,8 @@ export default function App() {
               setTimeout(() => window.dispatchEvent(new CustomEvent("eastport_graduation_synced")), 150);
             }
 
-            // 2. SECOND: Persist stores into local cache using idle time-slicing so browser rendering and interaction never freeze
-            const skipKeys = new Set(["consistency_audit_report"]);
+            // 2. SECOND: Persist stores into local cache using non-blocking yields so browser rendering never freezes
+            const skipKeys = new Set(["consistency_audit_report", "audit_logs"]);
             const entriesToPersist = Object.entries(serverStores).filter(
               ([k, v]) => v !== undefined && v !== null && !skipKeys.has(k)
             );
@@ -1046,14 +1067,17 @@ export default function App() {
               if (!isMounted || index >= items.length) return;
               const [k, v] = items[index];
               try {
-                EastportCollegeDatabase.save(k, v, { skipServerPush: true });
+                EastportCollegeDatabase.save(k, v, {
+                  skipServerPush: true,
+                  skipLocalStorage: isInitialPublicOnly,
+                });
               } catch (saveErr) {
                 console.warn(`[Sync Pull] Local storage write skipped for key "${k}":`, saveErr);
               }
               if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-                (window as any).requestIdleCallback(() => persistInChunks(items, index + 1), { timeout: 100 });
+                (window as any).requestIdleCallback(() => persistInChunks(items, index + 1), { timeout: 250 });
               } else {
-                setTimeout(() => persistInChunks(items, index + 1), 16);
+                setTimeout(() => persistInChunks(items, index + 1), 24);
               }
             };
             persistInChunks(entriesToPersist);
@@ -1065,7 +1089,7 @@ export default function App() {
     };
     pullInitialServerStores();
     return () => { isMounted = false; };
-  }, []);
+  }, [isLoggedIn]);
 
   const handleSyncQueue = () => {
     if (pendingSyncQueue.length === 0) {
@@ -1419,6 +1443,21 @@ export default function App() {
       email: profile.email
     };
   };
+
+  const currentRoleNotifs = useMemo(() => {
+    if (!isLoggedIn) return [];
+    return getRoleNotifications(simulatedRole, dms);
+  }, [isLoggedIn, simulatedRole, dms, applicants.length, feeReceipts.length, students.length, events.length]);
+
+  const unreadNotifCount = useMemo(
+    () => currentRoleNotifs.filter((n) => !readNotificationIds.includes(n.id)).length,
+    [currentRoleNotifs, readNotificationIds]
+  );
+
+  const hasHighPriorityNotif = useMemo(
+    () => currentRoleNotifs.some((n) => n.priority === "high" && !readNotificationIds.includes(n.id)),
+    [currentRoleNotifs, readNotificationIds]
+  );
 
   // Helper log callback
   const handleLogActionAndAudit = (action: string, details: string) => {
@@ -2284,46 +2323,38 @@ export default function App() {
             </button>
 
             {/* Mobile Notification Bell */}
-            {(() => {
-              const currentRoleNotifs = getRoleNotifications(simulatedRole, dms);
-              const unreadNotifCount = currentRoleNotifs.filter(n => !readNotificationIds.includes(n.id)).length;
-              const hasHighPriority = currentRoleNotifs.some(n => n.priority === "high" && !readNotificationIds.includes(n.id));
+            <div className="relative">
+              <NotificationBellButton
+                isOpen={notificationsOpen}
+                unreadCount={unreadNotifCount}
+                hasHighPriority={hasHighPriorityNotif}
+                simulatedRole={simulatedRole}
+                onClick={() => {
+                  setNotificationsOpen(!notificationsOpen);
+                  if (!notificationsOpen) {
+                    handleLogActionAndAudit("Notifications Checked", `Opened notifications popover for role ${simulatedRole}`);
+                  }
+                }}
+              />
 
-              return (
-                <div className="relative">
-                  <NotificationBellButton
-                    isOpen={notificationsOpen}
-                    unreadCount={unreadNotifCount}
-                    hasHighPriority={hasHighPriority}
-                    simulatedRole={simulatedRole}
-                    onClick={() => {
-                      setNotificationsOpen(!notificationsOpen);
-                      if (!notificationsOpen) {
-                        handleLogActionAndAudit("Notifications Checked", `Opened notifications popover for role ${simulatedRole}`);
-                      }
-                    }}
-                  />
-
-                  <NotificationPopover
-                    isOpen={notificationsOpen}
-                    onClose={() => setNotificationsOpen(false)}
-                    simulatedRole={simulatedRole}
-                    onNavigate={(tabId) => setActiveTab(tabId)}
-                    handleLogActionAndAudit={handleLogActionAndAudit}
-                    readNotificationIds={readNotificationIds}
-                    onMarkAsRead={(id) => {
-                      if (!readNotificationIds.includes(id)) {
-                        setReadNotificationIds(prev => [...prev, id]);
-                      }
-                    }}
-                    onMarkAllAsRead={(ids) => {
-                      setReadNotificationIds(prev => Array.from(new Set([...prev, ...ids])));
-                    }}
-                    dms={dms}
-                  />
-                </div>
-              );
-            })()}
+              <NotificationPopover
+                isOpen={notificationsOpen}
+                onClose={() => setNotificationsOpen(false)}
+                simulatedRole={simulatedRole}
+                onNavigate={(tabId) => setActiveTab(tabId)}
+                handleLogActionAndAudit={handleLogActionAndAudit}
+                readNotificationIds={readNotificationIds}
+                onMarkAsRead={(id) => {
+                  if (!readNotificationIds.includes(id)) {
+                    setReadNotificationIds(prev => [...prev, id]);
+                  }
+                }}
+                onMarkAllAsRead={(ids) => {
+                  setReadNotificationIds(prev => Array.from(new Set([...prev, ...ids])));
+                }}
+                dms={dms}
+              />
+            </div>
 
             {/* Mobile Profile Avatar Button (Opens User Profile Dossier) */}
             {(() => {
@@ -2395,46 +2426,38 @@ export default function App() {
             <div className="flex items-center gap-2">
               
               {/* Redesigned Notification Bell Button with live badge & popover */}
-              {(() => {
-                const currentRoleNotifs = getRoleNotifications(simulatedRole, dms);
-                const unreadNotifCount = currentRoleNotifs.filter(n => !readNotificationIds.includes(n.id)).length;
-                const hasHighPriority = currentRoleNotifs.some(n => n.priority === "high" && !readNotificationIds.includes(n.id));
+              <div className="relative">
+                <NotificationBellButton
+                  isOpen={notificationsOpen}
+                  unreadCount={unreadNotifCount}
+                  hasHighPriority={hasHighPriorityNotif}
+                  simulatedRole={simulatedRole}
+                  onClick={() => {
+                    setNotificationsOpen(!notificationsOpen);
+                    if (!notificationsOpen) {
+                      handleLogActionAndAudit("Notifications Checked", `Opened notifications popover for role ${simulatedRole}`);
+                    }
+                  }}
+                />
 
-                return (
-                  <div className="relative">
-                    <NotificationBellButton
-                      isOpen={notificationsOpen}
-                      unreadCount={unreadNotifCount}
-                      hasHighPriority={hasHighPriority}
-                      simulatedRole={simulatedRole}
-                      onClick={() => {
-                        setNotificationsOpen(!notificationsOpen);
-                        if (!notificationsOpen) {
-                          handleLogActionAndAudit("Notifications Checked", `Opened notifications popover for role ${simulatedRole}`);
-                        }
-                      }}
-                    />
-
-                    <NotificationPopover
-                      isOpen={notificationsOpen}
-                      onClose={() => setNotificationsOpen(false)}
-                      simulatedRole={simulatedRole}
-                      onNavigate={(tabId) => setActiveTab(tabId)}
-                      handleLogActionAndAudit={handleLogActionAndAudit}
-                      readNotificationIds={readNotificationIds}
-                      onMarkAsRead={(id) => {
-                        if (!readNotificationIds.includes(id)) {
-                          setReadNotificationIds(prev => [...prev, id]);
-                        }
-                      }}
-                      onMarkAllAsRead={(ids) => {
-                        setReadNotificationIds(prev => Array.from(new Set([...prev, ...ids])));
-                      }}
-                      dms={dms}
-                    />
-                  </div>
-                );
-              })()}
+                <NotificationPopover
+                  isOpen={notificationsOpen}
+                  onClose={() => setNotificationsOpen(false)}
+                  simulatedRole={simulatedRole}
+                  onNavigate={(tabId) => setActiveTab(tabId)}
+                  handleLogActionAndAudit={handleLogActionAndAudit}
+                  readNotificationIds={readNotificationIds}
+                  onMarkAsRead={(id) => {
+                    if (!readNotificationIds.includes(id)) {
+                      setReadNotificationIds(prev => [...prev, id]);
+                    }
+                  }}
+                  onMarkAllAsRead={(ids) => {
+                    setReadNotificationIds(prev => Array.from(new Set([...prev, ...ids])));
+                  }}
+                  dms={dms}
+                />
+              </div>
 
               {/* Plus calendar icon button */}
               <button 

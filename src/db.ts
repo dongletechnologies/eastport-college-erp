@@ -79099,49 +79099,6 @@ export class EastportCollegeDatabase {
         return acc;
       });
 
-      // Rigorous deduplication across all user_accounts to guarantee zero double accounts
-      const uniqueAccountsMap = new Map<string, any>();
-      newAccs.forEach((acc: any) => {
-        if (!acc || !acc.fullName) return;
-        const normName = acc.fullName.trim().toUpperCase();
-        if (normName === "" || normName.includes("VACANT")) return;
-        const cleanEmail = (acc.email || "").trim().toLowerCase();
-        const cleanEmp = (acc.employeeNo || "").trim().toLowerCase();
-        const cleanAdm = (acc.admissionNo || "").trim().toLowerCase();
-
-        let matchKey: string | null = null;
-        for (const [k, existing] of uniqueAccountsMap.entries()) {
-          const exName = (existing.fullName || "").trim().toUpperCase();
-          const exEmail = (existing.email || "").trim().toLowerCase();
-          const exEmp = (existing.employeeNo || "").trim().toLowerCase();
-          const exAdm = (existing.admissionNo || "").trim().toLowerCase();
-
-          if (
-            (acc.id && existing.id && acc.id.toLowerCase() === existing.id.toLowerCase()) ||
-            (cleanEmail && exEmail && cleanEmail === exEmail) ||
-            (cleanEmp && exEmp && cleanEmp === exEmp) ||
-            (cleanAdm && exAdm && cleanAdm === exAdm) ||
-            (normName && exName && normName === exName && acc.role === existing.role)
-          ) {
-            matchKey = k;
-            break;
-          }
-        }
-
-        if (matchKey) {
-          const existing = uniqueAccountsMap.get(matchKey)!;
-          uniqueAccountsMap.set(matchKey, {
-            ...existing,
-            ...acc,
-            status: existing.status === "Active" || acc.status === "Active" ? "Active" : acc.status,
-            password: existing.password || acc.password || "1234",
-            passwordHash: existing.passwordHash || acc.passwordHash || "1234"
-          });
-        } else {
-          uniqueAccountsMap.set(acc.id || cleanEmail || `${normName}-${acc.role}`, acc);
-        }
-      });
-
       newAccs = reconcileUserAccounts({
         userAccounts: newAccs,
         staff: this.get<Staff[]>("staff") || INITIAL_STAFF,
@@ -79293,33 +79250,33 @@ export class EastportCollegeDatabase {
       console.warn("Parent purge notice:", e);
     }
 
-    // 5b. Anti-Duplication Governor: Ensure no duplicate students, staff, or accounts from previous onboarding runs
+    // 5b. Anti-Duplication Governor (O(N) indexed deduplication for instant startup)
     try {
-      // 1. Deduplicate students (guaranteeing 0 double students from previous onboarding runs)
       const storedStudents = this.get<Student[]>("students") || [];
       if (storedStudents.length > 0) {
         const uniqueStudentMap = new Map<string, Student>();
+        const studentKeyIndex = new Map<string, string>();
         storedStudents.forEach(st => {
           if (!st || !st.fullName) return;
           const normName = st.fullName.trim().toUpperCase();
+          const cleanId = (st.id || "").trim().toLowerCase();
           const cleanAdm = (st.admissionNo || "").trim().toLowerCase();
           const cleanNatId = (st.nationalId || "").trim().toLowerCase();
           const cleanPhone = (st.phone || "").replace(/\D/g, "");
 
-          let matchKey: string | null = null;
-          for (const [k, existing] of uniqueStudentMap.entries()) {
-            const exName = (existing.fullName || "").trim().toUpperCase();
-            const exAdm = (existing.admissionNo || "").trim().toLowerCase();
-            const exNatId = (existing.nationalId || "").trim().toLowerCase();
-            const exPhone = (existing.phone || "").replace(/\D/g, "");
+          const lookupTokens = [
+            cleanId ? `id:${cleanId}` : "",
+            cleanAdm ? `adm:${cleanAdm}` : "",
+            cleanNatId ? `nat:${cleanNatId}` : "",
+            cleanPhone ? `np:${normName}|${cleanPhone}` : "",
+            st.dateOfBirth ? `nd:${normName}|${st.dateOfBirth}` : "",
+          ].filter(Boolean);
 
-            if (
-              (st.id && existing.id && st.id.toLowerCase() === existing.id.toLowerCase()) ||
-              (cleanAdm && exAdm && cleanAdm === exAdm) ||
-              (cleanNatId && exNatId && cleanNatId === exNatId) ||
-              (normName && exName && normName === exName && ((cleanPhone && exPhone === cleanPhone) || (st.dateOfBirth && st.dateOfBirth === existing.dateOfBirth)))
-            ) {
-              matchKey = k;
+          let matchKey: string | null = null;
+          for (const tok of lookupTokens) {
+            const hit = studentKeyIndex.get(tok);
+            if (hit) {
+              matchKey = hit;
               break;
             }
           }
@@ -79333,7 +79290,11 @@ export class EastportCollegeDatabase {
               admissionNo: existing.admissionNo || st.admissionNo
             });
           } else {
-            uniqueStudentMap.set(st.id || cleanAdm || normName, st);
+            const primaryKey = st.id || cleanAdm || `${normName}-${studentKeyIndex.size}`;
+            uniqueStudentMap.set(primaryKey, st);
+            for (const tok of lookupTokens) {
+              studentKeyIndex.set(tok, primaryKey);
+            }
           }
         });
 
@@ -79344,9 +79305,21 @@ export class EastportCollegeDatabase {
         }
       }
 
-      // 2. Deduplicate staff (guaranteeing 0 double staff from previous onboarding runs)
       const storedStaff = this.get<Staff[]>("staff") || INITIAL_STAFF;
       const uniqueStaffMap = new Map<string, Staff>();
+      const staffKeyIndex = new Map<string, string>();
+      let staffModifiedOnInit = false;
+
+      const indexStaffRecord = (key: string, rec: Staff) => {
+        const nm = (rec.fullName || "").trim().toUpperCase();
+        const emp = (rec.employeeNo || "").trim().toLowerCase();
+        const em = (rec.email || "").trim().toLowerCase();
+        if (rec.id) staffKeyIndex.set(`id:${rec.id.toLowerCase()}`, key);
+        if (emp) staffKeyIndex.set(`emp:${emp}`, key);
+        if (em) staffKeyIndex.set(`em:${em}`, key);
+        if (nm) staffKeyIndex.set(`nm:${nm}`, key);
+      };
+
       storedStaff.forEach(s => {
         if (!s || !s.fullName) return;
         const normName = s.fullName.trim().toUpperCase();
@@ -79354,24 +79327,15 @@ export class EastportCollegeDatabase {
         const cleanEmp = (s.employeeNo || "").trim().toLowerCase();
         const cleanEmail = (s.email || "").trim().toLowerCase();
 
-        let matchKey: string | null = null;
-        for (const [k, existing] of uniqueStaffMap.entries()) {
-          const exName = (existing.fullName || "").trim().toUpperCase();
-          const exEmp = (existing.employeeNo || "").trim().toLowerCase();
-          const exEmail = (existing.email || "").trim().toLowerCase();
-
-          if (
-            (s.id && existing.id && s.id.toLowerCase() === existing.id.toLowerCase()) ||
-            (cleanEmp && exEmp && cleanEmp === exEmp) ||
-            (cleanEmail && exEmail && cleanEmail === exEmail) ||
-            (normName && exName && normName === exName)
-          ) {
-            matchKey = k;
-            break;
-          }
-        }
+        const matchKey =
+          (s.id && staffKeyIndex.get(`id:${s.id.toLowerCase()}`)) ||
+          (cleanEmp && staffKeyIndex.get(`emp:${cleanEmp}`)) ||
+          (cleanEmail && staffKeyIndex.get(`em:${cleanEmail}`)) ||
+          staffKeyIndex.get(`nm:${normName}`) ||
+          null;
 
         if (matchKey) {
+          staffModifiedOnInit = true;
           const existing = uniqueStaffMap.get(matchKey)!;
           uniqueStaffMap.set(matchKey, {
             ...existing,
@@ -79379,37 +79343,33 @@ export class EastportCollegeDatabase {
             status: existing.status === "Active" || s.status === "Active" ? "Active" : s.status
           });
         } else {
-          uniqueStaffMap.set(s.id || cleanEmp || normName, s);
+          const primaryKey = s.id || cleanEmp || normName;
+          uniqueStaffMap.set(primaryKey, s);
+          indexStaffRecord(primaryKey, s);
         }
       });
 
-      // Also ensure all baseline INITIAL_STAFF are present
       INITIAL_STAFF.forEach(defStaff => {
         const normName = defStaff.fullName.trim().toUpperCase();
         const cleanEmp = (defStaff.employeeNo || "").trim().toLowerCase();
-        let exists = false;
-        for (const s of uniqueStaffMap.values()) {
-          if (s.id === defStaff.id || (cleanEmp && s.employeeNo.toLowerCase() === cleanEmp) || s.fullName.trim().toUpperCase() === normName) {
-            exists = true;
-            break;
-          }
-        }
+        const exists =
+          staffKeyIndex.has(`id:${defStaff.id.toLowerCase()}`) ||
+          (cleanEmp && staffKeyIndex.has(`emp:${cleanEmp}`)) ||
+          staffKeyIndex.has(`nm:${normName}`);
         if (!exists) {
           uniqueStaffMap.set(defStaff.id, defStaff);
+          indexStaffRecord(defStaff.id, defStaff);
+          staffModifiedOnInit = true;
         }
       });
 
       const deduplicatedStaff = Array.from(uniqueStaffMap.values());
-      this.save("staff", deduplicatedStaff, { skipServerPush: true });
+      if (staffModifiedOnInit || deduplicatedStaff.length !== storedStaff.length) {
+        this.save("staff", deduplicatedStaff, { skipServerPush: true });
+      }
       this.memoryStore.set("staff", deduplicatedStaff);
       const activeSchoolId = (typeof window !== "undefined" && window.localStorage) ? this.getActiveSchoolId() : "school-1";
       this.memoryStore.set(`${activeSchoolId}_staff`, deduplicatedStaff);
-
-      if (typeof window !== "undefined" && window.localStorage) {
-        ["eastport_college_school-1_staff", "eastport_college_staff", "eitc_staff", "eitc_school-1_staff"].forEach(k => {
-          localStorage.setItem(k, JSON.stringify(deduplicatedStaff));
-        });
-      }
     } catch (e) {
       console.warn("Anti-duplication governor notice:", e);
     }
@@ -79503,12 +79463,13 @@ export class EastportCollegeDatabase {
 
   // Production Data Guard: Prevents fresh/unhydrated clients or APK boots from pushing seed data to live DB
   public static hasHydratedFromServer = false;
+  private static quotaPurgedThisSession = false;
 
   public static markServerHydrated(): void {
     this.hasHydratedFromServer = true;
   }
 
-  public static save<T>(key: string, data: T, options?: { skipServerPush?: boolean; forceServerPush?: boolean; source?: string }): void {
+  public static save<T>(key: string, data: T, options?: { skipServerPush?: boolean; skipLocalStorage?: boolean; forceServerPush?: boolean; source?: string }): void {
     const isGlobal = this.GLOBAL_KEYS.includes(key);
     const activeSchoolId = (typeof window !== "undefined" && window.localStorage) ? this.getActiveSchoolId() : "school-1";
     const memKey = isGlobal ? key : `${activeSchoolId}_${key}`;
@@ -79520,33 +79481,41 @@ export class EastportCollegeDatabase {
 
     const storageKey = isGlobal ? `${this.STORAGE_PREFIX}${key}` : `${this.STORAGE_PREFIX}${activeSchoolId}_${key}`;
 
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
-      if (key === "courses") {
-        try {
-          localStorage.setItem("eastport_courses_catalog", JSON.stringify(data));
-          window.dispatchEvent(new CustomEvent("eastport_courses_updated", { detail: data }));
-        } catch {}
-      }
-      if (key === "events") {
-        try {
-          localStorage.setItem("eastport_events_catalog", JSON.stringify(data));
-          window.dispatchEvent(new CustomEvent("eastport_events_updated", { detail: data }));
-        } catch {}
-      }
-      if (key === "website_cms") {
-        try {
-          window.dispatchEvent(new CustomEvent("eastport_website_cms_updated", { detail: data }));
-        } catch {}
-      }
-    } catch (e: any) {
-      // Quota exceeded handler: purge obsolete/legacy keys and retry safely
-      this.purgeObsoleteStorageKeys();
+    // Skip writing heavy derived diagnostic payloads into localStorage to prevent Chrome 5MB QuotaExceeded thrashing
+    const shouldWriteLocalStorage = !options?.skipLocalStorage && key !== "consistency_audit_report";
+
+    if (shouldWriteLocalStorage) {
+      let serialized = "";
       try {
-        localStorage.setItem(storageKey, JSON.stringify(data));
-      } catch {
-        // Safe in-memory retention: avoids crashing the entire React render tree
-        console.warn(`[EastportCollegeDatabase] Storage quota fallback to in-memory for '${storageKey}'`);
+        serialized = JSON.stringify(data);
+        localStorage.setItem(storageKey, serialized);
+        if (key === "courses") {
+          try {
+            window.dispatchEvent(new CustomEvent("eastport_courses_updated", { detail: data }));
+          } catch {}
+        }
+        if (key === "events") {
+          try {
+            localStorage.setItem("eastport_events_catalog", serialized);
+            window.dispatchEvent(new CustomEvent("eastport_events_updated", { detail: data }));
+          } catch {}
+        }
+        if (key === "website_cms") {
+          try {
+            window.dispatchEvent(new CustomEvent("eastport_website_cms_updated", { detail: data }));
+          } catch {}
+        }
+      } catch (e: any) {
+        // Quota exceeded handler: purge obsolete keys at most once per session instead of blocking main thread repeatedly
+        if (!this.quotaPurgedThisSession) {
+          this.quotaPurgedThisSession = true;
+          this.purgeObsoleteStorageKeys();
+          try {
+            if (serialized) localStorage.setItem(storageKey, serialized);
+          } catch {
+            console.warn(`[EastportCollegeDatabase] Storage quota fallback to in-memory for '${storageKey}'`);
+          }
+        }
       }
     }
 

@@ -2294,14 +2294,29 @@ export default function ModuleViewsController(props: ControllerProps) {
     return EASTPORT_COURSES_CATALOG;
   });
 
+  const hasMountedCoursesRef = React.useRef(false);
+  const suppressNextCoursesSaveRef = React.useRef(false);
+
   useEffect(() => {
+    if (!hasMountedCoursesRef.current) {
+      hasMountedCoursesRef.current = true;
+      return;
+    }
+    if (suppressNextCoursesSaveRef.current) {
+      suppressNextCoursesSaveRef.current = false;
+      return;
+    }
     EastportCollegeDatabase.save("courses", academicCourses);
   }, [academicCourses]);
 
   useEffect(() => {
     const handleCoursesUpdated = (e: any) => {
       if (e?.detail && Array.isArray(e.detail)) {
-        setAcademicCourses(e.detail);
+        setAcademicCourses((prev) => {
+          if (prev === e.detail) return prev;
+          suppressNextCoursesSaveRef.current = true;
+          return e.detail;
+        });
       }
     };
     window.addEventListener("eastport_courses_updated", handleCoursesUpdated);
