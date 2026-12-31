@@ -1886,7 +1886,7 @@ export default function ModuleViewsController(props: ControllerProps) {
 
   // 5b. Bulk SMS Composer & Communication states
   const [commSubTab, setCommSubTab] = useState<"group_broadcast" | "sms_automation" | "bulk_composer" | "direct_messages" | "outbox_console">("group_broadcast");
-  const [settingsSubTab, setSettingsSubTab] = useState<"profile" | "accreditation" | "paybill_api" | "sms_otp" | "kra_etims" | "db_cloud" | "schools_dir" | "website_cms">("profile");
+  const [settingsSubTab, setSettingsSubTab] = useState<"profile" | "paybill_api" | "sms_otp" | "kra_etims" | "db_cloud" | "schools_dir" | "website_cms">("profile");
   const [portalCmsModalOpen, setPortalCmsModalOpen] = useState(false);
   const [portalCmsContent, setPortalCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
   const [smsGateway, setSmsGateway] = useState<"school_messages" | "eastport_gateway" | "dongle_tech" | "">("");
@@ -8449,6 +8449,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       "administration",
       "developer_controls",
       "settings",
+      "accreditation",
       "data_consistency",
       "sms_otp",
       "website_cms",
@@ -8456,7 +8457,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       "data_import"
     ].includes(currentTab)
   ) {
-    if (!isExecutiveOrTopAdmin) {
+    if (currentTab === "accreditation" ? !canManageSchoolSettings : !isExecutiveOrTopAdmin) {
       return (
         <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto my-12 text-center shadow-xs font-sans animate-fadeIn">
           <div className="w-16 h-16 bg-rose-100 text-rose-800 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
@@ -8485,7 +8486,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 2. Strict Portal Scoping for Students & Parents
   if (isStudentRole || isParentRole) {
     const forbiddenForStudents = [
-      "user_accounts", "administration", "developer_controls", "settings", "data_consistency",
+      "user_accounts", "administration", "developer_controls", "settings", "accreditation", "data_consistency",
       "data_import", "reports", "students", "teachers", "non_teaching_staff", "parents",
       "staff_leave", "admin_attendance", "visitor_gate_book", "reception", "admissions",
       "procurement", "inventory", "attendance", "discipline", "documents", "website_cms", "sms_otp"
@@ -8518,7 +8519,7 @@ export default function ModuleViewsController(props: ControllerProps) {
     !isExecutiveOrTopAdmin;
   if (isTeacherUser) {
     const forbiddenForTeachers = [
-      "user_accounts", "administration", "developer_controls", "settings", "data_consistency",
+      "user_accounts", "administration", "developer_controls", "settings", "accreditation", "data_consistency",
       "data_import", "reports", "teachers", "non_teaching_staff", "admin_attendance",
       "visitor_gate_book", "reception", "admissions", "procurement", "inventory",
       "transport", "hostel", "clinic", "health", "meals", "documents", "website_cms", "sms_otp",
@@ -38523,19 +38524,6 @@ export default function ModuleViewsController(props: ControllerProps) {
 
               <button
                 type="button"
-                onClick={() => setSettingsSubTab("accreditation")}
-                className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
-                  effectiveSubTab === "accreditation"
-                    ? "border-emerald-600 text-emerald-700 bg-emerald-50/80 font-extrabold"
-                    : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
-                }`}
-              >
-                <Award className="w-4 h-4 text-emerald-600" />
-                <span>Accreditation &amp; Licensing ({resolveAccreditationsFromProfile(props.profile).length})</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setSettingsSubTab("paybill_api")}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold transition-all border-b-2 tracking-wide cursor-pointer ${
                   effectiveSubTab === "paybill_api"
@@ -39150,14 +39138,6 @@ export default function ModuleViewsController(props: ControllerProps) {
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-black uppercase shadow-3xs font-mono">
                           ● ACTIVE SYNC
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => setSettingsSubTab("accreditation")}
-                          className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-extrabold shadow-3xs transition-colors cursor-pointer"
-                        >
-                          <Award className="w-3 h-3" />
-                          <span>Manage Accreditations</span>
-                        </button>
                       </div>
                     </div>
 
@@ -39369,21 +39349,6 @@ export default function ModuleViewsController(props: ControllerProps) {
                     props.onUpdateFeeReceipts(EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || []);
                   }
                 }}
-              />
-            </div>
-          )}
-
-          {/* Sub Tab 1B: Institutional Accreditation & Licensing */}
-          {effectiveSubTab === "accreditation" && (
-            <div className="space-y-4 animate-fadeIn">
-              <AccreditationManagerPanel
-                profile={props.profile}
-                canManage={canManageSchoolSettings}
-                actorName={(props.currentUser as any)?.fullName || props.role || "School Administration"}
-                onUpdateProfile={(nextProfile) => {
-                  props.onUpdateProfile(nextProfile);
-                }}
-                onAuditLog={logAction}
               />
             </div>
           )}
@@ -40928,7 +40893,7 @@ export default function ModuleViewsController(props: ControllerProps) {
       )}
 
       {/* Fallback View: Module Navigation Directory (Prevents Blank Screen) */}
-      {!["admissions", "students", "student_onboarding", "students_onboarding", "existing_students", "existing_scholars", "alumni", "alumni_clearance", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "academics", "timetabling", "auto_scheduler", "auto-scheduler", "attendance", "exams", "assignments", "events", "fees", "finance_ledger", "procurement", "communication", "library", "inventory", "transport", "hostel", "discipline", "health", "meals", "documents", "reports", "administration", "user_accounts", "access_matrix", "users", "settings", "reception", "visitor_gate_book", "data_import", "developer_controls", "exam_access_cards", "data_consistency", "paybill_sms", "paybill", "sms_otp", "website_cms", "user_portal_gateway", "dashboard", "overview"].includes(currentTab) && (
+      {!["admissions", "students", "student_onboarding", "students_onboarding", "existing_students", "existing_scholars", "alumni", "alumni_clearance", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "academics", "timetabling", "auto_scheduler", "auto-scheduler", "attendance", "exams", "assignments", "events", "fees", "finance_ledger", "procurement", "communication", "library", "inventory", "transport", "hostel", "discipline", "health", "meals", "documents", "reports", "administration", "user_accounts", "access_matrix", "users", "settings", "accreditation", "reception", "visitor_gate_book", "data_import", "developer_controls", "exam_access_cards", "data_consistency", "paybill_sms", "paybill", "sms_otp", "website_cms", "user_portal_gateway", "dashboard", "overview"].includes(currentTab) && (
         <div className="space-y-3.5">
           <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -41899,6 +41864,23 @@ export default function ModuleViewsController(props: ControllerProps) {
             navigateToCleanRoute("/");
           }}
         />
+      )}
+
+      {/* =====================================================
+          25. ACCREDITATION & LICENSING MODULE (BELOW COLLEGE ENGINE SETTINGS)
+          ===================================================== */}
+      {currentTab === "accreditation" && (
+        <div className="space-y-4 animate-fadeIn">
+          <AccreditationManagerPanel
+            profile={props.profile}
+            canManage={canManageSchoolSettings}
+            actorName={(props.currentUser as any)?.fullName || props.role || "School Administration"}
+            onUpdateProfile={(nextProfile) => {
+              props.onUpdateProfile(nextProfile);
+            }}
+            onAuditLog={logAction}
+          />
+        </div>
       )}
 
       {/* Modal for Mass Staff ID Card Download & Print Suite */}

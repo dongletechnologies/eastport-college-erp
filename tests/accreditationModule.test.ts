@@ -129,9 +129,11 @@ test("College Settings Accreditation Module — Hydration, Role Access, CRUD & T
       );
     }
 
-    assert.ok(INITIAL_ROLE_PERMISSIONS.settings.includes(UserRole.PRINCIPAL));
-    assert.ok(INITIAL_ROLE_PERMISSIONS.settings.includes(UserRole.ADMIN));
-    assert.ok(INITIAL_ROLE_PERMISSIONS.settings.includes(UserRole.DIRECTOR));
+    assert.ok(INITIAL_ROLE_PERMISSIONS.accreditation.includes(UserRole.PRINCIPAL));
+    assert.ok(INITIAL_ROLE_PERMISSIONS.accreditation.includes(UserRole.ADMIN));
+    assert.ok(INITIAL_ROLE_PERMISSIONS.accreditation.includes(UserRole.DIRECTOR));
+    assert.ok(INITIAL_ROLE_PERMISSIONS.accreditation.includes(UserRole.SUPER_ADMIN));
+    assert.ok(INITIAL_ROLE_PERMISSIONS.accreditation.includes(UserRole.SYSTEM_DEVELOPER));
   });
 
   await t.test("3. Supports Add, Edit, Remove and Two-Way Sync onto SchoolProfile fields", () => {
@@ -244,13 +246,31 @@ test("College Settings Accreditation Module — Hydration, Role Access, CRUD & T
     assert.ok(archivedSynced.accreditations?.some((r) => r.id === "ACC-KNEC-CENTRE" && r.status === "Archived"));
   });
 
-  await t.test("4. Wires Accreditation tab & unlocked School Admin / Principal save paths in ModuleViewsController", () => {
+  await t.test("4. Wires standalone Accreditation module below College Engine Settings and removes it from College Settings sub-tabs", () => {
     const mvcPath = path.resolve(process.cwd(), "src/components/ModuleViewsController.tsx");
+    const sidebarPath = path.resolve(process.cwd(), "src/components/Sidebar.tsx");
+    const appPath = path.resolve(process.cwd(), "src/App.tsx");
     const mvcSrc = fs.readFileSync(mvcPath, "utf8");
+    const sidebarSrc = fs.readFileSync(sidebarPath, "utf8");
+    const appSrc = fs.readFileSync(appPath, "utf8");
 
     assert.ok(mvcSrc.includes("AccreditationManagerPanel"), "ModuleViewsController must import and render AccreditationManagerPanel");
-    assert.ok(mvcSrc.includes('effectiveSubTab === "accreditation"'), "College Settings must expose accreditation sub-tab");
+    assert.ok(mvcSrc.includes('currentTab === "accreditation"'), "Accreditation must render as a top-level module");
+    assert.equal(mvcSrc.includes('effectiveSubTab === "accreditation"'), false, "Accreditation must NOT be inside College Settings sub-tabs");
+    assert.equal(mvcSrc.includes('setSettingsSubTab("accreditation")'), false, "College Settings must NOT switch to accreditation sub-tab");
+    assert.ok(mvcSrc.includes('"settings", "accreditation"'), "Fallback directory exclusion list must include accreditation");
     assert.ok(mvcSrc.includes("canManageSchoolSettings"), "ModuleViewsController must use canManageSchoolSettings for School Admin / Principal saves");
+
+    // Sidebar places Accreditation directly below College Engine Settings / College Settings across groups
+    assert.match(
+      sidebarSrc,
+      /\{ id: "settings", name: "College Engine Settings"[\s\S]{1,120}\{ id: "accreditation", name: "Accreditation & Licensing"/
+    );
+    assert.match(
+      sidebarSrc,
+      /\{ id: "settings", name: "College Settings"[\s\S]{1,160}\{ id: "accreditation", name: "Accreditation & Licensing"/
+    );
+    assert.ok(appSrc.includes('case "accreditation": return "Accreditation & Licensing";'));
 
     const saveProfileIdx = mvcSrc.indexOf("const handleExplicitSaveProfile");
     const saveSettingsIdx = mvcSrc.indexOf("const handleSaveSettings");

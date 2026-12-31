@@ -77655,7 +77655,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<string, string[]> = {
   user_accounts: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"],
   sms_otp: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"],
   administration: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director", "System Auditor"],
-  settings: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"]
+  settings: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"],
+  accreditation: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"]
 };
 
 export const INITIAL_ZKTECO_DEVICES: ZKTecoDevice[] = [

@@ -73,6 +73,7 @@ const MODULE_LABELS: Record<string, string> = {
   sms_otp: "SMS OTP & 2FA",
   website_cms: "Website CMS & Live View",
   settings: "College Settings",
+  accreditation: "Accreditation & Licensing",
 };
 
 /**

@@ -273,7 +273,7 @@ export default function App() {
     const restrictedForStudent = [
       "students", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "reception", "visitor_gate_book",
       "admissions", "curriculum", "auto_scheduler", "auto-scheduler", "attendance", "finance_overview", "procurement", "inventory",
-      "discipline", "reports", "data_consistency", "data_import", "developer_controls", "administration", "settings"
+      "discipline", "reports", "data_consistency", "data_import", "developer_controls", "administration", "settings", "accreditation"
     ];
     restrictedForStudent.forEach(mod => {
       if (merged[mod]) {
@@ -283,7 +283,7 @@ export default function App() {
     const restrictedForParent = [
       "students", "parents", "teachers", "non_teaching_staff", "staff_leave", "admin_attendance", "reception", "visitor_gate_book",
       "admissions", "curriculum", "auto_scheduler", "auto-scheduler", "attendance", "finance_overview", "procurement", "inventory",
-      "discipline", "reports", "data_consistency", "data_import", "developer_controls", "administration", "settings"
+      "discipline", "reports", "data_consistency", "data_import", "developer_controls", "administration", "settings", "accreditation"
     ];
     restrictedForParent.forEach(mod => {
       if (merged[mod]) {
@@ -294,14 +294,14 @@ export default function App() {
       "reception", "admissions", "students", "parents", "teachers", "non_teaching_staff", "academics",
       "timetabling", "auto_scheduler", "auto-scheduler", "assignments", "attendance", "exams", "fees",
       "finance_ledger", "procurement", "library", "inventory", "transport", "hostel", "meals", "discipline",
-      "health", "reports", "administration", "settings"
+      "health", "reports", "administration", "settings", "accreditation"
     ];
     restrictedForSecurity.forEach(mod => {
       if (merged[mod]) {
         merged[mod] = merged[mod].filter((r: string) => r !== "Security Guard");
       }
     });
-    const restrictedForTeacher = ["teachers", "non_teaching_staff", "finance_ledger", "procurement", "inventory", "administration", "settings", "exam_access_cards"];
+    const restrictedForTeacher = ["teachers", "non_teaching_staff", "finance_ledger", "procurement", "inventory", "administration", "settings", "accreditation", "exam_access_cards"];
     restrictedForTeacher.forEach(mod => {
       if (merged[mod]) {
         merged[mod] = merged[mod].filter((r: string) => r !== "Teacher" && r !== "Class Teacher");
@@ -1888,6 +1888,7 @@ export default function App() {
       case "expenses": return "Budget & Expenses";
       case "events": return "School Events Calendar";
       case "settings": return "System Settings";
+      case "accreditation": return "Accreditation & Licensing";
       case "sms_otp": return "SMS OTP & 2FA Gateways";
       case "website_cms": return "Public Website Media & Copy CMS";
       default: {

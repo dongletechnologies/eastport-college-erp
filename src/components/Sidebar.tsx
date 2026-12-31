@@ -174,7 +174,8 @@ export default function Sidebar({
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["System Developer"] },
         { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["System Developer"] },
         { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["System Developer", "Super Admin"] },
-        { id: "settings", name: "College Engine Settings", icon: Settings, rolesAllowed: ["System Developer"] }
+        { id: "settings", name: "College Engine Settings", icon: Settings, rolesAllowed: ["System Developer"] },
+        { id: "accreditation", name: "Accreditation & Licensing", icon: Award, rolesAllowed: ["System Developer", "Super Admin", "School Admin", "School Director", "Principal", "Principal / Director"] }
       ]
     },
     {
@@ -300,7 +301,8 @@ export default function Sidebar({
         { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
+        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "accreditation", name: "Accreditation & Licensing", icon: Award, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     }
   ];
@@ -377,7 +379,8 @@ export default function Sidebar({
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
         { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
         { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["Super Admin", "System Developer"] },
-        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] }
+        { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
+        { id: "accreditation", name: "Accreditation & Licensing", icon: Award, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"] }
       ]
     }
   ];
@@ -422,11 +425,12 @@ export default function Sidebar({
         mod.id === "administration" ||
         mod.id === "developer_controls" ||
         mod.id === "settings" ||
+        mod.id === "accreditation" ||
         mod.id === "data_consistency" ||
         mod.id === "sms_otp" ||
         mod.id === "data_import"
       ) {
-        if (!isExecutiveOrTopAdmin) return false;
+        if (!isExecutiveOrTopAdmin && !(mod.id === "accreditation" && isDirector)) return false;
       }
 
       // 2a. Strict System Developer exclusive lock for Developer Controls
@@ -542,6 +546,7 @@ export default function Sidebar({
         isSystemDeveloper ||
         isSuperAdmin ||
         ((mod.id === "website_cms" || mod.id === "user_portal_gateway") && isTopAdminForProtected) ||
+        (mod.id === "accreditation" && isDirector) ||
         allowedRoles.includes(role) ||
         (isMutaiOrPrin && (
           allowedRoles.includes("Principal") ||
