@@ -1191,12 +1191,17 @@ async function startServer() {
     let primaryBillId = `BILL-AUTO-${matchedStudent.id}`;
     const updatedBills = (Array.isArray(billsList) ? billsList : []).map((b: any) => {
       if (!b || b.studentId !== matchedStudent.id || remainingToAllocate <= 0) return b;
-      const currentBal = Number(b.balance) || Math.max(0, (Number(b.totalBilled) || 0) - (Number(b.paidAmount) || 0));
+      const gross = Number(b.totalBilled ?? b.totalAmount ?? 0);
+      const deductions = (Number(b.discount) || 0) + (Number(b.scholarship) || 0);
+      const netPayable = Math.max(0, gross - deductions);
+      const currentBal = b.balance !== undefined && b.balance !== null
+        ? Math.max(0, Number(b.balance) || 0)
+        : Math.max(0, netPayable - (Number(b.paidAmount) || 0));
       if (currentBal <= 0) return b;
       primaryBillId = b.id;
       const applied = Math.min(currentBal, remainingToAllocate);
       const nextPaid = (Number(b.paidAmount) || 0) + applied;
-      const nextBal = Math.max(0, (Number(b.totalBilled) || 0) - nextPaid);
+      const nextBal = Math.max(0, netPayable - nextPaid);
       remainingToAllocate -= applied;
       return {
         ...b,
@@ -1206,14 +1211,32 @@ async function startServer() {
       };
     });
 
-    const prevBal = Number(matchedStudent.balance) || 0;
-    const nextStudentBal = Math.max(0, prevBal - Number(amount));
-    const nextPrepaid = (Number(matchedStudent.prepaid) || 0) + Math.max(0, Number(amount) - prevBal);
+    const studentBillsAfter = updatedBills.filter((b: any) => b && b.studentId === matchedStudent.id);
+    const totalChargedAfter = studentBillsAfter.reduce(
+      (sum: number, b: any) => sum + Math.max(0, Number(b.totalBilled ?? b.totalAmount ?? 0) - (Number(b.discount) || 0) - (Number(b.scholarship) || 0)),
+      0
+    );
+    const prevBal = studentBillsAfter.length > 0
+      ? Math.max(0, Number(matchedStudent.balance ?? 0))
+      : Math.max(0, Number(matchedStudent.balance ?? 0));
+    const nextStudentBal = studentBillsAfter.length > 0
+      ? studentBillsAfter.reduce((sum: number, b: any) => sum + Math.max(0, Number(b.balance) || 0), 0)
+      : Math.max(0, prevBal - Number(amount));
+    const nextTotalPaid = (Number(matchedStudent.totalPaid) || 0) + Number(amount);
+    const nextPrepaid = studentBillsAfter.length > 0
+      ? Math.max(0, (Number(matchedStudent.prepaid) || 0) + remainingToAllocate)
+      : Math.max(0, (Number(matchedStudent.prepaid) || 0) + Math.max(0, Number(amount) - prevBal));
+    const nextStanding = nextStudentBal <= 0 ? "Paid" : (nextTotalPaid > 0 ? "Partial" : "Unpaid");
 
     const updatedStudent = {
       ...matchedStudent,
+      totalFeesCharged: studentBillsAfter.length > 0 ? totalChargedAfter : matchedStudent.totalFeesCharged,
+      totalPaid: nextTotalPaid,
       balance: nextStudentBal,
-      prepaid: nextPrepaid
+      feeBalance: nextStudentBal,
+      prepaid: nextPrepaid,
+      feeStanding: nextStanding,
+      isExamDebarred: nextStudentBal > 0
     };
     const updatedStudents = studentsList.map((s: any) =>
       s && s.id === matchedStudent.id ? updatedStudent : s

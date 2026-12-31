@@ -17,6 +17,10 @@ import {
   LiveSchoolDepartmentSummary,
 } from "../utils/liveDepartmentAnalytics";
 import {
+  computeInstitutionalFinanceSummary,
+  getStudentNetBalance,
+} from "../utils/institutionalMetrics";
+import {
   Users,
   GraduationCap,
   Sparkles,
@@ -695,7 +699,7 @@ export default function DashboardView({
       classStudents = classStudents.filter(s => s.streamId === streamId);
     }
     
-    // 2. Map student marks
+    // 2. Map recorded student marks only (never invent synthetic marks)
     const rankingList = classStudents.map(student => {
       const subjectScores: Record<string, number> = {};
       let totalScore = 0;
@@ -706,21 +710,20 @@ export default function DashboardView({
           m => m.studentId === student.id && m.examId === examId && m.subjectId === sub.id
         );
         
-        let score = 0;
         if (recorded) {
-          score = recorded.marksObtained;
+          const score = Number(recorded.marksObtained) || 0;
+          subjectScores[sub.id] = score;
+          totalScore += score;
+          subjectCount++;
         } else {
-          const salt = (student.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 30;
-          score = 60 + salt;
+          subjectScores[sub.id] = 0;
         }
-        
-        subjectScores[sub.id] = score;
-        totalScore += score;
-        subjectCount++;
       });
       
-      const meanScore = Math.round(totalScore / (subjectCount || 1));
-      const grading = calculateGradeByCurriculum(meanScore, profile?.educationSystem);
+      const meanScore = subjectCount > 0 ? Math.round(totalScore / subjectCount) : 0;
+      const grading = subjectCount > 0
+        ? calculateGradeByCurriculum(meanScore, profile?.educationSystem)
+        : { grade: "N/A", points: 0, remarks: "Awaiting assessment marks" };
       
       return {
         studentId: student.id,
@@ -838,7 +841,8 @@ export default function DashboardView({
   // ----------------------------------------------------
   // I. ADMINISTRATIVE DASHBOARD PRE-COMPUTATIONS (Super Admin & Admin)
   // ----------------------------------------------------
-  const totalStudents = students.length;
+  const canonicalStudents = students.filter(s => s && !(s as any).canonicalBillingStudentId);
+  const totalStudents = canonicalStudents.length;
   const totalStaff = staff.length;
   const teachingStaff = staff.filter(s => s.type === "Teaching").length;
 
@@ -849,16 +853,19 @@ export default function DashboardView({
     : staff.filter(s => s.status === "Active").length;
   const totalActiveStaffCount = staff.filter(s => s.status === "Active").length || staff.length;
 
-  const totalBilled = bills.reduce((acc, b) => acc + (b.totalBilled - (b.discount || 0)), 0);
-  const totalPaid = feeReceipts.length > 0
-    ? feeReceipts.filter(r => !r.isReversed).reduce((acc, r) => acc + Number(r.amountPaid || 0), 0)
-    : bills.reduce((acc, b) => acc + Number(b.paidAmount || 0), 0);
-  const pendingFees = Math.max(0, totalBilled - totalPaid);
-  const collectionRate = totalBilled > 0 ? Math.min(100, Math.round((totalPaid / totalBilled) * 100)) : 0;
+  const dashboardFinance = computeInstitutionalFinanceSummary({
+    feeBills: bills,
+    feeReceipts,
+    students
+  });
+  const totalBilled = dashboardFinance.totalBilled;
+  const totalPaid = dashboardFinance.totalPaid;
+  const pendingFees = dashboardFinance.pendingFees;
+  const collectionRate = dashboardFinance.collectionRate;
 
-  const fullyPaidCount = bills.filter(b => b.balance <= 0 || b.status === "PAID" || b.status === "Paid").length;
-  const partialPaidCount = bills.filter(b => b.paidAmount > 0 && b.balance > 0 && b.status !== "PAID" && b.status !== "Paid").length;
-  const unpaidCount = bills.filter(b => (b.paidAmount === 0 || b.status === "UNPAID" || b.status === "Unpaid") && b.balance > 0).length;
+  const fullyPaidCount = dashboardFinance.fullyPaidCount;
+  const partialPaidCount = dashboardFinance.partialPaidCount;
+  const unpaidCount = dashboardFinance.unpaidCount;
 
   const attendanceToday = attendance.filter(a => a.date === todayIso);
   const presentsCount = attendanceToday.filter(a => a.status === "Present" || a.status === "Late").length;
@@ -874,36 +881,19 @@ export default function DashboardView({
     { name: "Outstanding Arrears", amount: pendingFees }
   ];
 
-  const classEnrollmentData = [
-    { name: "Health Sciences", count: students.filter(s => (s.classId || "").startsWith("HLTH-") || (s.classId || "").startsWith("HEALTH-") || s.classId === "C12-CNA" || (s.classId || "").toLowerCase().includes("nurse") || (s.classId || "").toLowerCase().includes("phleb")).length },
-    { name: "ICT & Computing", count: students.filter(s => (s.classId || "").startsWith("ICT-") || (s.classId || "").startsWith("SOFT-") || (s.classId || "").startsWith("SPEC-") || (s.classId || "").startsWith("DICT")).length },
-    { name: "Business Studies", count: students.filter(s => (s.classId || "").startsWith("BUS-") || (s.classId || "").startsWith("CBM-") || (s.classId || "").startsWith("DBM") || (s.classId || "").startsWith("SCM")).length },
-    { name: "Prof. Studies", count: students.filter(s => (s.classId || "").startsWith("PROF-") || (s.classId || "").startsWith("KASNEB-") || (s.classId || "").startsWith("CHRP-") || (s.classId || "").startsWith("CPA")).length },
-    { name: "Journalism & Media", count: students.filter(s => (s.classId || "").startsWith("JRN-") || (s.classId || "").startsWith("JOURN-") || (s.classId || "").startsWith("MEDIA-")).length },
-    { name: "Hospitality & Tourism", count: students.filter(s => (s.classId || "").startsWith("HOSP-") || (s.classId || "").startsWith("HT-") || (s.classId || "").startsWith("CUL-") || (s.classId || "").startsWith("CAT")).length },
-    { name: "Beauty & Cosmetology", count: students.filter(s => (s.classId || "").startsWith("BEAU-") || (s.classId || "").startsWith("COSM-") || (s.classId || "").startsWith("HAIR-") || (s.classId || "").startsWith("BEAUTY-") || (s.classId || "").startsWith("BTY-")).length },
-    { name: "Technical Studies", count: students.filter(s => (s.classId || "").startsWith("TECH-") || (s.classId || "").startsWith("ENG-") || (s.classId || "").startsWith("ELEC-") || (s.classId || "").startsWith("PLMB-")).length },
-    { name: "Languages", count: students.filter(s => (s.classId || "").startsWith("LANG-") || (s.classId || "").startsWith("GER-") || (s.classId || "").startsWith("FREN-")).length },
-    { name: "Office Admin", count: students.filter(s => (s.classId || "").startsWith("ADM-") || (s.classId || "").startsWith("OFF-") || (s.classId || "").startsWith("SEC-")).length },
-    { name: "International", count: students.filter(s => (s.classId || "").startsWith("INT-") || (s.classId || "").startsWith("INTL-") || (s.classId || "").startsWith("ICDL-") || (s.classId || "").startsWith("ABMA-") || (s.classId || "").startsWith("ABE-")).length }
-  ];
+  const classEnrollmentData = liveDeptSummaries.map(dept => ({
+    name: dept.shortName,
+    count: dept.enrolledStudentsCount
+  }));
 
-  const mpesaSum = feeReceipts.filter(r => (r.paymentMethod || "").toLowerCase().includes("mpesa") || (r.paymentMethod || "").toLowerCase().includes("m-pesa")).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
-  const bankSum = feeReceipts.filter(r => (r.paymentMethod || "").toLowerCase().includes("bank")).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
-  const cashSum = feeReceipts.filter(r => (r.paymentMethod || "").toLowerCase().includes("cash")).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
-  const otherSum = feeReceipts.filter(r => {
-    const m = (r.paymentMethod || "").toLowerCase();
-    return !m.includes("mpesa") && !m.includes("m-pesa") && !m.includes("bank") && !m.includes("cash");
-  }).reduce((a, r) => a + (Number(r.amountPaid) || 0), 0);
+  const mpesaSum = dashboardFinance.mpesaSum;
+  const bankSum = dashboardFinance.bankSum;
+  const cashSum = dashboardFinance.cashSum;
+  const otherSum = dashboardFinance.otherSum;
 
-  const paymentChannelBreakdown = [
-    { name: "M-Pesa (NCBA 888880)", amount: mpesaSum },
-    { name: "NCBA Bank Deposit", amount: bankSum },
-    { name: "Physical Receipt Book (Cash)", amount: cashSum },
-    ...(otherSum > 0 ? [{ name: "Other Electronic / Cheque", amount: otherSum }] : [])
-  ];
+  const paymentChannelBreakdown = dashboardFinance.paymentChannelBreakdown;
 
-  const recentFeeReceiptsList = [...feeReceipts].slice(-6).reverse();
+  const recentFeeReceiptsList = dashboardFinance.recentReceipts;
 
   const attendanceTrends = ["Mon", "Tue", "Wed", "Thu", "Fri"].map((dayLabel, idx) => {
     const dayNumber = idx + 1;
@@ -918,7 +908,7 @@ export default function DashboardView({
     };
   });
 
-  const recentAdmissions = students.slice(-2).reverse();
+  const recentAdmissions = canonicalStudents.slice(-2).reverse();
 
   // ----------------------------------------------------
   // II. TEACHER DASHBOARD PRE-COMPUTATIONS
@@ -984,9 +974,9 @@ export default function DashboardView({
     return s && (teachingStreamIds.includes(s.streamId) || classesInCharge.some(c => c.id === s.classId));
   });
   const streamsPresentCount = streamsAttendance.filter(a => a.status === "Present" || a.status === "Late").length;
-  const streamsAttendancePercentage = streamsAttendance.length
+  const streamsAttendancePercentage = streamsAttendance.length > 0
     ? Math.round((streamsPresentCount / streamsAttendance.length) * 100)
-    : 96;
+    : 0;
 
   // Retrieve academic scores for courses assigned to teacher
   const teacherSubjectIds = assignedLessons.map(al => al.subjectId);
@@ -1001,8 +991,13 @@ export default function DashboardView({
   
   // Unpaid balance for children
   const linkedBills = bills.filter(b => linkedStudentIds.includes(b.studentId));
-  const parentalOutstanding = linkedBills.reduce((acc, b) => acc + b.balance, 0);
-  const parentalPaid = linkedBills.reduce((acc, b) => acc + b.paidAmount, 0);
+  const parentalFinanceSummary = computeInstitutionalFinanceSummary({
+    feeBills: linkedBills,
+    feeReceipts: feeReceipts.filter(r => linkedStudentIds.includes(r.studentId)),
+    students: linkedStudents
+  });
+  const parentalOutstanding = parentalFinanceSummary.pendingFees;
+  const parentalPaid = parentalFinanceSummary.totalPaid;
 
   // Attendance of parent's kids today
   const kidsAttendanceToday = attendanceToday.filter(a => linkedStudentIds.includes(a.studentId));
@@ -1342,7 +1337,7 @@ export default function DashboardView({
                         { id: "exam_marks", desc: "Student CAT & Final Exam Marks", count: examMarks.length, pk: "id", engine: "IndexedDB / Local", status: "Nominal" },
                         { id: "classes", desc: "Registered Programs & Cohort Classes", count: classes.length, pk: "id / code", engine: "IndexedDB / Local", status: "Nominal" },
                         { id: "subjects", desc: "Curricula Modules & Common Units", count: subjects.length, pk: "id / code", engine: "IndexedDB / Local", status: "Nominal" },
-                        { id: "system_audit_logs", desc: "Activity & Transaction Audit Trail", count: (EastportCollegeDatabase.get<any[]>("system_audit_logs") || []).length || 42, pk: "id", engine: "IndexedDB / Local", status: "Streaming" },
+                        { id: "audit_logs", desc: "Activity & Transaction Audit Trail", count: (EastportCollegeDatabase.get<any[]>("audit_logs") || []).length, pk: "id", engine: "PostgreSQL / Local", status: "Streaming" },
                         { id: "developer_config", desc: "Production Feature Flags & Kill-Switches", count: 1, pk: "id", engine: "In-Memory / Config", status: "Protected" }
                       ].map((t) => (
                         <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
@@ -1398,7 +1393,7 @@ export default function DashboardView({
                 </div>
 
                 <div className="space-y-2">
-                  {((EastportCollegeDatabase.get<SystemAuditLog[]>("system_audit_logs") || []).slice(-5).reverse()).map((log, idx) => (
+                  {((EastportCollegeDatabase.get<SystemAuditLog[]>("audit_logs") || []).slice(-5).reverse()).map((log, idx) => (
                     <div key={log.id || idx} className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
                       <div className="flex items-center gap-3">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
@@ -1565,7 +1560,7 @@ export default function DashboardView({
               )}
 
               {!isDirector && (
-                /* DEDICATED: Principal Mutai's Faculty Teaching Desk */
+                /* DEDICATED: Principal Mutai's Faculty Teaching Desk (Live Data) */
                 <div className="tm-major-card p-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-3 border-b border-indigo-100">
                   <div>
@@ -1575,7 +1570,7 @@ export default function DashboardView({
                         Principal Mutai's Faculty Teaching Desk
                       </span>
                       <span className="text-xs text-slate-500 font-semibold">
-                        4 Assigned Units • 3 Weekly Scheduled Lectures
+                        {assignedLessons.length} Assigned {assignedLessons.length === 1 ? "Unit" : "Units"} • {teacherTimetableList.length} Weekly Scheduled {teacherTimetableList.length === 1 ? "Lecture" : "Lectures"}
                       </span>
                     </div>
                     <h3 className="text-base font-bold text-slate-900 mt-1">
@@ -1623,104 +1618,56 @@ export default function DashboardView({
                   </div>
                 </div>
 
-                {/* 4 Teaching Units Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {/* Unit 1 */}
-                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-purple-100 text-purple-800">
-                          BUS-ACC
-                        </span>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                          MON P2 • LH1
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
-                        Financial Accounting &amp; Business Records
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        Diploma in Business Management (Year 1)
-                      </p>
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
-                      <span>45 Enrolled</span>
-                      <span className="font-bold text-indigo-600">88% Syllabus</span>
-                    </div>
+                {/* Live Assigned Teaching Units Grid */}
+                {assignedLessons.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {assignedLessons.slice(0, 4).map((alloc, idx) => {
+                      const sub = subjects.find(s => s.id === alloc.subjectId);
+                      const cls = classes.find(c => c.id === alloc.classId);
+                      const slot = teacherTimetableList.find(t => t.subjectId === alloc.subjectId && t.classId === alloc.classId);
+                      const slotDay = slot ? timetableDays.find(d => d.id === slot.dayId)?.name?.slice(0, 3).toUpperCase() : null;
+                      const slotRoom = slot ? classrooms.find(r => r.id === slot.roomId)?.name : null;
+                      const enrolledCount = canonicalStudents.filter(
+                        s => (alloc.streamId && s.streamId === alloc.streamId) || s.classId === alloc.classId
+                      ).length;
+                      return (
+                        <div key={alloc.id || idx} className="tm-small-card p-4 flex flex-col justify-between">
+                          <div>
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-indigo-100 text-indigo-800">
+                                {sub?.code || alloc.subjectId}
+                              </span>
+                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                {slotDay ? `${slotDay} ${slot?.periodId}${slotRoom ? ` • ${slotRoom}` : ""}` : "Active Unit"}
+                              </span>
+                            </div>
+                            <h4 className="font-bold text-slate-900 text-xs leading-snug">
+                              {sub?.name || alloc.subjectId}
+                            </h4>
+                            <p className="text-[11px] text-slate-500 mt-1">
+                              {cls?.name || alloc.classId}
+                            </p>
+                          </div>
+                          <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
+                            <span>{enrolledCount} Enrolled</span>
+                            <span className="font-bold text-indigo-600">{sub?.hours ? `${sub.hours}h Curriculum` : "Live Roster"}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-
-                  {/* Unit 2 */}
-                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-amber-100 text-amber-800">
-                          PROF-CPA
-                        </span>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                          WED P3 • LH2
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
-                        Professional CPA Ethics &amp; Governance
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        KASNEB Professional CPA Studies
-                      </p>
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
-                      <span>28 Enrolled</span>
-                      <span className="font-bold text-indigo-600">85% Syllabus</span>
-                    </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span>No faculty teaching units have been allocated to your lecturer profile yet ({teacherStudents.length} stream scholars tracked).</span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("timetabling")}
+                      className="px-3 py-1.5 bg-[#1b2a6b] text-white rounded-lg text-[11px] font-bold hover:bg-[#001133] transition-colors shrink-0 cursor-pointer"
+                    >
+                      Configure Teaching Allocations →
+                    </button>
                   </div>
-
-                  {/* Unit 3 */}
-                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-amber-100 text-amber-800">
-                          PROF-AML
-                        </span>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                          FRI P1 • LH3
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
-                        Anti-Money Laundering &amp; Financial Fraud
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        KASNEB Professional Studies
-                      </p>
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
-                      <span>28 Enrolled</span>
-                      <span className="font-bold text-indigo-600">82% Syllabus</span>
-                    </div>
-                  </div>
-
-                  {/* Unit 4 */}
-                  <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-white hover:border-indigo-300 transition-all flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="px-2 py-0.5 rounded text-[9px] font-bold font-mono bg-blue-100 text-blue-800">
-                          CU-NUM-101
-                        </span>
-                        <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-                          Common Unit
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-slate-900 text-xs leading-snug">
-                        Numeracy Skills &amp; Business Analytics
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        Common TVETA Institutional Curricula
-                      </p>
-                    </div>
-                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
-                      <span>120 Enrolled</span>
-                      <span className="font-bold text-indigo-600">90% Syllabus</span>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -1785,35 +1732,50 @@ export default function DashboardView({
             </div>
           </div>
 
-          {/* Academic Calendar Header banner — Task Me Major Card container */}
-          <div className="tm-major-card p-5 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <h3 className="font-extrabold text-[#111827] text-base font-serif">
-                Semester 1 2026 — Academic Calendar
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Active academic monitoring, modular course unit layout, and lecture slots.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-6 sm:gap-8 pr-2">
-              <div className="text-left">
-                <span className="text-3xl font-extrabold text-blue-600 font-serif">14</span>
-                <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Wks duration</p>
+          {/* Academic Calendar Header banner — Live DB Terms, Exams & Retake/Alert Telemetry */}
+          {(() => {
+            const activeTermObj = liveTerms.find(t => t.isActive) || liveTerms[0];
+            const termStartMs = activeTermObj?.startDate ? new Date(activeTermObj.startDate).getTime() : NaN;
+            const termEndMs = activeTermObj?.endDate ? new Date(activeTermObj.endDate).getTime() : NaN;
+            const termWeeks = !Number.isNaN(termStartMs) && !Number.isNaN(termEndMs) && termEndMs > termStartMs
+              ? Math.max(1, Math.round((termEndMs - termStartMs) / (7 * 24 * 60 * 60 * 1000)))
+              : 0;
+            const liveExamsCount = (EastportCollegeDatabase.get<any[]>("exams") || []).length;
+            const openRetakesCount = (EastportCollegeDatabase.get<any[]>("retake_incidents") || []).filter(r => r && r.status !== "Cleared").length;
+            const pendingApplicantsCount = (EastportCollegeDatabase.get<any[]>("applicants") || []).filter(a => a && a.status === "Pending").length;
+            const liveAlertsCount = openRetakesCount + pendingApplicantsCount;
+
+            return (
+              <div className="tm-major-card p-5 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                  <h3 className="font-extrabold text-[#111827] text-base font-serif">
+                    {termSummary.termLabel} — Academic Calendar
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {termSummary.progressLabel} • Active academic monitoring, modular course units &amp; lecture slots.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-6 sm:gap-8 pr-2">
+                  <div className="text-left">
+                    <span className="text-3xl font-extrabold text-blue-600 font-serif">{termWeeks || "—"}</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Wks duration</p>
+                  </div>
+                  <div className="text-left">
+                    <span className="text-3xl font-extrabold text-slate-800 font-serif">{liveExamsCount}</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Exams active</p>
+                  </div>
+                  <div className="text-left">
+                    <span className="text-3xl font-extrabold text-rose-500 font-serif">{liveAlertsCount}</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Live alerts</p>
+                  </div>
+                  <div className="text-left">
+                    <span className="text-3xl font-extrabold text-amber-600 font-serif">{collectionRate}%</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Fee collected</p>
+                  </div>
+                </div>
               </div>
-              <div className="text-left">
-                <span className="text-3xl font-extrabold text-slate-800 font-serif">6</span>
-                <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Exams active</p>
-              </div>
-              <div className="text-left">
-                <span className="text-3xl font-extrabold text-rose-500 font-serif">3</span>
-                <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Alerts</p>
-              </div>
-              <div className="text-left">
-                <span className="text-3xl font-extrabold text-amber-600 font-serif">{collectionRate}%</span>
-                <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Fee collected</p>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Key Executive Stat Cards (3-column Task Me Major Card arrangement + progress bar) */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -3112,7 +3074,7 @@ export default function DashboardView({
               </div>
               <div className="mt-2">
                 <h3 className="text-xl font-black text-blue-800 font-serif">
-                  {totalBilled > 0 ? Math.round((totalPaid / totalBilled) * 100) : 0}%
+                  {collectionRate}%
                 </h3>
                 <p className="text-[11px] font-bold text-slate-850 mt-1">Fee Collection Index</p>
               </div>
@@ -5515,7 +5477,10 @@ export default function DashboardView({
                   <div className="space-y-3">
                     {linkedBills.map(bill => {
                       const child = students.find(s => s.id === bill.studentId);
-                      const paidRatio = bill.totalBilled > 0 ? Math.round((bill.paidAmount / bill.totalBilled) * 100) : 0;
+                      const netB = Math.max(0, (Number(bill.totalBilled ?? (bill as any).totalAmount ?? 0)) - (Number(bill.discount) || 0) - (Number((bill as any).scholarship) || 0));
+                      const paidAmt = Number(bill.paidAmount) || 0;
+                      const balAmt = Math.max(0, Number(bill.balance ?? (netB - paidAmt)) || 0);
+                      const paidRatio = netB > 0 ? Math.min(100, Math.round(((netB - balAmt) / netB) * 100)) : 100;
                       return (
                         <div key={bill.id} className="p-3.5 bg-slate-50 border border-slate-150 rounded-lg text-xs space-y-2">
                           <div className="flex justify-between items-center text-xs">
@@ -5753,10 +5718,8 @@ export default function DashboardView({
 
           {/* Student Fee Account Alert Banner */}
           {(() => {
-            const studentBills = bills.filter(b => b.studentId === currentStudent?.id);
-            const totalB = studentBills.reduce((s, b) => s + b.totalBilled, 0);
-            const totalP = studentBills.reduce((s, b) => s + b.paidAmount, 0);
-            const bal = Math.max(0, totalB - totalP);
+            const studentFin = getStudentNetBalance(currentStudent, bills);
+            const bal = studentFin.balance;
 
             if (bal <= 0) return null;
 

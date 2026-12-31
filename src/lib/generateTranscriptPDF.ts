@@ -205,22 +205,10 @@ export function generateUnifiedTranscriptPDF(options: GenerateTranscriptPDFOptio
   const currentStudentClass = rawStudentClass;
   const cleanCohortStr = cleanStream && cleanStream !== "Main Campus" ? `${currentStudentClass} (${cleanStream})` : currentStudentClass;
 
-  // 5. Gather and group exam marks by Academic Year and Semester / Term
-  let studentMarks = examMarks.filter(
+  // 5. Gather and group exam marks strictly from verified stored records (never invent synthetic scores)
+  const studentMarks = examMarks.filter(
     (m) => m.studentId === currentStudent.id || m.studentId === studentId
   );
-
-  // Fallback synthetic marks if student has no recorded marks in local state
-  if (studentMarks.length === 0) {
-    studentMarks = subjects.map((sub, i) => ({
-      id: `M-SYN-${currentStudent.id}-${sub.id}`,
-      examId: targetExamId || "EX-01",
-      studentId: currentStudent.id,
-      subjectId: sub.id,
-      marksObtained: (75 + ((currentStudent.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 20)),
-      remarks: "Credit"
-    }));
-  }
 
   // Deduplicate marks per (examId + subjectId) to prevent duplicate units
   const uniqueMarksMap = new Map<string, ExamMark>();
@@ -323,7 +311,7 @@ export function generateUnifiedTranscriptPDF(options: GenerateTranscriptPDFOptio
   semesterGroups.sort((a, b) => a.yearId.localeCompare(b.yearId) || a.termId.localeCompare(b.termId));
 
   const transcriptScope: TranscriptScope = options.transcriptScope || "cumulative";
-  if (transcriptScope === "termly") {
+  if (transcriptScope === "termly" && semesterGroups.length > 0) {
     if (options.selectedTermId && options.selectedTermId !== "ALL") {
       const filtered = semesterGroups.filter(g => g.termId === options.selectedTermId || g.yearId === options.selectedTermId);
       if (filtered.length > 0) semesterGroups = filtered;

@@ -2428,23 +2428,23 @@ export default function ModuleViewsController(props: ControllerProps) {
       { id: "AGR106", code: "AGR-106", name: "Agriculture & Practical Arts" },
     ];
 
-    const subjectBreakdown = relevantSubjects.map((sub, idx) => {
+    const subjectBreakdown = relevantSubjects.map((sub) => {
       const recorded = studentMarks.find((m) => m.subjectId === sub.id || m.subjectId === sub.code);
-      let charSum = (studentId + sub.id + examIdFilter).split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
-      let score = recorded
-        ? Math.round(recorded.marksObtained)
-        : Math.min(98, Math.max(48, (charSum * 13 + idx * 17) % 42 + 55));
-      let max = 100;
+      const score = recorded ? Math.round(Number(recorded.marksObtained) || 0) : 0;
+      const max = 100;
 
-      totalMarksObtained += score;
-      totalMaxMarks += max;
+      if (recorded) {
+        totalMarksObtained += score;
+        totalMaxMarks += max;
+      }
 
-      let grade = "C";
-      if (score >= 80) grade = "A";
-      else if (score >= 70) grade = "B";
-      else if (score >= 60) grade = "C";
-      else if (score >= 50) grade = "D";
-      else grade = "E";
+      let grade = recorded ? "E" : "N/A";
+      if (recorded) {
+        if (score >= 80) grade = "A";
+        else if (score >= 70) grade = "B";
+        else if (score >= 60) grade = "C";
+        else if (score >= 50) grade = "D";
+      }
 
       return {
         subjectId: sub.id,
@@ -22307,21 +22307,20 @@ export default function ModuleViewsController(props: ControllerProps) {
                   m => m.studentId === student.id && m.examId === examId && m.subjectId === sub.id
                 );
                 
-                let score = 0;
                 if (recorded) {
-                  score = recorded.marksObtained;
+                  const score = Number(recorded.marksObtained) || 0;
+                  subjectScores[sub.id] = score;
+                  totalScore += score;
+                  subjectCount++;
                 } else {
-                  const salt = (student.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 30;
-                  score = 60 + salt;
+                  subjectScores[sub.id] = 0;
                 }
-                
-                subjectScores[sub.id] = score;
-                totalScore += score;
-                subjectCount++;
               });
               
-              const meanScore = Math.round(totalScore / (subjectCount || 1));
-              const grading = calculateGradeByCurriculum(meanScore, props.profile?.educationSystem);
+              const meanScore = subjectCount > 0 ? Math.round(totalScore / subjectCount) : 0;
+              const grading = subjectCount > 0
+                ? calculateGradeByCurriculum(meanScore, props.profile?.educationSystem)
+                : { points: 0, grade: "N/A", remarks: "No marks recorded" };
               
               return {
                 studentId: student.id,
@@ -22364,25 +22363,22 @@ export default function ModuleViewsController(props: ControllerProps) {
             return classStreams.map(st => {
               const streamStudents = props.students.filter(s => s.classId === classId && s.streamId === st.id);
               let totalAggregateScore = 0;
-              let totalActiveMarks = 0;
+              let gradedStudents = 0;
               
               streamStudents.forEach(student => {
                 const recorded = props.examMarks.filter(m => m.studentId === student.id && m.examId === examId);
                 if (recorded.length > 0) {
-                  const sum = recorded.reduce((acc, curr) => acc + curr.marksObtained, 0);
+                  const sum = recorded.reduce((acc, curr) => acc + (Number(curr.marksObtained) || 0), 0);
                   totalAggregateScore += sum / recorded.length;
-                } else {
-                  const salt = (student.fullName.charCodeAt(0) + 12) % 30;
-                  totalAggregateScore += 65 + salt;
+                  gradedStudents++;
                 }
-                totalActiveMarks++;
               });
               
-              const average = totalActiveMarks > 0 ? Math.round(totalAggregateScore / totalActiveMarks) : 60;
+              const average = gradedStudents > 0 ? Math.round(totalAggregateScore / gradedStudents) : 0;
               return {
                 streamName: st.name,
                 averageAverage: average,
-                studentsCount: totalActiveMarks
+                studentsCount: streamStudents.length
               };
             });
           };
@@ -22407,12 +22403,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                 m => m.studentId === student.id && m.examId === examId && m.subjectId === subjectId
               );
               
-              let mark = 0;
-              if (markObj) {
-                mark = markObj.marksObtained;
-              } else {
-                mark = 60 + ((student.fullName.charCodeAt(0) + subjectId.charCodeAt(0)) % 30);
-              }
+              if (!markObj) return;
+              const mark = Number(markObj.marksObtained) || 0;
               
               const subObj = props.subjects.find(s => s.id === subjectId);
               const grading = calculateGradeByCurriculum(mark, subObj?.curriculumType);
@@ -22433,10 +22425,12 @@ export default function ModuleViewsController(props: ControllerProps) {
               if (mark < lowestMark) lowestMark = mark;
             });
             
-            const meanScore = studentCount > 0 ? Math.round(totalMarks / studentCount) : 60;
-            const meanGrading = calculateGradeByCurriculum(meanScore, props.profile?.educationSystem);
-            const boysAverage = boysCount > 0 ? Math.round(boysTotal / boysCount) : 60;
-            const girlsAverage = girlsCount > 0 ? Math.round(girlsTotal / girlsCount) : 60;
+            const meanScore = studentCount > 0 ? Math.round(totalMarks / studentCount) : 0;
+            const meanGrading = studentCount > 0
+              ? calculateGradeByCurriculum(meanScore, props.profile?.educationSystem)
+              : { grade: "N/A", points: 0 };
+            const boysAverage = boysCount > 0 ? Math.round(boysTotal / boysCount) : 0;
+            const girlsAverage = girlsCount > 0 ? Math.round(girlsTotal / girlsCount) : 0;
             
             const chartData = Object.keys(counts).map(grade => ({
               grade,
@@ -22455,7 +22449,7 @@ export default function ModuleViewsController(props: ControllerProps) {
               boysCount,
               girlsCount,
               highestMark,
-              lowestMark: lowestMark === 100 ? 55 : lowestMark
+              lowestMark: studentCount > 0 ? lowestMark : 0
             };
           };
 

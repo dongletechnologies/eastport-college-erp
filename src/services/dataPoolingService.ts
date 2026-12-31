@@ -763,17 +763,19 @@ export class DataPoolingService {
     const updatedReceipts = [newReceipt, ...currentReceipts];
 
     // 2. Update Student Fee Bills (Apply payment to oldest unpaid bills first)
-    let remainingPayment = amount;
+    let remainingPayment = Math.max(0, Number(amount) || 0);
     const updatedFeeBills = currentFeeBills.map(bill => {
       if (bill.studentId === studentId && remainingPayment > 0) {
-        const totalBilled = bill.totalAmount || bill.totalBilled || 0;
-        const currentPaid = bill.paidAmount || 0;
-        const billBalance = bill.balance !== undefined ? bill.balance : (totalBilled - currentPaid);
+        const totalBilled = Number(bill.totalAmount || bill.totalBilled || 0);
+        const deductions = (Number(bill.discount) || 0) + (Number(bill.scholarship) || 0);
+        const netPayable = Math.max(0, totalBilled - deductions);
+        const currentPaid = Number(bill.paidAmount) || 0;
+        const billBalance = bill.balance !== undefined ? Math.max(0, Number(bill.balance)) : Math.max(0, netPayable - currentPaid);
         if (billBalance > 0) {
           const applied = Math.min(billBalance, remainingPayment);
           remainingPayment -= applied;
           const newPaid = currentPaid + applied;
-          const newBillBal = Math.max(0, totalBilled - newPaid);
+          const newBillBal = Math.max(0, netPayable - newPaid);
           return {
             ...bill,
             paidAmount: newPaid,
@@ -785,18 +787,31 @@ export class DataPoolingService {
       return bill;
     });
 
-    // 3. Compute Net Student Balance
+    // 3. Compute Net Student Financial Summary
     const studentBills = updatedFeeBills.filter(b => b.studentId === studentId);
-    const netBalance = studentBills.reduce((sum, b) => sum + (b.balance || 0), 0);
+    const totalCharged = studentBills.reduce((sum, b) => sum + Math.max(0, Number(b.totalAmount || b.totalBilled || 0) - (Number(b.discount) || 0) - (Number(b.scholarship) || 0)), 0);
+    const totalReceiptsPaid = updatedReceipts
+      .filter(r => r && !r.isReversed && r.studentId === studentId)
+      .reduce((sum, r) => sum + (Number(r.amountPaid) || 0), 0);
+    const billsPaid = studentBills.reduce((sum, b) => sum + (Number(b.paidAmount) || 0), 0);
+    const effectivePaid = Math.max(billsPaid, totalReceiptsPaid);
+    const netBalance = studentBills.reduce((sum, b) => sum + Math.max(0, Number(b.balance) || 0), 0);
+    const prepaid = Math.max(0, effectivePaid - totalCharged);
+    const standing: "Paid" | "Partial" | "Unpaid" = netBalance <= 0 ? "Paid" : (effectivePaid > 0 ? "Partial" : "Unpaid");
 
     // 4. Update Student in Registry
     const updatedStudents = currentStudents.map(s => {
       if (s.id === studentId || s.admissionNo === admissionNo) {
         return {
           ...s,
+          totalFeesCharged: totalCharged,
+          totalPaid: effectivePaid,
           balance: netBalance,
-          isExamDebarred: netBalance > 0 ? s.isExamDebarred : false
-        };
+          feeBalance: netBalance,
+          prepaid,
+          feeStanding: standing,
+          isExamDebarred: netBalance > 0
+        } as Student;
       }
       return s;
     });

@@ -281,6 +281,7 @@ export function buildLiveSchoolSummaries(params: {
 
   for (const st of students) {
     if (!st) continue;
+    if ((st as any).canonicalBillingStudentId) continue;
     if (st.status === StudentStatus.TRANSFERRED || st.status === StudentStatus.INACTIVE) continue;
 
     const rawCourse = ((st as any).course || (st as any).courseName || st.classId || "").trim();

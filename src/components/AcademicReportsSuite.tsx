@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { jsPDF } from "jspdf";
 import { generateUnifiedTranscriptPDF } from "../lib/generateTranscriptPDF";
 import { renderOfficialLandscapePdfLetterhead } from "../utils/officialLetterhead";
+import { computeInstitutionalFinanceSummary, getStudentNetBalance } from "../utils/institutionalMetrics";
 import {
   generateOfficialFeeClearancePDF,
   generateOfficialAbsenteeismDigestPDF,
@@ -478,33 +479,17 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Interactive Live State for editing and complete mock data coverage
+  // Interactive Live State bound strictly to real stored students & exam marks
   const [localStudents, setLocalStudents] = useState<Student[]>(() => props.students);
-  const [localMarks, setLocalMarks] = useState<ExamMark[]>(() => {
-    const initialMarks = [...props.examMarks];
-    props.students.forEach(student => {
-      props.exams.forEach(exam => {
-        props.subjects.forEach(sub => {
-          const exists = initialMarks.some(
-            m => m.studentId === student.id && m.examId === exam.id && m.subjectId === sub.id
-          );
-          if (!exists) {
-            const salt = (student.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 30;
-            const score = 60 + salt;
-            initialMarks.push({
-              id: `mock-mark-${student.id}-${exam.id}-${sub.id}`,
-              studentId: student.id,
-              examId: exam.id,
-              subjectId: sub.id,
-              marksObtained: score,
-              remarks: calculateKenyanGrade(score).remarks + " standard curriculum progress."
-            });
-          }
-        });
-      });
-    });
-    return initialMarks;
-  });
+  const [localMarks, setLocalMarks] = useState<ExamMark[]>(() => [...props.examMarks]);
+
+  React.useEffect(() => {
+    setLocalStudents(props.students);
+  }, [props.students]);
+
+  React.useEffect(() => {
+    setLocalMarks([...props.examMarks]);
+  }, [props.examMarks]);
 
   const profile = props.profile || EastportCollegeDatabase.get<any>("profile") || { name: "Eastport International Training College" };
   const [localClassTeacher, setLocalClassTeacher] = useState<string>("Julius Kiprop");
@@ -668,15 +653,15 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
   };
 
   const downloadFinanceCSV = () => {
+    const liveBills = EastportCollegeDatabase.get<any[]>("fee_bills") || props.feeBills || [];
     let csvContent = "Admission No,Student Name,Fee Payable (KES),Fee Paid (KES),Outstanding Balance (KES),Payment Status\n";
-    localStudents.forEach(student => {
-      const salt = student.fullName.charCodeAt(0) % 5;
-      const feePayable = 45000;
-      const feePaid = feePayable - (salt * 5000);
-      const balance = feePayable - feePaid;
-      const status = balance === 0 ? "Fully Paid" : balance > 20000 ? "Severe Arrears" : "Partial Balance";
-      csvContent += `${student.admissionNo},"${student.fullName}",${feePayable},${feePaid},${balance},${status}\n`;
-    });
+    localStudents
+      .filter(s => s && !(s as any).canonicalBillingStudentId)
+      .forEach(student => {
+        const fin = getStudentNetBalance(student, liveBills);
+        const status = fin.balance <= 0 ? "Fully Paid" : fin.balance > 20000 ? "Severe Arrears" : "Partial Balance";
+        csvContent += `${student.admissionNo},"${student.fullName}",${fin.totalBilled},${fin.totalPaid},${fin.balance},${status}\n`;
+      });
     csvContent += `\n"Eastport International Training College • Official Academic System"\n`;
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -724,16 +709,19 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
   const downloadCBCMarksCSV = downloadModularGradesCSV;
 
   const downloadAttendanceCSV = () => {
-    let csvContent = "Admission No,Student Name,Days Present,Days Absent,Attendance Rate,Status\n";
-    localStudents.forEach(student => {
-      const salt = student.fullName.charCodeAt(0) % 15;
-      const totalDays = 90;
-      const daysAbsent = salt;
-      const daysPresent = totalDays - daysAbsent;
-      const rate = Math.round((daysPresent / totalDays) * 100);
-      const status = rate >= 95 ? "Excellent" : rate >= 85 ? "Regular" : "Irregular / Warning";
-      csvContent += `${student.admissionNo},"${student.fullName}",${daysPresent},${daysAbsent},${rate}%,${status}\n`;
-    });
+    const attRecords = EastportCollegeDatabase.get<any[]>("student_attendance") || [];
+    let csvContent = "Admission No,Student Name,Sessions Present,Sessions Absent,Attendance Rate,Status\n";
+    localStudents
+      .filter(s => s && !(s as any).canonicalBillingStudentId)
+      .forEach(student => {
+        const stAtt = attRecords.filter(a => a && a.studentId === student.id);
+        const daysPresent = stAtt.filter(a => a.status === "Present" || a.status === "Late").length;
+        const daysAbsent = stAtt.filter(a => a.status === "Absent").length;
+        const total = daysPresent + daysAbsent;
+        const rate = total > 0 ? Math.round((daysPresent / total) * 100) : 0;
+        const status = total === 0 ? "No Rollcall Recorded" : rate >= 95 ? "Excellent" : rate >= 85 ? "Regular" : "Irregular / Warning";
+        csvContent += `${student.admissionNo},"${student.fullName}",${daysPresent},${daysAbsent},${rate}%,${status}\n`;
+      });
     csvContent += `\n"Eastport International Training College • Official Academic System"\n`;
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -746,20 +734,27 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
   };
 
   const downloadIncomeExpenditureCSV = () => {
-    let csvContent = "Category,Type,Budgeted (KES),Actual Transacted (KES),Variance (KES),Status\n";
+    const liveFeeBills = EastportCollegeDatabase.get<any[]>("fee_bills") || props.feeBills || [];
+    const liveFeeReceipts = EastportCollegeDatabase.get<any[]>("fee_receipts") || props.feeReceipts || [];
+    const liveExpenses = EastportCollegeDatabase.get<any[]>("expenses") || props.expenses || [];
+    const fin = computeInstitutionalFinanceSummary({
+      feeBills: liveFeeBills,
+      feeReceipts: liveFeeReceipts,
+      expenses: liveExpenses,
+      students: localStudents,
+    });
+
+    let csvContent = "Category,Type,Budgeted / Billed (KES),Actual Transacted (KES),Variance (KES),Status\n";
     const financialRows = [
-      { cat: "Tuition Fee Revenues", type: "Revenue", budget: 15000000, actual: 12320000, status: "Active Collection" },
-      { cat: "Boarding & Catering Fees", type: "Revenue", budget: 4500000, actual: 4120000, status: "91% Collected" },
-      { cat: "Transport Fleet Subscriptions", type: "Revenue", budget: 2200000, actual: 1980000, status: "90% Collected" },
-      { cat: "Government Capitation Grants", type: "Revenue", budget: 3500000, actual: 3500000, status: "100% Disbursed" },
-      { cat: "Staff Salaries & Pensions", type: "Expense", budget: 4800000, actual: 4394000, status: "Paid On Time" },
-      { cat: "Learning & Lab Materials", type: "Expense", budget: 1500000, actual: 1352000, status: "Within Budget" },
-      { cat: "Bus Fleet Transit & Fuel", type: "Expense", budget: 1200000, actual: 1014000, status: "Optimal Operations" },
-      { cat: "Food & Cafeteria Groceries", type: "Expense", budget: 1100000, actual: 1014000, status: "Sourced Direct" },
-      { cat: "Utilities & Campus Repairs", type: "Expense", budget: 800000, actual: 676000, status: "Audited" }
+      { cat: "Tuition & Cohort Fee Billing", type: "Revenue", budget: fin.totalBilled, actual: fin.totalPaid, status: `${fin.collectionRate}% Collected` },
+      { cat: "M-Pesa Paybill Collections", type: "Channel", budget: fin.totalBilled, actual: fin.mpesaSum, status: `${fin.mpesaPct}% Share` },
+      { cat: "NCBA Bank Transfers & Slips", type: "Channel", budget: fin.totalBilled, actual: fin.bankSum, status: `${fin.bankPct}% Share` },
+      { cat: "Cash Receipt Book Collections", type: "Channel", budget: fin.totalBilled, actual: fin.cashSum, status: `${fin.cashPct}% Share` },
+      { cat: "Outstanding Tuition Arrears", type: "Receivable", budget: fin.totalBilled, actual: fin.pendingFees, status: `${fin.arrearsStudentsCount} Scholars` },
+      { cat: "Recorded Operating Expenses", type: "Expense", budget: fin.totalExpenses, actual: fin.totalExpenses, status: `${liveExpenses.length} Vouchers` }
     ];
     financialRows.forEach(r => {
-      const variance = r.type === "Revenue" ? r.actual - r.budget : r.budget - r.actual;
+      const variance = r.budget - r.actual;
       csvContent += `"${r.cat}",${r.type},${r.budget},${r.actual},${variance},"${r.status}"\n`;
     });
     csvContent += `\n"Eastport International Training College • Official Academic System"\n`;
@@ -774,20 +769,22 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
   };
 
   const downloadArrearsReportCSV = () => {
-    let csvContent = "Admission No,Student Name,Form/Class,Stream,Fee Payable (KES),Fee Paid (KES),Outstanding Arrears (KES),Parent Phone,Clearance Status\n";
-    localStudents.forEach(student => {
-      const salt = student.fullName.charCodeAt(0) % 5;
-      const feePayable = 45000;
-      const feePaid = feePayable - (salt * 5000);
-      const balance = feePayable - feePaid;
-      if (balance > 0) {
-        const studentClass = props.classes.find(c => c.id === student.classId)?.name || student.classId;
-        const studentStream = props.streams.find(st => st.id === student.streamId)?.name || "Not Set";
-        const status = balance > 20000 ? "Severe Arrears - Block Exam Card" : "Moderate Arrears - Payment Notice Issued";
-        const phone = `+254 7${(student.fullName.charCodeAt(0) * 12345).toString().slice(0, 8)}`;
-        csvContent += `${student.admissionNo},"${student.fullName}","${studentClass}","${studentStream}",${feePayable},${feePaid},${balance},"${phone}","${status}"\n`;
-      }
-    });
+    const liveBills = EastportCollegeDatabase.get<any[]>("fee_bills") || props.feeBills || [];
+    const liveParents = EastportCollegeDatabase.get<any[]>("parents") || [];
+    let csvContent = "Admission No,Student Name,Form/Class,Stream,Fee Payable (KES),Fee Paid (KES),Outstanding Arrears (KES),Contact Phone,Clearance Status\n";
+    localStudents
+      .filter(s => s && !(s as any).canonicalBillingStudentId)
+      .forEach(student => {
+        const fin = getStudentNetBalance(student, liveBills);
+        if (fin.balance > 0) {
+          const studentClass = props.classes.find(c => c.id === student.classId)?.name || (student as any).courseName || student.classId;
+          const studentStream = props.streams.find(st => st.id === student.streamId)?.name || "Not Set";
+          const guardian = liveParents.find(p => p.id === student.guardianId);
+          const phone = student.phone || guardian?.phone || student.guardianPhone || "Not Recorded";
+          const status = fin.balance > 20000 ? "Severe Arrears - Block Exam Card" : "Moderate Arrears - Payment Notice Issued";
+          csvContent += `${student.admissionNo},"${student.fullName}","${studentClass}","${studentStream}",${fin.totalBilled},${fin.totalPaid},${fin.balance},"${phone}","${status}"\n`;
+        }
+      });
     csvContent += `\n"Eastport International Training College • Official Academic System"\n`;
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -800,13 +797,17 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
   };
 
   const downloadReconciliationCSV = () => {
+    const liveReceipts = (EastportCollegeDatabase.get<any[]>("fee_receipts") || props.feeReceipts || [])
+      .filter(r => r && !r.isReversed);
     let csvContent = "Transaction Ref / Receipt No,Date & Time,Admission No,Student Name,Payment Channel,Amount Paid (KES),Audit Status\n";
-    localStudents.slice(0, 15).forEach((student, i) => {
-      const mpesaRef = `QK${849201 + i}XB`;
-      const date = `2026-07-${10 + (i % 18)}`;
-      const channel = i % 2 === 0 ? "M-Pesa Express Gateway" : "KCB Bank Direct Deposit";
-      const amount = 25000;
-      csvContent += `${mpesaRef},"${date} 09:30 AM",${student.admissionNo},"${student.fullName}","${channel}",${amount},"Audited & Reconciled"\n`;
+    liveReceipts.forEach((rec) => {
+      const stud = localStudents.find(s => s.id === rec.studentId);
+      const adm = stud?.admissionNo || rec.admissionNo || rec.studentId;
+      const name = stud?.fullName || rec.payerName || "Student";
+      const ref = rec.referenceNo || rec.receiptNumber || rec.id;
+      const channel = rec.paymentMethod || "Verified Channel";
+      const amount = Number(rec.amountPaid) || 0;
+      csvContent += `"${ref}","${rec.date || ""}",${adm},"${name}","${channel}",${amount},"Audited & Reconciled"\n`;
     });
     csvContent += `\n"Eastport International Training College • Official Academic System"\n`;
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -1006,13 +1007,7 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
         );
         
         if (recorded) {
-          const score = recorded.marksObtained;
-          subjectScores[sub.id] = score;
-          totalScore += score;
-          subjectCount++;
-        } else if (useSimulatedDemo) {
-          const salt = (student.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 30;
-          const score = 60 + salt;
+          const score = Number(recorded.marksObtained) || 0;
           subjectScores[sub.id] = score;
           totalScore += score;
           subjectCount++;
@@ -1059,7 +1054,7 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
     });
   };
 
-  // 3. Subject Averages Analytics
+  // 3. Subject Averages Analytics (strictly computed from recorded marks)
   const getSubjectAveragesReports = (examId: string) => {
     const subGroups: Record<string, { total: number; count: number; name: string }> = {};
     props.subjects.forEach(sub => {
@@ -1068,7 +1063,7 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
 
     localMarks.filter(m => m.examId === examId).forEach(mark => {
       if (subGroups[mark.subjectId]) {
-        subGroups[mark.subjectId].total += mark.marksObtained;
+        subGroups[mark.subjectId].total += Number(mark.marksObtained) || 0;
         subGroups[mark.subjectId].count += 1;
       }
     });
@@ -1076,12 +1071,7 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
     return Object.keys(subGroups)
       .map(key => {
         const item = subGroups[key];
-        let avg = 0;
-        if (item.count > 0) {
-          avg = Math.round(item.total / item.count);
-        } else {
-          avg = 65 + (item.name.charCodeAt(0) % 15);
-        }
+        const avg = item.count > 0 ? Math.round(item.total / item.count) : 0;
         return {
           subject: item.name,
           average: avg
@@ -1089,7 +1079,7 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
       });
   };
 
-  // 4. Grade distribution calculator
+  // 4. Grade distribution calculator (evaluates students with recorded exam marks)
   const getGradeDistributionReports = (examId: string) => {
     const gradeCounts: Record<string, number> = { "A": 0, "B": 0, "C": 0, "D": 0, "E": 0 };
     localStudents.forEach(student => {
@@ -1099,17 +1089,13 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
         const recorded = localMarks.find(
           m => m.studentId === student.id && m.examId === examId && m.subjectId === sub.id
         );
-        let score = 0;
         if (recorded) {
-          score = recorded.marksObtained;
-        } else {
-          const salt = (student.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 30;
-          score = 60 + salt;
+          total += Number(recorded.marksObtained) || 0;
+          count++;
         }
-        total += score;
-        count++;
       });
-      const mean = Math.round(total / (count || 1));
+      if (count === 0) return;
+      const mean = Math.round(total / count);
       const grading = calculateKenyanGrade(mean);
       const baseGrade = grading.grade.charAt(0);
       if (gradeCounts[baseGrade] !== undefined) {
@@ -1223,18 +1209,13 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
             const recorded = localMarks.find(
               m => m.studentId === student.id && m.examId === reportsExamId && m.subjectId === sub.id
             );
-            let score = 0;
             if (recorded) {
-              score = recorded.marksObtained;
-            } else {
-              const salt = (student.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 30;
-              score = 60 + salt;
+              total += Number(recorded.marksObtained) || 0;
+              count++;
             }
-            total += score;
-            count++;
           });
-          const mean = Math.round(total / (count || 1));
-          const grading = calculateKenyanGrade(mean);
+          const mean = count > 0 ? Math.round(total / count) : 0;
+          const grading = count > 0 ? calculateKenyanGrade(mean) : { grade: "N/A", points: 0, remarks: "Pending" };
           return {
             studentId: student.id,
             fullName: student.fullName,
@@ -1242,17 +1223,44 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
             classId: student.classId,
             streamId: student.streamId,
             meanScore: mean,
-            grade: grading.grade
+            grade: grading.grade,
+            assessedCount: count
           };
         }).sort((a, b) => b.meanScore - a.meanScore);
 
-        const top5Performers = sortedPerformers.slice(0, 5);
+        const assessedPerformers = sortedPerformers.filter(p => p.assessedCount > 0);
+        const top5Performers = assessedPerformers.slice(0, 5);
 
-        // Compute basic KPIs
+        // Compute KPIs strictly from assessed learners
         const totalStudentsCount = localStudents.length;
-        const schoolAverage = Math.round(sortedPerformers.reduce((acc, curr) => acc + curr.meanScore, 0) / (totalStudentsCount || 1));
-        const passingStudents = sortedPerformers.filter(s => s.meanScore >= 55).length;
-        const passRate = Math.round((passingStudents / (totalStudentsCount || 1)) * 100);
+        const assessedCountTotal = assessedPerformers.length;
+        const schoolAverage = assessedCountTotal > 0
+          ? Math.round(assessedPerformers.reduce((acc, curr) => acc + curr.meanScore, 0) / assessedCountTotal)
+          : 0;
+        const passingStudents = assessedPerformers.filter(s => s.meanScore >= 55).length;
+        const passRate = assessedCountTotal > 0
+          ? Math.round((passingStudents / assessedCountTotal) * 100)
+          : 0;
+
+        // Top performing cohort from real assessed scores
+        const cohortScoresMap = new Map<string, { sum: number; count: number }>();
+        for (const p of assessedPerformers) {
+          const cid = p.classId || "Unassigned";
+          const cur = cohortScoresMap.get(cid) || { sum: 0, count: 0 };
+          cur.sum += p.meanScore;
+          cur.count += 1;
+          cohortScoresMap.set(cid, cur);
+        }
+        let topCohortLabel = "Awaiting Assessment Marks";
+        let topCohortMean = 0;
+        for (const [cid, agg] of cohortScoresMap.entries()) {
+          const mean = agg.count > 0 ? Math.round(agg.sum / agg.count) : 0;
+          if (mean > topCohortMean) {
+            topCohortMean = mean;
+            topCohortLabel = props.classes.find(c => c.id === cid)?.name || cid;
+          }
+        }
+        const recordedExamMarksCount = localMarks.filter(m => m.examId === reportsExamId).length;
 
         return (
           <div className="space-y-3.5 animate-fadeIn font-sans">
@@ -1340,11 +1348,11 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
                 <div className="text-3xl font-black text-indigo-950 font-mono mt-1 flex items-baseline gap-1">
                   {schoolAverage}%
                 </div>
-                <span className="text-[9px] text-indigo-600 font-medium block mt-1.5">Across {totalStudentsCount} active students</span>
+                <span className="text-[9px] text-indigo-600 font-medium block mt-1.5">Across {assessedCountTotal} of {totalStudentsCount} students</span>
               </div>
 
               <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 p-4.5 rounded-xl border border-emerald-100 flex flex-col justify-between shadow-3xs hover:shadow-2xs transition-all">
-                <span className="text-[10px] text-emerald-700 font-black uppercase tracking-wider block">College & TVET Pass Rate</span>
+                <span className="text-[10px] text-emerald-700 font-black uppercase tracking-wider block">College &amp; TVET Pass Rate</span>
                 <div className="text-3xl font-black text-emerald-950 font-mono mt-1">
                   {passRate}%
                 </div>
@@ -1353,18 +1361,20 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
 
               <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 p-4.5 rounded-xl border border-amber-100 flex flex-col justify-between shadow-3xs hover:shadow-2xs transition-all">
                 <span className="text-[10px] text-amber-700 font-black uppercase tracking-wider block">Top Performing Cohort</span>
-                <div className="text-xl font-black text-amber-950 uppercase mt-2 font-mono">
-                  Diploma Nursing (C12-CNA)
+                <div className="text-lg font-black text-amber-950 uppercase mt-2 font-mono truncate" title={topCohortLabel}>
+                  {topCohortLabel}
                 </div>
-                <span className="text-[9px] text-amber-600 font-medium block mt-1">Highest cohort mean: 79%</span>
+                <span className="text-[9px] text-amber-600 font-medium block mt-1">
+                  {topCohortMean > 0 ? `Highest cohort mean: ${topCohortMean}%` : "No exam scores recorded yet"}
+                </span>
               </div>
 
               <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 p-4.5 rounded-xl border border-purple-100 flex flex-col justify-between shadow-3xs hover:shadow-2xs transition-all">
                 <span className="text-[10px] text-purple-700 font-black uppercase tracking-wider block">Total Recorded Scores</span>
                 <div className="text-3xl font-black text-purple-950 font-mono mt-1">
-                  {localMarks.filter(m => m.examId === reportsExamId).length || 84}
+                  {recordedExamMarksCount}
                 </div>
-                <span className="text-[9px] text-purple-600 font-medium block mt-1.5">Fully synchronized records</span>
+                <span className="text-[9px] text-purple-600 font-medium block mt-1.5">Verified database records</span>
               </div>
             </div>
 
@@ -1806,29 +1816,47 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
 
             {/* DOMAIN 2: FINANCIAL ANALYTICS */}
             {analyticsDomain === "finance" && (() => {
-              const liveFeeBills = EastportCollegeDatabase.get<any[]>("fee_bills") || [];
-              const liveFeeReceipts = EastportCollegeDatabase.get<any[]>("fee_receipts") || [];
-              const liveExpenses = EastportCollegeDatabase.get<any[]>("expenses") || [];
+              const liveFeeBills = EastportCollegeDatabase.get<any[]>("fee_bills") || props.feeBills || [];
+              const liveFeeReceipts = EastportCollegeDatabase.get<any[]>("fee_receipts") || props.feeReceipts || [];
+              const liveExpenses = EastportCollegeDatabase.get<any[]>("expenses") || props.expenses || [];
 
-              const totalBilledAcademic = liveFeeBills.reduce((sum, b) => sum + ((Number(b.totalBilled) || Number(b.totalAmount) || 0) - (Number(b.discount) || 0)), 0);
-              const totalCollectedAcademic = liveFeeReceipts.filter(r => !r.isReversed).reduce((sum, r) => sum + (Number(r.amountPaid) || 0), 0);
-              const totalArrearsAcademic = Math.max(0, totalBilledAcademic - totalCollectedAcademic);
-              const collectionRateAcademic = totalBilledAcademic > 0 ? ((totalCollectedAcademic / totalBilledAcademic) * 100).toFixed(1) : "0.0";
-              const arrearsStudentsCount = props.students.filter(s => (Number(s.balance) || 0) > 0).length;
+              const fin = computeInstitutionalFinanceSummary({
+                feeBills: liveFeeBills,
+                feeReceipts: liveFeeReceipts,
+                expenses: liveExpenses,
+                students: localStudents,
+              });
 
-              const totalExpensesAcademic = liveExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-              const netSurplusAcademic = totalCollectedAcademic - totalExpensesAcademic;
-              const netMarginAcademic = totalCollectedAcademic > 0 ? ((netSurplusAcademic / totalCollectedAcademic) * 100).toFixed(1) : "0.0";
+              const totalBilledAcademic = fin.totalBilled;
+              const totalCollectedAcademic = fin.totalPaid;
+              const totalArrearsAcademic = fin.pendingFees;
+              const collectionRateAcademic = fin.collectionRateExact;
+              const arrearsStudentsCount = fin.arrearsStudentsCount;
 
-              const mpesaRecSum = liveFeeReceipts.filter(r => !r.isReversed && ((r.paymentMethod || "").toLowerCase().includes("mpesa") || (r.paymentMethod || "").toLowerCase().includes("m-pesa"))).reduce((s, r) => s + (Number(r.amountPaid) || 0), 0);
-              const bankRecSum = liveFeeReceipts.filter(r => !r.isReversed && (r.paymentMethod || "").toLowerCase().includes("bank")).reduce((s, r) => s + (Number(r.amountPaid) || 0), 0);
-              const cashRecSum = liveFeeReceipts.filter(r => !r.isReversed && (r.paymentMethod || "").toLowerCase().includes("cash")).reduce((s, r) => s + (Number(r.amountPaid) || 0), 0);
-              const otherRecSum = liveFeeReceipts.filter(r => !r.isReversed && !(r.paymentMethod || "").toLowerCase().includes("mpesa") && !(r.paymentMethod || "").toLowerCase().includes("m-pesa") && !(r.paymentMethod || "").toLowerCase().includes("bank") && !(r.paymentMethod || "").toLowerCase().includes("cash")).reduce((s, r) => s + (Number(r.amountPaid) || 0), 0);
+              const totalExpensesAcademic = fin.totalExpenses;
+              const netSurplusAcademic = fin.netOperatingSurplus;
+              const netMarginAcademic = fin.netMarginExact;
 
-              const mpesaPct = totalCollectedAcademic > 0 ? Math.round((mpesaRecSum / totalCollectedAcademic) * 100) : 62;
-              const bankPct = totalCollectedAcademic > 0 ? Math.round((bankRecSum / totalCollectedAcademic) * 100) : 28;
-              const cashPct = totalCollectedAcademic > 0 ? Math.round((cashRecSum / totalCollectedAcademic) * 100) : 6;
-              const otherPct = totalCollectedAcademic > 0 ? Math.max(0, 100 - mpesaPct - bankPct - cashPct) : 4;
+              const mpesaRecSum = fin.mpesaSum;
+              const bankRecSum = fin.bankSum;
+              const cashRecSum = fin.cashSum;
+              const otherRecSum = fin.otherSum;
+
+              const mpesaPct = fin.mpesaPct;
+              const bankPct = fin.bankPct;
+              const cashPct = fin.cashPct;
+              const otherPct = fin.otherPct;
+
+              const termlyChartData = fin.termlyBreakdown.length > 0
+                ? fin.termlyBreakdown
+                : [
+                    {
+                      term: "Current Ledger",
+                      Invoiced: Number((totalBilledAcademic / 1000000).toFixed(2)),
+                      Collected: Number((totalCollectedAcademic / 1000000).toFixed(2)),
+                      Arrears: Number((totalArrearsAcademic / 1000000).toFixed(2))
+                    }
+                  ];
 
               const formatMillions = (val: number) => {
                 if (val >= 1000000) return `KES ${(val / 1000000).toFixed(2)}M`;
@@ -1837,7 +1865,11 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
               };
 
               const severeDebtors = localStudents
-                .filter(st => (Number(st.balance) || 0) > 0)
+                .filter(st => st && !(st as any).canonicalBillingStudentId && getStudentNetBalance(st, liveFeeBills).balance > 0)
+                .map(st => ({
+                  ...st,
+                  balance: getStudentNetBalance(st, liveFeeBills).balance
+                }))
                 .sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))
                 .slice(0, 8);
 
@@ -1853,7 +1885,7 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
                       <div className="text-2xl lg:text-3xl font-black text-emerald-950 font-mono mt-2">
                         KES {totalBilledAcademic.toLocaleString()}
                       </div>
-                      <span className="text-[9px] text-emerald-700 font-bold block mt-1.5">Term 1 2026 Invoiced Total</span>
+                      <span className="text-[9px] text-emerald-700 font-bold block mt-1.5">{liveFeeBills.length} Cohort Bills Invoiced</span>
                     </div>
 
                     <div className="bg-gradient-to-br from-blue-50 to-blue-100/60 p-4.5 rounded-2xl border border-blue-200/80 flex flex-col justify-between shadow-3xs hover:shadow-2xs transition-all">
@@ -1898,38 +1930,19 @@ export const AcademicReportsSuite: React.FC<AcademicReportsSuiteProps> = (props)
                         <div>
                           <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
                             <BarChart3 className="w-4 h-4 text-emerald-600" />
-                            <span>Termly Fee Collection & Arrears Trends</span>
+                            <span>Termly Fee Collection &amp; Arrears Trends</span>
                           </h3>
-                          <p className="text-[11px] text-slate-500 mt-0.5">Invoiced vs Collected vs Outstanding Fee Arrears (KES Millions)</p>
+                          <p className="text-[11px] text-slate-500 mt-0.5">Actual Stored Bills vs Collected vs Outstanding Arrears (KES Millions)</p>
                         </div>
                         <span className="text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200">
-                          AUDITED 2026
+                          LIVE LEDGER
                         </span>
                       </div>
 
                       <div className="h-64 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart
-                            data={[
-                              { 
-                                term: "Term 1 2026 (Live)", 
-                                Invoiced: Number((totalBilledAcademic / 1000000).toFixed(2)), 
-                                Collected: Number((totalCollectedAcademic / 1000000).toFixed(2)), 
-                                Arrears: Number((totalArrearsAcademic / 1000000).toFixed(2)) 
-                              },
-                              { 
-                                term: "Term 2 2026 (Proj)", 
-                                Invoiced: Number(((totalBilledAcademic * 1.05) / 1000000).toFixed(2)), 
-                                Collected: Number(((totalCollectedAcademic * 1.08) / 1000000).toFixed(2)), 
-                                Arrears: Number(((totalArrearsAcademic * 0.75) / 1000000).toFixed(2)) 
-                              },
-                              { 
-                                term: "Term 3 2026 (Est)", 
-                                Invoiced: Number(((totalBilledAcademic * 1.02) / 1000000).toFixed(2)), 
-                                Collected: Number(((totalCollectedAcademic * 1.05) / 1000000).toFixed(2)), 
-                                Arrears: Number(((totalArrearsAcademic * 0.8) / 1000000).toFixed(2)) 
-                              }
-                            ]}
+                            data={termlyChartData}
                             margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
                           >
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />

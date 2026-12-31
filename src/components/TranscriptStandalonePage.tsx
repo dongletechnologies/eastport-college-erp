@@ -256,13 +256,8 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
                  m.subjectId === sub.id
         );
         if (mark) {
-          totalScore += mark.marksObtained;
-          totalPoints += getPointsForMark(mark.marksObtained);
-          gradedSubjects += 1;
-        } else {
-          const pseudoMark = 65 + ((student.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 25);
-          totalScore += pseudoMark;
-          totalPoints += getPointsForMark(pseudoMark);
+          totalScore += Number(mark.marksObtained) || 0;
+          totalPoints += getPointsForMark(Number(mark.marksObtained) || 0);
           gradedSubjects += 1;
         }
       });
@@ -276,7 +271,7 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
         totalPoints,
         meanScore,
         meanPoints,
-        meanGrade: meanScore >= 80 ? "Distinction (A)" : meanScore >= 75 ? "Distinction (A-)" : meanScore >= 65 ? "Credit (B+)" : "Pass"
+        meanGrade: gradedSubjects === 0 ? "N/A" : meanScore >= 80 ? "Distinction (A)" : meanScore >= 75 ? "Distinction (A-)" : meanScore >= 65 ? "Credit (B+)" : "Pass"
       };
     });
 
@@ -690,17 +685,19 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
             <div className="space-y-6">
               {/* Student Overall CIE Progression Level Summary Banner */}
               {(() => {
-                const studentCieScores = subjects.map((sub) => {
-                  const matchedMark = examMarks.find(
-                    (m) => (m.studentId === studentId || m.studentId === currentStudent.id) &&
-                           (m.examId === examId || m.examId === currentExam.id) &&
-                           m.subjectId === sub.id
-                  );
-                  return matchedMark ? matchedMark.marksObtained : (70 + ((currentStudent.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 25));
-                });
+                const studentCieScores = subjects
+                  .map((sub) => {
+                    const matchedMark = examMarks.find(
+                      (m) => (m.studentId === studentId || m.studentId === currentStudent.id) &&
+                             (m.examId === examId || m.examId === currentExam.id) &&
+                             m.subjectId === sub.id
+                    );
+                    return matchedMark ? Number(matchedMark.marksObtained) || 0 : null;
+                  })
+                  .filter((v): v is number => v !== null);
                 const overallCieMean = studentCieScores.length > 0
                   ? Math.round(studentCieScores.reduce((a, b) => a + b, 0) / studentCieScores.length)
-                  : 75;
+                  : 0;
                 const overallProgression = getCieProgressionLevel(overallCieMean);
 
                 return (
@@ -711,14 +708,14 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
                       </span>
                       <div className="flex items-center gap-3">
                         <h3 className="text-xl font-black text-white">
-                          {overallProgression.level} ({overallProgression.grade})
+                          {studentCieScores.length > 0 ? `${overallProgression.level} (${overallProgression.grade})` : "Pending Assessment Marks"}
                         </h3>
                         <span className={`px-2.5 py-0.5 text-xs font-extrabold rounded-md border ${overallProgression.color}`}>
-                          {overallCieMean}% Aggregate Mean
+                          {studentCieScores.length > 0 ? `${overallCieMean}% Aggregate Mean` : "No Marks Recorded"}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-300 font-medium">
-                        CIE progression level calculated across {subjects.length} Cambridge International syllabus modules for {currentStudent.fullName}.
+                        CIE progression level calculated across {studentCieScores.length} assessed of {subjects.length} syllabus modules for {currentStudent.fullName}.
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -755,9 +752,11 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
                                (m.examId === examId || m.examId === currentExam.id) &&
                                m.subjectId === sub.id
                       );
-                      const score = matchedMark ? matchedMark.marksObtained : (70 + ((currentStudent.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 25));
+                      const score = matchedMark ? Number(matchedMark.marksObtained) || 0 : 0;
                       const syllabusCode = getSubjectSyllabusCode(sub.name);
-                      const cieInfo = getCambridgeGradeInfo(score, currentStudentClass);
+                      const cieInfo = matchedMark
+                        ? getCambridgeGradeInfo(score, currentStudentClass)
+                        : { grade: "N/A", descriptor: "Pending", level: "Awaiting Exam Marks", badge: "bg-slate-100 text-slate-600" };
 
                       const alloc = teacherSubjects.find((a) => a.subjectId === sub.id && a.classId === currentStudent.classId);
                       const tProfile = alloc ? staff.find((st) => st.id === alloc.staffId) : null;
@@ -886,32 +885,34 @@ export function TranscriptStandalonePage({ studentId, examId, initialType, onClo
                                (m.examId === examId || m.examId === currentExam.id) &&
                                m.subjectId === sub.id
                       );
-                      const score = matchedMark ? matchedMark.marksObtained : (65 + ((currentStudent.fullName.charCodeAt(0) + sub.name.charCodeAt(0)) % 25));
+                      const score = matchedMark ? Number(matchedMark.marksObtained) || 0 : 0;
                       
-                      // Map score to TVET CDACC Competency rubric
-                      let overallRubric: "EE" | "ME" | "AE" | "BE" = "ME";
-                      let overallColor = "text-indigo-700 bg-indigo-50 border-indigo-200";
-                      let overallText = "Competent (Credit)";
-                      if (score >= 80) {
-                        overallRubric = "EE";
-                        overallColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
-                        overallText = "Competent (Distinction)";
-                      } else if (score >= 60) {
-                        overallRubric = "ME";
-                        overallColor = "text-blue-700 bg-blue-50 border-blue-200";
-                        overallText = "Competent (Pass)";
-                      } else if (score >= 40) {
-                        overallRubric = "AE";
-                        overallColor = "text-amber-700 bg-amber-50 border-amber-200";
-                        overallText = "Approaching Competency";
-                      } else {
-                        overallRubric = "BE";
-                        overallColor = "text-red-700 bg-red-50 border-red-200";
-                        overallText = "Not Yet Competent (NYC)";
+                      // Map real recorded score to TVET CDACC Competency rubric
+                      let overallRubric: "EE" | "ME" | "AE" | "BE" | "N/A" = "N/A";
+                      let overallColor = "text-slate-600 bg-slate-100 border-slate-200";
+                      let overallText = "Pending Assessment";
+                      if (matchedMark) {
+                        if (score >= 80) {
+                          overallRubric = "EE";
+                          overallColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
+                          overallText = "Competent (Distinction)";
+                        } else if (score >= 60) {
+                          overallRubric = "ME";
+                          overallColor = "text-blue-700 bg-blue-50 border-blue-200";
+                          overallText = "Competent (Pass)";
+                        } else if (score >= 40) {
+                          overallRubric = "AE";
+                          overallColor = "text-amber-700 bg-amber-50 border-amber-200";
+                          overallText = "Approaching Competency";
+                        } else {
+                          overallRubric = "BE";
+                          overallColor = "text-red-700 bg-red-50 border-red-200";
+                          overallText = "Not Yet Competent (NYC)";
+                        }
                       }
 
                       const strands = getSubjectStrands(sub.name, score);
-                      const remarksVal = matchedMark ? (matchedMark.remarks || `${overallText} in practical modular assessment.`) : `${overallText}. Candidate demonstrates proficient practical dexterity.`;
+                      const remarksVal = matchedMark ? (matchedMark.remarks || `${overallText} in practical modular assessment.`) : "Awaiting verified assessor marks entry.";
 
                       const alloc = teacherSubjects.find((a) => a.subjectId === sub.id && a.classId === currentStudent.classId);
                       const tProfile = alloc ? staff.find((st) => st.id === alloc.staffId) : null;

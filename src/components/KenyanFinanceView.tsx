@@ -99,6 +99,15 @@ import { generateOfficialReceiptPDF, generateOfficial80mmReceiptPDF, printOffici
 import { getRealtimeSocket } from "../lib/socketClient";
 import { EASTPORT_OFFICIAL_LOGO_BASE64 } from "../lib/eastportLogoBase64";
 import { formatDate } from "../lib/dateUtils";
+import {
+  applyPaymentToStudentBillsFIFO,
+  applyWaiverToStudentBillsFIFO,
+  computeInstitutionalFinanceSummary,
+  getBillBalance,
+  getBillNetPayable,
+  getStudentNetBalance,
+  reconcileStudentLedgers
+} from "../utils/institutionalMetrics";
 
 interface KenyanFinanceViewProps {
   students: Student[];
@@ -288,45 +297,32 @@ export default function KenyanFinanceView({
     const receiptCode = "QG" + Math.floor(100000 + Math.random() * 900000).toString() + "KNF";
     setStkReceiptNo(receiptCode);
 
-    // Dynamic fee deduction & Receipt adding!
-    const billToPay = feeBills.find(fb => fb.studentId === mpesaStudentId);
-    if (billToPay) {
-      const updatedBills = feeBills.map(fb => {
-        if (fb.id === billToPay.id) {
-          const newPaid = fb.paidAmount + mpesaAmount;
-          return {
-            ...fb,
-            paidAmount: newPaid,
-            balance: Math.max(0, fb.totalBilled - newPaid - fb.discount)
-          };
-        }
-        return fb;
-      });
-      onUpdateFeeBills(updatedBills);
+    // Dynamic FIFO fee deduction & Receipt posting
+    const { updatedBills, primaryBillId } = applyPaymentToStudentBillsFIFO(feeBills, mpesaStudentId, mpesaAmount);
+    const targetStudent = students.find(s => s.id === mpesaStudentId);
+    const newMpesaReceipt: FeeReceipt = {
+      id: getNextReceiptNumber(feeReceipts, 2026),
+      studentId: mpesaStudentId,
+      billId: primaryBillId,
+      amountPaid: mpesaAmount,
+      paymentMethod: "M-Pesa",
+      referenceNo: receiptCode,
+      date: new Date().toISOString().split("T")[0],
+      receivedBy: "System (M-Pesa API STK Integration)"
+    };
+    const nextReceipts = [newMpesaReceipt, ...feeReceipts];
+    onUpdateFeeBills(updatedBills);
+    onUpdateFeeReceipts(nextReceipts);
 
-      const targetStudent = students.find(s => s.id === mpesaStudentId);
-      // Generate standard FeeReceipt
-      const newMpesaReceipt: FeeReceipt = {
-        id: getNextReceiptNumber(feeReceipts, 2026),
-        studentId: mpesaStudentId,
-        billId: billToPay.id,
-        amountPaid: mpesaAmount,
-        paymentMethod: "M-Pesa",
-        referenceNo: receiptCode,
-        date: new Date().toISOString().split("T")[0],
-        receivedBy: "System (M-Pesa API STK Integration)"
-      };
-      onUpdateFeeReceipts([newMpesaReceipt, ...feeReceipts]);
-
-      // Generate confirmation SMS directly to student
-      const smsContent = `Lipa Na M-Pesa: Confirming receipt of KES ${mpesaAmount.toLocaleString()} to EASTPORT INTERNATIONAL TRAINING COLLEGE ledger account via NCBA Paybill 888880. Receipt ID: ${receiptCode}. Student: ${targetStudent?.fullName}. Thank you.`;
+    if (targetStudent) {
+      const smsContent = `Lipa Na M-Pesa: Confirming receipt of KES ${mpesaAmount.toLocaleString()} to EASTPORT INTERNATIONAL TRAINING COLLEGE ledger account via NCBA Paybill 888880. Receipt ID: ${receiptCode}. Student: ${targetStudent.fullName}. Thank you.`;
       
       const mpesaSms: DirectMessage = {
         id: "SMS-" + Date.now() + "-MPESA",
         senderId: "SAFCOM_LIPA",
         senderName: "NCBA M-Pesa Gateway",
-        recipientId: targetStudent?.id || "STU",
-        recipientName: targetStudent?.fullName || "Student",
+        recipientId: targetStudent.id,
+        recipientName: targetStudent.fullName,
         subject: "M-Pesa Payment Received",
         content: smsContent,
         date: new Date().toISOString().split("T")[0],
@@ -349,16 +345,16 @@ export default function KenyanFinanceView({
   // -----------------------------------------------------------------------------
   // 1. FEE PAYMENT DESK COMPONENT STATES (Screenshot 1, 3)
   // -----------------------------------------------------------------------------
-  const [payDate, setPayDate] = useState("2026-06-04"); // Default matching screenshot Date 04/Jun/2026
+  const [payDate, setPayDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [payAccount, setPayAccount] = useState<string>("OPERATIONS");
   const [payForm, setPayForm] = useState("ALL");
   const [payStream, setPayStream] = useState("ALL");
-  const [payTerm, setPayTerm] = useState("II"); // Default matching screenshot Term II
-  const [payAdmInput, setPayAdmInput] = useState("3021"); // Initial loaded search key from screenshot
+  const [payTerm, setPayTerm] = useState("I");
+  const [payAdmInput, setPayAdmInput] = useState("");
   const [payMode, setPayMode] = useState<"Cash" | "Mpesa" | "Bank Slip" | "Cheque" | "Fee in Kind [Inv]" | "Money Order" | "Bursary" | "Pay Roll">("Cash");
   const [payIsDayScholar, setPayIsDayScholar] = useState<boolean>(true); // Day vs Boarder toggle
-  const [payAmountToPay, setPayAmountToPay] = useState<number>(15000);
-  const [payAmountPaidInput, setPayAmountPaidInput] = useState<string>("8500");
+  const [payAmountToPay, setPayAmountToPay] = useState<number>(0);
+  const [payAmountPaidInput, setPayAmountPaidInput] = useState<string>("");
   const [payManualReceiptNo, setPayManualReceiptNo] = useState<string>("");
   const [receiptDisplayFormat, setReceiptDisplayFormat] = useState("Fill Pre-Printed");
 
@@ -693,29 +689,17 @@ export default function KenyanFinanceView({
     );
 
     if (target) {
-      const activeBill = feeBills.find(b => b.studentId === target.id);
+      const summary = getStudentNetBalance(target, feeBills);
       setActiveSearchedStudent({
         id: target.id,
         fullName: target.fullName,
         admissionNo: target.admissionNo,
         classId: target.classId,
-        balance: activeBill ? activeBill.balance : 12500,
-        prepaid: activeBill && activeBill.balance < 0 ? Math.abs(activeBill.balance) : 0
+        balance: summary.balance,
+        prepaid: summary.prepaid
       });
     } else {
-      // If admission number typed is custom (like "3021" in screenshot), we gracefully build a mock high fidelity profile
-      if (payAdmInput.trim().length > 0) {
-        setActiveSearchedStudent({
-          id: "S-MOCK-3021",
-          fullName: payAdmInput === "3021" ? "KIPKEMOI LANGA'T MATHEW" : `STUDENT NAME (ADM ${payAdmInput})`,
-          admissionNo: payAdmInput.toUpperCase(),
-          classId: "C8",
-          balance: 18450,
-          prepaid: 0
-        });
-      } else {
-        setActiveSearchedStudent(null);
-      }
+      setActiveSearchedStudent(null);
     }
   }, [payAdmInput, students, feeBills]);
 
@@ -727,7 +711,7 @@ export default function KenyanFinanceView({
       return;
     }
     if (!activeSearchedStudent) {
-      alert("Please specify a valid student Admission Index.");
+      alert("Please search and select a valid registered student by Admission No. or ID.");
       return;
     }
 
@@ -738,7 +722,7 @@ export default function KenyanFinanceView({
     }
 
     // Real automated unique, sequential receipt number generation adhering to Kenyan Ministry requirements
-    let nextSeqNum = 105401; // Start sequence matching standards if no receipts found
+    let nextSeqNum = 105401;
     feeReceipts.forEach(r => {
       const match = r.id.match(/^FR-(\d+)$/);
       if (match) {
@@ -751,46 +735,43 @@ export default function KenyanFinanceView({
     const receiptRefNo = `FR-${nextSeqNum}`;
     const receiptBy = role === "Admin" || role === "Super Admin" ? "Principal Accounts Clerk" : "Bursar Accounts Capturer";
 
-    // 1. Post to fee bills update
-    const billingMatch = feeBills.find(b => b.studentId === activeSearchedStudent.id);
-    let nextBills = [...feeBills];
-
-    if (billingMatch) {
-      nextBills = feeBills.map(b => {
-        if (b.studentId === activeSearchedStudent.id) {
-          const nextPaid = b.paidAmount + numericAmount;
-          const nextBal = Math.max(0, b.totalBilled - b.discount - b.scholarship - nextPaid);
-          return { ...b, paidAmount: nextPaid, balance: nextBal };
-        }
-        return b;
-      });
-    } else {
-      // Generate container dynamically
-      const newBillId = getNextInvoiceNumber(feeBills, 2026);
-      const generatedBill: StudentFeeBill = {
+    // 1. Allocate payment FIFO across student's unpaid bills (creating initial invoice only if unbilled)
+    let workingBills = [...feeBills];
+    const hasBill = workingBills.some(b => b.studentId === activeSearchedStudent.id);
+    if (!hasBill) {
+      const newBillId = getNextInvoiceNumber(workingBills, 2026);
+      workingBills = [{
         id: newBillId,
         studentId: activeSearchedStudent.id,
         termId: `Y2026-T${payTerm}`,
+        academicYearId: "2026",
         totalBilled: payAmountToPay,
+        totalAmount: payAmountToPay,
         discount: 0,
         scholarship: 0,
-        paidAmount: numericAmount,
-        balance: Math.max(0, payAmountToPay - numericAmount)
-      };
-      nextBills = [generatedBill, ...feeBills];
+        paidAmount: 0,
+        balance: payAmountToPay,
+        status: "UNPAID"
+      }, ...workingBills];
     }
+    const { updatedBills: nextBills, primaryBillId } = applyPaymentToStudentBillsFIFO(
+      workingBills,
+      activeSearchedStudent.id,
+      numericAmount
+    );
 
     // 2. Post to Receipts Trail with default initialized reversal and audit parameters
     const newReceipt: FeeReceipt = {
       id: receiptRefNo,
       studentId: activeSearchedStudent.id,
-      billId: billingMatch?.id || "FB-AUTO",
+      billId: primaryBillId,
       amountPaid: numericAmount,
       paymentMethod: payMode as any,
       referenceNo: payManualReceiptNo.trim() ? `BOOK-${payManualReceiptNo.trim()}` : receiptRefNo,
       receiptNumber: payManualReceiptNo.trim() || undefined,
       date: payDate,
       receivedBy: receiptBy,
+      payerName: activeSearchedStudent.fullName,
       isReversed: false,
       reverseReason: "",
       reversedDate: "",
@@ -798,54 +779,46 @@ export default function KenyanFinanceView({
       accountPaidTo: payAccount
     };
 
+    const nextReceipts = [newReceipt, ...feeReceipts];
+
     // Credit chosen school account balance
     setAccountBalances(prev => ({
       ...prev,
       [payAccount]: (prev[payAccount] || 0) + numericAmount
     }));
 
-    // Synchronize student's totalPaid & feeStanding
-    const studentIdx = students.findIndex(s => s.id === activeSearchedStudent.id);
-    if (studentIdx >= 0) {
-      const nextStudents = [...students];
-      const curPaid = (nextStudents[studentIdx].totalPaid || 0) + numericAmount;
-      const totalCharged = nextStudents[studentIdx].totalFeesCharged || payAmountToPay || 35000;
-      const newBal = Math.max(0, totalCharged - curPaid);
-      nextStudents[studentIdx] = {
-        ...nextStudents[studentIdx],
-        totalPaid: curPaid,
-        feeStanding: newBal === 0 ? "Paid" : curPaid > 0 ? "Partial" : "Unpaid"
-      };
-      EastportCollegeDatabase.save("students", nextStudents);
-    }
+    // Synchronize student balances & save bills first, then receipts (triggers full ledger sync cleanly)
+    const reconciled = reconcileStudentLedgers({
+      students,
+      feeBills: nextBills,
+      feeReceipts: nextReceipts
+    });
+    EastportCollegeDatabase.save("students", reconciled.students);
+    onUpdateFeeBills(reconciled.feeBills);
+    onUpdateFeeReceipts(nextReceipts);
 
-    EastportCollegeDatabase.save("fee_bills", nextBills);
-    EastportCollegeDatabase.save("fee_receipts", [newReceipt, ...feeReceipts]);
-
-    onUpdateFeeBills(nextBills);
-    onUpdateFeeReceipts([newReceipt, ...feeReceipts]);
+    const updatedBalAfter = reconciled.students.find(s => s.id === activeSearchedStudent.id)?.balance ?? Math.max(0, activeSearchedStudent.balance - numericAmount);
 
     // Dispatch SMS broadcast simulating alert
     const targetStudentObj = students.find(s => s.id === activeSearchedStudent.id);
     const targetParentObj = targetStudentObj ? parents.find(p => p.id === targetStudentObj.guardianId) : null;
-    const parentPhone = targetParentObj ? targetParentObj.phone : "+254 712 345 678";
+    const parentPhone = targetParentObj?.phone || targetStudentObj?.phone || "Registered Phone";
     
     const notificationSMS: DirectMessage = {
       id: "FIN-SMS-" + Date.now(),
       senderId: "ACCOUNTS_OFFICE",
       senderName: "Accounts Clerk Office",
-      recipientId: targetParentObj?.id || "P-MOCK",
-      recipientName: targetParentObj?.fullName || "Parent/Guardian",
+      recipientId: targetParentObj?.id || targetStudentObj?.id || "STUDENT",
+      recipientName: targetParentObj?.fullName || activeSearchedStudent.fullName,
       subject: "Fee Settlement Confirmation Receipt",
-      content: `LIPA FEE CONFIRMED: KES ${numericAmount.toLocaleString()} received on ${payDate} for ${activeSearchedStudent.fullName} (Adm: ${activeSearchedStudent.admissionNo}). Updated Term Balance: KES ${(activeSearchedStudent.balance - numericAmount <= 0 ? 0 : activeSearchedStudent.balance - numericAmount).toLocaleString()}. Official receipt reference: ${receiptRefNo}${payManualReceiptNo.trim() ? ` [Book #${payManualReceiptNo.trim()}]` : ""}. Thanks.`,
+      content: `LIPA FEE CONFIRMED: KES ${numericAmount.toLocaleString()} received on ${payDate} for ${activeSearchedStudent.fullName} (Adm: ${activeSearchedStudent.admissionNo}). Updated Balance: KES ${updatedBalAfter.toLocaleString()}. Official receipt reference: ${receiptRefNo}${payManualReceiptNo.trim() ? ` [Book #${payManualReceiptNo.trim()}]` : ""}. Thanks.`,
       date: payDate,
       isRead: false
     };
 
     onUpdateDms([notificationSMS, ...dms]);
-    setShowInvoiceNotification(`Receipt posted successfully! Ref: ${receiptRefNo}${payManualReceiptNo.trim() ? ` (Book #${payManualReceiptNo.trim()})` : ""}. Automatic SMS notification queued for dispatch to Parent phone: ${parentPhone}`);
+    setShowInvoiceNotification(`Receipt posted successfully! Ref: ${receiptRefNo}${payManualReceiptNo.trim() ? ` (Book #${payManualReceiptNo.trim()})` : ""}. Automatic SMS notification queued for dispatch to: ${parentPhone}`);
     
-    // Auto clear input
     setPayAmountPaidInput("");
     setPayManualReceiptNo("");
   };
@@ -867,7 +840,6 @@ export default function KenyanFinanceView({
 
     let nextBills = [...feeBills];
     let nextReceipts = [...feeReceipts];
-    let nextStudents = [...students];
 
     let nextSeqNum = 105401;
     nextReceipts.forEach(r => {
@@ -884,76 +856,58 @@ export default function KenyanFinanceView({
       const numericAmount = Number(row.amountPaid);
       totalBatchAmount += numericAmount;
       const autoReceiptId = `FR-${nextSeqNum++}`;
-      const targetStudent = nextStudents.find(s => s.id === row.studentId);
+      const targetStudent = students.find(s => s.id === row.studentId);
 
-      // Find or create fee bill
-      const existingBillIndex = nextBills.findIndex(b => b.studentId === row.studentId);
-      let billId = "FB-AUTO";
-      if (existingBillIndex >= 0) {
-        const b = nextBills[existingBillIndex];
-        billId = b.id;
-        const nextPaid = b.paidAmount + numericAmount;
-        const nextBal = Math.max(0, b.totalBilled - (b.discount || 0) - (b.scholarship || 0) - nextPaid);
-        nextBills[existingBillIndex] = { ...b, paidAmount: nextPaid, balance: nextBal };
-      } else {
-        billId = getNextInvoiceNumber(nextBills, 2026);
-        const standardBilled = targetStudent?.totalFeesCharged || 35000;
-        const newBill: StudentFeeBill = {
+      if (!nextBills.some(b => b.studentId === row.studentId)) {
+        const billId = getNextInvoiceNumber(nextBills, 2026);
+        const standardBilled = targetStudent?.totalFeesCharged || 0;
+        nextBills.unshift({
           id: billId,
           studentId: row.studentId,
           termId: `Y2026-T${payTerm}`,
+          academicYearId: "2026",
           totalBilled: standardBilled,
+          totalAmount: standardBilled,
           discount: 0,
           scholarship: 0,
-          paidAmount: numericAmount,
-          balance: Math.max(0, standardBilled - numericAmount)
-        };
-        nextBills.unshift(newBill);
+          paidAmount: 0,
+          balance: standardBilled,
+          status: standardBilled > 0 ? "UNPAID" : "PAID"
+        });
       }
 
-      // Update student's totalPaid and feeStanding
-      if (targetStudent) {
-        const sIndex = nextStudents.findIndex(s => s.id === targetStudent.id);
-        if (sIndex >= 0) {
-          const curPaid = (nextStudents[sIndex].totalPaid || 0) + numericAmount;
-          const totalCharged = nextStudents[sIndex].totalFeesCharged || 35000;
-          const newBal = Math.max(0, totalCharged - curPaid);
-          nextStudents[sIndex] = {
-            ...nextStudents[sIndex],
-            totalPaid: curPaid,
-            feeStanding: newBal === 0 ? "Paid" : curPaid > 0 ? "Partial" : "Unpaid"
-          };
-        }
-      }
+      const fifo = applyPaymentToStudentBillsFIFO(nextBills, row.studentId, numericAmount);
+      nextBills = fifo.updatedBills;
 
-      // Create fee receipt
       const newReceipt: FeeReceipt = {
         id: autoReceiptId,
         studentId: row.studentId,
-        billId: billId,
+        billId: fifo.primaryBillId,
         amountPaid: numericAmount,
         paymentMethod: row.paymentMethod as any,
         referenceNo: row.referenceNo || (row.receiptNumber ? `BOOK-${row.receiptNumber.trim()}` : autoReceiptId),
         receiptNumber: row.receiptNumber.trim() || undefined,
         date: row.date || payDate,
         receivedBy: role || "Accountant / Bursar",
+        payerName: targetStudent?.fullName,
         isReversed: false,
         accountPaidTo: payAccount
       };
       nextReceipts.unshift(newReceipt);
     });
 
-    // Credit chosen school account balance
     setAccountBalances(prev => ({
       ...prev,
       [payAccount]: (prev[payAccount] || 0) + totalBatchAmount
     }));
 
-    EastportCollegeDatabase.save("students", nextStudents);
-    EastportCollegeDatabase.save("fee_bills", nextBills);
-    EastportCollegeDatabase.save("fee_receipts", nextReceipts);
-
-    onUpdateFeeBills(nextBills);
+    const reconciled = reconcileStudentLedgers({
+      students,
+      feeBills: nextBills,
+      feeReceipts: nextReceipts
+    });
+    EastportCollegeDatabase.save("students", reconciled.students);
+    onUpdateFeeBills(reconciled.feeBills);
     onUpdateFeeReceipts(nextReceipts);
 
     setShowBatchReceiptModal(false);
@@ -1144,14 +1098,11 @@ export default function KenyanFinanceView({
       return r;
     });
 
-    // Back-adjust student's balance ledger (add payment value back as arrears)
-    const updatedBills = feeBills.map(b => {
-      if (b.studentId === receiptToReverse.studentId) {
-        const nextPaid = Math.max(0, b.paidAmount - receiptToReverse.amountPaid);
-        const nextBal = Math.max(0, b.totalBilled - b.discount - b.scholarship - nextPaid);
-        return { ...b, paidAmount: nextPaid, balance: nextBal };
-      }
-      return b;
+    // Back-adjust student's ledger cleanly across affected bills and sync student summary
+    const reconciledRev = reconcileStudentLedgers({
+      students,
+      feeBills,
+      feeReceipts: updatedReceipts
     });
 
     // Debit the reversed cash from the respective school bank account
@@ -1161,8 +1112,9 @@ export default function KenyanFinanceView({
       [rcvAcc]: Math.max(0, (prev[rcvAcc] || 0) - receiptToReverse.amountPaid)
     }));
 
+    EastportCollegeDatabase.save("students", reconciledRev.students);
     onUpdateFeeReceipts(updatedReceipts);
-    onUpdateFeeBills(updatedBills);
+    onUpdateFeeBills(reconciledRev.feeBills);
 
     // Queue system-wide audit entry notification inside Direct Messages
     const targetStudentObj = students.find(s => s.id === receiptToReverse.studentId);
@@ -1189,18 +1141,26 @@ export default function KenyanFinanceView({
   };
 
   // -----------------------------------------------------------------------------
-  // CALCULATIONS / SUMMARIES
+  // CALCULATIONS / SUMMARIES (Canonical Real Data)
   // -----------------------------------------------------------------------------
-  const totalBilledGross = feeBills.reduce((sum, b) => sum + b.totalBilled, 0);
-  const totalReceivedLedger = feeReceipts.reduce((sum, r) => sum + r.amountPaid, 0);
-  const totalArrearsOutstanding = feeBills.reduce((sum, b) => sum + b.balance, 0);
-  const totalOperationalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
-  const aggregateNetCashSurplus = totalReceivedLedger - totalOperationalExpenses;
+  const financeMetrics = computeInstitutionalFinanceSummary({
+    feeBills,
+    feeReceipts,
+    expenses,
+    students
+  });
+  const totalBilledGross = financeMetrics.totalBilled;
+  const totalReceivedLedger = financeMetrics.totalReceiptsCollected;
+  const totalArrearsOutstanding = financeMetrics.pendingFees;
+  const totalOperationalExpenses = financeMetrics.totalExpenses;
+  const aggregateNetCashSurplus = financeMetrics.netOperatingSurplus;
 
   // Search filter compilation for Fee Lists
   const filteredFeeBills = feeBills.filter(bill => {
     const stud = students.find(s => s.id === bill.studentId);
-    const label = stud ? stud.fullName + " " + stud.admissionNo : "MOCK STUDENT 3021";
+    const label = stud
+      ? `${stud.fullName} ${stud.admissionNo}`
+      : `${(bill as any).studentName || ""} ${(bill as any).admissionNo || ""} ${bill.studentId || ""}`.trim();
     
     const matchesSearch = label.toLowerCase().includes(ledgerSearch.toLowerCase());
     const matchesClassObj = selectedClassFilter === "All" || (stud && stud.classId === selectedClassFilter);
@@ -2159,22 +2119,14 @@ export default function KenyanFinanceView({
                     <button
                       type="button"
                       onClick={() => {
-                        // Fix Bal & PrePayment
-                        const updatedBills = feeBills.map(bill => {
-                          const studentReceiptsSum = feeReceipts
-                            .filter(r => r.studentId === bill.studentId && !r.isReversed)
-                            .reduce((sum, r) => sum + r.amountPaid, 0);
-                          const allowedBilled = Math.max(0, bill.totalBilled - (bill.discount || 0) - (bill.scholarship || 0));
-                          const paidAmount = studentReceiptsSum;
-                          const balance = Math.max(0, allowedBilled - paidAmount);
-                          return {
-                            ...bill,
-                            paidAmount,
-                            balance
-                          };
+                        const reconciledFix = reconcileStudentLedgers({
+                          students,
+                          feeBills,
+                          feeReceipts
                         });
-                        onUpdateFeeBills(updatedBills);
-                        setShowInvoiceNotification("SUCCESS: Audited student ledger balances. Fixed and updated prepaid offsets.");
+                        EastportCollegeDatabase.save("students", reconciledFix.students);
+                        onUpdateFeeBills(reconciledFix.feeBills);
+                        setShowInvoiceNotification("SUCCESS: Audited student ledger balances using unified FIFO receipt allocation and updated prepaid offsets.");
                       }}
                       className="w-full bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-extrabold py-2 px-2 rounded-lg text-[10px] uppercase transition-colors cursor-pointer"
                     >
@@ -2210,31 +2162,28 @@ export default function KenyanFinanceView({
                         }
                         const certNo = prompt("Enter CDF / County Cheque / Voucher Number:", "CDF-CHQ-10293");
                         if (!certNo) return;
-                        
-                        // Create a FeeReceipt
+
+                        const fifo = applyPaymentToStudentBillsFIFO(feeBills, activeSearchedStudent.id, amount);
                         const newReceipt: FeeReceipt = {
                           id: "REC-" + Math.floor(Math.random() * 100000),
                           studentId: activeSearchedStudent.id,
-                          billId: "BILL-" + activeSearchedStudent.id,
+                          billId: fifo.primaryBillId,
                           amountPaid: amount,
                           paymentMethod: "Bank Transfer",
                           referenceNo: certNo,
                           date: payDate,
-                          receivedBy: "CDF/County bursary grant - " + (role || "Bursar")
+                          receivedBy: "CDF/County bursary grant - " + (role || "Bursar"),
+                          payerName: activeSearchedStudent.fullName
                         };
-                        
-                        // Update bills
-                        const updatedBills = feeBills.map(b => {
-                          if (b.studentId === activeSearchedStudent.id) {
-                            const nextPaid = b.paidAmount + amount;
-                            const nextBal = Math.max(0, b.totalBilled - b.discount - b.scholarship - nextPaid);
-                            return { ...b, paidAmount: nextPaid, balance: nextBal };
-                          }
-                          return b;
+                        const nextReceipts = [newReceipt, ...feeReceipts];
+                        const reconciledBursary = reconcileStudentLedgers({
+                          students,
+                          feeBills: fifo.updatedBills,
+                          feeReceipts: nextReceipts
                         });
-                        
-                        onUpdateFeeReceipts([newReceipt, ...feeReceipts]);
-                        onUpdateFeeBills(updatedBills);
+                        EastportCollegeDatabase.save("students", reconciledBursary.students);
+                        onUpdateFeeBills(reconciledBursary.feeBills);
+                        onUpdateFeeReceipts(nextReceipts);
                         
                         setShowInvoiceNotification(`SUCCESS: CDF Bursary of KES ${amount.toLocaleString()} credited successfully to student ${activeSearchedStudent.fullName} (Cheque No: ${certNo}).`);
                       }}
@@ -2306,54 +2255,50 @@ export default function KenyanFinanceView({
                           alert("Invalid amount.");
                           return;
                         }
-                        
-                        // Update source and target bills
-                        const sourceBill = feeBills.find(b => b.studentId === activeSearchedStudent.id);
-                        if (!sourceBill || sourceBill.paidAmount < amount) {
-                          alert(`Insufficient paid credit on source student. Maximum transferrable: KES ${sourceBill ? sourceBill.paidAmount : 0}`);
+
+                        const sourceSummary = getStudentNetBalance(activeSearchedStudent, feeBills);
+                        if (sourceSummary.totalPaid < amount) {
+                          alert(`Insufficient paid credit on source student. Maximum transferrable: KES ${sourceSummary.totalPaid.toLocaleString()}`);
                           return;
                         }
-                        
-                        const updatedBills = feeBills.map(b => {
-                          if (b.studentId === activeSearchedStudent.id) {
-                            const nextPaid = b.paidAmount - amount;
-                            const nextBal = Math.max(0, b.totalBilled - b.discount - b.scholarship - nextPaid);
-                            return { ...b, paidAmount: nextPaid, balance: nextBal };
-                          }
-                          if (b.studentId === targetStudent.id) {
-                            const nextPaid = b.paidAmount + amount;
-                            const nextBal = Math.max(0, b.totalBilled - b.discount - b.scholarship - nextPaid);
-                            return { ...b, paidAmount: nextPaid, balance: nextBal };
-                          }
-                          return b;
-                        });
-                        
-                        // Record custom receipt for target
+
+                        const targetFifo = applyPaymentToStudentBillsFIFO(feeBills, targetStudent.id, amount);
+                        const sourceBill = feeBills.find(b => b.studentId === activeSearchedStudent.id && (Number(b.paidAmount) || 0) > 0)
+                          || feeBills.find(b => b.studentId === activeSearchedStudent.id);
+
                         const targetReceipt: FeeReceipt = {
                           id: "REC-TXF-IN-" + Math.floor(Math.random() * 100000),
                           studentId: targetStudent.id,
-                          billId: "BILL-" + targetStudent.id,
+                          billId: targetFifo.primaryBillId,
                           amountPaid: amount,
                           paymentMethod: "Bank Transfer",
                           referenceNo: "TXF-FROM-" + activeSearchedStudent.admissionNo,
                           date: payDate,
-                          receivedBy: "Inter-Student Fee Transfer - " + (role || "Bursar")
+                          receivedBy: "Inter-Student Fee Transfer - " + (role || "Bursar"),
+                          payerName: targetStudent.fullName
                         };
                         
-                        // Record negative receipt/adjustment for source
                         const sourceReceipt: FeeReceipt = {
                           id: "REC-TXF-OUT-" + Math.floor(Math.random() * 100000),
                           studentId: activeSearchedStudent.id,
-                          billId: "BILL-" + activeSearchedStudent.id,
+                          billId: sourceBill?.id || `BILL-${activeSearchedStudent.id}`,
                           amountPaid: -amount,
                           paymentMethod: "Bank Transfer",
                           referenceNo: "TXF-TO-" + targetStudent.admissionNo,
                           date: payDate,
-                          receivedBy: "Inter-Student Fee Transfer - " + (role || "Bursar")
+                          receivedBy: "Inter-Student Fee Transfer - " + (role || "Bursar"),
+                          payerName: activeSearchedStudent.fullName
                         };
-                        
-                        onUpdateFeeReceipts([targetReceipt, sourceReceipt, ...feeReceipts]);
-                        onUpdateFeeBills(updatedBills);
+
+                        const nextReceipts = [targetReceipt, sourceReceipt, ...feeReceipts];
+                        const reconciledTxf = reconcileStudentLedgers({
+                          students,
+                          feeBills: targetFifo.updatedBills,
+                          feeReceipts: nextReceipts
+                        });
+                        EastportCollegeDatabase.save("students", reconciledTxf.students);
+                        onUpdateFeeBills(reconciledTxf.feeBills);
+                        onUpdateFeeReceipts(nextReceipts);
                         
                         setShowInvoiceNotification(`SUCCESS: Transferred KES ${amount.toLocaleString()} from ${activeSearchedStudent.fullName} to ${targetStudent.fullName} successfully. Ledgers adjusted.`);
                       }}
@@ -2379,17 +2324,15 @@ export default function KenyanFinanceView({
                         }
                         const reason = prompt("Enter Official Waiver Justification (e.g. County Subsidy, Needy Student Relief):", "Ministry of Education Capitation Subsidy");
                         if (!reason) return;
-                        
-                        const updatedBills = feeBills.map(b => {
-                          if (b.studentId === activeSearchedStudent.id) {
-                            const nextDiscount = b.discount + amount;
-                            const nextBal = Math.max(0, b.totalBilled - nextDiscount - b.scholarship - b.paidAmount);
-                            return { ...b, discount: nextDiscount, discountReason: reason, balance: nextBal };
-                          }
-                          return b;
+
+                        const waivedBills = applyWaiverToStudentBillsFIFO(feeBills, activeSearchedStudent.id, amount, reason);
+                        const reconciledWaiver = reconcileStudentLedgers({
+                          students,
+                          feeBills: waivedBills,
+                          feeReceipts
                         });
-                        
-                        onUpdateFeeBills(updatedBills);
+                        EastportCollegeDatabase.save("students", reconciledWaiver.students);
+                        onUpdateFeeBills(reconciledWaiver.feeBills);
                         
                         setShowInvoiceNotification(`SUCCESS: Registered official fee waiver of KES ${amount.toLocaleString()} for ${activeSearchedStudent.fullName} under justification: "${reason}". Outstanding balance reduced.`);
                       }}
@@ -2464,9 +2407,9 @@ export default function KenyanFinanceView({
                             )}
                           </div>
                         </td>
-                        <td className={`p-2.5 ${rec.isReversed ? "text-slate-400 line-through" : "text-slate-500"}`}>{studentObj ? studentObj.admissionNo : "M-3021"}</td>
+                        <td className={`p-2.5 ${rec.isReversed ? "text-slate-400 line-through" : "text-slate-500"}`}>{studentObj ? studentObj.admissionNo : ((rec as any).admissionNo || rec.studentId)}</td>
                         <td className={`p-2.5 font-sans font-bold ${rec.isReversed ? "text-slate-400 line-through" : "text-slate-800"}`}>
-                          {studentObj ? studentObj.fullName : (rec.receivedBy && rec.receivedBy.includes("Clerk")) ? "MOCK STUDENT 3021" : "KIPKEMOI LANGA'T MATHEW"}
+                          {studentObj ? studentObj.fullName : (rec.payerName || (rec as any).studentName || "Historical Student")}
                         </td>
                         <td className="p-2.5 text-slate-500">{formatDate(rec.date)}</td>
                         <td className="p-2.5 text-indigo-750 font-sans font-bold">{rec.paymentMethod}</td>
@@ -2474,7 +2417,7 @@ export default function KenyanFinanceView({
                           KES {rec.amountPaid.toLocaleString()}
                         </td>
                         <td className="p-2.5 text-left font-bold text-rose-500">
-                          KES {matchingBill ? matchingBill.balance.toLocaleString() : "9,950"}
+                          KES {(studentObj ? getStudentNetBalance(studentObj, feeBills).balance : (matchingBill ? matchingBill.balance : 0)).toLocaleString()}
                         </td>
                         <td className="p-2.5 text-left font-sans">
                           <div className="flex items-center justify-center gap-1.5">
@@ -7456,8 +7399,7 @@ export default function KenyanFinanceView({
                           >
                             <option value="">-- Select Student --</option>
                             {students.map(s => {
-                              const b = feeBills.find(fb => fb.studentId === s.id);
-                              const bal = b ? b.balance : Math.max(0, (s.totalFeesCharged || 35000) - (s.totalPaid || 0));
+                              const bal = getStudentNetBalance(s, feeBills).balance;
                               return (
                                 <option key={s.id} value={s.id}>
                                   {s.admissionNo} - {s.fullName} (Bal: KES {bal.toLocaleString()})

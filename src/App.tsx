@@ -35,6 +35,7 @@ import { getRealtimeSocket, joinRoleChannel } from "./lib/socketClient";
 import { EastportCollegeDatabase, INITIAL_ROLE_PERMISSIONS, INITIAL_DAYS, INITIAL_MEALS, INITIAL_USER_ACCOUNTS } from "./db";
 import { reconcileGraduatedAlumni, reconcileUserAccounts } from "./utils/reconcileUsersAndAlumni";
 import { reconcileUpdatedFeesLedger } from "./utils/reconcileUpdatedFeesLedger";
+import { reconcileStudentLedgers } from "./utils/institutionalMetrics";
 import { DataConsistencyService } from "./services/dataConsistencyService";
 import { getSchoolBrandOptions } from "./lib/logoPresets";
 import {
@@ -1011,17 +1012,22 @@ export default function App() {
                 feeReceipts: Array.isArray(serverStores.fee_receipts) ? serverStores.fee_receipts : [],
                 currentVersion: serverStores.updated_fees_ledger_version || null,
               });
-              if (feesReconciled.stats.changed) {
-                serverStores.students = feesReconciled.students;
-                serverStores.fee_bills = feesReconciled.feeBills;
+              const canonicalLedger = reconcileStudentLedgers({
+                students: feesReconciled.students,
+                feeBills: feesReconciled.feeBills,
+                feeReceipts: feesReconciled.feeReceipts,
+              });
+              if (feesReconciled.stats.changed || canonicalLedger.billsChanged || canonicalLedger.studentsChanged) {
+                serverStores.students = canonicalLedger.students;
+                serverStores.fee_bills = canonicalLedger.feeBills;
                 serverStores.fee_receipts = feesReconciled.feeReceipts;
                 serverStores.updated_fees_ledger_version = feesReconciled.version;
-                setStudents(feesReconciled.students);
-                setFeeBills(feesReconciled.feeBills);
+                setStudents(canonicalLedger.students);
+                setFeeBills(canonicalLedger.feeBills);
                 setFeeReceipts(feesReconciled.feeReceipts);
               }
               const alumReconciled = reconcileGraduatedAlumni({
-                students: feesReconciled.students,
+                students: canonicalLedger.students,
                 alumniRecords: Array.isArray(serverStores.alumni_records) ? serverStores.alumni_records : [],
                 graduationPostings: Array.isArray(serverStores.graduation_postings) ? serverStores.graduation_postings : [],
                 graduationListEntries: Array.isArray(serverStores.graduation_list_entries) ? serverStores.graduation_list_entries : [],
@@ -1707,122 +1713,29 @@ export default function App() {
         }
       }
 
-      // 4. FEE RECEIPTS UPDATED -> Reconcile Fee Bills & Student Balances
-      if (key === "fee_receipts") {
-        const updatedReceipts = data as unknown as FeeReceipt[];
-        const studentPaidMap = new Map<string, number>();
-        const billPaidMap = new Map<string, number>();
-
-        updatedReceipts.forEach(r => {
-          if (!r.isReversed && r.studentId) {
-            const cur = studentPaidMap.get(r.studentId) || 0;
-            const amt = Number(r.amountPaid) || 0;
-            studentPaidMap.set(r.studentId, cur + amt);
-            if (r.billId) {
-              const bCur = billPaidMap.get(r.billId) || 0;
-              billPaidMap.set(r.billId, bCur + amt);
-            }
-          }
-        });
-
-        const curBills = EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || [];
-        let billsChanged = false;
-
-        // Group bills by student for chronological fallback allocation if bills lack explicit billId
-        const studentBillsMap = new Map<string, StudentFeeBill[]>();
-        curBills.forEach(b => {
-          const list = studentBillsMap.get(b.studentId) || [];
-          list.push(b);
-          studentBillsMap.set(b.studentId, list);
-        });
-
-        const newBills = curBills.map(b => {
-          const explicitPaid = billPaidMap.get(b.id);
-          let paid = 0;
-          if (explicitPaid !== undefined) {
-            paid = explicitPaid;
-          } else {
-            // Allocate chronologically from student's total pool
-            const sBills = studentBillsMap.get(b.studentId) || [];
-            if (sBills.length <= 1) {
-              paid = studentPaidMap.get(b.studentId) || 0;
-            } else {
-              let remaining = studentPaidMap.get(b.studentId) || 0;
-              for (const prevBill of sBills) {
-                const prevNet = Math.max(0, Number(prevBill.totalAmount || prevBill.totalBilled || 0) - (Number(prevBill.discount) || 0));
-                if (prevBill.id === b.id) {
-                  paid = Math.min(prevNet, Math.max(0, remaining));
-                  break;
-                }
-                const prevAlloc = Math.min(prevNet, Math.max(0, remaining));
-                remaining -= prevAlloc;
-              }
-            }
-          }
-
-          const total = Number(b.totalAmount || b.totalBilled || 0);
-          const bal = Math.max(0, total - (Number(b.discount) || 0) - paid);
-          const status: "PAID" | "PARTIAL" | "UNPAID" = bal <= 0 ? "PAID" : (paid > 0 ? "PARTIAL" : "UNPAID");
-          if (b.paidAmount !== paid || b.balance !== bal || b.status !== status) {
-            billsChanged = true;
-            return { ...b, paidAmount: paid, balance: bal, status: status };
-          }
-          return b;
-        });
-
-        if (billsChanged) {
-          EastportCollegeDatabase.save("fee_bills", newBills);
-          setFeeBills(newBills);
-        }
-
+      // 4. FEE RECEIPTS OR FEE BILLS UPDATED -> Unified Canonical Multi-Term Ledger Reconciliation
+      if (key === "fee_receipts" || key === "fee_bills") {
+        const curBills = key === "fee_bills"
+          ? (data as unknown as StudentFeeBill[])
+          : (EastportCollegeDatabase.get<StudentFeeBill[]>("fee_bills") || []);
+        const curReceipts = key === "fee_receipts"
+          ? (data as unknown as FeeReceipt[])
+          : (EastportCollegeDatabase.get<FeeReceipt[]>("fee_receipts") || []);
         const curStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
-        let studentsChanged = false;
-        const newStudents = curStudents.map(st => {
-          const paid = studentPaidMap.get(st.id) || 0;
-          const sBills = newBills.filter(b => b.studentId === st.id);
-          const totalBilled = sBills.length > 0
-            ? sBills.reduce((sum, b) => sum + (Number(b.totalAmount || b.totalBilled || 0) - (Number(b.discount) || 0) - (Number(b.scholarship) || 0)), 0)
-            : (st.totalFeesCharged || 0);
-          const bal = Math.max(0, totalBilled - paid);
-          const standing: "Paid" | "Partial" | "Unpaid" = bal <= 0 ? "Paid" : (paid > 0 ? "Partial" : "Unpaid");
-          const debarred = bal > 5000;
-          if (st.totalFeesCharged !== totalBilled || st.totalPaid !== paid || st.balance !== bal || st.feeStanding !== standing || st.isExamDebarred !== debarred) {
-            studentsChanged = true;
-            return { ...st, totalFeesCharged: totalBilled, totalPaid: paid, balance: bal, feeStanding: standing, isExamDebarred: debarred };
-          }
-          return st;
+
+        const reconciled = reconcileStudentLedgers({
+          students: curStudents,
+          feeBills: curBills,
+          feeReceipts: curReceipts,
         });
 
-        if (studentsChanged) {
-          EastportCollegeDatabase.save("students", newStudents);
-          setStudents(newStudents);
+        if (reconciled.billsChanged) {
+          EastportCollegeDatabase.save("fee_bills", reconciled.feeBills);
+          setFeeBills(reconciled.feeBills);
         }
-      }
-
-      // 5. FEE BILLS UPDATED -> Reconcile Students Table
-      if (key === "fee_bills") {
-        const updatedBills = data as unknown as StudentFeeBill[];
-        const curStudents = EastportCollegeDatabase.get<Student[]>("students") || [];
-        let studentsChanged = false;
-        const newStudents = curStudents.map(st => {
-          const sBills = updatedBills.filter(b => b.studentId === st.id);
-          if (sBills.length > 0) {
-            const totalBilled = sBills.reduce((sum, b) => sum + (Number(b.totalAmount || b.totalBilled || 0) - (Number(b.discount) || 0) - (Number(b.scholarship) || 0)), 0);
-            const paid = sBills.reduce((sum, b) => sum + Number(b.paidAmount || 0), 0);
-            const bal = Math.max(0, totalBilled - paid);
-            const standing: "Paid" | "Partial" | "Unpaid" = bal <= 0 ? "Paid" : (paid > 0 ? "Partial" : "Unpaid");
-            const debarred = bal > 5000;
-            if (st.totalFeesCharged !== totalBilled || st.totalPaid !== paid || st.balance !== bal || st.feeStanding !== standing || st.isExamDebarred !== debarred) {
-              studentsChanged = true;
-              return { ...st, totalFeesCharged: totalBilled, totalPaid: paid, balance: bal, feeStanding: standing, isExamDebarred: debarred };
-            }
-          }
-          return st;
-        });
-
-        if (studentsChanged) {
-          EastportCollegeDatabase.save("students", newStudents);
-          setStudents(newStudents);
+        if (reconciled.studentsChanged) {
+          EastportCollegeDatabase.save("students", reconciled.students);
+          setStudents(reconciled.students);
         }
       }
 
