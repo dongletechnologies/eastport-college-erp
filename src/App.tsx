@@ -218,7 +218,7 @@ export default function App() {
   });
 
   useEffect(() => {
-    localStorage.setItem("eastport_college_simulated_role", simulatedRole);
+    EastportCollegeDatabase.safeSetLocalStorage("eastport_college_simulated_role", simulatedRole);
   }, [simulatedRole]);
 
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>(() => {
@@ -363,7 +363,7 @@ export default function App() {
     setDisabledModules((prev) => {
       const updated = enabled ? prev.filter((id) => id !== moduleId) : [...new Set([...prev, moduleId])];
       EastportCollegeDatabase.save("disabled_modules" as any, updated);
-      localStorage.setItem("eastport_college_disabled_modules_v1", JSON.stringify(updated));
+      EastportCollegeDatabase.safeSetLocalStorage("eastport_college_disabled_modules_v1", JSON.stringify(updated));
       return updated;
     });
   };
@@ -372,7 +372,7 @@ export default function App() {
     setDisabledSubmodules((prev) => {
       const updated = enabled ? prev.filter((id) => id !== submoduleId) : [...new Set([...prev, submoduleId])];
       EastportCollegeDatabase.save("disabled_submodules" as any, updated);
-      localStorage.setItem("eastport_college_disabled_submodules_v1", JSON.stringify(updated));
+      EastportCollegeDatabase.safeSetLocalStorage("eastport_college_disabled_submodules_v1", JSON.stringify(updated));
       return updated;
     });
   };
@@ -387,7 +387,16 @@ export default function App() {
 
   // User Authentication State
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    return (localStorage.getItem("eastport_college_is_logged_in") === "true" || localStorage.getItem("dongle_scholar_is_logged_in") === "true" || localStorage.getItem("myshule_is_logged_in") === "true");
+    try {
+      return (
+        localStorage.getItem("eastport_college_is_logged_in") === "true" ||
+        sessionStorage.getItem("eastport_college_is_logged_in") === "true" ||
+        localStorage.getItem("dongle_scholar_is_logged_in") === "true" ||
+        localStorage.getItem("myshule_is_logged_in") === "true"
+      );
+    } catch {
+      return false;
+    }
   });
 
   // Run background consistency audit strictly when authenticated (never stall public website or login page)
@@ -1326,14 +1335,16 @@ export default function App() {
       startedAt: new Date().toISOString()
     };
 
-    sessionStorage.setItem("eastport_impersonated_session", JSON.stringify(sessionData));
+    try {
+      sessionStorage.setItem("eastport_impersonated_session", JSON.stringify(sessionData));
+    } catch {}
     setImpersonatedSession(sessionData);
     setShowSupportNavGuide(false);
 
     setCurrentUser(targetUser);
     setSimulatedRole(resolvedRole);
-    localStorage.setItem("eastport_college_current_user", JSON.stringify(targetUser));
-    localStorage.setItem("eastport_college_simulated_role", resolvedRole);
+    EastportCollegeDatabase.safeSetLocalStorage("eastport_college_current_user", JSON.stringify(targetUser));
+    EastportCollegeDatabase.safeSetLocalStorage("eastport_college_simulated_role", String(resolvedRole));
 
     EastportCollegeDatabase.logAction(
       "User App Portal Accessed",
@@ -1360,8 +1371,8 @@ export default function App() {
     setCurrentUser(original);
     setSimulatedRole(origRole);
 
-    localStorage.setItem("eastport_college_current_user", JSON.stringify(original));
-    localStorage.setItem("eastport_college_simulated_role", origRole);
+    EastportCollegeDatabase.safeSetLocalStorage("eastport_college_current_user", JSON.stringify(original));
+    EastportCollegeDatabase.safeSetLocalStorage("eastport_college_simulated_role", String(origRole));
 
     EastportCollegeDatabase.logAction(
       "User App Portal Exited",
@@ -2021,21 +2032,45 @@ export default function App() {
           onUpdateParents={(v) => syncStateAndLog("parents", v, setParents)}
           onLogin={(schoolId, role, userEmail, userName, userAccount) => {
           setSimulatedRole(role);
+          const safeSaveUser = (acc: UserAccount) => {
+            try {
+              const fullSerialized = JSON.stringify(acc);
+              if (!EastportCollegeDatabase.safeSetLocalStorage("eastport_college_current_user", fullSerialized)) {
+                const compactAcc = {
+                  ...acc,
+                  photoUrl:
+                    typeof acc.photoUrl === "string" && acc.photoUrl.startsWith("data:") && acc.photoUrl.length > 8192
+                      ? undefined
+                      : acc.photoUrl,
+                };
+                EastportCollegeDatabase.safeSetLocalStorage("eastport_college_current_user", JSON.stringify(compactAcc));
+              }
+            } catch (storageErr) {
+              console.warn("[onLogin] Current user storage fallback:", storageErr);
+            }
+          };
+
           if (userAccount) {
             setCurrentUser(userAccount);
-            localStorage.setItem("eastport_college_current_user", JSON.stringify(userAccount));
+            safeSaveUser(userAccount);
           } else {
             const allUsers = EastportCollegeDatabase.get<UserAccount[]>("user_accounts") || INITIAL_USER_ACCOUNTS;
             const matched = allUsers.find(u => u.role === role);
             if (matched) {
               setCurrentUser(matched);
-              localStorage.setItem("eastport_college_current_user", JSON.stringify(matched));
+              safeSaveUser(matched);
             } else {
               setCurrentUser(null);
-              localStorage.removeItem("eastport_college_current_user");
+              try {
+                localStorage.removeItem("eastport_college_current_user");
+              } catch {}
             }
           }
-          localStorage.setItem("eastport_college_is_logged_in", "true");
+          EastportCollegeDatabase.safeSetLocalStorage("eastport_college_is_logged_in", "true");
+          EastportCollegeDatabase.safeSetLocalStorage("eastport_college_simulated_role", String(role));
+          try {
+            sessionStorage.setItem("eastport_college_is_logged_in", "true");
+          } catch {}
           setIsLoggedIn(true);
           if (resolveAppRouteKind(getCurrentRoutePath(), true, isMobileApkApp) === "website") {
             navigateToCleanRoute("/portal", { replace: true });

@@ -78239,17 +78239,24 @@ export class EastportCollegeDatabase {
         "myshule_",
         "dongle_scholar_",
         "eastport_college_school-2_",
-        "eastport_college_school-3_"
+        "eastport_college_school-3_",
+        "eastport_college_backup_",
+        "snapshot_"
+      ];
+      const bloatedCacheSubstrings = [
+        "consistency_audit_report",
+        "audit_logs",
+        "eastport_courses_catalog"
       ];
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (!key) continue;
-        for (const lp of legacyPrefixes) {
-          if (key.startsWith(lp)) {
-            keysToRemove.push(key);
-            break;
-          }
+        if (
+          legacyPrefixes.some((lp) => key.startsWith(lp)) ||
+          bloatedCacheSubstrings.some((sub) => key.includes(sub))
+        ) {
+          keysToRemove.push(key);
         }
       }
       keysToRemove.forEach((k) => {
@@ -78261,6 +78268,62 @@ export class EastportCollegeDatabase {
       });
     } catch (e) {
       console.warn("Storage cleanup notice:", e);
+    }
+  }
+
+  /**
+   * Safely writes to localStorage with automatic QuotaExceededError recovery.
+   * Evicts re-fetchable heavy cache blobs while preserving auth/session state and in-memory/server stores.
+   */
+  public static safeSetLocalStorage(key: string, value: string): boolean {
+    if (typeof window === "undefined" || !window.localStorage) return false;
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch {
+      this.purgeObsoleteStorageKeys();
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch {
+        const evictableSuffixes = [
+          "courses",
+          "exam_marks",
+          "fee_bills",
+          "fee_receipts",
+          "graduation_list_entries",
+          "alumni_records",
+          "timetable_entries",
+          "books",
+          "book_issues",
+          "assets",
+          "student_attendance",
+          "staff_attendance",
+          "students",
+          "applicants",
+          "eastport_website_cms",
+          "eastport_events_catalog"
+        ];
+        for (const suffix of evictableSuffixes) {
+          try {
+            const matches: string[] = [];
+            for (let i = 0; i < localStorage.length; i++) {
+              const existingKey = localStorage.key(i);
+              if (!existingKey || existingKey === key) continue;
+              if (existingKey === suffix || existingKey.endsWith(`_${suffix}`)) {
+                matches.push(existingKey);
+              }
+            }
+            matches.forEach((k) => localStorage.removeItem(k));
+            localStorage.setItem(key, value);
+            return true;
+          } catch {
+            // continue evicting next heavy cached table
+          }
+        }
+        console.warn(`[EastportCollegeDatabase] Unable to persist '${key}' in localStorage after quota cleanup; continuing in memory.`);
+        return false;
+      }
     }
   }
 
@@ -79481,14 +79544,24 @@ export class EastportCollegeDatabase {
 
     const storageKey = isGlobal ? `${this.STORAGE_PREFIX}${key}` : `${this.STORAGE_PREFIX}${activeSchoolId}_${key}`;
 
-    // Skip writing heavy derived diagnostic payloads into localStorage to prevent Chrome 5MB QuotaExceeded thrashing
-    const shouldWriteLocalStorage = !options?.skipLocalStorage && key !== "consistency_audit_report";
+    // Skip writing heavy derived diagnostic/catalog payloads into localStorage to prevent Chrome 5MB QuotaExceeded thrashing
+    const shouldWriteLocalStorage =
+      !options?.skipLocalStorage &&
+      key !== "consistency_audit_report" &&
+      key !== "audit_logs";
 
     if (shouldWriteLocalStorage) {
       let serialized = "";
       try {
         serialized = JSON.stringify(data);
-        localStorage.setItem(storageKey, serialized);
+        // Never fill localStorage with oversized >400KB re-fetchable cache arrays (e.g., courses/exam_marks/fee_bills); keep in memory + PostgreSQL
+        const skipLargeCacheWrite =
+          serialized.length > 400_000 &&
+          ["courses", "exam_marks", "fee_bills", "fee_receipts", "graduation_list_entries", "alumni_records"].includes(key);
+
+        if (!skipLargeCacheWrite) {
+          this.safeSetLocalStorage(storageKey, serialized);
+        }
         if (key === "courses") {
           try {
             window.dispatchEvent(new CustomEvent("eastport_courses_updated", { detail: data }));
@@ -79496,7 +79569,7 @@ export class EastportCollegeDatabase {
         }
         if (key === "events") {
           try {
-            localStorage.setItem("eastport_events_catalog", serialized);
+            this.safeSetLocalStorage("eastport_events_catalog", serialized);
             window.dispatchEvent(new CustomEvent("eastport_events_updated", { detail: data }));
           } catch {}
         }
@@ -79506,16 +79579,7 @@ export class EastportCollegeDatabase {
           } catch {}
         }
       } catch (e: any) {
-        // Quota exceeded handler: purge obsolete keys at most once per session instead of blocking main thread repeatedly
-        if (!this.quotaPurgedThisSession) {
-          this.quotaPurgedThisSession = true;
-          this.purgeObsoleteStorageKeys();
-          try {
-            if (serialized) localStorage.setItem(storageKey, serialized);
-          } catch {
-            console.warn(`[EastportCollegeDatabase] Storage quota fallback to in-memory for '${storageKey}'`);
-          }
-        }
+        console.warn(`[EastportCollegeDatabase] Storage fallback to in-memory for '${storageKey}':`, e);
       }
     }
 
