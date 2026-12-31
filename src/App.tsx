@@ -2050,7 +2050,7 @@ export default function App() {
   const brandOptions = getSchoolBrandOptions(profile);
 
   return (
-    <div className="flex bg-[#f4f7fb] text-slate-800 min-h-screen overflow-hidden font-sans">
+    <div className="flex flex-col bg-[#f4f7fb] text-slate-800 h-screen overflow-hidden font-sans">
       <style>{`
         :root {
           --active-font-sans: ${brandOptions.fontFamilySans};
@@ -2063,150 +2063,114 @@ export default function App() {
           font-family: var(--active-font-display), sans-serif !important;
         }
       `}</style>
-      
-      {/* 22-Module collapsable Left Sidebar */}
-      {(() => {
-        const activeUserDetails = getSimulatedUserDetails(simulatedRole);
+
+      {/* Top 3 System Administrators User App Portal - Active Navigation Support Banner */}
+      {impersonatedSession && isTopSystemAdmin({ ...impersonatedSession.originalUser, role: impersonatedSession.originalRole }) && (() => {
+        const targetAcc = impersonatedSession.targetUser;
+        const visibleMods = getVisibleModulesForUser(targetAcc, rolePermissions, disabledModules);
+        const isFirstLoginPending = targetAcc.isFirstLogin !== false;
         return (
-          <Sidebar
-            currentTab={activeTab}
-            onTabChange={(tabId) => {
-              setActiveTab(tabId);
-              handleLogActionAndAudit("Navigation Change", `Navigated into module: [${tabId}]`);
-            }}
-            role={simulatedRole}
-            rolePermissions={rolePermissions}
-            disabledModules={disabledModules}
-            mobileOpen={mobileSidebarOpen}
-            onMobileClose={() => setMobileSidebarOpen(false)}
-            schoolName={profile.name}
-            userName={activeUserDetails.name}
-            userCode={activeUserDetails.code}
-            userTitle={activeUserDetails.title}
-            userPhotoUrl={getProfilePhotoUrl(activeUserDetails.name, undefined, simulatedRole, activeUserDetails.photoUrl || currentUser?.photoUrl)}
-            onOpenProfile={() => {
-              setMobileSidebarOpen(false);
-              setUserProfileModalOpen(true);
-              handleLogActionAndAudit("Profile View", "Opened user profile modal from sidebar user card");
-            }}
-            onLogout={handleLogout}
-          />
+          <aside
+            aria-label="User App Portal Active Session"
+            className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 md:px-6 py-2.5 shadow-md border-b-2 border-indigo-500/70 flex flex-col gap-2 text-xs z-50 shrink-0"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full font-mono font-black text-[10px] tracking-wider uppercase flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  User App Portal (Top 3 Admin Support View)
+                </span>
+                <span className="text-slate-200 font-medium">
+                  Viewing as: <strong className="text-white font-bold underline">{targetAcc.fullName}</strong>
+                  {" "}(<span className="font-mono text-amber-300">{impersonatedSession.targetIdentifier}</span> • Role: <span className="font-bold text-white">{impersonatedSession.targetRole}</span>)
+                </span>
+                <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300">
+                  Status: {targetAcc.status || "Active"}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-amber-300">
+                  {isFirstLoginPending ? "First-Login Default" : "Custom Password Set"}
+                </span>
+                {targetAcc.isReadOnly && (
+                  <span className="px-2 py-0.5 rounded bg-purple-900/70 border border-purple-500/50 text-[10px] font-mono text-purple-200">
+                    Read-Only Account
+                  </span>
+                )}
+                <span className="px-2 py-0.5 rounded bg-indigo-900/70 border border-indigo-500/50 text-[10px] font-mono text-indigo-200">
+                  Screen: {activeTab.replace(/_/g, " ")}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setShowSupportNavGuide((prev) => !prev)}
+                  className="px-2.5 py-1 bg-indigo-900/80 hover:bg-indigo-800 text-indigo-100 rounded-lg text-xs font-bold transition-all border border-indigo-500/50 cursor-pointer flex items-center gap-1"
+                  title="Inspect every menu visible to this user and jump directly to guide them"
+                >
+                  <span>{showSupportNavGuide ? "Hide Nav Guide" : `Nav Guide (${visibleMods.length})`}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsDirectPortalModalOpen(true)}
+                  className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-xs font-bold transition-all border border-slate-600 cursor-pointer flex items-center gap-1"
+                  title="Switch to another user's live app portal"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Switch User</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleExitUserPortal("user_portal_gateway")}
+                  className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-lg text-xs shadow transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                >
+                  <span>↩ Exit to User App Portal</span>
+                </button>
+              </div>
+            </div>
+
+            {showSupportNavGuide && (
+              <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                  Visible User Menus:
+                </span>
+                {visibleMods.map((mod) => (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    onClick={() => setActiveTab(mod.id)}
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold border transition-all cursor-pointer ${
+                      activeTab === mod.id
+                        ? "bg-amber-400 text-slate-950 border-amber-300"
+                        : "bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700"
+                    }`}
+                  >
+                    {mod.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </aside>
         );
       })()}
 
-      {/* Main Panel space */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#f4f7fb]">
-        
-        {/* Top 3 System Administrators User App Portal - Active Navigation Support Banner */}
-        {impersonatedSession && isTopSystemAdmin({ ...impersonatedSession.originalUser, role: impersonatedSession.originalRole }) && (() => {
-          const targetAcc = impersonatedSession.targetUser;
-          const visibleMods = getVisibleModulesForUser(targetAcc, rolePermissions, disabledModules);
-          const isFirstLoginPending = targetAcc.isFirstLogin !== false;
-          return (
-            <aside
-              aria-label="User App Portal Active Session"
-              className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 md:px-6 py-2.5 shadow-md border-b-2 border-indigo-500/70 flex flex-col gap-2 text-xs z-50 shrink-0"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full font-mono font-black text-[10px] tracking-wider uppercase flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    User App Portal (Top 3 Admin Support View)
-                  </span>
-                  <span className="text-slate-200 font-medium">
-                    Viewing as: <strong className="text-white font-bold underline">{targetAcc.fullName}</strong>
-                    {" "}(<span className="font-mono text-amber-300">{impersonatedSession.targetIdentifier}</span> • Role: <span className="font-bold text-white">{impersonatedSession.targetRole}</span>)
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300">
-                    Status: {targetAcc.status || "Active"}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-amber-300">
-                    {isFirstLoginPending ? "First-Login Default" : "Custom Password Set"}
-                  </span>
-                  {targetAcc.isReadOnly && (
-                    <span className="px-2 py-0.5 rounded bg-purple-900/70 border border-purple-500/50 text-[10px] font-mono text-purple-200">
-                      Read-Only Account
-                    </span>
-                  )}
-                  <span className="px-2 py-0.5 rounded bg-indigo-900/70 border border-indigo-500/50 text-[10px] font-mono text-indigo-200">
-                    Screen: {activeTab.replace(/_/g, " ")}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setShowSupportNavGuide((prev) => !prev)}
-                    className="px-2.5 py-1 bg-indigo-900/80 hover:bg-indigo-800 text-indigo-100 rounded-lg text-xs font-bold transition-all border border-indigo-500/50 cursor-pointer flex items-center gap-1"
-                    title="Inspect every menu visible to this user and jump directly to guide them"
-                  >
-                    <span>{showSupportNavGuide ? "Hide Nav Guide" : `Nav Guide (${visibleMods.length})`}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsDirectPortalModalOpen(true)}
-                    className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-xs font-bold transition-all border border-slate-600 cursor-pointer flex items-center gap-1"
-                    title="Switch to another user's live app portal"
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    <span>Switch User</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleExitUserPortal("user_portal_gateway")}
-                    className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-lg text-xs shadow transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
-                  >
-                    <span>↩ Exit to User App Portal</span>
-                  </button>
-                </div>
-              </div>
-
-              {showSupportNavGuide && (
-                <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-                    Visible User Menus:
-                  </span>
-                  {visibleMods.map((mod) => (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      onClick={() => setActiveTab(mod.id)}
-                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold border transition-all cursor-pointer ${
-                        activeTab === mod.id
-                          ? "bg-amber-400 text-slate-950 border-amber-300"
-                          : "bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      }`}
-                    >
-                      {mod.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </aside>
-          );
-        })()}
-
-        {/* Top Navbar — Task Me curved pill shell preserving Eastport brand colors */}
-        <header id="top-navbar" className="px-2 sm:px-3 md:px-4 shrink-0 font-sans z-30">
-          <div className="bg-gradient-to-r from-[#1b2a6b]/90 via-[#00a2e8]/85 to-[#1b2a6b]/90 p-[3px] pt-0 rounded-b-[26px] shadow-md">
-            <div className="rounded-b-[23px] bg-white py-2.5 sm:py-3 md:py-3.5 px-3 sm:px-5 md:px-7 flex items-center justify-between">
-          
-          {/* Left part: Title, Crest and Hamburger menu */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            {/* Hamburger menu button for mobile screens */}
+      {/* Full-Width Top Navbar flowing across entire screen above Sidebar & Workspace */}
+      <header id="top-navbar" className="w-full shrink-0 bg-white border-b border-slate-200/90 shadow-xs z-40 font-sans">
+        <div className="h-[3px] w-full bg-gradient-to-r from-[#1b2a6b] via-[#00a2e8] to-[#1b2a6b]" />
+        <div className="h-12 sm:h-14 px-3 sm:px-5 flex items-center justify-between gap-2.5">
+          {/* Left part: Mobile Menu, Eastport Brand Crest & Active Module Title */}
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 hover:bg-slate-100 text-slate-700 rounded-xl transition-all border border-slate-200/80 shadow-3xs cursor-pointer shrink-0 touch-press active:scale-95"
+              className="lg:hidden p-1.5 hover:bg-slate-100 text-slate-700 rounded-lg transition-all border border-slate-200/80 shadow-3xs cursor-pointer shrink-0 touch-press active:scale-95"
               aria-label="Open sidebar menu"
             >
-              <Menu className="w-5 h-5 text-slate-700" />
+              <Menu className="w-4 h-4 text-slate-700" />
             </button>
 
-            {/* Mobile Eastport Crest Emblem Badge */}
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900 border border-amber-500/60 p-0.5 shrink-0 md:hidden flex items-center justify-center overflow-hidden shadow-xs">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-slate-200 p-0.5 shrink-0 flex items-center justify-center overflow-hidden shadow-xs">
               <img
                 src="/eastport_sidebar_logo.png"
                 alt="Eastport"
@@ -2215,29 +2179,32 @@ export default function App() {
             </div>
 
             <div className="flex flex-col min-w-0">
-              <span className="text-base sm:text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight font-serif truncate max-w-[170px] xs:max-w-[240px] sm:max-w-none">
-                {getHeaderTitle()}
-              </span>
-              <span className="text-[9px] text-amber-600 font-extrabold uppercase tracking-wider block md:hidden truncate">
-                Eastport Campus Portal
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-xs sm:text-sm lg:text-[15px] font-bold text-[#1b2a6b] tracking-tight truncate max-w-[145px] xs:max-w-[200px] sm:max-w-xs lg:max-w-none leading-tight">
+                  {getHeaderTitle()}
+                </span>
+                <span className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-[#1b2a6b]/8 text-[#1b2a6b] border border-[#1b2a6b]/15 shrink-0">
+                  Campus Portal
+                </span>
+              </div>
+              <span className="text-[9.5px] sm:text-[10px] text-slate-500 font-medium truncate leading-tight">
+                {profile.name || "Eastport International Training College"} • Kericho Campus
               </span>
             </div>
           </div>
 
           {/* Right part: Mobile Quick Action Cluster (< md) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 md:hidden shrink-0">
-            {/* Mobile Search Button */}
+          <div className="flex items-center gap-1.5 md:hidden shrink-0">
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all border border-slate-200/80 shadow-3xs cursor-pointer touch-press active:scale-95"
+              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-all border border-slate-200/80 shadow-3xs cursor-pointer touch-press active:scale-95"
               title="Search school modules (⌘K)"
               aria-label="Search"
             >
               <Search className="w-4 h-4 text-slate-600" />
             </button>
 
-            {/* Mobile Notification Bell */}
             <div className="relative">
               <NotificationBellButton
                 isOpen={notificationsOpen}
@@ -2271,7 +2238,6 @@ export default function App() {
               />
             </div>
 
-            {/* Mobile Profile Avatar Button (Opens User Profile Dossier) */}
             {(() => {
               const { name: currentSimName, photoUrl: currentSimPhoto } = getSimulatedUserDetails(simulatedRole);
               return (
@@ -2282,7 +2248,7 @@ export default function App() {
                     handleLogActionAndAudit("Profile View", "Opened user profile modal from mobile header avatar");
                   }}
                   title="View Profile Dossier"
-                  className="w-8 h-8 rounded-full bg-slate-800 text-white overflow-hidden shadow-xs border border-slate-300 touch-press active:scale-95 shrink-0 ml-0.5 cursor-pointer"
+                  className="w-7 h-7 rounded-full bg-slate-800 text-white overflow-hidden shadow-xs border border-slate-300 touch-press active:scale-95 shrink-0 ml-0.5 cursor-pointer"
                   aria-label="View Profile Dossier"
                 >
                   <img
@@ -2296,32 +2262,28 @@ export default function App() {
             })()}
           </div>
 
-          {/* Right part: Desktop Cluster (>= md) */}
-          <div className="hidden md:flex flex-col items-end gap-1.5 shrink-0">
-            {/* Date-subtitle straight above the online status and search bar */}
-            <span className="text-[10px] md:text-[11px] font-bold text-slate-500 tracking-wider flex items-center gap-1.5 select-none mb-0.5 md:mr-1">
-              <Calendar className="w-3 h-3 text-indigo-600 shrink-0" />
+          {/* Right part: Desktop Single-Row Cluster (>= md) */}
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            <span className="hidden xl:inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-[10.5px] font-medium text-slate-500 select-none shrink-0">
+              <Calendar className="w-3 h-3 text-[#1b2a6b] shrink-0" />
               <span>
-                {new Date().toLocaleDateString("en-KE", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} • Chai Plaza Campus
+                {new Date().toLocaleDateString("en-KE", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
               </span>
             </span>
-            <div className="flex flex-wrap items-center gap-3 lg:gap-4">
 
-            {/* Search Trigger Button (Non-expanding, responsive click popup trigger) */}
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 w-24 sm:w-32 md:w-36 shadow-3xs transition-all text-slate-400 text-left cursor-pointer outline-none shrink-0"
+              className="flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 w-24 lg:w-32 shadow-3xs transition-all text-slate-500 text-left cursor-pointer outline-none shrink-0"
               title="Search school modules (⌘K)"
             >
-              <Search className="w-3.5 h-3.5 mr-1.5 shrink-0 text-slate-400" />
-              <span className="text-xs text-slate-400 select-none truncate">Search...</span>
-              <kbd className="hidden md:inline-flex items-center gap-0.5 ml-auto text-[9px] font-extrabold text-slate-400 bg-slate-200/50 px-1 rounded border border-slate-200 select-none font-mono">
+              <Search className="w-3 h-3 mr-1.5 shrink-0 text-slate-400" />
+              <span className="text-[11px] text-slate-400 select-none truncate">Search...</span>
+              <kbd className="hidden lg:inline-flex items-center gap-0.5 ml-auto text-[8.5px] font-bold text-slate-400 bg-slate-200/60 px-1 rounded border border-slate-200 select-none font-mono">
                 ⌘K
               </kbd>
             </button>
 
-            {/* Public College Website Link Button (hidden inside Eastport Mobile APK) */}
             {!isMobileApkApp && (
               <button
                 type="button"
@@ -2329,18 +2291,15 @@ export default function App() {
                   sessionStorage.removeItem("eastport_view_mode");
                   navigateToCleanRoute("/");
                 }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 cursor-pointer shadow-3xs shrink-0"
+                className="flex items-center gap-1.5 px-2 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] font-semibold transition-all border border-slate-200 cursor-pointer shadow-3xs shrink-0"
                 title="Visit Public College Website & 253 Accredited Courses"
               >
-                <Globe className="w-3.5 h-3.5 text-indigo-600" />
-                <span className="hidden sm:inline">College Website</span>
+                <Globe className="w-3.5 h-3.5 text-[#1b2a6b]" />
+                <span className="hidden lg:inline">College Website</span>
               </button>
             )}
 
-            {/* Quick Action Notification & User Profile buttons matching layout */}
-            <div className="flex items-center gap-2">
-              
-              {/* Redesigned Notification Bell Button with live badge & popover */}
+            <div className="flex items-center gap-1">
               <div className="relative">
                 <NotificationBellButton
                   isOpen={notificationsOpen}
@@ -2374,11 +2333,10 @@ export default function App() {
                 />
               </div>
 
-              {/* Plus calendar icon button */}
-              <button 
-                type="button" 
+              <button
+                type="button"
                 title="Add simulated entry / Quick action module"
-                className="p-2 hover:bg-slate-50 text-slate-600 rounded-xl cursor-pointer transition-all border border-slate-200/65 shadow-3xs"
+                className="p-1.5 hover:bg-slate-50 text-slate-600 rounded-lg cursor-pointer transition-all border border-slate-200/70 shadow-3xs"
                 onClick={() => {
                   if (activeTab === "timetabling") {
                     const evt = new CustomEvent("open-add-timetable");
@@ -2388,13 +2346,12 @@ export default function App() {
                   }
                 }}
               >
-                <Plus className="w-4 h-4 text-slate-700" />
+                <Plus className="w-3.5 h-3.5 text-slate-700" />
               </button>
             </div>
 
-            {/* Profile & simulation dropdown matcher */}
             {(() => {
-              const { name: currentSimName, initials: currentSimInitials, title: currentSimTitle, photoUrl: currentSimPhoto } = getSimulatedUserDetails(simulatedRole);
+              const { name: currentSimName, title: currentSimTitle, photoUrl: currentSimPhoto } = getSimulatedUserDetails(simulatedRole);
               const getRoleTheme = (role: UserRole | string) => {
                 switch (role) {
                   case UserRole.NURSE:
@@ -2412,26 +2369,17 @@ export default function App() {
                   case UserRole.ACCOUNTANT:
                     return { textColor: "text-emerald-700", borderFocus: "focus:border-emerald-500" };
                   case UserRole.LIBRARIAN:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-700" };
                   case UserRole.INVENTORY_OFFICER:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-700" };
                   case UserRole.HOSTEL_WARDEN:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-700" };
                   case UserRole.RECEPTIONIST:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-700" };
                   case UserRole.SECURITY_GUARD:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-500" };
                   case UserRole.SYSTEM_AUDITOR:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-500" };
                   case UserRole.TEACHER:
                   case UserRole.CLASS_TEACHER:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-500" };
                   case UserRole.ACADEMIC_DEAN:
-                    return { textColor: "text-slate-700", borderFocus: "focus:border-slate-500" };
                   case UserRole.PARENT:
                     return { textColor: "text-slate-700", borderFocus: "focus:border-slate-500" };
                   case UserRole.STUDENT:
-                    return { textColor: "text-emerald-700", borderFocus: "focus:border-emerald-500" };
                   default:
                     return { textColor: "text-emerald-700", borderFocus: "focus:border-emerald-500" };
                 }
@@ -2439,9 +2387,7 @@ export default function App() {
               const roleTheme = getRoleTheme(simulatedRole);
 
               return (
-                <div className="relative flex items-center gap-2 pl-3 border-l border-slate-200 select-none">
-                  
-                  {/* Avatar + Profile Text Button - Opens User Profile Dossier Modal */}
+                <div className="relative flex items-center gap-2 pl-2 border-l border-slate-200 select-none">
                   <button
                     type="button"
                     onClick={() => {
@@ -2451,7 +2397,7 @@ export default function App() {
                     title="View Profile Dossier"
                     className="flex items-center gap-2 text-left focus:outline-none hover:opacity-85 cursor-pointer transition-opacity group/user"
                   >
-                    <div className="w-9 h-9 rounded-full bg-slate-800 text-white overflow-hidden shadow-sm shrink-0 border border-slate-200 group-hover/user:ring-2 group-hover/user:ring-slate-300 transition-all">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-800 text-white overflow-hidden shadow-xs shrink-0 border border-slate-200 group-hover/user:ring-2 group-hover/user:ring-[#00a2e8]/40 transition-all">
                       <img
                         src={getProfilePhotoUrl(currentSimName, undefined, simulatedRole, currentSimPhoto || currentUser?.photoUrl)}
                         alt={currentSimName}
@@ -2459,40 +2405,67 @@ export default function App() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="text-xs font-sans shrink-0 block">
+                    <div className="text-[11px] font-sans shrink-0 block">
                       <div className="font-bold text-slate-800 leading-none">{currentSimName}</div>
-                      <span className={`text-[10px] ${roleTheme.textColor} font-bold block mt-1 flex items-center gap-1`}>
-                        <RoleIcon role={simulatedRole} className="w-3 h-3 text-slate-700" />
+                      <span className={`text-[9.5px] ${roleTheme.textColor} font-semibold block mt-0.5 flex items-center gap-1`}>
+                        <RoleIcon role={simulatedRole} className="w-2.5 h-2.5 text-slate-700" />
                         <span>{currentSimTitle}</span>
                       </span>
                     </div>
                   </button>
 
-                  {/* Top Navbar Direct Sign Out / Log Out Button (Desktop only) */}
                   <button
                     type="button"
                     onClick={handleLogout}
                     title="Sign Out / Log Out"
-                    className="hidden md:flex p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200/80 transition-all items-center justify-center shrink-0 shadow-3xs cursor-pointer ml-1"
+                    className="hidden md:flex p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200/80 transition-all items-center justify-center shrink-0 shadow-3xs cursor-pointer"
                     aria-label="Sign Out"
                   >
-                    <LogOut className="w-4 h-4 text-rose-500" />
+                    <LogOut className="w-3.5 h-3.5 text-rose-500" />
                   </button>
-
                 </div>
               );
             })()}
-
-          </div>
-
-        </div>
           </div>
         </div>
       </header>
 
-        {/* Content canvas with Task Me generous spacing & desktop-first fluid alignment */}
-        <main className="flex-1 overflow-y-auto bg-[#f4f7fb] p-4 sm:p-6 lg:p-8 pb-24 md:pb-8">
-          <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto space-y-7">
+      {/* Workspace Body Below Full-Width Header: Left Sidebar + Scrollable Content Canvas */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* 22-Module collapsable Left Sidebar */}
+        {(() => {
+          const activeUserDetails = getSimulatedUserDetails(simulatedRole);
+          return (
+            <Sidebar
+              currentTab={activeTab}
+              onTabChange={(tabId) => {
+                setActiveTab(tabId);
+                handleLogActionAndAudit("Navigation Change", `Navigated into module: [${tabId}]`);
+              }}
+              role={simulatedRole}
+              rolePermissions={rolePermissions}
+              disabledModules={disabledModules}
+              mobileOpen={mobileSidebarOpen}
+              onMobileClose={() => setMobileSidebarOpen(false)}
+              schoolName={profile.name}
+              userName={activeUserDetails.name}
+              userCode={activeUserDetails.code}
+              userTitle={activeUserDetails.title}
+              userPhotoUrl={getProfilePhotoUrl(activeUserDetails.name, undefined, simulatedRole, activeUserDetails.photoUrl || currentUser?.photoUrl)}
+              onOpenProfile={() => {
+                setMobileSidebarOpen(false);
+                setUserProfileModalOpen(true);
+                handleLogActionAndAudit("Profile View", "Opened user profile modal from sidebar user card");
+              }}
+              onLogout={handleLogout}
+            />
+          );
+        })()}
+
+        {/* Main Content Canvas */}
+        <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden bg-[#f4f7fb]">
+          <main className="flex-1 overflow-y-auto bg-[#f4f7fb] p-4 sm:p-6 lg:p-7 pb-24 md:pb-8">
+            <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto space-y-6">
 
             {/* Connection Warning Banner */}
             {isOffline && (
@@ -2821,8 +2794,9 @@ export default function App() {
               currentTab={activeTab}
             />
 
-          </div>
-        </main>
+            </div>
+          </main>
+        </div>
       </div>
 
       {/* Dynamic Native-App-Style Mobile Bottom Navigation Bar (< md) */}

@@ -1755,22 +1755,22 @@ export default function DashboardView({
                     {termSummary.progressLabel} • Active academic monitoring, modular course units &amp; lecture slots.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-6 sm:gap-8 pr-2">
+                <div className="flex flex-wrap items-center gap-5 sm:gap-7 pr-2">
                   <div className="text-left">
-                    <span className="text-3xl font-extrabold text-blue-600 font-serif">{termWeeks || "—"}</span>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Wks duration</p>
+                    <span className="text-2xl font-extrabold text-blue-600 font-serif">{termWeeks || "—"}</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">Wks duration</p>
                   </div>
                   <div className="text-left">
-                    <span className="text-3xl font-extrabold text-slate-800 font-serif">{liveExamsCount}</span>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Exams active</p>
+                    <span className="text-2xl font-extrabold text-slate-800 font-serif">{liveExamsCount}</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">Exams active</p>
                   </div>
                   <div className="text-left">
-                    <span className="text-3xl font-extrabold text-rose-500 font-serif">{liveAlertsCount}</span>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Live alerts</p>
+                    <span className="text-2xl font-extrabold text-rose-500 font-serif">{liveAlertsCount}</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">Live alerts</p>
                   </div>
                   <div className="text-left">
-                    <span className="text-3xl font-extrabold text-amber-600 font-serif">{collectionRate}%</span>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Fee collected</p>
+                    <span className="text-2xl font-extrabold text-amber-600 font-serif">{collectionRate}%</span>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">Fee collected</p>
                   </div>
                 </div>
               </div>
@@ -1788,7 +1788,7 @@ export default function DashboardView({
                     <Users className="w-4 h-4" />
                   </div>
                 </div>
-                <p className="text-4xl font-black text-slate-900 font-serif my-2">{totalStudents}</p>
+                <p className="text-2xl sm:text-3xl font-black text-slate-900 font-serif my-2">{totalStudents}</p>
                 <hr className="my-2.5 border-slate-200/70" />
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between items-center text-slate-600">
@@ -1827,7 +1827,7 @@ export default function DashboardView({
                     <CreditCard className="w-4 h-4" />
                   </div>
                 </div>
-                <p className="text-4xl font-black text-slate-900 font-serif my-2">{collectionRate}%</p>
+                <p className="text-2xl sm:text-3xl font-black text-slate-900 font-serif my-2">{collectionRate}%</p>
                 <div className="text-[11px] text-slate-500 font-semibold flex justify-between gap-2">
                   <span>Collected: KES {totalPaid.toLocaleString()}</span>
                   <span>Billed: KES {totalBilled.toLocaleString()}</span>
@@ -1870,8 +1870,8 @@ export default function DashboardView({
                     <Briefcase className="w-4 h-4" />
                   </div>
                 </div>
-                <p className="text-4xl font-black text-slate-900 font-serif my-2">
-                  {staffOnDutyCount} <span className="text-xl font-bold text-slate-400">/ {totalActiveStaffCount}</span>
+                <p className="text-2xl sm:text-3xl font-black text-slate-900 font-serif my-2">
+                  {staffOnDutyCount} <span className="text-lg font-bold text-slate-400">/ {totalActiveStaffCount}</span>
                 </p>
                 <hr className="my-2.5 border-slate-200/70" />
                 <div className="space-y-1.5 text-xs">

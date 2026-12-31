@@ -122,18 +122,38 @@ export default function LoginView({
     return merged;
   });
 
-  // Pull fresh user accounts from server upon opening Login View so updated credentials stick everywhere
+  // Pull fresh user accounts & auth policies from server upon opening Login View so updated credentials stick everywhere
   useEffect(() => {
     let active = true;
     const loadFreshAccounts = async () => {
       try {
-        const res = await fetch("/api/sync/pull?keys=user_accounts");
+        const res = await fetch("/api/sync/pull?keys=user_accounts,system_developer_config,staff_login_policy,student_login_policy");
         if (!res.ok) return;
         const data = await res.json();
-        if (active && data?.stores?.user_accounts && Array.isArray(data.stores.user_accounts)) {
-          const serverAccs = data.stores.user_accounts as UserAccount[];
-          setUserAccounts(serverAccs);
-          EastportCollegeDatabase.save("user_accounts", serverAccs, { skipServerPush: true });
+        const stores = data?.stores;
+        if (!active || !stores || typeof stores !== "object") return;
+
+        if (stores.system_developer_config && typeof stores.system_developer_config === "object") {
+          EastportCollegeDatabase.save("system_developer_config", stores.system_developer_config, { skipServerPush: true });
+        }
+        if (stores.staff_login_policy && typeof stores.staff_login_policy === "object") {
+          EastportCollegeDatabase.save("staff_login_policy", stores.staff_login_policy, { skipServerPush: true });
+          setStaffLoginPolicy(StaffLoginPolicyService.getPolicy());
+        }
+        if (stores.student_login_policy && typeof stores.student_login_policy === "object") {
+          EastportCollegeDatabase.save("student_login_policy", stores.student_login_policy, { skipServerPush: true });
+          setStudentLoginPolicy(StudentLoginPolicyService.getPolicy());
+        }
+
+        if (Array.isArray(stores.user_accounts) && stores.user_accounts.length > 0) {
+          const map = new Map<string, UserAccount>();
+          INITIAL_USER_ACCOUNTS.forEach((u) => map.set(u.id, u));
+          (stores.user_accounts as UserAccount[]).forEach((u) => {
+            if (u && u.id) map.set(u.id, u);
+          });
+          const mergedAccs = Array.from(map.values());
+          setUserAccounts(mergedAccs);
+          EastportCollegeDatabase.save("user_accounts", mergedAccs, { skipServerPush: true });
         }
       } catch (e) {
         console.warn("[LoginView] Background accounts refresh note:", e);
@@ -283,13 +303,23 @@ export default function LoginView({
       (digitsOnly && devDigits && digitsOnly.length >= 8 && devDigits.includes(digitsOnly.slice(-8)));
 
     if (isDevToken) {
+      const customLocalDevCfg = EastportCollegeDatabase.get<any>("system_developer_config");
+      const hasCustomLocalPass = Boolean(
+        customLocalDevCfg &&
+          typeof customLocalDevCfg.passwordHash === "string" &&
+          customLocalDevCfg.passwordHash.trim().length > 0 &&
+          customLocalDevCfg.passwordHash !== "Dongle2026!"
+      );
       const devAcc = userAccounts.find(u => 
-        (u.role === UserRole.SYSTEM_DEVELOPER || u.id === "USR-SUPERADMIN" || u.id === (devConfig.id || "").toLowerCase()) ||
+        (u.role === UserRole.SYSTEM_DEVELOPER || String(u.id || "").toUpperCase() === "USR-SUPERADMIN" || String(u.id || "").toUpperCase() === "DEV-001" || String(u.employeeNo || "").toUpperCase() === "DEV-001" || (devConfig.id && String(u.id || "").toLowerCase() === String(devConfig.id).toLowerCase())) ||
         (u.email && u.email.toLowerCase() === (devConfig.email || "").toLowerCase()) ||
         (u.email && u.email.toLowerCase() === "nyabuto@eastportcollege.ac.ke") ||
         (u.email && u.email.toLowerCase() === "dongletechnologies@gmail.com")
       );
       if (devAcc) {
+        const effectiveDevPassword = hasCustomLocalPass
+          ? customLocalDevCfg.passwordHash
+          : (devAcc.passwordHash || devAcc.password || devConfig.passwordHash || "Dongle2026!");
         const liveAcc: UserAccount = {
           ...devAcc,
           phone: devConfig.phone || devAcc.phone || "0704247729",
@@ -297,8 +327,8 @@ export default function LoginView({
           email: devConfig.email || devAcc.email || "nyabuto@eastportcollege.ac.ke",
           employeeNo: devConfig.employeeNo || devAcc.employeeNo || "DEV-001",
           role: UserRole.SYSTEM_DEVELOPER,
-          password: devConfig.passwordHash || devAcc.password || "Dongle2026!",
-          passwordHash: devConfig.passwordHash || devAcc.passwordHash || "Dongle2026!"
+          password: effectiveDevPassword,
+          passwordHash: effectiveDevPassword
         };
         return { foundAcc: liveAcc, foundPhone: liveAcc.phone || "0704247729", isBlockedMethod: false, blockedReason: "" };
       }
@@ -840,7 +870,7 @@ export default function LoginView({
     return { foundAcc: null, foundPhone: "", isBlockedMethod: false, blockedReason: "" };
   };
 
-  // Live resolution as user types
+  // Live resolution as user types (automatically aligns portal tab to resolved role so users are never trapped on the wrong tab)
   useEffect(() => {
     const trimmedInput = credentialNo.trim();
     if (trimmedInput) {
@@ -848,14 +878,22 @@ export default function LoginView({
       setLiveResolvedAccount(foundAcc);
       
       const upper = trimmedInput.toUpperCase();
-      const isStudentAdm = foundAcc?.role === UserRole.STUDENT || (upper.startsWith("EITC/") && !upper.includes("/ST") && !upper.includes("/STF"));
+      const isStudentFormatOnly = !foundAcc && upper.startsWith("EITC/") && !upper.includes("/ST") && !upper.includes("/STF");
 
       if (isBlockedMethod) {
         setLiveBlockedNotice(blockedReason);
-      } else if (activePortalTab === "staff" && isStudentAdm) {
-        setLiveBlockedNotice("Student admission numbers cannot be used in the Staff portal. Please switch to the Student tab above.");
-      } else if (activePortalTab === "student" && foundAcc && foundAcc.role !== UserRole.STUDENT && foundAcc.role !== UserRole.PARENT) {
-        setLiveBlockedNotice("Staff and Administrator credentials cannot be used in the Student portal. Please switch to the Staff tab above.");
+      } else if (foundAcc && foundAcc.role !== UserRole.STUDENT && foundAcc.role !== UserRole.PARENT) {
+        if (activePortalTab !== "staff") {
+          setActivePortalTab("staff");
+        }
+        setLiveBlockedNotice(null);
+      } else if (foundAcc && (foundAcc.role === UserRole.STUDENT || foundAcc.role === UserRole.PARENT)) {
+        if (activePortalTab !== "student") {
+          setActivePortalTab("student");
+        }
+        setLiveBlockedNotice(null);
+      } else if (activePortalTab === "staff" && isStudentFormatOnly) {
+        setLiveBlockedNotice("Student admission number detected. Switching to Student / Learner portal when found.");
       } else {
         setLiveBlockedNotice(null);
       }
@@ -1460,24 +1498,12 @@ export default function LoginView({
       return;
     }
 
-    // Role Tab Validation: strictly reject students attempting to use Staff/Admin tabs
-    const upperInput = inputVal.toUpperCase();
-    const isStudentFormat = targetAccount.role === UserRole.STUDENT || (upperInput.startsWith("EITC/") && !upperInput.includes("/ST") && !upperInput.includes("/STF"));
-
-    if (activePortalTab === "staff") {
-      if (isStudentFormat) {
-        setIsSubmittingCredentials(false);
-        setError("Student admission numbers cannot be used in the Staff portal. Please switch to the Student tab.");
-        return;
-      }
-    }
-
-    if (activePortalTab === "student") {
-      if (targetAccount.role !== UserRole.STUDENT && targetAccount.role !== UserRole.PARENT) {
-        setIsSubmittingCredentials(false);
-        setError("Staff and Administrator credentials cannot be used in the Student portal. Please switch to the Staff tab.");
-        return;
-      }
+    // Role Tab Alignment: automatically sync portal tab to authenticated account role (never trap users on the wrong tab)
+    const isTargetStudentOrParent = targetAccount.role === UserRole.STUDENT || targetAccount.role === UserRole.PARENT;
+    if (isTargetStudentOrParent && activePortalTab !== "student") {
+      setActivePortalTab("student");
+    } else if (!isTargetStudentOrParent && activePortalTab !== "staff") {
+      setActivePortalTab("staff");
     }
 
     // 2. Check if account is suspended
@@ -1488,8 +1514,16 @@ export default function LoginView({
     }
 
     // 3. Verify password
-    const isDevLead = targetAccount.id === "DEV-001" || targetAccount.employeeNo === "DEV-001" || targetAccount.id === "USR-SUPERADMIN";
-    const accountPass = targetAccount.passwordHash || targetAccount.password || (isDevLead ? "Dongle2026!" : "1234");
+    const targetIdUpper = String(targetAccount.id || "").toUpperCase();
+    const targetEmpUpper = String(targetAccount.employeeNo || "").toUpperCase();
+    const isDevLead =
+      targetAccount.role === UserRole.SYSTEM_DEVELOPER ||
+      targetIdUpper === "DEV-001" ||
+      targetEmpUpper === "DEV-001" ||
+      targetIdUpper === "USR-SUPERADMIN" ||
+      targetIdUpper === "USR-DEV-NYABUTO";
+    const devCfg = isDevLead ? getDeveloperConfig() : null;
+    const accountPass = targetAccount.passwordHash || targetAccount.password || (isDevLead ? (devCfg?.passwordHash || "Dongle2026!") : "1234");
     const isDefaultPin = trimmedPass === "1234" || accountPass === "1234" || !targetAccount.passwordHash;
     const allowsDefaultPin = targetAccount.mustChangePassword === true || targetAccount.isFirstLogin === true || isDefaultPin;
 
@@ -1497,7 +1531,7 @@ export default function LoginView({
       trimmedPass === accountPass ||
       trimmedPass === targetAccount.password ||
       trimmedPass === targetAccount.passwordHash ||
-      (isDevLead && (trimmedPass === "Dongle2026!" || trimmedPass === "1234")) ||
+      (isDevLead && (trimmedPass === devCfg?.passwordHash || trimmedPass === "Dongle2026!" || trimmedPass === "1234")) ||
       (allowsDefaultPin && (trimmedPass === "1234" || trimmedPass === "123456"));
 
     if (!isPasswordValid) {

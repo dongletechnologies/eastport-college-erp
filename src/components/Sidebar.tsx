@@ -594,42 +594,47 @@ export default function Sidebar({
 
       <aside
         id="sidebar-container"
-        className={`fixed inset-y-0 left-0 z-[70] w-[288px] sm:w-80 max-w-[85vw] lg:w-72 shrink-0 font-sans transition-transform duration-300 ease-out transform lg:translate-x-0 lg:static lg:flex flex-col h-[100dvh] max-h-[100dvh] lg:py-3 lg:pl-3 bg-transparent ${
+        className={`fixed inset-y-0 left-0 z-[70] w-[288px] sm:w-80 max-w-[85vw] lg:w-64 xl:w-68 shrink-0 font-sans transition-transform duration-300 ease-out transform lg:translate-x-0 lg:static lg:flex flex-col h-[100dvh] lg:h-full max-h-[100dvh] lg:max-h-full bg-white border-r border-slate-200/90 shadow-2xl lg:shadow-none ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Framed Pill Shell (Task Me container pattern) preserving Eastport clean white & deep-navy colors */}
-        <div className="flex-1 min-h-0 flex flex-col rounded-r-3xl lg:rounded-3xl bg-gradient-to-b from-[#1b2a6b] via-[#00a2e8] to-[#1b2a6b] p-[3px] shadow-xl">
-          <div className="flex-1 min-h-0 flex flex-col rounded-r-[21px] lg:rounded-[21px] bg-white text-slate-800 overflow-hidden">
-        {/* Brand Title Area for Eastport International College */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <img src="/eastport_sidebar_logo.png" alt="Eastport International Training College Logo" className="w-11 h-11 object-contain shrink-0 drop-shadow-sm" />
-            <div className="min-w-0">
-              <h1 className="font-bold text-[11.5px] text-slate-900 leading-snug font-sans truncate">
-                {schoolName || "Eastport International Training College"}
-              </h1>
-              <span className="text-[9px] text-amber-600 font-extrabold uppercase tracking-wider block mt-0.5">Campus Portal</span>
+        <div className="flex-1 min-h-0 flex flex-col bg-white text-slate-800 overflow-hidden">
+          {/* Mobile Drawer Header (hidden on lg+ since full-width top header carries brand identity) */}
+          <div className="p-4 border-b border-slate-100 flex items-center justify-between lg:hidden">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/eastport_sidebar_logo.png" alt="Eastport International Training College Logo" className="w-10 h-10 object-contain shrink-0 drop-shadow-sm" />
+              <div className="min-w-0">
+                <h1 className="font-bold text-[11.5px] text-slate-900 leading-snug font-sans truncate">
+                  {schoolName || "Eastport International Training College"}
+                </h1>
+                <span className="text-[9px] text-amber-600 font-extrabold uppercase tracking-wider block mt-0.5">Campus Portal</span>
+              </div>
+            </div>
+            <div className="flex items-center lg:hidden shrink-0">
+              {onMobileClose && (
+                <button
+                  type="button"
+                  onClick={onMobileClose}
+                  className="p-2 hover:bg-slate-100 active:bg-slate-200 text-slate-500 hover:text-slate-800 rounded-full cursor-pointer transition-colors border border-slate-200/80 shadow-3xs active:scale-95"
+                  aria-label="Close sidebar menu"
+                  title="Close menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
-          {/* Mobile Sleek Dismiss Button - No misplaced floating logout */}
-          <div className="flex items-center lg:hidden shrink-0">
-            {onMobileClose && (
-              <button
-                type="button"
-                onClick={onMobileClose}
-                className="p-2 hover:bg-slate-100 active:bg-slate-200 text-slate-500 hover:text-slate-800 rounded-full cursor-pointer transition-colors border border-slate-200/80 shadow-3xs active:scale-95"
-                aria-label="Close sidebar menu"
-                title="Close menu"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
+
+          {/* Sleek Desktop Section Header sitting directly below the full-width top navbar */}
+          <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#1b2a6b]/70">
+              Portal Navigation
+            </span>
+            <span className="w-2 h-2 rounded-full bg-[#00a2e8]" />
           </div>
-        </div>
 
       {/* Scroller / Navigation Tree with Eastport International College categorizations */}
-      <nav className="flex-1 overflow-y-auto px-3 py-2 pb-4 space-y-4 font-sans text-xs scrollbar-thin">
+      <nav className="flex-1 overflow-y-auto px-2.5 py-2 pb-4 space-y-3.5 font-sans text-[11.5px] scrollbar-thin">
         {filteredGroups.map(group => {
           let sectionName = group.name;
           // Map default groups to align with original Dongle Analytics aesthetic
@@ -649,7 +654,7 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.name)}
-                  className="w-full flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-widest py-1 px-3 hover:text-slate-600 transition-colors mt-2"
+                  className="w-full flex items-center justify-between text-[9.5px] font-bold text-slate-400 uppercase tracking-widest py-1 px-2.5 hover:text-slate-600 transition-colors mt-1.5"
                 >
                   <span>{sectionName}</span>
                   {collapsedGroups[group.name] ? (
@@ -676,9 +681,9 @@ export default function Sidebar({
                           onTabChange(mod.id);
                           onMobileClose?.();
                         }}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-left group cursor-pointer ${
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-all duration-200 text-left group cursor-pointer ${
                           isActive
-                            ? "bg-[#1b2a6b] text-white font-semibold shadow-md"
+                            ? "bg-[#1b2a6b] text-white font-semibold shadow-sm"
                             : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b]"
                         }`}
                       >
@@ -774,7 +779,6 @@ export default function Sidebar({
           </div>
         );
       })()}
-          </div>
         </div>
     </aside>
     </>
