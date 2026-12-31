@@ -594,10 +594,13 @@ export default function Sidebar({
 
       <aside
         id="sidebar-container"
-        className={`fixed inset-y-0 left-0 z-[70] w-[288px] sm:w-80 max-w-[85vw] bg-white text-slate-800 flex flex-col h-[100dvh] max-h-[100dvh] border-r border-slate-200/80 shrink-0 shadow-2xl rounded-r-2xl sm:rounded-r-3xl font-sans transition-transform duration-300 ease-out transform lg:translate-x-0 lg:static lg:flex lg:w-68 lg:rounded-none lg:shadow-xs ${
+        className={`fixed inset-y-0 left-0 z-[70] w-[288px] sm:w-80 max-w-[85vw] lg:w-72 shrink-0 font-sans transition-transform duration-300 ease-out transform lg:translate-x-0 lg:static lg:flex flex-col h-[100dvh] max-h-[100dvh] lg:py-3 lg:pl-3 bg-transparent ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
+        {/* Framed Pill Shell (Task Me container pattern) preserving Eastport clean white & deep-navy colors */}
+        <div className="flex-1 min-h-0 flex flex-col rounded-r-3xl lg:rounded-3xl bg-gradient-to-b from-[#1b2a6b] via-[#00a2e8] to-[#1b2a6b] p-[3px] shadow-xl">
+          <div className="flex-1 min-h-0 flex flex-col rounded-r-[21px] lg:rounded-[21px] bg-white text-slate-800 overflow-hidden">
         {/* Brand Title Area for Eastport International College */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
@@ -626,7 +629,7 @@ export default function Sidebar({
         </div>
 
       {/* Scroller / Navigation Tree with Eastport International College categorizations */}
-      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-4 font-sans text-xs scrollbar-thin scrollbar-thumb-slate-200">
+      <nav className="flex-1 overflow-y-auto px-3 py-2 pb-4 space-y-4 font-sans text-xs scrollbar-thin">
         {filteredGroups.map(group => {
           let sectionName = group.name;
           // Map default groups to align with original Dongle Analytics aesthetic
@@ -673,13 +676,13 @@ export default function Sidebar({
                           onTabChange(mod.id);
                           onMobileClose?.();
                         }}
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-left group ${
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-left group cursor-pointer ${
                           isActive
-                            ? "bg-[#1b2a6b]/10 text-[#1b2a6b] font-semibold border-l-3 border-[#1b2a6b] shadow-2xs"
-                            : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
+                            ? "bg-[#1b2a6b] text-white font-semibold shadow-md"
+                            : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b]"
                         }`}
                       >
-                        {Icon && <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#1b2a6b]" : "text-slate-400 group-hover:text-slate-600"}`} />}
+                        {Icon && <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? "text-[#00a2e8]" : "text-slate-400 group-hover:text-[#1b2a6b]"}`} />}
                         <span className="truncate">{mod.name}</span>
                       </button>
                     );
@@ -771,6 +774,8 @@ export default function Sidebar({
           </div>
         );
       })()}
+          </div>
+        </div>
     </aside>
     </>
   );

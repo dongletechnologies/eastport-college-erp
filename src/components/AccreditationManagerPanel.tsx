@@ -190,7 +190,7 @@ export const AccreditationManagerPanel: React.FC<AccreditationManagerPanelProps>
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/85 shadow-3xs p-6 space-y-5 font-sans text-xs">
+    <div className="tm-major-card p-6 space-y-6 font-sans text-xs">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div className="flex items-start gap-3">
@@ -519,7 +519,7 @@ export const AccreditationManagerPanel: React.FC<AccreditationManagerPanelProps>
             return (
               <div
                 key={item.id}
-                className="border border-slate-200 rounded-xl p-4 bg-white hover:border-indigo-300 transition-colors flex flex-col justify-between gap-3"
+                className="tm-small-card p-4 bg-white flex flex-col justify-between gap-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">

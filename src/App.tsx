@@ -2137,7 +2137,7 @@ export default function App() {
   const brandOptions = getSchoolBrandOptions(profile);
 
   return (
-    <div className="flex bg-slate-50 text-slate-800 min-h-screen overflow-hidden font-sans">
+    <div className="flex bg-[#f4f7fb] text-slate-800 min-h-screen overflow-hidden font-sans">
       <style>{`
         :root {
           --active-font-sans: ${brandOptions.fontFamilySans};
@@ -2182,7 +2182,7 @@ export default function App() {
       })()}
 
       {/* Main Panel space */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#f4f7fb]">
         
         {/* Top 3 System Administrators User App Portal - Active Navigation Support Banner */}
         {impersonatedSession && isTopSystemAdmin({ ...impersonatedSession.originalUser, role: impersonatedSession.originalRole }) && (() => {
@@ -2275,8 +2275,10 @@ export default function App() {
           );
         })()}
 
-        {/* Top Navbar matching Eastport College design */}
-        <header id="top-navbar" className="py-2.5 sm:py-3 md:py-4 border-b border-slate-200 bg-white px-3 sm:px-6 md:px-8 flex items-center justify-between shrink-0 shadow-2xs font-sans">
+        {/* Top Navbar — Task Me curved pill shell preserving Eastport brand colors */}
+        <header id="top-navbar" className="px-2 sm:px-3 md:px-4 shrink-0 font-sans z-30">
+          <div className="bg-gradient-to-r from-[#1b2a6b]/90 via-[#00a2e8]/85 to-[#1b2a6b]/90 p-[3px] pt-0 rounded-b-[26px] shadow-md">
+            <div className="rounded-b-[23px] bg-white py-2.5 sm:py-3 md:py-3.5 px-3 sm:px-5 md:px-7 flex items-center justify-between">
           
           {/* Left part: Title, Crest and Hamburger menu */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -2571,11 +2573,13 @@ export default function App() {
           </div>
 
         </div>
+          </div>
+        </div>
       </header>
 
-        {/* Content canvas with desktop-first fluid alignment and bottom nav clearance on mobile */}
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-3 sm:p-6 lg:p-8 pb-24 md:pb-8">
-          <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto space-y-6">
+        {/* Content canvas with Task Me generous spacing & desktop-first fluid alignment */}
+        <main className="flex-1 overflow-y-auto bg-[#f4f7fb] p-4 sm:p-6 lg:p-8 pb-24 md:pb-8">
+          <div className="w-full max-w-[1720px] 2xl:max-w-[1920px] mx-auto space-y-7">
 
             {/* Connection Warning Banner */}
             {isOffline && (

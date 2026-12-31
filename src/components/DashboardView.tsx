@@ -535,6 +535,7 @@ export default function DashboardView({
   const [selectedDeptModal, setSelectedDeptModal] = useState<LiveSchoolDepartmentSummary | null>(null);
   const [showAllDepts, setShowAllDepts] = useState<boolean>(false);
   const [showAcademicPreview, setShowAcademicPreview] = useState<boolean>(false);
+  const [quickLookupText, setQuickLookupText] = useState<string>("");
 
   const liveCourses = EastportCollegeDatabase.get<EastportCourse[]>("courses") || [];
   const liveSubjects = EastportCollegeDatabase.get<Subject[]>("subjects") || [];
@@ -1123,12 +1124,12 @@ export default function DashboardView({
 
       {/*  SUPER ADMIN & ADMIN CORE DASHBOARD (SCHOLARLY STYLE) */}
       {isAdministrativeRole && activeWorkspaceMode === "admin" && (
-        <div className="space-y-3.5 animate-fadeIn pb-12">
+        <div className="space-y-7 animate-fadeIn pb-12">
 
           {isSystemDeveloper ? (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {/* Top Hero: Software Engineering Cockpit */}
-              <div className="bg-slate-950 text-white rounded-2xl border border-emerald-500/50 p-5 shadow-xl relative overflow-hidden">
+              <div className="tm-dark-major-card bg-slate-950 text-white p-6">
                 <div className="absolute right-0 top-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   <div className="space-y-2">
@@ -1230,7 +1231,7 @@ export default function DashboardView({
               </div>
 
               {/* 4 Technical Architecture Metric Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* 1. Server & Sockets */}
                 <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl text-white shadow-xs">
                   <div className="flex items-center justify-between text-slate-400 mb-2">
@@ -1287,7 +1288,7 @@ export default function DashboardView({
               </div>
 
               {/* Live Database Schema Registry Table */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <div className="tm-major-card p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -1375,7 +1376,7 @@ export default function DashboardView({
               </div>
 
               {/* Real-time System Audit Logs Stream */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <div className="tm-major-card p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -1460,10 +1461,10 @@ export default function DashboardView({
               </div>
             </div>
           ) : (
-            <div className="space-y-3.5">
+            <div className="space-y-6">
               {isDirector ? (
                 /* School Director Moses Terer Executive & Governance Header */
-                <div className="bg-gradient-to-r from-[#001738] via-[#092247] to-[#001738] text-white rounded-2xl p-5 border border-amber-500/50 shadow-xl relative overflow-hidden mb-3">
+                <div className="tm-dark-major-card bg-gradient-to-r from-[#001738] via-[#092247] to-[#001738] text-white p-6">
                   <div className="absolute right-0 top-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
                   <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1.5">
@@ -1513,7 +1514,7 @@ export default function DashboardView({
                 </div>
               ) : (
                 /* Principal Mutai Executive & Faculty Header */
-                <div className="bg-gradient-to-r from-[#001133] via-[#0b2545] to-[#001133] text-white rounded-2xl p-5 border border-amber-500/40 shadow-lg relative overflow-hidden mb-3">
+                <div className="tm-dark-major-card bg-gradient-to-r from-[#001133] via-[#0b2545] to-[#001133] text-white p-6">
                   <div className="absolute right-0 top-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
                   <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1.5">
@@ -1565,7 +1566,7 @@ export default function DashboardView({
 
               {!isDirector && (
                 /* DEDICATED: Principal Mutai's Faculty Teaching Desk */
-                <div className="bg-gradient-to-r from-indigo-900/10 via-purple-900/10 to-indigo-900/10 border-2 border-indigo-200 rounded-2xl p-5 shadow-xs bg-white mb-3">
+                <div className="tm-major-card p-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-3 border-b border-indigo-100">
                   <div>
                     <div className="flex items-center gap-2">
@@ -1723,17 +1724,78 @@ export default function DashboardView({
               </div>
             )}
 
-          {/* Academic Calendar Header banner from screenshot */}
-          <div className="bg-white rounded-2xl border border-slate-200/60 p-5 flex flex-col md:flex-row justify-between items-start md:items-center shadow-2xs gap-4 relative overflow-hidden">
+          {/* Quick Search & Module Filter Card (Task Me container layout, Eastport palette) */}
+          <div className="tm-major-card p-4 sm:p-5">
+            <div className="relative z-10 space-y-3.5">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-grow">
+                  <input
+                    type="text"
+                    value={quickLookupText}
+                    onChange={(e) => setQuickLookupText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        const q = quickLookupText.trim().toLowerCase();
+                        if (q.includes("fee") || q.includes("pay") || q.includes("rec")) onNavigate("fees");
+                        else if (q.includes("admi") || q.includes("app")) onNavigate("admissions");
+                        else if (q.includes("accred") || q.includes("tveta") || q.includes("knec")) onNavigate("accreditation");
+                        else onNavigate("students");
+                      }
+                    }}
+                    placeholder="Quick jump: Student Name, Admission No, Fee Balance, Receipt, Accreditation..."
+                    className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00a2e8]/30 focus:border-[#00a2e8]"
+                  />
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = quickLookupText.trim().toLowerCase();
+                    if (q.includes("fee") || q.includes("pay") || q.includes("rec")) onNavigate("fees");
+                    else if (q.includes("admi") || q.includes("app")) onNavigate("admissions");
+                    else if (q.includes("accred") || q.includes("tveta") || q.includes("knec")) onNavigate("accreditation");
+                    else onNavigate("students");
+                  }}
+                  className="bg-[#1b2a6b] hover:bg-[#001133] text-white px-5 py-2 rounded-xl text-xs font-bold transition-colors shadow-sm cursor-pointer shrink-0"
+                >
+                  Quick Search
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { label: "Fee Collections", tab: "fees", cls: "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" },
+                  { label: "Pending Balances", tab: "finance_ledger", cls: "bg-amber-100 text-amber-800 hover:bg-amber-200" },
+                  { label: "Students Directory", tab: "students", cls: "bg-blue-100 text-blue-800 hover:bg-blue-200" },
+                  { label: "Admissions Desk", tab: "admissions", cls: "bg-sky-100 text-sky-800 hover:bg-sky-200" },
+                  { label: "Exams & Transcripts", tab: "exams", cls: "bg-purple-100 text-purple-800 hover:bg-purple-200" },
+                  { label: "Graduation & Alumni", tab: "alumni", cls: "bg-rose-100 text-rose-800 hover:bg-rose-200" },
+                  { label: "Accreditation & Licensing", tab: "accreditation", cls: "bg-slate-200 text-slate-800 hover:bg-slate-300" },
+                ].map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => onNavigate(chip.tab)}
+                    className={`px-3 py-1 text-[11px] font-bold rounded-full transition-colors shadow-2xs cursor-pointer ${chip.cls}`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Academic Calendar Header banner — Task Me Major Card container */}
+          <div className="tm-major-card p-5 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               <h3 className="font-extrabold text-[#111827] text-base font-serif">
                 Semester 1 2026 — Academic Calendar
               </h3>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 Active academic monitoring, modular course unit layout, and lecture slots.
               </p>
             </div>
-            <div className="flex items-center gap-8 pr-4">
+            <div className="flex flex-wrap items-center gap-6 sm:gap-8 pr-2">
               <div className="text-left">
                 <span className="text-3xl font-extrabold text-blue-600 font-serif">14</span>
                 <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">Wks duration</p>
@@ -1753,87 +1815,237 @@ export default function DashboardView({
             </div>
           </div>
 
-          {/* Metric cards row: 4 beautiful summary KPI cards for school health snapshot */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            
-            {/* 1. Total Students Card */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[145px] transition-all hover:shadow-md hover:border-blue-300">
-              <div className="flex items-start justify-between">
-                <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
-                  <Users className="w-5 h-5" />
+          {/* Key Executive Stat Cards (3-column Task Me Major Card arrangement + progress bar) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Key Stat 1: Enrolled Scholars */}
+            <div className="tm-major-card p-5 flex flex-col justify-between">
+              <div className="relative z-10 flex-grow">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Enrolled Scholars</p>
+                  <div className="p-2 bg-blue-50 text-[#1b2a6b] rounded-xl border border-blue-100">
+                    <Users className="w-4 h-4" />
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  {students.filter(s => (s.status || "Active").toUpperCase() === "ACTIVE").length} active
-                </span>
+                <p className="text-4xl font-black text-slate-900 font-serif my-2">{totalStudents}</p>
+                <hr className="my-2.5 border-slate-200/70" />
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Active Enrolled</span>
+                    <span className="font-bold text-slate-900">
+                      {students.filter(s => (s.status || "Active").toUpperCase() === "ACTIVE").length}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Active Schools</span>
+                    <span className="font-bold text-slate-900">{activeSchoolsCount} / {liveDeptSummaries.length}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Accredited Programs</span>
+                    <span className="font-bold text-slate-900">{liveCourses.length} Courses</span>
+                  </div>
+                </div>
               </div>
-              <div className="mt-4">
-                <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">{totalStudents}</h3>
-                <p className="text-xs font-bold text-slate-800">Total Students</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Diploma & Modular Certificate Cohorts • Active Scholars</p>
+              <div className="relative z-10 mt-4 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("students")}
+                  className="text-xs font-bold text-[#1b2a6b] hover:text-[#00a2e8] transition-colors flex items-center group cursor-pointer"
+                >
+                  Open Student Directory <span className="ml-1 transform group-hover:translate-x-1 transition-transform">→</span>
+                </button>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-blue-500" />
             </div>
 
-            {/* 2. Attendance Rate Card */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[145px] transition-all hover:shadow-md hover:border-teal-300">
-              <div className="flex items-start justify-between">
-                <div className="p-2.5 bg-teal-50 text-teal-600 rounded-xl border border-teal-100">
-                  <UserCheck className="w-5 h-5" />
+            {/* Key Stat 2: Fee Collection Performance */}
+            <div className="tm-major-card p-5 flex flex-col justify-between">
+              <div className="relative z-10 flex-grow">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Fee Collection Performance</p>
+                  <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  {attendance.length === 0 ? "Awaiting roll-call" : attendancePercentage >= 95 ? "Above 95% target" : "Recorded attendance"}
-                </span>
+                <p className="text-4xl font-black text-slate-900 font-serif my-2">{collectionRate}%</p>
+                <div className="text-[11px] text-slate-500 font-semibold flex justify-between gap-2">
+                  <span>Collected: KES {totalPaid.toLocaleString()}</span>
+                  <span>Billed: KES {totalBilled.toLocaleString()}</span>
+                </div>
+                <div className="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+                  <div
+                    className="bg-[#00a2e8] h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, collectionRate)}%` }}
+                  />
+                </div>
+                <hr className="my-2.5 border-slate-200/70" />
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Pending Fee Balances</span>
+                    <span className="font-bold text-amber-700">KES {pendingFees.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Verified Receipts</span>
+                    <span className="font-bold text-slate-900">{feeReceipts.length.toLocaleString()}</span>
+                  </div>
+                </div>
               </div>
-              <div className="mt-4">
-                <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">{attendancePercentage}%</h3>
-                <p className="text-xs font-bold text-slate-800">Attendance %</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Today's active student participation</p>
+              <div className="relative z-10 mt-4 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("fees")}
+                  className="text-xs font-bold text-[#1b2a6b] hover:text-[#00a2e8] transition-colors flex items-center group cursor-pointer"
+                >
+                  View Finance Ledger <span className="ml-1 transform group-hover:translate-x-1 transition-transform">→</span>
+                </button>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-teal-500" />
             </div>
 
-            {/* 3. Pending Fee Balances Card */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[145px] transition-all hover:shadow-md hover:border-amber-300">
-              <div className="flex items-start justify-between">
-                <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl border border-amber-100">
-                  <CreditCard className="w-5 h-5" />
+            {/* Key Stat 3: Faculty & Institutional Attendance */}
+            <div className="tm-major-card p-5 flex flex-col justify-between">
+              <div className="relative z-10 flex-grow">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Faculty &amp; Attendance</p>
+                  <div className="p-2 bg-rose-50 text-rose-700 rounded-xl border border-rose-100">
+                    <Briefcase className="w-4 h-4" />
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-100/50 flex items-center gap-0.5">
-                  ▼ KES {(pendingFees / 1000000).toFixed(2)}M in arrears
-                </span>
-              </div>
-              <div className="mt-4">
-                <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">
-                  KES {pendingFees.toLocaleString()}
-                </h3>
-                <p className="text-xs font-bold text-slate-800">Pending Fee Balances</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Outstanding institutional collections</p>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-amber-500" />
-            </div>
-
-            {/* 4. Staff On-Duty Card */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[145px] transition-all hover:shadow-md hover:border-rose-300">
-              <div className="flex items-start justify-between">
-                <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl border border-rose-100">
-                  <Briefcase className="w-5 h-5" />
+                <p className="text-4xl font-black text-slate-900 font-serif my-2">
+                  {staffOnDutyCount} <span className="text-xl font-bold text-slate-400">/ {totalActiveStaffCount}</span>
+                </p>
+                <hr className="my-2.5 border-slate-200/70" />
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Student Attendance</span>
+                    <span className="font-bold text-slate-900">{attendancePercentage}%</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Clocked-In Status</span>
+                    <span className="font-bold text-slate-900">
+                      {staffAttendanceToday.length > 0
+                        ? `${Math.round((staffOnDutyCount / Math.max(1, totalActiveStaffCount)) * 100)}% clocked in`
+                        : "Live staff roster"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Mapped Units</span>
+                    <span className="font-bold text-slate-900">{totalCurriculumUnitsCount.toLocaleString()} Units</span>
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
-                  {staffAttendanceToday.length > 0
-                    ? `${Math.round((staffOnDutyCount / Math.max(1, totalActiveStaffCount)) * 100)}% clocked in`
-                    : "Live staff roster"}
-                </span>
               </div>
-              <div className="mt-4">
-                <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">
-                  {staffOnDutyCount} / {totalActiveStaffCount}
-                </h3>
-                <p className="text-xs font-bold text-slate-800">Staff On-Duty</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Teaching & Admin present today</p>
+              <div className="relative z-10 mt-4 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("academics")}
+                  className="text-xs font-bold text-[#1b2a6b] hover:text-[#00a2e8] transition-colors flex items-center group cursor-pointer"
+                >
+                  Inspect Academics <span className="ml-1 transform group-hover:translate-x-1 transition-transform">→</span>
+                </button>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-rose-500" />
             </div>
+          </div>
 
+          {/* Quick Stats Grid — 4 Task Me Small Cards */}
+          <div>
+            <h2 className="text-base font-extrabold text-slate-800 mb-3 flex items-center gap-2 font-serif">
+              <span className="w-2 h-2 rounded-full bg-[#00a2e8]" />
+              <span>Quick Stats</span>
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+              {/* 1. Total Students Card */}
+              <div className="tm-small-card p-4 flex flex-col justify-between min-h-[145px]">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
+                    <Users className="w-4 h-4" />
+                  </div>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
+                    {students.filter(s => (s.status || "Active").toUpperCase() === "ACTIVE").length} active
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">{totalStudents}</h3>
+                  <p className="text-xs font-bold text-slate-800">Total Students</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Diploma &amp; Modular Certificate Cohorts</p>
+                </div>
+                <div className="mt-3 pt-2 border-t border-slate-100">
+                  <button type="button" onClick={() => onNavigate("students")} className="text-[11px] font-bold text-[#1b2a6b] hover:text-[#00a2e8] cursor-pointer">
+                    View →
+                  </button>
+                </div>
+              </div>
+
+              {/* 2. Attendance Rate Card */}
+              <div className="tm-small-card p-4 flex flex-col justify-between min-h-[145px]">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-teal-50 text-teal-600 rounded-xl border border-teal-100">
+                    <UserCheck className="w-4 h-4" />
+                  </div>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
+                    {attendance.length === 0 ? "Awaiting roll-call" : attendancePercentage >= 95 ? "Above 95% target" : "Recorded attendance"}
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">{attendancePercentage}%</h3>
+                  <p className="text-xs font-bold text-slate-800">Attendance %</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Today's active student participation</p>
+                </div>
+                <div className="mt-3 pt-2 border-t border-slate-100">
+                  <button type="button" onClick={() => onNavigate("attendance")} className="text-[11px] font-bold text-[#1b2a6b] hover:text-[#00a2e8] cursor-pointer">
+                    View →
+                  </button>
+                </div>
+              </div>
+
+              {/* 3. Pending Fee Balances Card */}
+              <div className="tm-small-card p-4 flex flex-col justify-between min-h-[145px]">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-amber-50 text-amber-600 rounded-xl border border-amber-100">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-100/50 flex items-center gap-0.5">
+                    ▼ KES {(pendingFees / 1000000).toFixed(2)}M in arrears
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">
+                    KES {pendingFees.toLocaleString()}
+                  </h3>
+                  <p className="text-xs font-bold text-slate-800">Pending Fee Balances</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Outstanding institutional collections</p>
+                </div>
+                <div className="mt-3 pt-2 border-t border-slate-100">
+                  <button type="button" onClick={() => onNavigate("finance_ledger")} className="text-[11px] font-bold text-[#1b2a6b] hover:text-[#00a2e8] cursor-pointer">
+                    View →
+                  </button>
+                </div>
+              </div>
+
+              {/* 4. Staff On-Duty Card */}
+              <div className="tm-small-card p-4 flex flex-col justify-between min-h-[145px]">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-rose-50 text-rose-600 rounded-xl border border-rose-100">
+                    <Briefcase className="w-4 h-4" />
+                  </div>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/50 flex items-center gap-0.5">
+                    {staffAttendanceToday.length > 0
+                      ? `${Math.round((staffOnDutyCount / Math.max(1, totalActiveStaffCount)) * 100)}% clocked in`
+                      : "Live staff roster"}
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <h3 className="text-2xl font-black text-slate-900 font-serif tracking-tight">
+                    {staffOnDutyCount} / {totalActiveStaffCount}
+                  </h3>
+                  <p className="text-xs font-bold text-slate-800">Staff On-Duty</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Teaching &amp; Admin present today</p>
+                </div>
+                <div className="mt-3 pt-2 border-t border-slate-100">
+                  <button type="button" onClick={() => onNavigate("teachers")} className="text-[11px] font-bold text-[#1b2a6b] hover:text-[#00a2e8] cursor-pointer">
+                    View →
+                  </button>
+                </div>
+              </div>
+
+            </div>
           </div>
 
           {/* MY TEACHING & LECTURE SCHEDULE (DUAL-ROLE INTEGRATED FACULTY WIDGET) */}
@@ -1965,7 +2177,7 @@ export default function DashboardView({
 
           {/* PRINCIPAL ACTION CENTRE & PERSISTENT TO-DO LIST */}
           {isPrincipal && (
-            <div id="principal-todo-widget" className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-xs space-y-3.5 animate-fadeIn">
+            <div id="principal-todo-widget" className="tm-major-card p-6 space-y-4 animate-fadeIn">
               
               {/* Header and KPI */}
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-4">
@@ -2279,7 +2491,7 @@ export default function DashboardView({
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
             
             {/* Left Bento: College Departmental Curriculum & Syllabus Progress taking 3 cols */}
-            <div className="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3.5">
+            <div className="lg:col-span-3 tm-major-card p-6 space-y-4">
               
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
@@ -2419,7 +2631,7 @@ export default function DashboardView({
             </div>
 
             {/* Right Bento: School Events list taking 2 cols */}
-            <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/60 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-2 tm-major-card p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
                   <div>
@@ -2523,10 +2735,10 @@ export default function DashboardView({
           </div>
 
           {/* Secondary Bento block for charts & announcements */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             {/* Comprehensive Institutional Financial Health & Fee Analytics */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs lg:col-span-3 space-y-4">
+            <div className="tm-major-card p-6 lg:col-span-3 space-y-5">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100">
