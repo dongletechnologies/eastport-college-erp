@@ -1480,7 +1480,7 @@ export default function LoginView({
     }
 
     setIsSubmittingCredentials(true);
-
+    try {
     // 1. Resolve target account (Student, Staff, Principal, Bursar, Director, Super Admin, Developer)
     const { foundAcc, foundPhone, isBlockedMethod, blockedReason } = resolveUserAndPhone(inputVal);
 
@@ -1645,6 +1645,12 @@ export default function LoginView({
     // MANDATORY OTP VERIFICATION ON EACH AND EVERY LOGIN!
     setIsSubmittingCredentials(false);
     await dispatchSmsOtp(targetAccount, effectivePhone);
+    } catch (submitErr: any) {
+      console.error("[LoginView] Sign-in error:", submitErr);
+      setError(submitErr?.message || "Unable to complete sign-in. Please verify your credentials and retry.");
+    } finally {
+      setIsSubmittingCredentials(false);
+    }
   };
 
   // =========================================================================

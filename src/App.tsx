@@ -867,9 +867,10 @@ export default function App() {
         );
         return rk === "website" || rk === "apply";
       })();
+    const isInitialPortalAuth = !isLoggedIn && !isInitialPublicOnly;
 
     if (hasPulledFullStoresRef.current) return;
-    if (!isInitialPublicOnly) {
+    if (isLoggedIn) {
       hasPulledFullStoresRef.current = true;
     }
 
@@ -877,6 +878,8 @@ export default function App() {
       try {
         const pullUrl = isInitialPublicOnly
           ? "/api/sync/pull?keys=profile,events,website_cms,courses,graduation_postings,graduation_list_entries,fee_structures"
+          : isInitialPortalAuth
+          ? "/api/sync/pull?keys=profile,user_accounts,system_developer_config,staff_login_policy,student_login_policy,staff,students,parents"
           : "/api/sync/pull";
         const res = await fetch(pullUrl);
         if (res.ok && isMounted) {
@@ -1003,8 +1006,8 @@ export default function App() {
               setAuditLogs(serverStores.audit_logs);
             }
 
-            // Locally reconcile updated fees ledger, graduated students -> alumni & deduplicate user_accounts after authoritative server pull
-            if (Array.isArray(serverStores.students) && serverStores.students.length > 0) {
+            // Locally reconcile updated fees ledger, graduated students -> alumni & deduplicate user_accounts only after authentication
+            if (isLoggedIn && Array.isArray(serverStores.students) && serverStores.students.length > 0) {
               const cleanStudents = serverStores.students.filter((s: any) => !EastportCollegeDatabase.isObsoleteMockStudent(s));
               const feesReconciled = reconcileUpdatedFeesLedger({
                 students: cleanStudents,
@@ -1052,8 +1055,10 @@ export default function App() {
               }
             }
 
-            // Mark client as hydrated with authoritative live production state; UI mutations may now safely sync
-            EastportCollegeDatabase.markServerHydrated();
+            // Mark client as hydrated with authoritative live production state once authenticated
+            if (isLoggedIn) {
+              EastportCollegeDatabase.markServerHydrated();
+            }
             if (
               serverStores.graduation_postings ||
               serverStores.graduation_list_entries ||
@@ -1075,7 +1080,7 @@ export default function App() {
               try {
                 EastportCollegeDatabase.save(k, v, {
                   skipServerPush: true,
-                  skipLocalStorage: isInitialPublicOnly,
+                  skipLocalStorage: isInitialPublicOnly || isInitialPortalAuth,
                 });
               } catch (saveErr) {
                 console.warn(`[Sync Pull] Local storage write skipped for key "${k}":`, saveErr);
