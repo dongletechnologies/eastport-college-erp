@@ -4,11 +4,6 @@ import {
   Search,
   ShieldCheck,
   ArrowRight,
-  GraduationCap,
-  Building,
-  CreditCard,
-  Briefcase,
-  UserCheck,
   Phone,
   Mail,
   Filter,
@@ -50,6 +45,8 @@ interface UserPortalGatewayViewProps {
   role?: UserRole | string;
   rolePermissions?: Record<string, string[]>;
   disabledModules?: string[];
+  activeCategory?: PortalDirectoryCategory;
+  onCategoryChange?: (category: PortalDirectoryCategory) => void;
   onAccessUserPortal?: (target: AccessUserPortalTarget) => void;
 }
 
@@ -60,9 +57,23 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
   role,
   rolePermissions,
   disabledModules = [],
+  activeCategory: controlledCategory,
+  onCategoryChange,
   onAccessUserPortal,
 }) => {
-  const [activeCategory, setActiveCategory] = useState<PortalDirectoryCategory>("all");
+  const [internalCategory, setInternalCategory] = useState<PortalDirectoryCategory>(controlledCategory || "all");
+  const activeCategory: PortalDirectoryCategory = controlledCategory || internalCategory;
+
+  const setActiveCategory = (next: PortalDirectoryCategory) => {
+    setInternalCategory(next);
+    onCategoryChange?.(next);
+  };
+
+  useEffect(() => {
+    if (controlledCategory) {
+      setInternalCategory(controlledCategory);
+    }
+  }, [controlledCategory]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRoleFilter, setSelectedRoleFilter] = useState("all");
   const [selectedDept, setSelectedDept] = useState("all");
@@ -206,86 +217,63 @@ export const UserPortalGatewayView: React.FC<UserPortalGatewayViewProps> = ({
     });
   };
 
+  const activeCategoryLabelMap: Record<PortalDirectoryCategory, string> = {
+    all: `All Accounts (${counts.all})`,
+    leadership: `Admins & Leadership (${counts.leadership})`,
+    finance: `Bursar & Finance (${counts.finance})`,
+    staff: `Staff & Faculty (${counts.staff})`,
+    students: `Students (${counts.students})`,
+    parents: `Parents (${counts.parents})`,
+  };
+
   return (
-    <div className="space-y-5 font-sans">
-      {/* Executive Header Card */}
-      <div className="bg-gradient-to-br from-[#0b3c5d] via-[#0f2942] to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg border border-slate-700/60">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 border border-emerald-400/30">
-                <ShieldCheck className="w-3 h-3 text-emerald-300" />
-                Top 3 System Admins
-              </span>
-              <span className="text-[11px] text-amber-200/90 font-semibold">
-                Live Account View &amp; Navigation Support
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              User App Portal
+    <div className="space-y-4 font-sans">
+      {/* Compact Workspace Header Bar (Category switcher lives in Sidebar dropdown on desktop) */}
+      <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-2 rounded-xl bg-[#1b2a6b]/8 text-[#1b2a6b] border border-[#1b2a6b]/15 shrink-0">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-extrabold text-slate-900 tracking-tight truncate">
+              User App Portal — {activeCategoryLabelMap[activeCategory]}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed">
-              Inspect every live account exactly as configured (role, status, login state, permissions, and visible menus) and open their portal directly to guide them when needed.
+            <p className="text-[11px] text-slate-500 truncate">
+              Inspect live account configuration and open any portal directly for navigation support.
             </p>
           </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
-            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
-              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">Total Users</div>
-              <div className="text-xl font-black text-white font-mono mt-0.5">{counts.all.toLocaleString()}</div>
-            </div>
-            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
-              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">Staff &amp; Admins</div>
-              <div className="text-xl font-black text-amber-300 font-mono mt-0.5">
-                {(counts.leadership + counts.finance + counts.staff).toLocaleString()}
-              </div>
-            </div>
-            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
-              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">Students</div>
-              <div className="text-xl font-black text-emerald-300 font-mono mt-0.5">{counts.students.toLocaleString()}</div>
-            </div>
-            <div className="px-3.5 py-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl">
-              <div className="text-[10px] text-slate-300 uppercase font-bold tracking-wide">First Login</div>
-              <div className="text-xl font-black text-sky-300 font-mono mt-0.5">{counts.firstLoginCount.toLocaleString()}</div>
-            </div>
-          </div>
         </div>
-      </div>
 
-      {/* Category Submodule Tabs */}
-      <div className="flex flex-wrap bg-slate-100 p-1.5 rounded-2xl gap-1">
-        {(
-          [
-            { id: "all", label: `All Accounts (${counts.all})`, icon: Users },
-            { id: "leadership", label: `Admins & Leadership (${counts.leadership})`, icon: Building },
-            { id: "finance", label: `Bursar & Finance (${counts.finance})`, icon: CreditCard },
-            { id: "staff", label: `Staff & Faculty (${counts.staff})`, icon: Briefcase },
-            { id: "students", label: `Students (${counts.students})`, icon: GraduationCap },
-            { id: "parents", label: `Parents (${counts.parents})`, icon: UserCheck },
-          ] as Array<{ id: PortalDirectoryCategory; label: string; icon: React.ComponentType<any> }>
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = activeCategory === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setActiveCategory(tab.id);
-                setSelectedRoleFilter("all");
-                setSelectedDept("all");
-              }}
-              className={`flex-1 min-w-[135px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                active
-                  ? "bg-white text-indigo-900 shadow-sm border border-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold font-mono">
+            Total: {counts.all.toLocaleString()}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-bold font-mono">
+            Staff &amp; Admins: {(counts.leadership + counts.finance + counts.staff).toLocaleString()}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-[#1b2a6b] border border-sky-200/70 text-[11px] font-bold font-mono">
+            First Login: {counts.firstLoginCount.toLocaleString()}
+          </span>
+
+          {/* Mobile Category Dropdown (< lg) */}
+          <select
+            value={activeCategory}
+            onChange={(e) => {
+              setActiveCategory(e.target.value as PortalDirectoryCategory);
+              setSelectedRoleFilter("all");
+              setSelectedDept("all");
+            }}
+            aria-label="Filter account category"
+            className="lg:hidden bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#1b2a6b] focus:outline-none focus:border-[#00a2e8]"
+          >
+            <option value="all">All Accounts ({counts.all})</option>
+            <option value="leadership">Admins &amp; Leadership ({counts.leadership})</option>
+            <option value="finance">Bursar &amp; Finance ({counts.finance})</option>
+            <option value="staff">Staff &amp; Faculty ({counts.staff})</option>
+            <option value="students">Students ({counts.students})</option>
+            <option value="parents">Parents ({counts.parents})</option>
+          </select>
+        </div>
       </div>
 
       {/* Search & Account State Filters */}

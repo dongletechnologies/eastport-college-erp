@@ -395,6 +395,8 @@ interface ControllerProps {
   onUpdateDisableReason?: (moduleId: string, reason: string) => void;
   onSwitchRole?: (role: UserRole) => void;
   onSwitchTab?: (tab: string) => void;
+  activeSubTab?: string;
+  onSubTabChange?: (subTab: string) => void;
   onOpenSupabaseModal?: () => void;
   onAccessUserPortal?: (target: AccessUserPortalTarget) => void;
 }
@@ -1887,6 +1889,34 @@ export default function ModuleViewsController(props: ControllerProps) {
   // 5b. Bulk SMS Composer & Communication states
   const [commSubTab, setCommSubTab] = useState<"group_broadcast" | "sms_automation" | "bulk_composer" | "direct_messages" | "outbox_console">("group_broadcast");
   const [settingsSubTab, setSettingsSubTab] = useState<"profile" | "paybill_api" | "sms_otp" | "kra_etims" | "db_cloud" | "schools_dir" | "website_cms">("profile");
+
+  useEffect(() => {
+    const sub = (props.activeSubTab || "").trim();
+    if (!sub) return;
+    if (props.currentTab === "admissions") {
+      if (sub === "crm_leads") {
+        setAdmissionsSubTab("crm_leads");
+      } else if (sub === "applicants_pending") {
+        setAdmissionsSubTab("applicants");
+        setAdmissionsStatusFilter("Pending");
+      } else if (sub === "applicants") {
+        setAdmissionsSubTab("applicants");
+        setAdmissionsStatusFilter("All");
+      }
+    } else if (props.currentTab === "settings") {
+      if (["profile", "paybill_api", "sms_otp", "kra_etims", "db_cloud", "schools_dir", "website_cms"].includes(sub)) {
+        setSettingsSubTab(sub as any);
+      }
+    } else if (props.currentTab === "administration") {
+      if (["guide", "permissions", "audit", "governance", "users", "consistency"].includes(sub)) {
+        setAdminActiveSubTab(sub as any);
+      }
+    } else if (props.currentTab === "communication") {
+      if (["group_broadcast", "sms_automation", "bulk_composer", "direct_messages", "outbox_console"].includes(sub)) {
+        setCommSubTab(sub as any);
+      }
+    }
+  }, [props.currentTab, props.activeSubTab]);
   const [portalCmsModalOpen, setPortalCmsModalOpen] = useState(false);
   const [portalCmsContent, setPortalCmsContent] = useState<WebsiteCmsContent>(() => getWebsiteCmsContent());
   const [smsGateway, setSmsGateway] = useState<"school_messages" | "eastport_gateway" | "dongle_tech" | "">("");
@@ -41856,6 +41886,12 @@ export default function ModuleViewsController(props: ControllerProps) {
           role={props.role}
           rolePermissions={props.rolePermissions}
           disabledModules={props.disabledModules}
+          activeCategory={
+            (["all", "leadership", "finance", "staff", "students", "parents"].includes(props.activeSubTab || "")
+              ? props.activeSubTab
+              : "all") as any
+          }
+          onCategoryChange={(cat) => props.onSubTabChange?.(cat)}
           onAccessUserPortal={props.onAccessUserPortal}
         />
       )}

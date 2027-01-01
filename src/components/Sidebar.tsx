@@ -56,10 +56,13 @@ import { getProfilePhotoUrl } from "../lib/avatarUtils";
 import { formatDualRoleTitle } from "../lib/roleCapabilities";
 import { UserRole } from "../types";
 import { canAccessFinance, isSystemDeveloperOnly, isTopSystemAdmin } from "../lib/accessControl";
+import { buildPortalDirectoryAccounts } from "../utils/userPortalDirectory";
 
 interface SidebarProps {
   currentTab: string;
+  activeSubTab?: string;
   onTabChange: (tab: string) => void;
+  onSubTabChange?: (tabId: string, subTabKey: string) => void;
   role: string;
   rolePermissions?: Record<string, string[]>;
   disabledModules?: string[];
@@ -72,6 +75,12 @@ interface SidebarProps {
   userTitle?: string;
   userPhotoUrl?: string;
   onOpenProfile?: () => void;
+}
+
+export interface SidebarSubItem {
+  key: string;
+  label: string;
+  count?: number;
 }
 
 export interface ModuleItem {
@@ -88,7 +97,9 @@ export interface ModuleGroup {
 
 export default function Sidebar({
   currentTab,
+  activeSubTab,
   onTabChange,
+  onSubTabChange,
   role,
   rolePermissions,
   disabledModules = [],
@@ -103,6 +114,10 @@ export default function Sidebar({
   onOpenProfile
 }: SidebarProps) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [liveDataTick, setLiveDataTick] = useState(0);
+  const [expandedDropdowns, setExpandedDropdowns] = useState<Record<string, boolean>>({
+    user_portal_gateway: true,
+  });
   const [collapsedGroups, setCollapsedGroups] = useState<{ [key: string]: boolean }>({
     "Academic Core": false,
     "Core Admin": false,
@@ -111,6 +126,27 @@ export default function Sidebar({
     "Welfare & Comms": false,
     "System": false
   });
+
+  useEffect(() => {
+    if (currentTab) {
+      setExpandedDropdowns((prev) => ({ ...prev, [currentTab]: true }));
+    }
+  }, [currentTab]);
+
+  useEffect(() => {
+    const refreshCounts = () => setLiveDataTick((t) => t + 1);
+    const events = [
+      "eastport_user_accounts_updated",
+      "eastport_student_updated",
+      "eastport_staff_updated",
+      "admissions_application_submitted",
+      "eastport_graduation_synced",
+    ];
+    events.forEach((ev) => window.addEventListener(ev, refreshCounts));
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, refreshCounts));
+    };
+  }, []);
 
   // Dynamic live calculations from canonical database
   const liveStudents = EastportCollegeDatabase.get<any[]>("students") || [];
@@ -124,7 +160,45 @@ export default function Sidebar({
   const nonTeachingCount = liveStaff.filter(s => s.type === "Non-Teaching" || s.type === "NON_TEACHING").length;
 
   const liveAlumni = EastportCollegeDatabase.get<any[]>("alumni_records") || [];
-  const alumniCount = liveAlumni.length > 0 ? liveAlumni.length : 14;
+  const alumniCount = liveAlumni.length;
+  const liveApplicants = EastportCollegeDatabase.get<any[]>("applicants") || [];
+  const pendingApplicantsCount = liveApplicants.filter((a) => !a?.status || a.status === "Pending").length;
+  const liveInquiries = EastportCollegeDatabase.get<any[]>("inquiries") || [];
+
+  const portalCategoryCounts = React.useMemo(() => {
+    try {
+      const userAccounts = EastportCollegeDatabase.get<any[]>("user_accounts") || [];
+      const entries = buildPortalDirectoryAccounts({
+        userAccounts,
+        students: liveStudents,
+        staff: liveStaff,
+        rolePermissions,
+        disabledModules,
+      });
+      let leadership = 0;
+      let finance = 0;
+      let staffCount = 0;
+      let studentsCatCount = 0;
+      let parentsCatCount = 0;
+      for (const e of entries) {
+        if (e.category === "leadership") leadership++;
+        else if (e.category === "finance") finance++;
+        else if (e.category === "staff") staffCount++;
+        else if (e.category === "students") studentsCatCount++;
+        else if (e.category === "parents") parentsCatCount++;
+      }
+      return {
+        all: entries.length,
+        leadership,
+        finance,
+        staff: staffCount,
+        students: studentsCatCount,
+        parents: parentsCatCount,
+      };
+    } catch {
+      return { all: 0, leadership: 0, finance: 0, staff: 0, students: 0, parents: 0 };
+    }
+  }, [liveDataTick, liveStudents.length, liveStaff.length, rolePermissions, disabledModules]);
 
   const isSystemDeveloper =
     role === "System Developer" ||
@@ -672,24 +746,174 @@ export default function Sidebar({
                     const Icon = mod.icon;
                     const isActive = currentTab === mod.id;
 
+                    const getModuleSubItems = (modId: string): SidebarSubItem[] => {
+                      if (modId === "user_portal_gateway") {
+                        return [
+                          { key: "all", label: "All Accounts", count: portalCategoryCounts.all },
+                          { key: "leadership", label: "Admins & Leadership", count: portalCategoryCounts.leadership },
+                          { key: "finance", label: "Bursar & Finance", count: portalCategoryCounts.finance },
+                          { key: "staff", label: "Staff & Faculty", count: portalCategoryCounts.staff },
+                          { key: "students", label: "Students", count: portalCategoryCounts.students },
+                          { key: "parents", label: "Parents", count: portalCategoryCounts.parents },
+                        ];
+                      }
+                      if (modId === "admissions") {
+                        return [
+                          { key: "crm_leads", label: "Online CRM & Leads", count: liveInquiries.length },
+                          { key: "applicants_pending", label: "Pending Approval", count: pendingApplicantsCount },
+                          { key: "applicants", label: "All Applicants", count: liveApplicants.length },
+                        ];
+                      }
+                      if (modId === "alumni") {
+                        const baseAlumni: SidebarSubItem[] = [
+                          { key: "graduation_list", label: "Graduation List" },
+                          { key: "graduation_postings", label: "Graduation Postings" },
+                          { key: "directory", label: "Alumni Directory", count: alumniCount },
+                          { key: "clearance_hub", label: "e-Clearance Hub" },
+                        ];
+                        if (role !== "Student" && role !== "Parent / Guardian" && role !== "Parent") {
+                          baseAlumni.push(
+                            { key: "batch_wizard", label: "Batch Wizard" },
+                            { key: "certificate_register", label: "Certificates" }
+                          );
+                        }
+                        baseAlumni.push({ key: "career_analytics", label: "Career Insights" });
+                        return baseAlumni;
+                      }
+                      if (modId === "settings") {
+                        const settingsSubs: SidebarSubItem[] = [
+                          { key: "profile", label: "School Profile" },
+                          { key: "paybill_api", label: "Paybill & Bank API" },
+                          { key: "sms_otp", label: "SMS OTP & 2FA" },
+                          { key: "kra_etims", label: "KRA eTIMS" },
+                          { key: "schools_dir", label: "Campuses Directory" },
+                        ];
+                        if (isSuperAdmin || isSystemDeveloper) {
+                          settingsSubs.splice(4, 0, { key: "db_cloud", label: "Cloud & Database" });
+                        }
+                        return settingsSubs;
+                      }
+                      if (modId === "administration") {
+                        return [
+                          { key: "guide", label: "Executive Guide" },
+                          { key: "permissions", label: "Permissions Matrix" },
+                          { key: "audit", label: "Audit Logs" },
+                          { key: "governance", label: "Governance Policies" },
+                          { key: "users", label: "User Overview" },
+                          { key: "consistency", label: "Consistency Check" },
+                        ];
+                      }
+                      if (modId === "communication") {
+                        return [
+                          { key: "group_broadcast", label: "Group Broadcast" },
+                          { key: "sms_automation", label: "SMS Automation" },
+                          { key: "bulk_composer", label: "Bulk Composer" },
+                          { key: "direct_messages", label: "Direct Messages" },
+                          { key: "outbox_console", label: "Outbox Console" },
+                        ];
+                      }
+                      return [];
+                    };
+
+                    const subItems = getModuleSubItems(mod.id);
+                    const hasDropdown = subItems.length > 0;
+                    const isDropdownOpen = hasDropdown && Boolean(expandedDropdowns[mod.id]);
+
                     return (
-                      <button
-                        key={mod.id}
-                        type="button"
-                        id={`sidebar-link-${mod.id}`}
-                        onClick={() => {
-                          onTabChange(mod.id);
-                          onMobileClose?.();
-                        }}
-                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-all duration-200 text-left group cursor-pointer ${
-                          isActive
-                            ? "bg-[#1b2a6b] text-white font-semibold shadow-sm"
-                            : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b]"
-                        }`}
-                      >
-                        {Icon && <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? "text-[#00a2e8]" : "text-slate-400 group-hover:text-[#1b2a6b]"}`} />}
-                        <span className="truncate">{mod.name}</span>
-                      </button>
+                      <div key={mod.id} className="space-y-0.5">
+                        <div className="flex items-center gap-0.5">
+                          <button
+                            type="button"
+                            id={`sidebar-link-${mod.id}`}
+                            onClick={() => {
+                              if (hasDropdown) {
+                                if (isActive) {
+                                  setExpandedDropdowns((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }));
+                                } else {
+                                  setExpandedDropdowns((prev) => ({ ...prev, [mod.id]: true }));
+                                  const firstKey = subItems[0]?.key;
+                                  if (firstKey && onSubTabChange) {
+                                    onSubTabChange(mod.id, firstKey);
+                                  } else {
+                                    onTabChange(mod.id);
+                                  }
+                                }
+                              } else {
+                                onTabChange(mod.id);
+                                onMobileClose?.();
+                              }
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition-all duration-200 text-left group cursor-pointer ${
+                              isActive
+                                ? "bg-[#1b2a6b] text-white font-semibold shadow-sm"
+                                : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              {Icon && <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? "text-[#00a2e8]" : "text-slate-400 group-hover:text-[#1b2a6b]"}`} />}
+                              <span className="truncate">{mod.name}</span>
+                            </span>
+                            {hasDropdown && (
+                              <span className="shrink-0 opacity-80">
+                                {isDropdownOpen ? (
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                )}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+
+                        {isDropdownOpen && (
+                          <div className="ml-3.5 pl-2.5 border-l-2 border-slate-200/85 space-y-0.5 py-0.5">
+                            {subItems.map((sub, idx) => {
+                              const isSubActive =
+                                isActive && (activeSubTab ? activeSubTab === sub.key : idx === 0);
+                              return (
+                                <button
+                                  key={`${mod.id}-${sub.key}`}
+                                  type="button"
+                                  id={`sidebar-sublink-${mod.id}-${sub.key}`}
+                                  onClick={() => {
+                                    if (onSubTabChange) {
+                                      onSubTabChange(mod.id, sub.key);
+                                    } else {
+                                      onTabChange(mod.id);
+                                    }
+                                    onMobileClose?.();
+                                  }}
+                                  className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] transition-all cursor-pointer text-left ${
+                                    isSubActive
+                                      ? "bg-[#00a2e8]/12 text-[#1b2a6b] font-bold"
+                                      : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b]"
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-1.5 min-w-0">
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                        isSubActive ? "bg-[#00a2e8]" : "bg-slate-300"
+                                      }`}
+                                    />
+                                    <span className="truncate">{sub.label}</span>
+                                  </span>
+                                  {typeof sub.count === "number" && (
+                                    <span
+                                      className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono font-bold tabular-nums shrink-0 ${
+                                        isSubActive
+                                          ? "bg-[#1b2a6b] text-white"
+                                          : "bg-slate-100 text-slate-600"
+                                      }`}
+                                    >
+                                      {sub.count}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

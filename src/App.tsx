@@ -209,6 +209,7 @@ export default function App() {
     if (p === "/academics" || p.startsWith("/academics/")) return "academics";
     return "dashboard";
   });
+  const [activeSubTab, setActiveSubTab] = useState<string>("");
   const [simulatedRole, setSimulatedRole] = useState<UserRole>(() => {
     const saved = localStorage.getItem("eastport_college_simulated_role");
     if (saved && Object.values(UserRole).includes(saved as UserRole)) {
@@ -2478,9 +2479,16 @@ export default function App() {
           return (
             <Sidebar
               currentTab={activeTab}
+              activeSubTab={activeSubTab}
               onTabChange={(tabId) => {
                 setActiveTab(tabId);
+                setActiveSubTab("");
                 handleLogActionAndAudit("Navigation Change", `Navigated into module: [${tabId}]`);
+              }}
+              onSubTabChange={(tabId, subTabKey) => {
+                setActiveTab(tabId);
+                setActiveSubTab(subTabKey);
+                handleLogActionAndAudit("Navigation Change", `Navigated into module: [${tabId} -> ${subTabKey}]`);
               }}
               role={simulatedRole}
               rolePermissions={rolePermissions}
@@ -2631,8 +2639,13 @@ export default function App() {
                 students={students}
                 staff={staff}
                 schoolName={profile?.name || "Eastport International Training College"}
+                activeSubTab={activeSubTab}
+                onSubTabChange={(sub) => setActiveSubTab(sub)}
                 logAction={(action, details) => handleLogActionAndAudit(action, details)}
-                onSwitchTab={(tabId) => setActiveTab(tabId)}
+                onSwitchTab={(tabId) => {
+                  setActiveTab(tabId);
+                  setActiveSubTab("");
+                }}
                 onUpdateStudents={(v) => syncStateAndLog("students", v, setStudents)}
                 onPostAnnouncement={(title, content) => {
                   const newNotice: Announcement = {
@@ -2652,8 +2665,13 @@ export default function App() {
             {activeTab !== "dashboard" && activeTab !== "timetabling" && activeTab !== "auto_scheduler" && activeTab !== "auto-scheduler" && activeTab !== "alumni" && activeTab !== "clearance" && activeTab !== "graduation" && (
               <ModuleViewsController
                 currentTab={activeTab}
+                activeSubTab={activeSubTab}
+                onSubTabChange={(sub) => setActiveSubTab(sub)}
                 currentUser={currentUser}
-                onSwitchTab={(tabId) => setActiveTab(tabId)}
+                onSwitchTab={(tabId) => {
+                  setActiveTab(tabId);
+                  setActiveSubTab("");
+                }}
                 applicants={applicants}
                 students={students}
                 parents={parents}

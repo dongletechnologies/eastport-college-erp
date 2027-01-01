@@ -59,6 +59,8 @@ interface AlumniClearanceViewProps {
   students: Student[];
   staff: Staff[];
   schoolName?: string;
+  activeSubTab?: string;
+  onSubTabChange?: (subTab: string) => void;
   logAction?: (action: string, details: string) => void;
   onSwitchTab?: (tabId: string) => void;
   onUpdateStudents?: (students: Student[]) => void;
@@ -71,6 +73,8 @@ export default function AlumniClearanceView({
   students = [],
   staff = [],
   schoolName = "Eastport International Training College",
+  activeSubTab: externalSubTab,
+  onSubTabChange,
   logAction,
   onSwitchTab,
   onUpdateStudents,
@@ -79,6 +83,28 @@ export default function AlumniClearanceView({
   const [activeSubTab, setActiveSubTab] = useState<
     "graduation_list" | "graduation_postings" | "directory" | "clearance_hub" | "batch_wizard" | "certificate_register" | "career_analytics"
   >("graduation_list");
+
+  React.useEffect(() => {
+    const validTabs = new Set([
+      "graduation_list",
+      "graduation_postings",
+      "directory",
+      "clearance_hub",
+      "batch_wizard",
+      "certificate_register",
+      "career_analytics"
+    ]);
+    if (externalSubTab && validTabs.has(externalSubTab)) {
+      setActiveSubTab(externalSubTab as any);
+    }
+  }, [externalSubTab]);
+
+  const handleSelectSubTab = (
+    nextTab: "graduation_list" | "graduation_postings" | "directory" | "clearance_hub" | "batch_wizard" | "certificate_register" | "career_analytics"
+  ) => {
+    setActiveSubTab(nextTab);
+    onSubTabChange?.(nextTab);
+  };
 
   // Role & Permissions
   const isStudentRole = role === "Student";
@@ -430,11 +456,11 @@ export default function AlumniClearanceView({
         )}
       </div>
 
-      {/* Navigation Sub-Tabs */}
-      <div className="bg-white rounded-xl border border-slate-200 p-1.5 flex items-center gap-1.5 overflow-x-auto shadow-2xs">
+      {/* Navigation Sub-Tabs (compact mobile fallback; desktop navigates directly via Sidebar dropdown) */}
+      <div className="lg:hidden bg-white rounded-xl border border-slate-200 p-1.5 flex items-center gap-1.5 overflow-x-auto shadow-2xs">
         <button
           type="button"
-          onClick={() => setActiveSubTab("graduation_list")}
+          onClick={() => handleSelectSubTab("graduation_list")}
           className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             activeSubTab === "graduation_list"
               ? "bg-[#0b3c5d] text-white shadow-xs"
@@ -447,7 +473,7 @@ export default function AlumniClearanceView({
 
         <button
           type="button"
-          onClick={() => setActiveSubTab("graduation_postings")}
+          onClick={() => handleSelectSubTab("graduation_postings")}
           className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             activeSubTab === "graduation_postings"
               ? "bg-[#0b3c5d] text-white shadow-xs"
@@ -460,7 +486,7 @@ export default function AlumniClearanceView({
 
         <button
           type="button"
-          onClick={() => setActiveSubTab("directory")}
+          onClick={() => handleSelectSubTab("directory")}
           className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             activeSubTab === "directory"
               ? "bg-[#0b3c5d] text-white shadow-xs"
@@ -473,7 +499,7 @@ export default function AlumniClearanceView({
 
         <button
           type="button"
-          onClick={() => setActiveSubTab("clearance_hub")}
+          onClick={() => handleSelectSubTab("clearance_hub")}
           className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             activeSubTab === "clearance_hub"
               ? "bg-[#0b3c5d] text-white shadow-xs"
@@ -492,7 +518,7 @@ export default function AlumniClearanceView({
         {!isStudentOrParent && (
           <button
             type="button"
-            onClick={() => setActiveSubTab("batch_wizard")}
+            onClick={() => handleSelectSubTab("batch_wizard")}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubTab === "batch_wizard"
                 ? "bg-[#0b3c5d] text-white shadow-xs"
@@ -507,7 +533,7 @@ export default function AlumniClearanceView({
         {!isStudentOrParent && (
           <button
             type="button"
-            onClick={() => setActiveSubTab("certificate_register")}
+            onClick={() => handleSelectSubTab("certificate_register")}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
               activeSubTab === "certificate_register"
                 ? "bg-[#0b3c5d] text-white shadow-xs"
@@ -521,7 +547,7 @@ export default function AlumniClearanceView({
 
         <button
           type="button"
-          onClick={() => setActiveSubTab("career_analytics")}
+          onClick={() => handleSelectSubTab("career_analytics")}
           className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             activeSubTab === "career_analytics"
               ? "bg-[#0b3c5d] text-white shadow-xs"
