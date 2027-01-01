@@ -1944,6 +1944,16 @@ export default function ModuleViewsController(props: ControllerProps) {
       if (["cards", "grid", "allergies"].includes(sub)) {
         setMealSubTab(sub as any);
       }
+    } else if (props.currentTab === "academics") {
+      if (["courses", "alignment", "subjects", "classes", "exam_cards"].includes(sub)) {
+        setAcademicsTab(sub as any);
+      }
+    } else if (props.currentTab === "inventory") {
+      if (sub === "register") {
+        setShowAddForm(true);
+      } else if (sub === "ledger") {
+        setShowAddForm(false);
+      }
     }
   }, [props.currentTab, props.activeSubTab]);
   const [portalCmsModalOpen, setPortalCmsModalOpen] = useState(false);
@@ -2394,6 +2404,7 @@ export default function ModuleViewsController(props: ControllerProps) {
   const [academicCourseSearch, setAcademicCourseSearch] = useState<string>("");
   const [academicCourseDeptFilter, setAcademicCourseDeptFilter] = useState<string>("All");
   const [academicCourseLevelFilter, setAcademicCourseLevelFilter] = useState<string>("All");
+  const [academicCoursesPage, setAcademicCoursesPage] = useState<number>(1);
   const [curriculumFilter, setCurriculumFilter] = useState<"All" | "TVET" | "KNEC" | "Tertiary">("All");
   const [showAddSubjectForm, setShowAddSubjectForm] = useState(false);
   const [newSubName, setNewSubName] = useState("");
@@ -17268,28 +17279,26 @@ export default function ModuleViewsController(props: ControllerProps) {
                         <table className="w-full text-left border-collapse">
                           <thead>
                             <tr className="bg-slate-50/80 font-bold border-b border-slate-200 text-slate-500 font-mono text-[10px] uppercase tracking-wider">
-                              <th className="w-48 min-w-[160px] py-2.5 px-3 pl-4 text-left whitespace-nowrap">Code &amp; Department</th>
-                              <th className="min-w-[220px] py-2.5 px-3 text-left whitespace-nowrap">Programme Title</th>
-                              <th className="w-48 py-2.5 px-3 text-left whitespace-nowrap">Award Level &amp; Duration</th>
-                              <th className="w-56 py-2.5 px-3 text-left whitespace-nowrap">Exam Body &amp; Entry Req</th>
-                              <th className="w-52 py-2.5 px-3 text-left whitespace-nowrap">Tuition Fee Status</th>
+                              <th className="w-32 min-w-[115px] py-2.5 px-3 pl-4 text-left whitespace-nowrap">Code</th>
+                              <th className="min-w-[230px] py-2.5 px-3 text-left whitespace-nowrap">Programme Name</th>
+                              <th className="w-48 min-w-[150px] py-2.5 px-3 text-left whitespace-nowrap">Department</th>
+                              <th className="w-44 py-2.5 px-3 text-left whitespace-nowrap">Tuition Fee Status</th>
                               <th className="w-28 py-2.5 px-3 pr-4 text-right whitespace-nowrap">Actions</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 text-xs">
                             {filteredAcademicCourses.length === 0 ? (
                               <tr>
-                                <td colSpan={6} className="py-10 px-4 text-center text-slate-400 font-bold bg-slate-50/50">
+                                <td colSpan={5} className="py-10 px-4 text-center text-slate-400 font-bold bg-slate-50/50">
                                   No academic programmes match the selected filters.
                                 </td>
                               </tr>
                             ) : (
-                              filteredAcademicCourses.map(course => (
+                              paginateItems(filteredAcademicCourses, academicCoursesPage, 15).pageItems.map(course => (
                                 <tr key={course.id} className="hover:bg-slate-50/80 transition-colors">
                                   <td className="py-2.5 px-3 pl-4 align-middle whitespace-nowrap">
-                                    <span className="font-mono font-bold text-slate-900 text-xs">{course.code}</span>
-                                    <span className="text-[9.5px] text-slate-500 font-medium block mt-0.5">
-                                      {course.school}
+                                    <span className="font-mono font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 text-xs">
+                                      {course.code}
                                     </span>
                                   </td>
                                   <td className="py-2.5 px-3 align-middle">
@@ -17297,29 +17306,21 @@ export default function ModuleViewsController(props: ControllerProps) {
                                       {course.name}
                                     </strong>
                                   </td>
-                                  <td className="py-2.5 px-3 align-middle whitespace-nowrap">
-                                    <span className="font-semibold text-slate-800 text-xs block">{course.level}</span>
-                                    <span className="text-[10px] text-slate-500 font-mono block">Duration: {course.duration || "1-2 Years"}</span>
-                                  </td>
-                                  <td className="py-2.5 px-3 align-middle whitespace-nowrap">
-                                    <span className="font-bold text-slate-800 block text-[10.5px]">{course.examBody || "KNEC / TVET CDACC"}</span>
-                                    <span className="text-[9.5px] text-slate-500 block">{course.kcsePrerequisite || "KCSE D+ & Above"}</span>
+                                  <td className="py-2.5 px-3 align-middle">
+                                    <span className="text-[11px] text-slate-600 font-semibold block truncate max-w-[185px]" title={course.school}>
+                                      {course.school}
+                                    </span>
                                   </td>
                                   <td className="py-2.5 px-3 align-middle whitespace-nowrap">
                                     {course.tuitionFee && course.tuitionFee > 0 ? (
-                                      <div className="space-y-0.5">
-                                        <div className="flex items-center gap-1 text-emerald-800 font-mono font-black text-xs">
-                                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                          <span>KES {course.tuitionFee.toLocaleString()} / Term</span>
-                                        </div>
-                                        <span className="text-[9px] text-slate-400 block font-medium">
-                                          {course.hasSpecialDiscount ? `Special Offer Active (${course.discountType === "percentage" ? `${course.discountValue}%` : `KES ${course.discountValue}`})` : "Standard Base Fee"}
-                                        </span>
+                                      <div className="flex items-center gap-1 text-emerald-800 font-mono font-black text-xs">
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                        <span>KES {course.tuitionFee.toLocaleString()} / Term</span>
                                       </div>
                                     ) : (
                                       <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-[9.5px] font-bold">
                                         <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
-                                        <span>Fee Pending Allocation</span>
+                                        <span>Fee Pending</span>
                                       </div>
                                     )}
                                   </td>
@@ -17328,7 +17329,7 @@ export default function ModuleViewsController(props: ControllerProps) {
                                       type="button"
                                       onClick={() => setActiveCourseForDetails(course)}
                                       className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-lg transition-all cursor-pointer inline-flex items-center gap-1 shadow-xs active:scale-95"
-                                      title="Open Programme Details & Units Workspace"
+                                      title="View Specifications, Edit Details & Manage Units"
                                     >
                                       <Sliders className="w-3 h-3 text-amber-400" />
                                       <span>Actions</span>
@@ -17340,6 +17341,15 @@ export default function ModuleViewsController(props: ControllerProps) {
                           </tbody>
                         </table>
                       </div>
+                      {filteredAcademicCourses.length > 0 && (
+                        <PaginationBar
+                          currentPage={paginateItems(filteredAcademicCourses, academicCoursesPage, 15).currentPage}
+                          totalItems={filteredAcademicCourses.length}
+                          pageSize={15}
+                          onPageChange={setAcademicCoursesPage}
+                          itemLabel="programmes"
+                        />
+                      )}
                     </div>
 
                     {/* Academic Course Modal */}
@@ -31048,6 +31058,7 @@ export default function ModuleViewsController(props: ControllerProps) {
           assets={props.assets}
           onUpdateAssets={props.onUpdateAssets}
           profile={props.profile}
+          externalSubTab={props.activeSubTab}
         />
       )}
 

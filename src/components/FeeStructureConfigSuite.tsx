@@ -67,6 +67,8 @@ import {
   printOfficialFeeStructure
 } from "../lib/generateFeeStructurePDF";
 import { canEditFeeVoteheads } from "../lib/accessControl";
+import { usePaginatedList, PaginationBar } from "./PaginationBar";
+import { FeeStructureActionsModal } from "./FeeStructureActionsModal";
 
 export interface FeeStructureConfigSuiteProps {
   feeStructures: FeeStructure[];
@@ -213,6 +215,7 @@ export default function FeeStructureConfigSuite({
 
   const [previewStructure, setPreviewStructure] = useState<FeeStructure | null>(null);
   const [selectedStructureForActions, setSelectedStructureForActions] = useState<FeeStructure | null>(null);
+  const openActionsModal = (struct: FeeStructure) => setSelectedStructureForActions(struct);
 
   // Upload Spreadsheet Modal
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -286,6 +289,12 @@ export default function FeeStructureConfigSuite({
       return code.includes(q) || title.includes(q) || dept.includes(q);
     });
   }, [feeStructures, searchTerm, selectedSchool, selectedLevel, selectedMode]);
+
+  const paginatedStructures = usePaginatedList(
+    filteredStructures,
+    15,
+    [searchTerm, selectedSchool, selectedLevel, selectedMode]
+  );
 
   // Open Create Modal
   const handleOpenCreateModal = () => {
@@ -1197,15 +1206,15 @@ export default function FeeStructureConfigSuite({
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="bg-slate-100/90 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-black tracking-wider">
-                <th className="px-3 py-2.5 text-left w-36 min-w-[130px]">Code &amp; Faculty</th>
-                <th className="px-3 py-2.5 text-left min-w-[240px]">Programme Name &amp; Level</th>
-                <th className="px-3 py-2.5 text-left w-44 min-w-[150px]">Study Mode &amp; Cohort</th>
-                <th className="px-3 py-2.5 text-right w-28 min-w-[100px]">Term I (KES)</th>
-                <th className="px-3 py-2.5 text-right w-28 min-w-[100px]">Term II (KES)</th>
-                <th className="px-3 py-2.5 text-right w-28 min-w-[100px]">Term III (KES)</th>
-                <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Annual Total (KES)</th>
-                <th className="px-3 py-2.5 text-center w-24 min-w-[90px]">Status</th>
-                <th className="px-3 py-2.5 text-center w-28 min-w-[100px]">Actions</th>
+                <th className="px-3 py-2.5 text-left w-32 min-w-[115px]">Code</th>
+                <th className="px-3 py-2.5 text-left min-w-[230px]">Programme Name</th>
+                <th className="px-3 py-2.5 text-left w-40 min-w-[140px]">Study Mode</th>
+                <th className="px-3 py-2.5 text-right w-24 min-w-[92px]">Term I</th>
+                <th className="px-3 py-2.5 text-right w-24 min-w-[92px]">Term II</th>
+                <th className="px-3 py-2.5 text-right w-24 min-w-[92px]">Term III</th>
+                <th className="px-3 py-2.5 text-right w-32 min-w-[115px]">Annual Total (KES)</th>
+                <th className="px-3 py-2.5 text-center w-24 min-w-[88px]">Status</th>
+                <th className="px-3 py-2.5 text-center w-28 min-w-[96px]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -1218,7 +1227,7 @@ export default function FeeStructureConfigSuite({
                   </td>
                 </tr>
               ) : (
-                filteredStructures.map(f => {
+                paginatedStructures.pageItems.map(f => {
                   const t1 = f.term1Total || Math.round((f.totalAmount || 30000) * 0.45);
                   const t2 = f.term2Total || Math.round((f.totalAmount || 30000) * 0.35);
                   const t3 = f.term3Total || Math.round((f.totalAmount || 30000) * 0.20);
@@ -1226,73 +1235,41 @@ export default function FeeStructureConfigSuite({
 
                   return (
                     <tr key={f.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 align-middle">
                         <div className="font-mono font-black text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 inline-block">
                           {f.code || f.id}
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-1 line-clamp-1 max-w-[140px]" title={f.facultyDepartment}>
-                          {f.facultyDepartment || "Eastport Faculty"}
-                        </div>
                       </td>
 
-                      <td className="px-3 py-2.5">
-                        <strong className="text-slate-900 block text-xs tracking-tight">
+                      <td className="px-3 py-2.5 align-middle">
+                        <strong className="text-slate-900 block text-xs tracking-tight leading-snug">
                           {f.title || f.courseCode || f.id}
                         </strong>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span className="text-[9.5px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">
-                            {f.level || "Diploma"}
-                          </span>
-                          <span className="text-[9.5px] bg-sky-50 text-sky-700 border border-sky-200 font-semibold px-2 py-0.5 rounded">
-                            {f.durationTerms || "8 Terms"}
-                          </span>
-                          {f.entryRequirement && (
-                            <span className="text-[9.5px] bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded">
-                              {f.entryRequirement}
-                            </span>
-                          )}
-                          {f.perSubjectRate && (
-                            <span className="text-[9.5px] bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold px-2 py-0.5 rounded">
-                              KES {f.perSubjectRate.toLocaleString()} / Subject
-                            </span>
-                          )}
-                          {(f.practicalRequirements && f.practicalRequirements.length > 0) && (
-                            <span className="text-[9.5px] bg-purple-50 text-purple-700 border border-purple-200 font-bold px-2 py-0.5 rounded flex items-center gap-1">
-                              Practicals: KES {(f.practicalFeePerTerm || 5000).toLocaleString()}/Term
-                            </span>
-                          )}
-                          <span className="text-[9.5px] text-slate-400">
-                            {f.academicYear || "2026/2027"}
-                          </span>
-                        </div>
                       </td>
 
-                      <td className="px-3 py-2.5">
-                        <span className="text-xs font-semibold text-slate-800 block">
+                      <td className="px-3 py-2.5 align-middle">
+                        <span className="text-[11px] font-semibold text-slate-700 block truncate max-w-[165px]" title={f.modeOfStudy || "Regular Full-Time (Day)"}>
                           {f.modeOfStudy || "Regular Full-Time (Day)"}
                         </span>
-                        <span className="text-[10px] text-slate-400">
-                          Class ID: {f.classId}
-                        </span>
                       </td>
 
-                      <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap align-middle">
                         KES {t1.toLocaleString()}
                       </td>
 
-                      <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap align-middle">
                         KES {t2.toLocaleString()}
                       </td>
 
-                      <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap align-middle">
                         KES {t3.toLocaleString()}
                       </td>
 
-                      <td className="px-3 py-2.5 text-right font-mono font-black text-emerald-700 text-xs whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-right font-mono font-black text-emerald-700 text-xs whitespace-nowrap align-middle">
                         KES {annual.toLocaleString()}
                       </td>
 
-                      <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-center whitespace-nowrap align-middle">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border ${
                           f.status === "Approved"
                             ? "bg-emerald-50 text-emerald-800 border-emerald-300"
@@ -1302,38 +1279,16 @@ export default function FeeStructureConfigSuite({
                         </span>
                       </td>
 
-                      <td className="px-3 py-2.5 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 justify-center">
-                          {canEditFees ? (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditModal(f)}
-                              className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-3xs active:scale-95"
-                              title="Edit this Course Fee Structure"
-                            >
-                              <Edit className="w-3.5 h-3.5 text-amber-700" />
-                              <span>Edit</span>
-                            </button>
-                          ) : (
-                            <span
-                              className="px-2 py-1 bg-slate-100 text-slate-400 border border-slate-200 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 cursor-not-allowed"
-                              title="Editing vote-heads restricted to System Administrators, Bursar, and Principal"
-                            >
-                              <Lock className="w-3 h-3 text-slate-400" />
-                              <span>Locked</span>
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setSelectedStructureForActions(f)}
-                            className="px-2.5 py-1.5 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-slate-300 hover:border-emerald-400 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-3xs hover:shadow-2xs active:scale-95"
-                            title="Open Fee Structure Actions Menu"
-                          >
-                            <MoreHorizontal className="w-3.5 h-3.5 text-slate-500" />
-                            <span>Actions</span>
-                            <ChevronDown className="w-3 h-3 text-slate-400" />
-                          </button>
-                        </div>
+                      <td className="px-3 py-2.5 text-center whitespace-nowrap align-middle">
+                        <button
+                          type="button"
+                          onClick={() => openActionsModal(f)}
+                          className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white border border-slate-900 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-3xs active:scale-95"
+                          title="View Details, Edit & Actions"
+                        >
+                          <MoreHorizontal className="w-3.5 h-3.5 text-amber-300" />
+                          <span>Actions</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -1342,277 +1297,35 @@ export default function FeeStructureConfigSuite({
             </tbody>
           </table>
         </div>
+        {filteredStructures.length > 0 && (
+          <PaginationBar
+            currentPage={paginatedStructures.currentPage}
+            totalItems={paginatedStructures.totalItems}
+            pageSize={paginatedStructures.pageSize}
+            onPageChange={paginatedStructures.setPage}
+            onPageSizeChange={paginatedStructures.setPageSize}
+            pageSizeOptions={[10, 15, 25, 50]}
+            itemLabel="programmes"
+          />
+        )}
       </div>
 
-      {/* =========================================================================
-          MODAL 0: PILLAR 3 ACTIONS POPUP (DOWNLOAD, PRINT, BILL, EDIT, CLONE, DELETE)
-          ========================================================================= */}
       {selectedStructureForActions && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
-          <div 
-            className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden animate-scaleUp flex flex-col"
-            role="dialog"
-            aria-modal="true"
-          >
-            {/* Modal Header */}
-            <div className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-5 flex items-center justify-between border-b border-emerald-800/60">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 flex items-center justify-center border border-emerald-400/40 text-emerald-300 shadow-inner">
-                  <BookOpen className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-black tracking-tight text-white line-clamp-1">
-                    {selectedStructureForActions.title || selectedStructureForActions.code}
-                  </h4>
-                  <p className="text-[11px] text-emerald-300/80 font-mono">
-                    Code: {selectedStructureForActions.code} • Total: KES {(selectedStructureForActions.totalAnnualFee || selectedStructureForActions.totalAmount || 0).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedStructureForActions(null)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
-                title="Close actions popup"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Academic Dossier Summary Pills */}
-            <div className="px-5 py-2.5 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center gap-2">
-              <span className="text-[10.5px] bg-white text-slate-800 font-bold px-2 py-0.5 rounded shadow-2xs border border-slate-200">
-                {selectedStructureForActions.level || "Diploma"}
-              </span>
-              <span className="text-[10.5px] bg-sky-50 text-sky-800 font-semibold px-2 py-0.5 rounded border border-sky-200">
-                Duration: {selectedStructureForActions.durationTerms || "8 Terms"}
-              </span>
-              {selectedStructureForActions.entryRequirement && (
-                <span className="text-[10.5px] bg-amber-50 text-amber-900 font-medium px-2 py-0.5 rounded border border-amber-200">
-                  Entry: {selectedStructureForActions.entryRequirement}
-                </span>
-              )}
-              {selectedStructureForActions.perSubjectRate && (
-                <span className="text-[10.5px] bg-emerald-50 text-emerald-900 font-bold px-2 py-0.5 rounded border border-emerald-300">
-                  KES {selectedStructureForActions.perSubjectRate.toLocaleString()} / Subject
-                </span>
-              )}
-              <span className="text-[10.5px] bg-purple-50 text-purple-800 font-semibold px-2 py-0.5 rounded border border-purple-200">
-                Practicals: KES {(selectedStructureForActions.practicalFeePerTerm || 5000).toLocaleString()}/Term
-              </span>
-            </div>
-
-            {/* Modal Body: The Actions & Toolkits */}
-            <div className="p-4 sm:p-5 space-y-2.5 bg-slate-50/50 max-h-[75vh] overflow-y-auto">
-              {/* Prescribed Toolkits & Attire Preview */}
-              {((selectedStructureForActions.practicalRequirements && selectedStructureForActions.practicalRequirements.length > 0) ||
-                (selectedStructureForActions.uniformRequirements && selectedStructureForActions.uniformRequirements.length > 0)) && (
-                <div className="p-3.5 bg-amber-50/80 border border-amber-200 rounded-2xl text-xs space-y-2.5 shadow-xs">
-                  <div className="flex items-center justify-between text-amber-950 font-black">
-                    <span className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                      Prescribed Practical Toolkits & Official Uniforms
-                    </span>
-                    <span className="text-[10px] bg-amber-200/80 px-2 py-0.5 rounded text-amber-950 font-mono font-bold">
-                      Levy: KES {(selectedStructureForActions.practicalFeePerTerm || 5000).toLocaleString()}/Term
-                    </span>
-                  </div>
-                  {selectedStructureForActions.practicalRequirements && selectedStructureForActions.practicalRequirements.length > 0 && (
-                    <div>
-                      <span className="text-[11px] font-bold text-amber-950 block mb-1">Required Practical Tools & Textbooks:</span>
-                      <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-700">
-                        {selectedStructureForActions.practicalRequirements.map((r, i) => (
-                          <li key={i}>{r}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {selectedStructureForActions.uniformRequirements && selectedStructureForActions.uniformRequirements.length > 0 && (
-                    <div className="pt-2 border-t border-amber-200/60">
-                      <span className="text-[11px] font-bold text-amber-950 block mb-1">Official Faculty Attire & PPE:</span>
-                      <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-700">
-                        {selectedStructureForActions.uniformRequirements.map((u, i) => (
-                          <li key={i}>{u}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-              {/* 1. Download Official PDF */}
-              <button
-                type="button"
-                onClick={() => {
-                  const s = selectedStructureForActions;
-                  setSelectedStructureForActions(null);
-                  downloadOfficialFeeStructurePDF(s, profile);
-                }}
-                className="w-full text-left p-3.5 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-center gap-3.5 group"
-              >
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 group-hover:bg-emerald-600 text-emerald-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
-                  <Download className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <strong className="text-xs font-black text-slate-900 group-hover:text-emerald-950">Download Official PDF</strong>
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full uppercase">PDF Export</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Generate high-resolution printable PDF schedule with letterhead and watermark.</p>
-                </div>
-              </button>
-
-              {/* 2. Print Official Document */}
-              <button
-                type="button"
-                onClick={() => {
-                  const s = selectedStructureForActions;
-                  setSelectedStructureForActions(null);
-                  printOfficialFeeStructure(s, profile);
-                }}
-                className="w-full text-left p-3.5 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-center gap-3.5 group"
-              >
-                <div className="w-10 h-10 rounded-xl bg-indigo-100 group-hover:bg-indigo-600 text-indigo-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
-                  <Printer className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <strong className="text-xs font-black text-slate-900 group-hover:text-indigo-950">Print Official Document</strong>
-                    <span className="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full uppercase">Direct Print</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Send directly to connected printer or save as A4 printout.</p>
-                </div>
-              </button>
-
-              {/* 3. Bill Cohort */}
-              {canEditFees ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const s = selectedStructureForActions;
-                    setSelectedStructureForActions(null);
-                    setTargetStructureForApply(s);
-                    setShowBatchApplyModal(true);
-                  }}
-                  className="w-full text-left p-3.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-center gap-3.5 group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-teal-100 group-hover:bg-teal-600 text-teal-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-xs font-black text-slate-900 group-hover:text-teal-950">Bill Cohort Students</strong>
-                      <span className="text-[10px] bg-teal-100 text-teal-800 font-bold px-2 py-0.5 rounded-full uppercase">Invoicing</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Apply this fee schedule across all enrolled learners and post debit ledgers.</p>
-                  </div>
-                </button>
-              ) : (
-                <div className="w-full text-left p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-3.5 opacity-60 cursor-not-allowed">
-                  <div className="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center text-slate-400 shrink-0">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <strong className="text-xs font-bold text-slate-500 block">Bill Cohort Students (Restricted)</strong>
-                    <span className="text-[11px] text-slate-400 block">Requires Finance or System Administrator Authority</span>
-                  </div>
-                </div>
-              )}
-
-              {/* 4. Edit Fee Structure */}
-              {canEditFees ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const s = selectedStructureForActions;
-                    setSelectedStructureForActions(null);
-                    handleOpenEditModal(s);
-                  }}
-                  className="w-full text-left p-3.5 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-center gap-3.5 group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 group-hover:bg-amber-500 text-amber-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
-                    <Edit className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-xs font-black text-slate-900 group-hover:text-amber-950">Edit Fee Structure &amp; Vote-Heads</strong>
-                      <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full uppercase">Modify</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Update tuition amounts, add/remove voteheads, and adjust termly milestones.</p>
-                  </div>
-                </button>
-              ) : (
-                <div className="w-full text-left p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-3.5 opacity-60 cursor-not-allowed">
-                  <div className="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center text-slate-400 shrink-0">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <strong className="text-xs font-bold text-slate-500 block">Edit Fee Structure &amp; Vote-Heads (Restricted)</strong>
-                    <span className="text-[11px] text-slate-400 block">Restricted to Top 3 Admins, Bursar, and Principal</span>
-                  </div>
-                </div>
-              )}
-
-              {/* 5. Clone Structure */}
-              {canEditFees ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const s = selectedStructureForActions;
-                    setSelectedStructureForActions(null);
-                    handleCloneStructure(s);
-                  }}
-                  className="w-full text-left p-3.5 bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-center gap-3.5 group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 group-hover:bg-blue-600 text-blue-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
-                    <Copy className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-xs font-black text-slate-900 group-hover:text-blue-950">Clone Structure as Template</strong>
-                      <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full uppercase">Duplicate</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Create a duplicate copy of this fee structure for a new cohort or stream.</p>
-                  </div>
-                </button>
-              ) : null}
-
-              {/* 6. Delete Structure */}
-              {canEditFees ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const s = selectedStructureForActions;
-                    setSelectedStructureForActions(null);
-                    handleDeleteStructure(s.id);
-                  }}
-                  className="w-full text-left p-3.5 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 rounded-2xl transition-all cursor-pointer shadow-xs hover:shadow-md flex items-center gap-3.5 group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-rose-100 group-hover:bg-rose-600 text-rose-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-2xs">
-                    <Trash2 className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-xs font-black text-rose-700 group-hover:text-rose-900">Delete Fee Structure</strong>
-                      <span className="text-[10px] bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded-full uppercase">Remove</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Permanently remove this fee structure from the active institutional database.</p>
-                  </div>
-                </button>
-              ) : null}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-3 bg-slate-100 border-t border-slate-200 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedStructureForActions(null)}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-xl transition-all cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <FeeStructureActionsModal
+          structure={selectedStructureForActions}
+          feeStructures={feeStructures}
+          profile={profile}
+          canEditFees={canEditFees}
+          onClose={() => setSelectedStructureForActions(null)}
+          onUpdateFeeStructures={onUpdateFeeStructures}
+          onSelectUpdatedStructure={setSelectedStructureForActions}
+          onPreview={setPreviewStructure}
+          onBillCohort={(st) => { setTargetStructureForApply(st); setShowBatchApplyModal(true); }}
+          onOpenVoteHeadEditor={handleOpenEditModal}
+          onClone={handleCloneStructure}
+          onDelete={handleDeleteStructure}
+          onToast={showToast}
+        />
       )}
 
       {/* =========================================================================

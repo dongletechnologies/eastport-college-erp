@@ -680,6 +680,7 @@ export default function SchoolFinanceView({
 
   const [showCourseModal, setShowCourseModal] = useState<boolean>(false);
   const [showCourseCatalogActionsModal, setShowCourseCatalogActionsModal] = useState<boolean>(false);
+  const [selectedCourseForActions, setSelectedCourseForActions] = useState<EastportCourse | null>(null);
   const [selectedCourseForUnits, setSelectedCourseForUnits] = useState<EastportCourse | null>(null);
   const [showUnitsModal, setShowUnitsModal] = useState<boolean>(false);
   const [editingCourse, setEditingCourse] = useState<EastportCourse | null>(null);
@@ -7237,13 +7238,13 @@ export default function SchoolFinanceView({
                 <table className="w-full text-xs text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-100/90 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-black tracking-wider">
-                      <th className="px-3 py-2.5 text-left w-36 min-w-[130px]">Code &amp; Department</th>
-                      <th className="px-3 py-2.5 text-left min-w-[240px]">Course Name &amp; Level</th>
-                      <th className="px-3 py-2.5 text-left w-40 min-w-[140px]">Duration &amp; Exam Body</th>
-                      <th className="px-3 py-2.5 text-right w-32 min-w-[110px]">Base Tuition (KES)</th>
-                      <th className="px-3 py-2.5 text-center w-44 min-w-[150px]">Special Discount Status</th>
-                      <th className="px-3 py-2.5 text-right w-36 min-w-[120px]">Net Tuition Fee (KES)</th>
-                      <th className="px-3 py-2.5 text-center w-32 min-w-[110px]">Actions</th>
+                      <th className="px-3 py-2.5 text-left w-28 min-w-[105px]">Code</th>
+                      <th className="px-3 py-2.5 text-left min-w-[230px]">Programme Name</th>
+                      <th className="px-3 py-2.5 text-left w-44 min-w-[140px]">Department</th>
+                      <th className="px-3 py-2.5 text-right w-28 min-w-[100px]">Base Tuition</th>
+                      <th className="px-3 py-2.5 text-center w-36 min-w-[130px]">Discount</th>
+                      <th className="px-3 py-2.5 text-right w-28 min-w-[105px]">Net Fee (KES)</th>
+                      <th className="px-3 py-2.5 text-center w-24 min-w-[90px]">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -7278,29 +7279,20 @@ export default function SchoolFinanceView({
                         return (
                           <tr key={crs.id} className="hover:bg-slate-50/70 transition-all">
                             <td className="px-3 py-2.5 align-middle">
-                              <span className="font-mono font-black text-xs text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block">
+                              <span className="font-mono font-black text-xs text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 inline-block">
                                 {crs.code}
                               </span>
-                              <span className="text-[10px] text-slate-500 font-semibold block mt-1">
-                                {crs.school}
-                              </span>
                             </td>
 
                             <td className="px-3 py-2.5 align-middle">
-                              <strong className="text-slate-900 font-bold block text-xs">
+                              <strong className="text-slate-900 font-bold block text-xs leading-snug">
                                 {crs.name}
                               </strong>
-                              <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
-                                {crs.level || "Certificate / Diploma"} • {crs.kcsePrerequisite || "KCSE D+ & Above"}
-                              </span>
                             </td>
 
                             <td className="px-3 py-2.5 align-middle">
-                              <span className="text-[11px] font-bold text-slate-700 block">
-                                {crs.duration || "1-2 Years"}
-                              </span>
-                              <span className="text-[9px] text-slate-400 font-mono block mt-0.5">
-                                {crs.examBody || "KNEC / TVET CDACC"}
+                              <span className="text-[11px] text-slate-600 font-semibold block truncate max-w-[175px]" title={crs.school}>
+                                {crs.school}
                               </span>
                             </td>
 
@@ -7311,64 +7303,38 @@ export default function SchoolFinanceView({
                             </td>
 
                             <td className="px-3 py-2.5 text-center align-middle">
-                              <div className="flex flex-col items-center gap-1">
-                                <div
-                                  className={`px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 select-none ${
-                                    crs.hasSpecialDiscount
-                                      ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                                      : "bg-slate-100 text-slate-500 border border-slate-200"
-                                  }`}
-                                >
-                                  <span className={`w-2 h-2 rounded-full ${crs.hasSpecialDiscount ? "bg-emerald-600" : "bg-slate-400"}`} />
-                                  <span>{crs.hasSpecialDiscount ? "Discount Active" : "No Discount"}</span>
-                                </div>
-
-                                {crs.hasSpecialDiscount && (
-                                  <div className="text-[9px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                                    {crs.discountTitle || "Special Offer"}: -{crs.discountType === "percentage" ? `${crs.discountValue}%` : `KES ${crs.discountValue?.toLocaleString()}`}
-                                  </div>
-                                )}
+                              <div
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 select-none ${
+                                  crs.hasSpecialDiscount
+                                    ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                                    : "bg-slate-100 text-slate-500 border border-slate-200"
+                                }`}
+                              >
+                                <span className={`w-1.5 h-1.5 rounded-full ${crs.hasSpecialDiscount ? "bg-emerald-600" : "bg-slate-400"}`} />
+                                <span>
+                                  {crs.hasSpecialDiscount
+                                    ? (crs.discountType === "percentage" ? `-${crs.discountValue}% Off` : `-KES ${(crs.discountValue || 0).toLocaleString()}`)
+                                    : "Standard"}
+                                </span>
                               </div>
                             </td>
 
                             <td className="px-3 py-2.5 text-right align-middle font-mono whitespace-nowrap">
-                              <strong className="text-sm font-black text-emerald-700 block">
+                              <strong className="text-xs font-black text-emerald-700 block">
                                 KES {netFee.toLocaleString()}
                               </strong>
-                              {crs.hasSpecialDiscount && discountAmt > 0 && (
-                                <span className="text-[9px] text-emerald-600 font-bold block">
-                                  Saved KES {discountAmt.toLocaleString()}
-                                </span>
-                              )}
                             </td>
 
                             <td className="px-3 py-2.5 text-center align-middle whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedCourseForUnits(crs);
-                                    setShowUnitsModal(true);
-                                  }}
-                                  className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 border border-blue-200/80 rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 shadow-2xs hover:shadow-xs active:scale-95"
-                                  title="Manage Course Units & Curriculum Modules"
-                                >
-                                  <BookOpen className="w-3.5 h-3.5 text-blue-600" />
-                                  <span>Units</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingCourse(crs);
-                                    setShowCourseModal(true);
-                                  }}
-                                  className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-900 border border-indigo-200/80 rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
-                                  title="Configure Course Fees, Itemized Voteheads & Discounts"
-                                >
-                                  <Edit className="w-3.5 h-3.5" />
-                                  <span>Configure</span>
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCourseForActions(crs)}
+                                className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1 shadow-2xs active:scale-95"
+                                title="View Course Details, Manage Units & Edit Fees"
+                              >
+                                <Sliders className="w-3.5 h-3.5 text-amber-300" />
+                                <span>Actions</span>
+                              </button>
                             </td>
                           </tr>
                         );
@@ -7443,58 +7409,58 @@ export default function SchoolFinanceView({
             </div>
 
             {/* Metric Overview Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-3xs space-y-0.5">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Standard Levies</span>
                 <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-slate-800">{standardFees.length}</strong>
-                  <Layers className="w-6 h-6 text-indigo-600" />
+                  <strong className="text-lg sm:text-xl font-black text-slate-800">{standardFees.length}</strong>
+                  <Layers className="w-5 h-5 text-indigo-600" />
                 </div>
-                <span className="text-[10px] text-slate-500 font-medium">Standardized statutory &amp; institutional voteheads</span>
+                <span className="text-[10px] text-slate-500 font-medium block truncate">Statutory &amp; institutional voteheads</span>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-3xs space-y-0.5">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">One-Time Admission Levies</span>
                 <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-emerald-800">
+                  <strong className="text-lg sm:text-xl font-black text-emerald-800">
                     KES {(standardFees || []).filter(f => f.category === "One-Time (On Admission)").reduce((sum, f) => sum + (Number(f.amount) || 0), 0).toLocaleString()}
                   </strong>
-                  <CreditCard className="w-6 h-6 text-emerald-600" />
+                  <CreditCard className="w-5 h-5 text-emerald-600" />
                 </div>
-                <span className="text-[10px] text-slate-500 font-medium">
-                  {standardFees.filter(f => f.category === "One-Time (On Admission)").length} Items (ID Card, Registration, Caution...)
+                <span className="text-[10px] text-slate-500 font-medium block truncate">
+                  {standardFees.filter(f => f.category === "One-Time (On Admission)").length} Items (ID, Registration, Caution)
                 </span>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-3xs space-y-0.5">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Recurring Termly Levies</span>
                 <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-blue-900">
+                  <strong className="text-lg sm:text-xl font-black text-blue-900">
                     KES {(standardFees || []).filter(f => f.category === "Recurring (Per Term/Semester)").reduce((sum, f) => sum + (Number(f.amount) || 0), 0).toLocaleString()}
                   </strong>
-                  <RefreshCw className="w-6 h-6 text-blue-600" />
+                  <RefreshCw className="w-5 h-5 text-blue-600" />
                 </div>
-                <span className="text-[10px] text-slate-500 font-medium">
-                  {standardFees.filter(f => f.category === "Recurring (Per Term/Semester)").length} Items (Union, ICT, Library, Exams...)
+                <span className="text-[10px] text-slate-500 font-medium block truncate">
+                  {standardFees.filter(f => f.category === "Recurring (Per Term/Semester)").length} Items (Union, ICT, Library, Exams)
                 </span>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs space-y-1">
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-3xs space-y-0.5">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Mandatory Compliance</span>
                 <div className="flex items-center justify-between">
-                  <strong className="text-2xl font-black text-amber-700">
+                  <strong className="text-lg sm:text-xl font-black text-amber-700">
                     {standardFees.filter(f => f.isMandatory).length} <span className="text-xs font-normal text-slate-500">/ {standardFees.length}</span>
                   </strong>
-                  <ShieldCheck className="w-6 h-6 text-amber-500" />
+                  <ShieldCheck className="w-5 h-5 text-amber-500" />
                 </div>
-                <span className="text-[10px] text-emerald-600 font-bold">Auto-applied during cohort &amp; student billing</span>
+                <span className="text-[10px] text-emerald-600 font-bold block truncate">Auto-applied during cohort billing</span>
               </div>
             </div>
 
             {/* Filter Selector */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-slate-400" />
+            <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-3xs flex items-center justify-between gap-2.5 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
                 <span className="text-xs font-bold text-slate-700">Filter Category:</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {["All", "One-Time (On Admission)", "Recurring (Per Term/Semester)", "Recurring (Annual)"].map(cat => (
@@ -7502,7 +7468,7 @@ export default function SchoolFinanceView({
                       key={cat}
                       type="button"
                       onClick={() => setStandardFeeCategoryFilter(cat)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         standardFeeCategoryFilter === cat
                           ? "bg-indigo-600 text-white shadow-xs"
                           : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -7706,22 +7672,22 @@ export default function SchoolFinanceView({
             )}
 
             {/* Section 3: Official Institutional Voteheads & Cascading Priority Engine */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden space-y-4 p-5 md:p-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0 shadow-3xs mt-0.5">
-                    <Layers className="w-5 h-5" />
+            <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-4 sm:px-5 py-3.5 bg-slate-50/70 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0 shadow-3xs mt-0.5">
+                    <Layers className="w-4 h-4" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm md:text-base font-black text-slate-900 tracking-tight">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-black text-slate-900 tracking-tight">
                         Official Institutional Voteheads &amp; Cascading Priority Allocation Engine
                       </h4>
-                      <span className="text-[9.5px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
                         {voteheads.length} Voteheads (P1–P{voteheads.length})
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    <p className="text-xs text-slate-500 mt-1 leading-snug">
                       Matches the physical Eastport International Training College receipt book format. Configure voteheads, reorder allocation priorities (P1 → P10), and define one-time fee deactivation rules.
                     </p>
                   </div>
@@ -7733,11 +7699,11 @@ export default function SchoolFinanceView({
                       <button
                         type="button"
                         onClick={handleResetVoteheadsToDefault}
-                        className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 border border-slate-200"
+                        className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 border border-slate-200 shadow-3xs"
                         title="Reset to Eastport official 10 voteheads in default P1-P10 priority"
                       >
                         <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Reset to Official Defaults</span>
+                        <span>Reset Defaults</span>
                       </button>
                       <button
                         type="button"
@@ -7758,23 +7724,30 @@ export default function SchoolFinanceView({
                             description: ""
                           });
                         }}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-md"
+                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
                       >
-                        <Plus className="w-4 h-4 text-white" />
-                        <span>+ Add Custom Votehead</span>
+                        <Plus className="w-3.5 h-3.5 text-white" />
+                        <span>Add Votehead</span>
                       </button>
                     </>
                   ) : (
-                    <span className="px-3.5 py-2 bg-amber-50 text-amber-800 border border-amber-300 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-3xs">
-                      <Lock className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Vote-Head Management Restricted to Top 3 Admins, Bursar &amp; Principal</span>
+                    <span className="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200/90 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 shadow-3xs">
+                      <Lock className="w-3 h-3 text-amber-600 shrink-0" />
+                      <span>Read-Only View</span>
                     </span>
                   )}
                 </div>
               </div>
 
+              {!canEditVoteheads && (
+                <div className="px-4 sm:px-5 py-2 bg-amber-50/75 border-b border-amber-200/70 flex items-center gap-2 text-[11px] font-semibold text-amber-900">
+                  <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>Vote-Head Management Restricted to Top 3 Admins, Bursar &amp; Principal</span>
+                </div>
+              )}
+
               {/* Table of Voteheads with Priority Reordering Controls */}
-              <div className="overflow-x-auto rounded-xl border border-slate-200/80 shadow-3xs">
+              <div className="overflow-x-auto bg-white">
                 <table className="w-full text-xs text-left border-collapse bg-white">
                   <thead>
                     <tr className="bg-slate-50/90 border-b border-slate-200 text-[10.5px] uppercase text-slate-700 font-extrabold tracking-wider">
@@ -7931,6 +7904,135 @@ export default function SchoolFinanceView({
             </div>
           </div>
         )}
+
+        {/* ========================== MODAL: PER-COURSE ACTIONS & DETAILS POPUP ========================== */}
+        {selectedCourseForActions && (() => {
+          const crs = selectedCourseForActions;
+          const baseFee = crs.tuitionFee || 22000;
+          let discountAmt = 0;
+          if (crs.hasSpecialDiscount) {
+            if (crs.discountType === "percentage") {
+              discountAmt = Math.round((baseFee * (crs.discountValue || 0)) / 100);
+            } else {
+              discountAmt = crs.discountValue || 0;
+            }
+          }
+          const netFee = Math.max(0, baseFee - discountAmt);
+
+          return (
+            <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+              <div
+                className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] border border-slate-200 shadow-2xl overflow-hidden animate-slideUp flex flex-col"
+                role="dialog"
+                aria-modal="true"
+              >
+                <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 flex items-center justify-between border-b border-indigo-800/60 shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 flex items-center justify-center border border-indigo-400/40 text-indigo-300 shrink-0">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-black tracking-tight text-white truncate">{crs.name}</h4>
+                      <p className="text-[11px] text-indigo-200 font-mono truncate">
+                        {crs.code} • Net Tuition: KES {netFee.toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCourseForActions(null)}
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-5 space-y-3 bg-slate-50/50 overflow-y-auto flex-1">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Department / School</span>
+                      <span className="font-bold text-slate-800">{crs.school}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Award Level</span>
+                      <span className="font-bold text-slate-800">{crs.level || "Certificate / Diploma"}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Duration</span>
+                      <span className="font-semibold text-sky-800">{crs.duration || "1-2 Years"}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">KCSE Entry Prerequisite</span>
+                      <span className="font-semibold text-amber-900">{crs.kcsePrerequisite || "KCSE D+ & Above"}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Examining Body</span>
+                      <span className="font-semibold text-slate-700">{crs.examBody || "KNEC / TVET CDACC"}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Base vs Net Tuition</span>
+                      <span className="font-mono font-black text-emerald-700">
+                        KES {baseFee.toLocaleString()} → KES {netFee.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  {crs.hasSpecialDiscount && (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 font-bold">
+                      {crs.discountTitle || "Special Offer"}: -{crs.discountType === "percentage" ? `${crs.discountValue}%` : `KES ${(crs.discountValue || 0).toLocaleString()}`} (Saved KES {discountAmt.toLocaleString()})
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCourseForActions(null);
+                      setEditingCourse(crs);
+                      setShowCourseModal(true);
+                    }}
+                    className="w-full text-left p-3.5 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-2xl transition-all cursor-pointer shadow-xs flex items-center gap-3.5 group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-indigo-100 group-hover:bg-indigo-600 text-indigo-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                      <Edit className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <strong className="text-xs font-black text-slate-900 block">Edit Programme Details, Fees &amp; Discounts</strong>
+                      <span className="text-[11px] text-slate-500">Modify tuition amount, duration, entry prerequisite, exam body &amp; offers.</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCourseForActions(null);
+                      setSelectedCourseForUnits(crs);
+                      setShowUnitsModal(true);
+                    }}
+                    className="w-full text-left p-3.5 bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-2xl transition-all cursor-pointer shadow-xs flex items-center gap-3.5 group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-blue-100 group-hover:bg-blue-600 text-blue-800 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                      <BookOpen className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <strong className="text-xs font-black text-slate-900 block">Manage Course Units &amp; Curriculum</strong>
+                      <span className="text-[11px] text-slate-500">View, add, or update TVET/CDACC units mapped to this programme.</span>
+                    </div>
+                  </button>
+                </div>
+
+                <div className="p-3 bg-slate-100 border-t border-slate-200 flex items-center justify-end shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCourseForActions(null)}
+                    className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ========================== MODAL: COURSE UNITS & MODULES ========================== */}
         {showUnitsModal && selectedCourseForUnits && (

@@ -268,6 +268,7 @@ interface TimetablingViewProps {
   onSaveWorkloads: (w: TeacherWorkload[]) => void;
   logAction: (action: string, details: string) => void;
   autoRunSchedulerOnMount?: boolean;
+  externalSubTab?: string;
 }
 
 export function TimetablingView({
@@ -290,7 +291,8 @@ export function TimetablingView({
   onSaveSubstitutes = () => {},
   onSaveWorkloads = () => {},
   logAction = () => {},
-  autoRunSchedulerOnMount = false
+  autoRunSchedulerOnMount = false,
+  externalSubTab
 }: TimetablingViewProps) {
   const schoolName = EastportCollegeDatabase.get<any>("profile")?.name || "Eastport International Training College";
   const isPrincipalUser = (role || "").toLowerCase().includes("principal");
@@ -311,7 +313,17 @@ export function TimetablingView({
   const isTeacher = ["Teacher", "Class Teacher"].includes(role || "");
 
   // Navigation inside Timetabling module
-  const [activeSubTab, setActiveSubTab] = useState<"official-schedules" | "grid" | "exam" | "conflict-checker" | "substitutions" | "setup" | "history">("official-schedules");
+  const [activeSubTab, setActiveSubTab] = useState<"official-schedules" | "grid" | "exam" | "conflict-checker" | "substitutions" | "setup" | "history">(() => {
+    const valid = ["official-schedules", "grid", "exam", "conflict-checker", "substitutions", "setup", "history"];
+    return (externalSubTab && valid.includes(externalSubTab) ? externalSubTab : "official-schedules") as any;
+  });
+
+  useEffect(() => {
+    const valid = ["official-schedules", "grid", "exam", "conflict-checker", "substitutions", "setup", "history"];
+    if (externalSubTab && valid.includes(externalSubTab)) {
+      setActiveSubTab(externalSubTab as any);
+    }
+  }, [externalSubTab]);
 
   // Dynamic Institutional Common Units & Custom Course Registrations with Database Persistence
   const [commonUnits, setCommonUnits] = useState<InstitutionalCommonUnit[]>(() => {

@@ -11,6 +11,7 @@ const controllerSrc = fs.readFileSync(path.join(root, "src/components/ModuleView
 const receptionSrc = fs.readFileSync(path.join(root, "src/components/ReceptionVisitorView.tsx"), "utf8");
 const financeSrc = fs.readFileSync(path.join(root, "src/components/SchoolFinanceView.tsx"), "utf8");
 const alumniSrc = fs.readFileSync(path.join(root, "src/components/AlumniClearanceView.tsx"), "utf8");
+const feeConfigSrc = fs.readFileSync(path.join(root, "src/components/FeeStructureConfigSuite.tsx"), "utf8");
 const gradSrc = fs.readFileSync(path.join(root, "src/components/GraduationPostingAndListSection.tsx"), "utf8");
 const websiteSrc = fs.readFileSync(path.join(root, "src/components/PublicWebsiteView.tsx"), "utf8");
 const dossierSrc = fs.readFileSync(path.join(root, "src/components/StudentDossierModal.tsx"), "utf8");
@@ -63,6 +64,9 @@ assert.equal(empty.endIndex, 0);
 // 4. All long tables integrate PaginationBar & paginateItems
 assert.ok(controllerSrc.includes("<PaginationBar"), "ModuleViewsController must render PaginationBar");
 assert.ok(financeSrc.includes("<PaginationBar"), "SchoolFinanceView must render PaginationBar");
+assert.ok(feeConfigSrc.includes("<PaginationBar"), "FeeStructureConfigSuite must render PaginationBar");
+assert.ok(feeConfigSrc.includes("<FeeStructureActionsModal"), "FeeStructureConfigSuite must render FeeStructureActionsModal with inline editing");
+assert.ok(controllerSrc.includes("paginateItems(filteredAcademicCourses"), "ModuleViewsController must paginate Academic Programmes Catalog");
 assert.ok(alumniSrc.includes("<PaginationBar"), "AlumniClearanceView must render PaginationBar");
 assert.ok(gradSrc.includes("<PaginationBar"), "GraduationPostingAndListSection must render PaginationBar");
 assert.ok(websiteSrc.includes("<PaginationBar"), "PublicWebsiteView graduation table must render PaginationBar");

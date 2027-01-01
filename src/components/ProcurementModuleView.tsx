@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { EastportCollegeDatabase } from "../db";
 import { SchoolExpense, SchoolAsset, ProcurementAuditLog, SchoolProfile } from "../types";
 import { ClipboardList, Truck, Award, FileSpreadsheet } from "lucide-react";
@@ -15,6 +15,7 @@ interface ProcurementModuleViewProps {
   assets: SchoolAsset[];
   onUpdateAssets: (assets: SchoolAsset[]) => void;
   profile?: SchoolProfile;
+  externalSubTab?: string;
 }
 
 export default function ProcurementModuleView({
@@ -23,10 +24,22 @@ export default function ProcurementModuleView({
   onUpdateExpenses,
   assets,
   onUpdateAssets,
-  profile
+  profile,
+  externalSubTab
 }: ProcurementModuleViewProps) {
   // Navigation
-  const [activeWorkflow, setActiveWorkflow] = useState<"requisition" | "delivery" | "contract" | "reports">("requisition");
+  const [activeWorkflow, setActiveWorkflow] = useState<"requisition" | "delivery" | "contract" | "reports">(() => {
+    if (externalSubTab === "delivery" || externalSubTab === "contract" || externalSubTab === "reports") {
+      return externalSubTab;
+    }
+    return "requisition";
+  });
+
+  useEffect(() => {
+    if (externalSubTab === "requisition" || externalSubTab === "delivery" || externalSubTab === "contract" || externalSubTab === "reports") {
+      setActiveWorkflow(externalSubTab);
+    }
+  }, [externalSubTab]);
   const brand = getSchoolBrandOptions(profile);
 
   // Log audit trail

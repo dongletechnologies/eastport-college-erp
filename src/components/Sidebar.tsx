@@ -48,7 +48,9 @@ import {
   Smartphone,
   Lock,
   Camera,
-  Globe
+  Globe,
+  Coins,
+  DollarSign
 } from "lucide-react";
 import EastportLogo from "./EastportLogo";
 import { EastportCollegeDatabase } from "../db";
@@ -81,6 +83,7 @@ export interface SidebarSubItem {
   key: string;
   label: string;
   count?: number;
+  targetTab?: string;
 }
 
 export interface ModuleItem {
@@ -119,12 +122,11 @@ export default function Sidebar({
     user_portal_gateway: true,
   });
   const [collapsedGroups, setCollapsedGroups] = useState<{ [key: string]: boolean }>({
-    "Academic Core": false,
-    "Core Admin": false,
-    "Financials & Assets": false,
-    "Student Services": false,
-    "Welfare & Comms": false,
-    "System": false
+    "ACADEMIC": false,
+    "FINANCE": false,
+    "ADMINISTRATION": false,
+    "STUDENT SERVICES": false,
+    "GOVERNANCE & SYSTEMS": false
   });
 
   useEffect(() => {
@@ -240,68 +242,63 @@ export default function Sidebar({
 
   const developerGroups: ModuleGroup[] = [
     {
-      name: "System Architecture & Engineering",
+      name: "Overview",
       modules: [
         { id: "dashboard", name: "System Developer Cockpit", icon: LayoutDashboard, rolesAllowed: ["System Developer"] },
-        { id: "user_portal_gateway", name: "User App Portal", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] },
-        { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["System Developer", "Super Admin"] },
-        { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
-        { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["System Developer"] },
-        { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["System Developer"] },
-        { id: "reports", name: "Telemetry & System Reports", icon: BarChart3, rolesAllowed: ["System Developer"] },
-        { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["System Developer"] },
-        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["System Developer"] },
-        { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["System Developer", "Super Admin"] },
-        { id: "settings", name: "College Engine Settings", icon: Settings, rolesAllowed: ["System Developer"] },
-        { id: "accreditation", name: "Accreditation & Licensing", icon: Award, rolesAllowed: ["System Developer", "Super Admin", "School Admin", "School Director", "Principal", "Principal / Director"] }
+        { id: "user_portal_gateway", name: "User App Portal", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] }
       ]
     },
     {
-      name: "Academic Engine Core",
+      name: "ACADEMIC",
       modules: [
         { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["System Developer"] },
         { id: "timetabling", name: "Timetables & Slots", icon: CalendarClock, rolesAllowed: ["System Developer"] },
         { id: "assignments", name: "LMS / E-Learning", icon: ClipboardList, rolesAllowed: ["System Developer"] },
         { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["System Developer"] },
         { id: "attendance", name: "Lecture & Lab Rollbook", icon: CheckSquare, rolesAllowed: ["System Developer"] },
-        { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["System Developer"] },
         { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["System Developer"] },
         { id: "alumni", name: "Graduation & Alumni", icon: GraduationCap, rolesAllowed: ["System Developer"] }
       ]
     },
     {
-      name: "College Operations",
+      name: "FINANCE",
       modules: [
-        { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["System Developer"] },
-        { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["System Developer"] },
-        { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["System Developer"] },
-        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["System Developer"] },
-        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["System Developer"] },
-        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["System Developer"] },
-        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["System Developer"] },
-        { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["System Developer"] },
-        { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["System Developer"] }
-      ]
-    },
-    {
-      name: "Financials & Assets",
-      modules: [
-        { id: "finance_ledger", name: "Fees & Finance", icon: CreditCard, rolesAllowed: ["System Developer"] },
+        { id: "finance_ledger", name: "Fees & Tuition Billing", icon: CreditCard, rolesAllowed: ["System Developer"] },
+        { id: "finance_treasury", name: "Receipts, Debtors & Banking", icon: Coins, rolesAllowed: ["System Developer"] },
+        { id: "finance_accounts", name: "General Ledger & Payables", icon: DollarSign, rolesAllowed: ["System Developer"] },
         { id: "procurement", name: "Procurement & Supply Chain", icon: Truck, rolesAllowed: ["System Developer"] },
         { id: "inventory", name: "Inventory & Assets", icon: Package, rolesAllowed: ["System Developer"] }
       ]
     },
     {
-      name: "Campus Services & Logistics",
+      name: "ADMINISTRATION",
+      modules: [
+        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["System Developer"] },
+        { id: "students", name: "Students & Sponsors", icon: Users, rolesAllowed: ["System Developer"] },
+        { id: "teachers", name: "Staff & Human Resources", icon: Briefcase, rolesAllowed: ["System Developer"] },
+        { id: "reception", name: "Front Desk & Visitors", icon: PhoneCall, rolesAllowed: ["System Developer"] }
+      ]
+    },
+    {
+      name: "STUDENT SERVICES",
       modules: [
         { id: "transport", name: "Transport & Fleet", icon: Bus, rolesAllowed: ["System Developer"] },
-        { id: "hostel", name: "Hostels & Residence Halls", icon: Bed, rolesAllowed: ["System Developer"] },
+        { id: "hostel", name: "Hostels & Residence", icon: Bed, rolesAllowed: ["System Developer"] },
         { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["System Developer"] },
-        { id: "discipline", name: "Discipline", icon: AlertTriangle, rolesAllowed: ["System Developer"] },
-        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["System Developer"] },
         { id: "events", name: "Events & Calendar", icon: Calendar, rolesAllowed: ["System Developer"] },
         { id: "communication", name: "Communication", icon: MessageSquare, rolesAllowed: ["System Developer"] },
-        { id: "documents", name: "Documents", icon: FolderOpen, rolesAllowed: ["System Developer"] }
+        { id: "discipline", name: "Welfare, Health & Records", icon: HeartPulse, rolesAllowed: ["System Developer"] }
+      ]
+    },
+    {
+      name: "GOVERNANCE & SYSTEMS",
+      modules: [
+        { id: "administration", name: "Governance & Access", icon: Shield, rolesAllowed: ["System Developer"] },
+        { id: "reports", name: "Reports & Data Import", icon: BarChart3, rolesAllowed: ["System Developer"] },
+        { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
+        { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["System Developer", "Super Admin"] },
+        { id: "settings", name: "College Engine Settings", icon: Settings, rolesAllowed: ["System Developer"] },
+        { id: "accreditation", name: "Accreditation & Licensing", icon: Award, rolesAllowed: ["System Developer", "Super Admin", "School Admin", "School Director", "Principal", "Principal / Director"] }
       ]
     }
   ];
@@ -323,62 +320,48 @@ export default function Sidebar({
       ]
     },
     {
-      name: "Core Admin",
-      modules: [
-        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director"] },
-        { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director"] },
-        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Accountant / Bursar", "Accountant", "Bursar", "Dean of Studies", "Examination Master", "Marketer"] },
-        { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Accountant / Bursar", "Accountant", "Bursar", "Dean of Studies", "Examination Master"] },
-        { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Accountant / Bursar"] },
-        { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
-      ]
-    },
-    {
-      name: "Academic Core",
+      name: "ACADEMIC",
       modules: [
         { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "alumni", name: "Graduation & Alumni", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
-      name: "Financials & Assets",
+      name: "FINANCE",
       modules: [
-        { id: "finance_ledger", name: "Fees & Finance", icon: CreditCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "finance_ledger", name: "Fees & Tuition Billing", icon: CreditCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "finance_treasury", name: "Receipts, Debtors & Banking", icon: Coins, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "finance_accounts", name: "General Ledger & Payables", icon: DollarSign, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "procurement", name: "Procurement & Supply Chain", icon: Truck, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "inventory", name: "Inventory & Assets", icon: Package, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
-      name: "Student Services",
+      name: "ADMINISTRATION",
+      modules: [
+        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Accountant / Bursar", "Accountant", "Bursar", "Dean of Studies", "Examination Master", "Marketer"] },
+        { id: "students", name: "Students & Sponsors", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Accountant / Bursar", "Accountant", "Bursar", "Dean of Studies", "Examination Master"] },
+        { id: "teachers", name: "Staff & Human Resources", icon: Briefcase, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "reception", name: "Front Desk & Visitors", icon: PhoneCall, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director"] }
+      ]
+    },
+    {
+      name: "STUDENT SERVICES",
       modules: [
         { id: "transport", name: "Transport & Fleet", icon: Bus, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "hostel", name: "Hostels & Residence Halls", icon: Bed, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
-      ]
-    },
-    {
-      name: "Welfare & Comms",
-      modules: [
-        { id: "discipline", name: "Discipline", icon: AlertTriangle, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "hostel", name: "Hostels & Residence", icon: Bed, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "events", name: "Events & Calendar", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "communication", name: "Communication", icon: MessageSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "documents", name: "Documents", icon: FolderOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
+        { id: "discipline", name: "Welfare, Health & Records", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
     },
     {
-      name: "TVETA Governance & Systems",
+      name: "GOVERNANCE & SYSTEMS",
       modules: [
-        { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
+        { id: "administration", name: "Governance & Access", icon: Shield, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "reports", name: "Reports & TVETA Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
-        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] },
         { id: "accreditation", name: "Accreditation & Licensing", icon: Award, rolesAllowed: ["School Admin", "Principal", "Principal / Director"] }
       ]
@@ -389,73 +372,62 @@ export default function Sidebar({
     {
       name: "Overview",
       modules: [
-        { id: "dashboard", name: "Dashboard", icon: LayoutDashboard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] }
+        { id: "dashboard", name: "Dashboard", icon: LayoutDashboard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
+        { id: "user_portal_gateway", name: "User App Portal", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] }
       ]
     },
     {
-      name: "Core Admin",
-      modules: [
-        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Receptionist", "Security Guard", "System Auditor"] },
-        { id: "reception", name: "Reception", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Receptionist", "Marketer", "System Auditor"] },
-        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Deputy Principal", "Academic Dean", "Dean of Studies", "Examination Master", "Accountant / Bursar", "Accountant", "Bursar", "Receptionist", "Marketer", "System Auditor"] },
-        { id: "students", name: "Students Directory", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Deputy Principal", "Academic Dean", "Dean of Studies", "Examination Master", "Accountant / Bursar", "Accountant", "Bursar", "Teacher", "Class Teacher", "Receptionist", "System Auditor"] },
-        { id: "parents", name: "Sponsors & Emergency Contacts", icon: Heart, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Receptionist", "Accountant / Bursar", "System Auditor"] },
-        { id: "teachers", name: "Lecturers & Faculty", icon: GraduationCap, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "System Auditor"] },
-        { id: "non_teaching_staff", name: "Non-Teaching Staff", icon: Briefcase, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Accountant / Bursar", "System Auditor"] },
-        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
-        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Receptionist", "Security Guard", "System Auditor"] }
-      ]
-    },
-    {
-      name: "Academic Core",
+      name: "ACADEMIC",
       modules: [
         { id: "academics", name: "Departments & Programs", icon: BookOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
-        { id: "timetabling", name: "Timetables", icon: CalendarClock, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
+        { id: "timetabling", name: "Timetables & Slots", icon: CalendarClock, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
         { id: "assignments", name: "LMS / E-Learning", icon: ClipboardList, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Academic Dean", "Teacher", "Class Teacher", "Parent / Guardian", "Student"] },
         { id: "library", name: "Library & E-Resources", icon: Book, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Librarian", "Teacher", "Class Teacher", "Student", "Parent / Guardian", "System Auditor"] },
         { id: "attendance", name: "Lecture & Lab Rollbook", icon: CheckSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor"] },
-        { id: "exam_access_cards", name: "Exam Access ID Cards", icon: IdCard, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "System Auditor", "Student", "Parent / Guardian"] },
         { id: "exams", name: "Exams & Transcripts", icon: Award, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "System Auditor"] },
         { id: "alumni", name: "Graduation & Alumni", icon: GraduationCap, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal", "Principal / Director", "School Director", "Deputy Principal", "Academic Dean", "Dean of Studies", "Examination Master", "Accountant / Bursar", "Accountant", "Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "System Auditor", "Student", "Parent / Guardian"] }
       ]
     },
     {
-      name: "Financials & Assets",
+      name: "FINANCE",
       modules: [
-        { id: "finance_ledger", name: "Fees & Finance", icon: CreditCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Accountant / Bursar", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "finance_ledger", name: "Fees & Tuition Billing", icon: CreditCard, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Accountant / Bursar", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "finance_treasury", name: "Receipts, Debtors & Banking", icon: Coins, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Accountant / Bursar", "System Auditor"] },
+        { id: "finance_accounts", name: "General Ledger & Payables", icon: DollarSign, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Accountant / Bursar", "System Auditor"] },
         { id: "procurement", name: "Procurement & Supply Chain", icon: Truck, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Accountant / Bursar", "Store Manager", "System Auditor"] },
         { id: "inventory", name: "Inventory & Assets", icon: Package, rolesAllowed: ["School Admin", "Store Manager", "Accountant / Bursar", "Principal", "Principal / Director", "System Auditor"] }
       ]
     },
     {
-      name: "Student Services",
+      name: "ADMINISTRATION",
+      modules: [
+        { id: "admissions", name: "Admissions & Enrolment", icon: UserPlus, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Deputy Principal", "Academic Dean", "Dean of Studies", "Examination Master", "Accountant / Bursar", "Accountant", "Bursar", "Receptionist", "Marketer", "System Auditor"] },
+        { id: "students", name: "Students & Sponsors", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "School Director", "Deputy Principal", "Academic Dean", "Dean of Studies", "Examination Master", "Accountant / Bursar", "Accountant", "Bursar", "Teacher", "Class Teacher", "Receptionist", "System Auditor"] },
+        { id: "teachers", name: "Staff & Human Resources", icon: Briefcase, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "System Auditor"] },
+        { id: "reception", name: "Front Desk & Visitors", icon: PhoneCall, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Receptionist", "Marketer", "System Auditor"] },
+        { id: "staff_leave", name: "Staff Leave Portal", icon: Calendar, rolesAllowed: ["Accountant / Bursar", "Teacher", "Class Teacher", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard"] },
+        { id: "visitor_gate_book", name: "Visitor Gate Book", icon: UserCheck, rolesAllowed: ["Security Guard"] },
+        { id: "admin_attendance", name: "Gate Biometric Attendance", icon: Fingerprint, rolesAllowed: ["Security Guard"] }
+      ]
+    },
+    {
+      name: "STUDENT SERVICES",
       modules: [
         { id: "transport", name: "Transport & Fleet", icon: Bus, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Transport Manager", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "hostel", name: "Hostels & Residence Halls", icon: Bed, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Hostel Warden", "Parent / Guardian", "Student", "System Auditor"] },
-        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Hostel Warden", "Store Manager", "Receptionist", "Parent / Guardian", "Student", "System Auditor"] }
-      ]
-    },
-    {
-      name: "Welfare & Comms",
-      modules: [
-        { id: "discipline", name: "Discipline", icon: AlertTriangle, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Class Teacher", "Teacher", "System Auditor"] },
-        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Nurse / Clinic Officer", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "hostel", name: "Hostels & Residence", icon: Bed, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Hostel Warden", "Parent / Guardian", "Student", "System Auditor"] },
+        { id: "meals", name: "Meals & Cafeteria", icon: Utensils, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Hostel Warden", "Store Manager", "Receptionist", "Parent / Guardian", "Student", "System Auditor"] },
         { id: "events", name: "Events & Calendar", icon: Calendar, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
         { id: "communication", name: "Communication", icon: MessageSquare, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "Parent / Guardian", "Student", "Librarian", "Store Manager", "Transport Manager", "Hostel Warden", "Nurse / Clinic Officer", "Receptionist", "Security Guard", "System Auditor"] },
-        { id: "documents", name: "Documents", icon: FolderOpen, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "Teacher", "Class Teacher", "System Auditor"] }
+        { id: "discipline", name: "Welfare, Health & Records", icon: HeartPulse, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Class Teacher", "Teacher", "System Auditor"] },
+        { id: "health", name: "Health / Clinic", icon: HeartPulse, rolesAllowed: ["Nurse / Clinic Officer", "Parent / Guardian", "Student"] }
       ]
     },
     {
-      name: "System Reports & Control",
+      name: "GOVERNANCE & SYSTEMS",
       modules: [
-        { id: "user_portal_gateway", name: "User App Portal", icon: ShieldCheck, rolesAllowed: ["System Developer", "Super Admin"] },
-        { id: "user_accounts", name: "User Accounts & Security", icon: Users, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
-        { id: "reports", name: "Reports & Analytics", icon: BarChart3, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor", "System Developer"] },
-        { id: "data_consistency", name: "Data Consistency Hub", icon: ShieldCheck, rolesAllowed: ["Super Admin", "System Developer", "Principal Super Admin", "School Admin", "Principal", "Principal / Director", "System Auditor"] },
-        { id: "data_import", name: "Excel Data Import", icon: FileSpreadsheet, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor"] },
-        { id: "administration", name: "Admin & Access Matrix", icon: Shield, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "System Auditor"] },
+        { id: "administration", name: "Governance & Access", icon: Shield, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director", "System Auditor"] },
+        { id: "reports", name: "Reports & Data Import", icon: BarChart3, rolesAllowed: ["School Admin", "Principal", "Principal / Director", "Deputy Principal", "Academic Dean", "Accountant / Bursar", "System Auditor", "System Developer"] },
         { id: "developer_controls", name: "Developer & Feature Flags", icon: Wrench, rolesAllowed: ["System Developer"] },
-        { id: "sms_otp", name: "SMS OTP & 2FA Gateways", icon: Lock, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
         { id: "website_cms", name: "Website CMS & Live View", icon: Globe, rolesAllowed: ["Super Admin", "System Developer"] },
         { id: "settings", name: "College Settings", icon: Settings, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "Principal", "Principal / Director"] },
         { id: "accreditation", name: "Accreditation & Licensing", icon: Award, rolesAllowed: ["Super Admin", "System Developer", "School Admin", "School Director", "Principal", "Principal / Director"] }
@@ -524,7 +496,13 @@ export default function Sidebar({
       }
 
       // 3. Explicit finance module security: Teachers/instructors and non-finance staff do not have access to finance
-      if (mod.id === "finance_ledger" || mod.id === "fees" || mod.id === "finance_overview") {
+      if (
+        mod.id === "finance_ledger" ||
+        mod.id === "finance_treasury" ||
+        mod.id === "finance_accounts" ||
+        mod.id === "fees" ||
+        mod.id === "finance_overview"
+      ) {
         const canViewFinance = canAccessFinance({ role, fullName: userName, employeeNo: userCode });
         if (!canViewFinance) return false;
       }
@@ -616,7 +594,7 @@ export default function Sidebar({
         } else if (normalizedRole.includes("hostel") || normalizedRole.includes("warden")) {
           if (!["dashboard", "hostel", "meals", "staff_leave", "events", "communication", "alumni"].includes(mod.id)) return false;
         } else if (normalizedRole.includes("accountant") || normalizedRole.includes("bursar") || normalizedRole.includes("finance")) {
-          if (!["dashboard", "finance_ledger", "procurement", "inventory", "students", "parents", "admissions", "staff_leave", "events", "communication", "reports", "alumni"].includes(mod.id)) return false;
+          if (!["dashboard", "finance_ledger", "finance_treasury", "finance_accounts", "procurement", "inventory", "students", "parents", "admissions", "staff_leave", "events", "communication", "reports", "alumni"].includes(mod.id)) return false;
         }
       }
 
@@ -703,27 +681,34 @@ export default function Sidebar({
             </div>
           </div>
 
-          {/* Sleek Desktop Section Header sitting directly below the full-width top navbar */}
-          <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#1b2a6b]/70">
-              Portal Navigation
-            </span>
-            <span className="w-2 h-2 rounded-full bg-[#00a2e8]" />
+          {/* Quick Module Search Filter */}
+          <div className="px-3 py-2.5 border-b border-slate-200/70 bg-slate-50/70 shrink-0">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Quick search modules..."
+                className="w-full bg-white border border-slate-200/90 pl-8 pr-7 py-1.5 rounded-xl text-[11.5px] font-medium text-slate-700 placeholder-slate-400 focus:border-[#00a2e8] focus:ring-2 focus:ring-[#00a2e8]/15 outline-hidden transition-all"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5 rounded-full hover:bg-slate-100"
+                  title="Clear module filter"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           </div>
 
       {/* Scroller / Navigation Tree with Eastport International College categorizations */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-2 pb-4 space-y-3.5 font-sans text-[11.5px] scrollbar-thin">
+      <nav className="flex-1 overflow-y-auto px-2.5 py-2.5 pb-4 space-y-3 font-sans text-[11.5px] scrollbar-thin">
         {filteredGroups.map(group => {
-          let sectionName = group.name;
-          // Map default groups to align with original Dongle Analytics aesthetic
-          if (group.name === "Core Admin" || group.name === "College Operations") sectionName = "ADMINISTRATION";
-          else if (group.name === "Academic Core" || group.name === "Academic Engine Core") sectionName = "ACADEMIC";
-          else if (group.name === "Financials & Assets") sectionName = "FINANCE";
-          else if (group.name === "System Reports & Control" || group.name === "System Architecture & Engineering") sectionName = "SYSTEM ARCHITECTURE";
-          else if (group.name === "TVETA Governance & Systems") sectionName = "TVETA GOVERNANCE";
-          else if (group.name === "Principal Mutai's Faculty Desk") sectionName = "MUTAI'S FACULTY DESK";
-          else if (group.name === "Student Services" || group.name === "Campus Services & Logistics") sectionName = "STUDENT SERVICES";
-          else if (group.name === "Welfare & Comms") sectionName = "WELFARE & COMMS";
+          const sectionName = group.name;
 
           return (
             <div key={group.name} className="space-y-1">
@@ -732,9 +717,16 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.name)}
-                  className="w-full flex items-center justify-between text-[9.5px] font-bold text-slate-400 uppercase tracking-widest py-1 px-2.5 hover:text-slate-600 transition-colors mt-1.5"
+                  className="w-full flex items-center justify-between text-[9.5px] font-extrabold text-slate-400/90 uppercase tracking-[0.11em] py-1.5 px-2.5 hover:text-[#1b2a6b] transition-colors mt-1 rounded-lg hover:bg-slate-100/60 cursor-pointer"
                 >
-                  <span>{sectionName}</span>
+                  <span className="flex items-center gap-1.5">
+                    <span>{sectionName}</span>
+                    {collapsedGroups[group.name] && (
+                      <span className="text-[9px] font-mono bg-slate-100 text-slate-500 px-1.5 py-0.2 rounded-full">
+                        {group.modules.length}
+                      </span>
+                    )}
+                  </span>
                   {collapsedGroups[group.name] ? (
                     <ChevronRight className="w-3 h-3 text-slate-400" />
                   ) : (
@@ -748,9 +740,9 @@ export default function Sidebar({
                 <div className="space-y-[2px]">
                   {group.modules.map(mod => {
                     const Icon = mod.icon;
-                    const isActive = currentTab === mod.id;
 
                     const getModuleSubItems = (modId: string): SidebarSubItem[] => {
+                      const isLearnerOrParent = role === "Student" || role === "Parent / Guardian" || role === "Parent";
                       if (modId === "user_portal_gateway") {
                         return [
                           { key: "all", label: "All Accounts", count: portalCategoryCounts.all },
@@ -768,6 +760,46 @@ export default function Sidebar({
                           { key: "applicants", label: "All Applicants", count: liveApplicants.length },
                         ];
                       }
+                      if (modId === "students") {
+                        return [
+                          { key: "students_dir", label: "Students Directory", count: studentsCount, targetTab: "students" },
+                          { key: "student_onboarding", label: "New Student Onboarding", targetTab: "student_onboarding" },
+                          { key: "parents_dir", label: "Sponsors & Contacts", count: liveParents.length, targetTab: "parents" },
+                        ];
+                      }
+                      if (modId === "teachers") {
+                        return [
+                          { key: "lecturers", label: "Lecturers & Faculty", count: teachersCount, targetTab: "teachers" },
+                          { key: "non_teaching", label: "Non-Teaching Staff", count: nonTeachingCount, targetTab: "non_teaching_staff" },
+                          { key: "staff_leave", label: "Staff Leave Portal", targetTab: "staff_leave" },
+                          { key: "admin_attendance", label: "Gate Biometric Log", targetTab: "admin_attendance" },
+                        ];
+                      }
+                      if (modId === "reception") {
+                        return [
+                          { key: "reception_desk", label: "Front Office & Calls", targetTab: "reception" },
+                          { key: "visitor_gate", label: "Visitor Gate Book", targetTab: "visitor_gate_book" },
+                        ];
+                      }
+                      if (modId === "academics") {
+                        return [
+                          { key: "courses", label: "Programmes Catalog" },
+                          { key: "alignment", label: "TVET & CDACC Matrix" },
+                          { key: "subjects", label: "Course Units & Modules" },
+                          { key: "classes", label: "Cohorts & Intakes" },
+                          { key: "exam_cards", label: "Exam Access Rules" },
+                        ];
+                      }
+                      if (modId === "timetabling") {
+                        return [
+                          { key: "official-schedules", label: "Official Schedules" },
+                          { key: "grid", label: "Master Grid" },
+                          { key: "exam", label: "Exam Timetable" },
+                          { key: "conflict-checker", label: "Conflict Checker" },
+                          { key: "substitutions", label: "Substitutions" },
+                          { key: "setup", label: "Timetable Setup" },
+                        ];
+                      }
                       if (modId === "alumni") {
                         const baseAlumni: SidebarSubItem[] = [
                           { key: "graduation_list", label: "Graduation List" },
@@ -775,7 +807,7 @@ export default function Sidebar({
                           { key: "directory", label: "Alumni Directory", count: alumniCount },
                           { key: "clearance_hub", label: "e-Clearance Hub" },
                         ];
-                        if (role !== "Student" && role !== "Parent / Guardian" && role !== "Parent") {
+                        if (!isLearnerOrParent) {
                           baseAlumni.push(
                             { key: "batch_wizard", label: "Batch Wizard" },
                             { key: "certificate_register", label: "Certificates" }
@@ -807,6 +839,15 @@ export default function Sidebar({
                           { key: "consistency", label: "Consistency Check" },
                         ];
                       }
+                      if (modId === "reports") {
+                        const reportSubs: SidebarSubItem[] = [
+                          { key: "reports_hub", label: "Reports & Analytics", targetTab: "reports" },
+                        ];
+                        if (!["Student", "Parent", "Parent / Guardian"].includes(role)) {
+                          reportSubs.push({ key: "data_import", label: "Excel Data Import", targetTab: "data_import" });
+                        }
+                        return reportSubs;
+                      }
                       if (modId === "communication") {
                         return [
                           { key: "group_broadcast", label: "Group Broadcast" },
@@ -816,8 +857,17 @@ export default function Sidebar({
                           { key: "outbox_console", label: "Outbox Console" },
                         ];
                       }
+                      if (modId === "discipline") {
+                        if (isLearnerOrParent || ((role === "Teacher" || role === "Class Teacher") && !isSuperAdmin && !isSystemDeveloper)) {
+                          return [];
+                        }
+                        return [
+                          { key: "discipline_log", label: "Discipline Records", targetTab: "discipline" },
+                          { key: "health_clinic", label: "Health & Clinic", targetTab: "health" },
+                          { key: "documents_vault", label: "College Documents", targetTab: "documents" },
+                        ];
+                      }
                       if (modId === "finance_ledger" || modId === "fees") {
-                        const isLearnerOrParent = role === "Student" || role === "Parent / Guardian" || role === "Parent";
                         if (isLearnerOrParent) {
                           return [
                             { key: "statements", label: "Fee Statements" },
@@ -826,23 +876,44 @@ export default function Sidebar({
                           ];
                         }
                         return [
-                          { key: "course_fees", label: "Courses & Tuition" },
-                          { key: "standard_fees", label: "Institutional Fee Matrix" },
-                          { key: "fee_structures", label: "Fee Structures (TVETA)" },
-                          { key: "payments", label: "Cashier Desk & STK" },
-                          { key: "mpesa_stk_history", label: "M-Pesa STK Audit" },
-                          { key: "statements", label: "Statements & Clearance" },
-                          { key: "invoicing", label: "Cohort Invoicing" },
-                          { key: "debtors", label: "Arrears & Debtors" },
-                          { key: "expenses", label: "Expenses & Payables" },
-                          { key: "other_income", label: "Non-Tuition Grants" },
-                          { key: "financial_statements", label: "P&L Statements" },
-                          { key: "journal_entries", label: "GL Journal Vouchers" },
-                          { key: "bank_reconciliation", label: "Bank Reconciliation" },
+                          { key: "course_fees", label: "Courses & Tuition", targetTab: "finance_ledger" },
+                          { key: "standard_fees", label: "Institutional Fee Matrix", targetTab: "finance_ledger" },
+                          { key: "fee_structures", label: "Fee Structures (TVETA)", targetTab: "finance_ledger" },
+                          { key: "invoicing", label: "Cohort Invoicing", targetTab: "finance_ledger" },
+                        ];
+                      }
+                      if (modId === "finance_treasury") {
+                        return [
+                          { key: "payments", label: "Cashier Desk & STK", targetTab: "finance_ledger" },
+                          { key: "mpesa_stk_history", label: "M-Pesa STK Audit", targetTab: "finance_ledger" },
+                          { key: "statements", label: "Statements & Clearance", targetTab: "finance_ledger" },
+                          { key: "debtors", label: "Arrears & Debtors", targetTab: "finance_ledger" },
+                          { key: "bank_reconciliation", label: "Bank Reconciliation", targetTab: "finance_ledger" },
+                        ];
+                      }
+                      if (modId === "finance_accounts") {
+                        return [
+                          { key: "expenses", label: "Expenses & Payables", targetTab: "finance_ledger" },
+                          { key: "other_income", label: "Non-Tuition Grants", targetTab: "finance_ledger" },
+                          { key: "financial_statements", label: "P&L Statements", targetTab: "finance_ledger" },
+                          { key: "journal_entries", label: "GL Journal Vouchers", targetTab: "finance_ledger" },
+                        ];
+                      }
+                      if (modId === "procurement") {
+                        return [
+                          { key: "requisition", label: "Requisitions & LPOs" },
+                          { key: "delivery", label: "Deliveries & GRNs" },
+                          { key: "contract", label: "Contracts & Tenders" },
+                          { key: "reports", label: "Procurement Reports" },
+                        ];
+                      }
+                      if (modId === "inventory") {
+                        return [
+                          { key: "ledger", label: "Asset & Stock Ledger" },
+                          { key: "register", label: "Register New Asset" },
                         ];
                       }
                       if (modId === "exams") {
-                        const isLearnerOrParent = role === "Student" || role === "Parent / Guardian" || role === "Parent";
                         if (isLearnerOrParent) {
                           return [
                             { key: "student_scorecard", label: "My Official Transcript" },
@@ -851,6 +922,7 @@ export default function Sidebar({
                             { key: "subject_distribution", label: "Subject Mastery" },
                             { key: "trends_targets", label: "Growth & Targets" },
                             { key: "ledger", label: "My Marks History" },
+                            { key: "exam_access_cards", label: "Exam Access ID Cards", targetTab: "exam_access_cards" },
                           ];
                         }
                         return [
@@ -863,6 +935,7 @@ export default function Sidebar({
                           { key: "subject_distribution", label: "Subject Distributions" },
                           { key: "trends_targets", label: "Trends & Targets" },
                           { key: "marks_entry", label: "Markbook Register" },
+                          { key: "exam_access_cards", label: "Exam Access ID Cards", targetTab: "exam_access_cards" },
                         ];
                       }
                       if (modId === "assignments") {
@@ -916,7 +989,19 @@ export default function Sidebar({
 
                     const subItems = getModuleSubItems(mod.id);
                     const hasDropdown = subItems.length > 0;
-                    const isDropdownOpen = hasDropdown && Boolean(expandedDropdowns[mod.id]);
+                    const hasSplitTargets = hasDropdown && subItems.some((s) => Boolean(s.targetTab));
+                    const activeSplitMatch = hasSplitTargets
+                      ? subItems.find((s, idx) => {
+                          const effTab = s.targetTab || mod.id;
+                          if (effTab !== currentTab) return false;
+                          if (effTab === "finance_ledger" || effTab === "fees") {
+                            return activeSubTab ? activeSubTab === s.key : (mod.id === "finance_ledger" && idx === 0);
+                          }
+                          return true;
+                        })
+                      : undefined;
+                    const isActive = hasSplitTargets ? Boolean(activeSplitMatch) : currentTab === mod.id;
+                    const isDropdownOpen = hasDropdown && (expandedDropdowns[mod.id] !== undefined ? expandedDropdowns[mod.id] : isActive);
 
                     return (
                       <div key={mod.id} className="space-y-0.5">
@@ -927,33 +1012,44 @@ export default function Sidebar({
                             onClick={() => {
                               if (hasDropdown) {
                                 if (isActive) {
-                                  setExpandedDropdowns((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }));
+                                  setExpandedDropdowns((prev) => ({ ...prev, [mod.id]: !isDropdownOpen }));
                                 } else {
-                                  setExpandedDropdowns((prev) => ({ ...prev, [mod.id]: true }));
-                                  const firstKey = subItems[0]?.key;
-                                  if (firstKey && onSubTabChange) {
-                                    onSubTabChange(mod.id, firstKey);
+                                  setExpandedDropdowns({ [mod.id]: true });
+                                  const firstSub = subItems[0];
+                                  if (firstSub && onSubTabChange) {
+                                    onSubTabChange(firstSub.targetTab || mod.id, firstSub.key);
                                   } else {
-                                    onTabChange(mod.id);
+                                    onTabChange(firstSub?.targetTab || mod.id);
                                   }
                                 }
                               } else {
+                                setExpandedDropdowns({});
                                 onTabChange(mod.id);
                                 onMobileClose?.();
                               }
                             }}
-                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition-all duration-200 text-left group cursor-pointer ${
+                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl transition-all duration-150 text-left group cursor-pointer ${
                               isActive
-                                ? "bg-[#1b2a6b] text-white font-semibold shadow-sm"
+                                ? "bg-gradient-to-r from-[#1b2a6b] to-[#233789] text-white font-semibold shadow-sm"
                                 : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b]"
                             }`}
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
-                              {Icon && <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? "text-[#00a2e8]" : "text-slate-400 group-hover:text-[#1b2a6b]"}`} />}
-                              <span className="truncate">{mod.name}</span>
+                              {Icon && (
+                                <span
+                                  className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                    isActive
+                                      ? "bg-white/15 text-[#38bdf8]"
+                                      : "bg-slate-100/90 text-slate-500 group-hover:bg-[#1b2a6b]/10 group-hover:text-[#1b2a6b]"
+                                  }`}
+                                >
+                                  <Icon className="w-3.5 h-3.5" />
+                                </span>
+                              )}
+                              <span className="truncate text-[11.5px]">{mod.name}</span>
                             </span>
                             {hasDropdown && (
-                              <span className="shrink-0 opacity-80">
+                              <span className={`shrink-0 transition-transform ${isActive ? "text-sky-200" : "text-slate-400 group-hover:text-[#1b2a6b]"}`}>
                                 {isDropdownOpen ? (
                                   <ChevronDown className="w-3.5 h-3.5" />
                                 ) : (
@@ -965,10 +1061,16 @@ export default function Sidebar({
                         </div>
 
                         {isDropdownOpen && (
-                          <div className="ml-3.5 pl-2.5 border-l-2 border-slate-200/85 space-y-0.5 py-0.5">
+                          <div className="ml-5 pl-2.5 border-l-2 border-[#00a2e8]/25 space-y-0.5 py-0.5">
                             {subItems.map((sub, idx) => {
+                              const effTab = sub.targetTab || mod.id;
                               const isSubActive =
-                                isActive && (activeSubTab ? activeSubTab === sub.key : idx === 0);
+                                currentTab === effTab &&
+                                (!sub.targetTab || effTab === "finance_ledger" || effTab === "fees"
+                                  ? activeSubTab
+                                    ? activeSubTab === sub.key
+                                    : isActive && idx === 0
+                                  : true);
                               return (
                                 <button
                                   key={`${mod.id}-${sub.key}`}
@@ -976,21 +1078,21 @@ export default function Sidebar({
                                   id={`sidebar-sublink-${mod.id}-${sub.key}`}
                                   onClick={() => {
                                     if (onSubTabChange) {
-                                      onSubTabChange(mod.id, sub.key);
+                                      onSubTabChange(effTab, sub.key);
                                     } else {
-                                      onTabChange(mod.id);
+                                      onTabChange(effTab);
                                     }
                                     onMobileClose?.();
                                   }}
-                                  className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] transition-all cursor-pointer text-left ${
+                                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] transition-all cursor-pointer text-left ${
                                     isSubActive
-                                      ? "bg-[#00a2e8]/12 text-[#1b2a6b] font-bold"
-                                      : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b]"
+                                      ? "bg-sky-50 text-[#1b2a6b] font-bold border border-sky-200/70 shadow-2xs"
+                                      : "text-slate-600 hover:bg-slate-100/80 hover:text-[#1b2a6b] border border-transparent"
                                   }`}
                                 >
                                   <span className="flex items-center gap-1.5 min-w-0">
                                     <span
-                                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                      className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
                                         isSubActive ? "bg-[#00a2e8]" : "bg-slate-300"
                                       }`}
                                     />
@@ -1028,7 +1130,7 @@ export default function Sidebar({
         )}
       </nav>
 
-      {/* Active Role Status - Bottom Panel matching current logged-in person */}
+      {/* Active Role Status - Compact Executive Bottom Dock */}
       {(() => {
         const displayName = userName || "Kevin Nyabuto";
         const displayTitle = userTitle || (role === "SUPER_ADMIN" || role === "SUPERADMIN" ? "Super Admin" : role.replace(/_/g, " "));
@@ -1041,64 +1143,59 @@ export default function Sidebar({
         const resolvedTitle = matchingStaff ? formatDualRoleTitle(matchingStaff, displayTitle) : displayTitle;
 
         return (
-          <div className="p-3 border-t border-slate-200/80 bg-slate-50/95 shrink-0 select-none sticky bottom-0 z-10 shadow-xs pb-[max(env(safe-area-inset-bottom),0.75rem)] space-y-2">
-            <button
-              type="button"
-              id="sidebar-user-profile-btn"
-              onClick={() => {
-                onOpenProfile?.();
-                onMobileClose?.();
-              }}
-              title={onOpenProfile ? "Click to view Account Profile Dossier" : undefined}
-              className={`w-full flex items-center gap-2.5 text-left group/acc rounded-xl p-2 bg-white/70 hover:bg-white border border-slate-200/60 shadow-3xs transition-all ${
-                onOpenProfile ? "cursor-pointer" : ""
-              }`}
-            >
-              {/* User Profile Photo (matching top-right navigation photo) */}
-              <div className="w-9 h-9 rounded-full bg-slate-800 text-white overflow-hidden shadow-xs shrink-0 border border-slate-200 group-hover/acc:ring-2 group-hover/acc:ring-blue-500/50 transition-all flex items-center justify-center">
-                <img
-                  src={displayPhoto}
-                  alt={displayName}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-
-              {/* Account Identity Text Stack: Name, Role, and Active Status */}
-              <div className="min-w-0 flex-1 flex flex-col justify-center">
-                <p className="text-[12px] font-bold text-slate-900 leading-tight truncate group-hover/acc:text-blue-900 transition-colors">
-                  {displayName}
-                </p>
-                <p className="text-[10px] text-slate-500 font-semibold leading-tight truncate mt-0.5" title={resolvedTitle}>
-                  {resolvedTitle}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1 leading-none">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 inline-block animate-pulse" />
-                  <span className="text-[9.5px] text-emerald-600 font-bold tracking-tight">
-                    Session Active
-                  </span>
-                </div>
-              </div>
-            </button>
-
-            {/* Clean Full-Width Logout Action Button (Intelligent, Mobile-Optimized) */}
-            {onLogout && (
+          <div className="p-2.5 border-t border-slate-200/80 bg-slate-50/95 shrink-0 select-none sticky bottom-0 z-10 pb-[max(env(safe-area-inset-bottom),0.625rem)]">
+            <div className="flex items-center gap-2 rounded-xl p-1.5 bg-white border border-slate-200/80 shadow-3xs">
               <button
                 type="button"
-                id="sidebar-signout-btn"
+                id="sidebar-user-profile-btn"
                 onClick={() => {
-                  if (window.confirm("Are you sure you want to sign out of Eastport College ERP?")) {
-                    onLogout();
-                  }
+                  onOpenProfile?.();
+                  onMobileClose?.();
                 }}
-                title="Sign Out / Logout of Eastport College ERP"
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 rounded-xl border border-rose-200/70 transition-all cursor-pointer shadow-3xs active:scale-[0.98]"
-                aria-label="Logout"
+                title={onOpenProfile ? "Click to view Account Profile Dossier" : undefined}
+                className={`flex-1 min-w-0 flex items-center gap-2 text-left group/acc rounded-lg p-1 hover:bg-slate-50 transition-all ${
+                  onOpenProfile ? "cursor-pointer" : ""
+                }`}
               >
-                <LogOut className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                <span>Sign Out of ERP</span>
+                <div className="relative shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-slate-800 text-white overflow-hidden border border-slate-200 group-hover/acc:ring-2 group-hover/acc:ring-[#00a2e8]/50 transition-all flex items-center justify-center">
+                    <img
+                      src={displayPhoto}
+                      alt={displayName}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" title="Session Active" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11.5px] font-bold text-slate-900 leading-tight truncate group-hover/acc:text-[#1b2a6b] transition-colors">
+                    {displayName}
+                  </p>
+                  <p className="text-[10px] text-slate-500 font-medium leading-tight truncate mt-0.5" title={resolvedTitle}>
+                    {resolvedTitle}
+                  </p>
+                </div>
               </button>
-            )}
+
+              {onLogout && (
+                <button
+                  type="button"
+                  id="sidebar-signout-btn"
+                  onClick={() => {
+                    if (window.confirm("Are you sure you want to sign out of Eastport College ERP?")) {
+                      onLogout();
+                    }
+                  }}
+                  title="Sign Out of Eastport College ERP"
+                  className="shrink-0 p-2 text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200/70 transition-all cursor-pointer active:scale-95"
+                  aria-label="Logout"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         );
       })()}

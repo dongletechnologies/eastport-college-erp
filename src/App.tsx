@@ -2610,6 +2610,7 @@ export default function App() {
               <TimetablingView
                 role={simulatedRole}
                 currentUser={currentUser}
+                externalSubTab={activeSubTab}
                 students={students}
                 periods={periods}
                 days={days}
