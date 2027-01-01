@@ -164,6 +164,10 @@ export default function Sidebar({
   const liveApplicants = EastportCollegeDatabase.get<any[]>("applicants") || [];
   const pendingApplicantsCount = liveApplicants.filter((a) => !a?.status || a.status === "Pending").length;
   const liveInquiries = EastportCollegeDatabase.get<any[]>("inquiries") || [];
+  const liveAssignments = EastportCollegeDatabase.get<any[]>("assignments") || [];
+  const liveBooks = EastportCollegeDatabase.get<any[]>("books") || [];
+  const liveVehicles = EastportCollegeDatabase.get<any[]>("vehicles") || [];
+  const liveEvents = EastportCollegeDatabase.get<any[]>("events") || [];
 
   const portalCategoryCounts = React.useMemo(() => {
     try {
@@ -810,6 +814,101 @@ export default function Sidebar({
                           { key: "bulk_composer", label: "Bulk Composer" },
                           { key: "direct_messages", label: "Direct Messages" },
                           { key: "outbox_console", label: "Outbox Console" },
+                        ];
+                      }
+                      if (modId === "finance_ledger" || modId === "fees") {
+                        const isLearnerOrParent = role === "Student" || role === "Parent / Guardian" || role === "Parent";
+                        if (isLearnerOrParent) {
+                          return [
+                            { key: "statements", label: "Fee Statements" },
+                            { key: "course_fees", label: "Course Tuition Catalog" },
+                            { key: "mpesa_stk_history", label: "M-Pesa STK History" },
+                          ];
+                        }
+                        return [
+                          { key: "course_fees", label: "Courses & Tuition" },
+                          { key: "standard_fees", label: "Institutional Fee Matrix" },
+                          { key: "fee_structures", label: "Fee Structures (TVETA)" },
+                          { key: "payments", label: "Cashier Desk & STK" },
+                          { key: "mpesa_stk_history", label: "M-Pesa STK Audit" },
+                          { key: "statements", label: "Statements & Clearance" },
+                          { key: "invoicing", label: "Cohort Invoicing" },
+                          { key: "debtors", label: "Arrears & Debtors" },
+                          { key: "expenses", label: "Expenses & Payables" },
+                          { key: "other_income", label: "Non-Tuition Grants" },
+                          { key: "financial_statements", label: "P&L Statements" },
+                          { key: "journal_entries", label: "GL Journal Vouchers" },
+                          { key: "bank_reconciliation", label: "Bank Reconciliation" },
+                        ];
+                      }
+                      if (modId === "exams") {
+                        const isLearnerOrParent = role === "Student" || role === "Parent / Guardian" || role === "Parent";
+                        if (isLearnerOrParent) {
+                          return [
+                            { key: "student_scorecard", label: "My Official Transcript" },
+                            { key: "exam_schedule", label: "Exam Schedule" },
+                            { key: "merit_list", label: "Cohort Standing" },
+                            { key: "subject_distribution", label: "Subject Mastery" },
+                            { key: "trends_targets", label: "Growth & Targets" },
+                            { key: "ledger", label: "My Marks History" },
+                          ];
+                        }
+                        return [
+                          { key: "teacher_portal", label: "Subject Teacher Portal" },
+                          { key: "ledger", label: "Recorded Marks Ledger" },
+                          { key: "bulk_entry", label: "Class Bulk Entry" },
+                          { key: "dean_approvals", label: "Academic Approvals" },
+                          { key: "student_scorecard", label: "Student Transcripts" },
+                          { key: "merit_list", label: "Cohort Standing" },
+                          { key: "subject_distribution", label: "Subject Distributions" },
+                          { key: "trends_targets", label: "Trends & Targets" },
+                          { key: "marks_entry", label: "Markbook Register" },
+                        ];
+                      }
+                      if (modId === "assignments") {
+                        return [
+                          { key: "courses", label: "Courses & Syllabus" },
+                          { key: "assignments", label: "Coursework & CATs", count: liveAssignments.length },
+                          { key: "resources", label: "E-Resource Library" },
+                          { key: "quizzes", label: "Online E-Quizzes" },
+                          { key: "gradebook", label: "Gradebook & CGPA" },
+                          { key: "discussions", label: "Discussion Forum" },
+                        ];
+                      }
+                      if (modId === "attendance") {
+                        return [
+                          { key: "rollcall", label: "Daily Register" },
+                          { key: "analytics", label: "Attendance Analytics" },
+                          { key: "history", label: "Students Class Register" },
+                        ];
+                      }
+                      if (modId === "library") {
+                        return [
+                          { key: "catalogue", label: "Books Catalogue", count: liveBooks.length },
+                          { key: "borrowing", label: "Borrowing & Issue Log" },
+                          { key: "issue", label: "Issue New Book" },
+                        ];
+                      }
+                      if (modId === "transport") {
+                        return [
+                          { key: "fleet", label: "Bus Fleet", count: liveVehicles.length },
+                          { key: "routes", label: "Transit Routes" },
+                          { key: "assignments", label: "Student Bus Roster" },
+                          { key: "manifest", label: "Trip Manifest" },
+                          { key: "maintenance", label: "Fleet Maintenance" },
+                        ];
+                      }
+                      if (modId === "events") {
+                        return [
+                          { key: "calendar", label: "College Calendar", count: liveEvents.length },
+                          { key: "certificates", label: "Participation & Certs" },
+                        ];
+                      }
+                      if (modId === "meals") {
+                        return [
+                          { key: "cards", label: "Daily Cards" },
+                          { key: "grid", label: "Weekly Timetable" },
+                          { key: "allergies", label: "Dietary & Allergies" },
                         ];
                       }
                       return [];

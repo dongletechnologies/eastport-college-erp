@@ -1915,6 +1915,35 @@ export default function ModuleViewsController(props: ControllerProps) {
       if (["group_broadcast", "sms_automation", "bulk_composer", "direct_messages", "outbox_console"].includes(sub)) {
         setCommSubTab(sub as any);
       }
+    } else if (props.currentTab === "exams") {
+      if (["ledger", "teacher_portal", "bulk_entry", "dean_approvals", "student_scorecard", "exam_schedule", "merit_list", "subject_distribution", "trends_targets", "marks_entry", "exam_cards"].includes(sub)) {
+        setExamsSubTab(sub as any);
+      }
+    } else if (props.currentTab === "assignments") {
+      if (["courses", "assignments", "resources", "quizzes", "gradebook", "discussions"].includes(sub)) {
+        setLmsSubTab(sub as any);
+      }
+    } else if (props.currentTab === "attendance") {
+      if (["rollcall", "analytics", "history"].includes(sub)) {
+        setAttSubTab(sub as any);
+      }
+    } else if (props.currentTab === "library") {
+      if (["catalogue", "borrowing", "issue"].includes(sub)) {
+        setLibrarySubTab(sub as any);
+        setShowAddForm(sub === "issue");
+      }
+    } else if (props.currentTab === "transport") {
+      if (["fleet", "routes", "assignments", "manifest", "maintenance"].includes(sub)) {
+        setTransportSubTab(sub as any);
+      }
+    } else if (props.currentTab === "events") {
+      if (["calendar", "certificates"].includes(sub)) {
+        setEventsSubTab(sub as any);
+      }
+    } else if (props.currentTab === "meals") {
+      if (["cards", "grid", "allergies"].includes(sub)) {
+        setMealSubTab(sub as any);
+      }
     }
   }, [props.currentTab, props.activeSubTab]);
   const [portalCmsModalOpen, setPortalCmsModalOpen] = useState(false);
@@ -8724,37 +8753,29 @@ export default function ModuleViewsController(props: ControllerProps) {
         }
 
         return (
-          <div 
-            className={`text-white rounded-xl p-4 border shadow-sm relative overflow-hidden ${theme !== "brand" ? bgClass : ""}`}
-            style={bgStyle}
-          >
-            <div className="absolute right-0 -bottom-6 opacity-10 flex items-center justify-center pointer-events-none">
-              <IconComponent 
-                className={`w-36 h-36 ${theme !== "brand" ? iconColorClass : ""}`} 
-                style={iconColorStyle}
-              />
-            </div>
-            <div className="relative z-10 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span 
-                  className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider ${theme !== "brand" ? badgeBgClass : ""}`}
-                  style={badgeBgStyle}
-                >
-                  {config.badge}
-                </span>
-                <span className="bg-slate-700/60 text-slate-200 border border-slate-600/50 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider">
-                  {config.tag}
-                </span>
-              </div>
-              <h2 
-                className={`text-lg font-bold tracking-tight md:text-xl font-sans ${theme !== "brand" ? headingColorClass : ""}`}
-                style={headingStyle}
+          <div className="bg-white rounded-xl px-4 py-2.5 border border-slate-200/80 shadow-3xs flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-[#1b2a6b]/8 text-[#1b2a6b] border border-[#1b2a6b]/15"
               >
-                {config.title.replace(/Dongle Analytics( Scholar)?/g, props.profile.name)}
-              </h2>
-              <p className="text-slate-300 max-w-3xl text-[11px] leading-normal font-medium">
-                {config.desc}
-              </p>
+                <IconComponent className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-slate-900 tracking-tight truncate">
+                  {config.title.replace(/Dongle Analytics( Scholar)?/g, props.profile.name)}
+                </h2>
+                <p className="text-slate-500 text-[11px] truncate">
+                  {config.desc}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-mono font-bold uppercase tracking-wider bg-[#1b2a6b]/8 text-[#1b2a6b]">
+                {config.badge}
+              </span>
+              <span className="bg-slate-100 text-slate-600 border border-slate-200/80 px-2 py-0.5 rounded-md text-[9.5px] font-mono font-semibold uppercase tracking-wider">
+                {config.tag}
+              </span>
             </div>
           </div>
         );
@@ -9755,9 +9776,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                     )}
                   </div>
 
-                  {/* Visual Tab Switcher: Leads CRM, Candidates Pipeline, Enrolled Students */}
+                  {/* Visual Tab Switcher: Leads CRM, Candidates Pipeline (mobile fallback; desktop navigates via Sidebar dropdown) */}
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-200 gap-3 mt-4 pb-1">
-                    <div className="flex gap-1 overflow-x-auto w-full sm:w-auto">
+                    <div className="lg:hidden flex gap-1 overflow-x-auto w-full sm:w-auto">
                       <button
                         type="button"
                         onClick={() => {
@@ -19324,8 +19345,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </p>
               </div>
 
-              {/* Sub-Tab Navigation Pills */}
-              <div className="flex items-center gap-1.5 bg-slate-800/80 p-1.5 rounded-xl border border-slate-700/60 shrink-0">
+              {/* Sub-Tab Navigation Pills (mobile fallback; desktop navigates via Sidebar dropdown) */}
+              <div className="lg:hidden flex items-center gap-1.5 bg-slate-800/80 p-1.5 rounded-xl border border-slate-700/60 shrink-0">
                 <button
                   type="button"
                   onClick={() => setAttSubTab("rollcall")}
@@ -22907,9 +22928,9 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </div>
               )}
 
-              {/* 1. Exam Sub-tabs navigation header */}
+              {/* 1. Exam Sub-tabs navigation header (mobile fallback; desktop navigates via Sidebar dropdown) */}
               {!showAddForm && (
-                <div className="flex border-b border-slate-200 bg-white p-1.5 rounded-xl border border-slate-100 flex-wrap gap-1 font-sans">
+                <div className="lg:hidden flex border-b border-slate-200 bg-white p-1.5 rounded-xl border border-slate-100 flex-wrap gap-1 font-sans">
                   {isStudentRole ? (
                     <>
                       <button
@@ -26501,8 +26522,8 @@ export default function ModuleViewsController(props: ControllerProps) {
 
             {/* --- SUB-TAB NAVIGATION & CONTEXT BAR --- */}
             <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-              {/* Tabs */}
-              <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+              {/* Tabs (mobile fallback; desktop navigates via Sidebar dropdown) */}
+              <div className="lg:hidden flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
                 <button
                   onClick={() => setLmsSubTab("courses")}
                   className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
@@ -28488,8 +28509,8 @@ export default function ModuleViewsController(props: ControllerProps) {
                 </div>
               </div>
 
-              {/* Sub-Tab Selector Buttons */}
-              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-stretch sm:self-auto">
+              {/* Sub-Tab Selector Buttons (mobile fallback; desktop navigates via Sidebar dropdown) */}
+              <div className="lg:hidden flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-stretch sm:self-auto">
                 <button
                   id="tab-btn-evt-calendar"
                   onClick={() => setEventsSubTab("calendar")}
@@ -30962,6 +30983,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               role={props.role}
               profile={props.profile}
               currentUser={props.currentUser}
+              activeSubTab={props.activeSubTab}
+              onSubTabChange={props.onSubTabChange}
               isReadOnly={isUserSystemReadOnly(props.currentUser) || !canEditFinance(props.currentUser, props.role)}
             />
           </ErrorBoundary>
@@ -31009,6 +31032,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               role={props.role}
               profile={props.profile}
               currentUser={props.currentUser}
+              activeSubTab={props.activeSubTab}
+              onSubTabChange={props.onSubTabChange}
               isReadOnly={isUserSystemReadOnly(props.currentUser) || !canEditFinance(props.currentUser, props.role)}
             />
           </ErrorBoundary>
@@ -31031,8 +31056,8 @@ export default function ModuleViewsController(props: ControllerProps) {
           ===================================================== */}
       {currentTab === "communication" && (
         <div className="space-y-4 font-sans">
-          {/* Sub Tab Navigation */}
-          <div className="border-b border-slate-200">
+          {/* Sub Tab Navigation (mobile fallback; desktop navigates via Sidebar dropdown) */}
+          <div className="lg:hidden border-b border-slate-200">
             <div className="flex flex-wrap gap-2 -mb-px">
               <button
                 type="button"
@@ -31741,8 +31766,8 @@ export default function ModuleViewsController(props: ControllerProps) {
           ===================================================== */}
       {currentTab === "library" && (
         <div className="space-y-4 font-sans">
-          {/* Sub-tab Navigation Cards Bar (Fees & Finance style) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none text-xs font-bold border-b border-slate-100 mb-4">
+          {/* Sub-tab Navigation Cards Bar (mobile fallback; desktop navigates via Sidebar dropdown) */}
+          <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none text-xs font-bold border-b border-slate-100 mb-4">
             <button
               type="button"
               onClick={() => {
@@ -32400,8 +32425,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               </div>
             </div>
 
-            {/* Subtab Navigation Pills */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Subtab Navigation Pills (mobile fallback; desktop navigates via Sidebar dropdown) */}
+            <div className="lg:hidden flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-lg">
                 <button
                   type="button"
@@ -35197,9 +35222,9 @@ export default function ModuleViewsController(props: ControllerProps) {
             </div>
           </div>
 
-          {/* Controls Bar & Sub-Nav Tabs */}
+          {/* Controls Bar & Sub-Nav Tabs (tab strip hidden on lg+ since Sidebar dropdown switches meals views) */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
-            <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <div className="lg:hidden flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 shadow-2xs">
               <button
                 onClick={() => setMealSubTab("cards")}
                 className={`px-3 py-1.5 rounded-lg font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer ${
@@ -35990,8 +36015,8 @@ export default function ModuleViewsController(props: ControllerProps) {
               </p>
             </div>
 
-            {/* Sub-tab Switches */}
-            <div className="flex flex-wrap bg-slate-100 p-1 rounded-xl self-start gap-1">
+            {/* Sub-tab Switches (mobile fallback; desktop navigates via Sidebar dropdown) */}
+            <div className="lg:hidden flex flex-wrap bg-slate-100 p-1 rounded-xl self-start gap-1">
               <button
                 type="button"
                 id="admin-subtab-guide"
@@ -38545,8 +38570,8 @@ export default function ModuleViewsController(props: ControllerProps) {
 
         return (
         <div className="space-y-4 font-sans text-xs w-full">
-          {/* Settings Sub Tab Navigation */}
-          <div className="border-b border-slate-200">
+          {/* Settings Sub Tab Navigation (mobile fallback; desktop navigates via Sidebar dropdown) */}
+          <div className="lg:hidden border-b border-slate-200">
             <div className="flex flex-wrap gap-2 -mb-px">
               <button
                 type="button"

@@ -258,6 +258,9 @@ interface SchoolFinanceViewProps {
   profile?: SchoolProfile;
   currentUser?: any;
   isReadOnly?: boolean;
+  initialTab?: string;
+  activeSubTab?: string;
+  onSubTabChange?: (subTab: string) => void;
 }
 
 export default function SchoolFinanceView({
@@ -286,7 +289,10 @@ export default function SchoolFinanceView({
   role = "",
   profile,
   currentUser,
-  isReadOnly = false
+  isReadOnly = false,
+  initialTab,
+  activeSubTab: externalSubTab,
+  onSubTabChange,
 }: SchoolFinanceViewProps) {
   const brand = getSchoolBrandOptions(profile);
 
@@ -334,8 +340,14 @@ export default function SchoolFinanceView({
   const canEditVoteheads = canEditFeeVoteheads(currentUser, role) && !isReadOnly;
   const isSuperAdmin = role === "Super Admin" || role === "Principal Super Admin" || role?.includes("Super Admin");
   const [activeSubTab, setActiveSubTab] = useState<string>(
-    isParentOrStudentRole ? "statements" : "course_fees"
+    externalSubTab || (isParentOrStudentRole ? "statements" : "course_fees")
   );
+
+  useEffect(() => {
+    if (externalSubTab && externalSubTab.trim() !== "") {
+      setActiveSubTab(externalSubTab);
+    }
+  }, [externalSubTab]);
 
   // Search and general filter states
   const [searchTerm, setSearchTerm] = useState("");
@@ -3793,8 +3805,8 @@ export default function SchoolFinanceView({
 
           </div>
 
-          {/* Streamlined 7 Core Higher Education Financial Workspaces */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 font-sans">
+          {/* Streamlined 7 Core Higher Education Financial Workspaces (Mobile fallback; Desktop navigates via Sidebar dropdown) */}
+          <div className="lg:hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-sans">
             
             {/* WORKSPACE 1: Courses & Tuition Catalog */}
             {(() => {
@@ -4018,9 +4030,9 @@ export default function SchoolFinanceView({
 
           </div>
 
-          {/* Contextual Sub-Pill Controls (Only shown for multi-view pillars: Pillar 3 and Pillar 6) */}
+          {/* Contextual Sub-Pill Controls (Mobile fallback; Desktop navigates via Sidebar dropdown) */}
           {["payments", "mpesa_stk_history"].includes(activeSubTab) && (
-            <div className="bg-slate-100/90 border border-slate-200 p-2 rounded-2xl flex items-center gap-1.5 flex-wrap text-xs font-bold shadow-3xs font-sans animate-fadeIn">
+            <div className="lg:hidden bg-slate-100/90 border border-slate-200 p-2 rounded-2xl flex items-center gap-1.5 flex-wrap text-xs font-bold shadow-3xs font-sans animate-fadeIn">
               <span className="text-[10px] font-black uppercase text-emerald-900 bg-emerald-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
                 <CreditCard className="w-3.5 h-3.5 text-emerald-700" /> Cashier Desk Workspaces:
               </span>
@@ -4048,7 +4060,7 @@ export default function SchoolFinanceView({
           )}
 
           {["debtors", "expenses", "other_income", "financial_statements", "journal_entries", "bank_reconciliation"].includes(activeSubTab) && (
-            <div className="bg-slate-100/90 border border-slate-200 p-2 rounded-2xl flex items-center gap-1.5 flex-wrap text-xs font-bold shadow-3xs font-sans animate-fadeIn">
+            <div className="lg:hidden bg-slate-100/90 border border-slate-200 p-2 rounded-2xl flex items-center gap-1.5 flex-wrap text-xs font-bold shadow-3xs font-sans animate-fadeIn">
               <span className="text-[10px] font-black uppercase text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg mr-1 flex items-center gap-1 shrink-0">
                 <Scale className="w-3.5 h-3.5 text-blue-700" /> Ledger &amp; Reports Workspaces:
               </span>
