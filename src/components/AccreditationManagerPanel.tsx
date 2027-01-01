@@ -6,14 +6,11 @@ import {
   FileBadge2,
   Plus,
   Search,
-  ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
 import { AccreditationRecord, SchoolProfile } from "../types";
 import {
-  ACCREDITATION_PRESETS,
-  AccreditationPreset,
   removeAccreditationFromProfile,
   resolveAccreditationsFromProfile,
   upsertAccreditationInProfile,
@@ -95,22 +92,11 @@ export const AccreditationManagerPanel: React.FC<AccreditationManagerPanelProps>
     setTimeout(() => setFeedbackMsg(""), 4000);
   };
 
-  const openAddForm = (preset?: AccreditationPreset) => {
+  const openAddForm = () => {
     if (!canManage) return;
     setFormError("");
     setConfirmRemoveId(null);
-    if (preset) {
-      setFormState({
-        ...EMPTY_FORM,
-        body: preset.body,
-        label: preset.label,
-        code: "",
-        category: preset.category || "Regulatory Registration",
-        systemField: preset.systemField || "",
-      });
-    } else {
-      setFormState({ ...EMPTY_FORM });
-    }
+    setFormState({ ...EMPTY_FORM });
     setIsFormOpen(true);
   };
 
@@ -222,41 +208,11 @@ export const AccreditationManagerPanel: React.FC<AccreditationManagerPanelProps>
         )}
       </div>
 
-      {/* Authorization Banner & Feedback */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-2.5">
-        <div className="flex items-center gap-2 text-[11px] text-slate-700 font-semibold">
-          <ShieldCheck className={`w-4 h-4 shrink-0 ${canManage ? "text-emerald-600" : "text-amber-600"}`} />
-          <span>
-            {canManage
-              ? "Authorized Access: Principal & School Admins can add, edit, and remove college accreditations."
-              : "Read-Only View: Contact the Principal or School Admin to edit college accreditations."}
-          </span>
-        </div>
-        {feedbackMsg && (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-[11px]">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-            <span>{feedbackMsg}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Quick Presets Bar */}
-      {canManage && !isFormOpen && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-            Quick Add:
-          </span>
-          {ACCREDITATION_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => openAddForm(preset)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200/80 font-bold text-[11px] transition-colors cursor-pointer"
-            >
-              <Plus className="w-3 h-3" />
-              <span>{preset.title}</span>
-            </button>
-          ))}
+      {/* Feedback Notice */}
+      {feedbackMsg && (
+        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-[11px]">
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          <span>{feedbackMsg}</span>
         </div>
       )}
 
